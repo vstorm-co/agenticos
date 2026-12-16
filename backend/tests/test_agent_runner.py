@@ -18,7 +18,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, cast
+from typing import Any, ClassVar, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -47,7 +47,7 @@ from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.instrumented import InstrumentationSettings
 from pydantic_ai.models.test import TestModel
-from pydantic_ai.tools import DeferredToolRequests
+from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults
 from pydantic_ai.usage import RequestUsage, RunUsage
 from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace, WorkspaceRef
 from pydantic_ai_backends import StateBackend
@@ -115,7 +115,7 @@ from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.core.secret_kinds import ApiKeySecret, NoSecret
 from app.db.models.agent_environment import AgentEnvironmentConnection
 from app.db.models.agent_exposure import AgentExposure
-from app.db.models.agent_run import ApprovalStatus, RunStatus, RunSurface
+from app.db.models.agent_run import ApprovalDecidedVia, ApprovalStatus, RunStatus, RunSurface
 from app.db.models.intercepted_tool_call import InterceptionOutcome, InterceptionReason
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.skill import Skill
@@ -143,6 +143,7 @@ from app.services.agent_runner import (
     _classify_output,
     _connect_on_use,
     _history_provenance,
+    _ResumePlan,
     _RunRendering,
     _spend_already_booked,
     _start_turn_on_first_use,
@@ -5014,6 +5015,71 @@ class TestResume:
         )
 
     @pytest.mark.anyio
+    async def test_only_a_delegation_approved_on_its_own_card_continues_as_carded(self):
+        """A remembered approval, the conversation's mode or a plan let the others
+        through without naming them to anybody, so they stay as private as they ran.
+        A delegate numbers its calls separately, so a clicked row cards a
+        continuation only when it is the delegation, asked at that same level."""
+        rows = []
+        for call, via, tool, asker in (
+            ("task-click", ApprovalDecidedVia.CLICK, "task", None),
+            ("task-standing", ApprovalDecidedVia.STANDING, "task", None),
+            ("task-plan", ApprovalDecidedVia.PLAN, "task", None),
+            ("not-continued", ApprovalDecidedVia.CLICK, "task", None),
+            ("nested-click", ApprovalDecidedVia.CLICK, "task", "researcher"),
+            ("asked-inside", ApprovalDecidedVia.CLICK, "task", "researcher"),
+            ("asked-above", ApprovalDecidedVia.CLICK, "task", None),
+            ("another-tool", ApprovalDecidedVia.CLICK, "send_email", None),
+        ):
+            row = self._approval(status=ApprovalStatus.APPROVED.value, tool_args={})
+            row.tool_call_id, row.decided_via = call, via.value
+            row.capability_tool_id, row.subagent_name = tool, asker
+            rows.append(row)
+        continuing: dict[str, str | None] = {
+            "task-click": None,
+            "task-standing": None,
+            "task-plan": None,
+            "nested-click": "t-outer",
+            "asked-inside": None,
+            "asked-above": "t-outer",
+            "another-tool": None,
+        }
+
+        with (
+            patch(
+                "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
+                new=AsyncMock(return_value=rows),
+            ),
+            patch(
+                "app.services.agent_runner._resume_plan",
+                return_value=_ResumePlan(
+                    results=DeferredToolResults(),
+                    delegations={},
+                    spent={},
+                    started={},
+                    continuing=continuing,
+                    specialists={},
+                ),
+            ),
+        ):
+            _decided, plan = await AgentRunnerService(_db())._decisions(
+                _ctx(),
+                run=_parked_run(paused_state={}),
+                state=PausedRunState(
+                    messages=[],
+                    tool_call_ids={},
+                    delegations=[
+                        DelegationFrame(
+                            tool_call_id="outer", task_id="t-outer", subagent="researcher"
+                        )
+                    ],
+                ),
+            )
+
+        assert plan.carded == {"task-click", "nested-click"}
+        assert plan.continuing == continuing
+
+    @pytest.mark.anyio
     async def test_each_decision_names_who_made_it(self):
         first, second = uuid.uuid4(), uuid.uuid4()
         a = self._approval(
@@ -5038,9 +5104,13 @@ class TestResume:
                 _ctx(), run=_parked_run(paused_state={}), state=state
             )
 
-        assert decided["call-a"] == ApprovalGranted(tool_args={"n": 1}, decided_by=first)
-        assert decided["call-b"] == ApprovalGranted(tool_args={"n": 2}, decided_by=second)
-        assert decided["call-c"] == ApprovalRejected(note="no")
+        assert decided["call-a"] == ApprovalGranted(
+            tool_args={"n": 1}, decided_by=first, on_card=True
+        )
+        assert decided["call-b"] == ApprovalGranted(
+            tool_args={"n": 2}, decided_by=second, on_card=True
+        )
+        assert decided["call-c"] == ApprovalRejected(note="no", on_card=True)
 
     @pytest.mark.anyio
     @pytest.mark.parametrize("project_id", [None, uuid.uuid4()])
@@ -5108,7 +5178,7 @@ class TestResume:
         assert deferred.approvals["call-1"].override_args == {"to": "customer@example.com"}
         channel = build.call_args.kwargs["request_approval"]
         assert channel.decided["call-1"] == ApprovalGranted(
-            tool_args={"to": "customer@example.com"}
+            tool_args={"to": "customer@example.com"}, on_card=True
         )
 
     async def _resumed(
@@ -5126,6 +5196,8 @@ class TestResume:
         resumer: AuthContext | None = None,
         run_key_scopes: list[str] | None = None,
         spec: AgentSpec | None = None,
+        configures: bool = True,
+        owner_left: bool = False,
     ) -> MagicMock:
         """Resume a parked run and hand back the `build_agent` mock.
 
@@ -5162,6 +5234,17 @@ class TestResume:
 
         if stream_receipt:
             run.conversation_id = uuid.uuid4()
+        # `configures` is the run owner's configuration access; nobody else has it.
+        self.viewing = AsyncMock(
+            side_effect=lambda ctx, _agent: configures and ctx.user_id == run.user_id
+        )
+        owner = AsyncMock(
+            side_effect=lambda _db, *, organization_id, user_id: (
+                None
+                if owner_left
+                else AuthContext(user_id=user_id, organization_id=organization_id, role="member")
+            )
+        )
 
         with (
             patch.object(service, "_resume_stream", new=traced)
@@ -5190,6 +5273,7 @@ class TestResume:
                 new=AsyncMock(return_value=version),
             ),
             patch("app.services.agent_runner.build_agent", return_value=self._built()) as build,
+            patch("app.services.access.member_context", new=owner),
             patch(
                 "app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()
             ) as finished,
@@ -5208,7 +5292,9 @@ class TestResume:
                 service.models, "resolve", new=AsyncMock(return_value=_resolved_model("gpt-4.1"))
             ) as resolve,
             patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+            patch.object(service.registry, "may_view_configuration", new=self.viewing),
         ):
+            self.build = build
             self.finished = finished
             self.resolve = resolve
             resumer = resumer or _ctx()
@@ -5459,8 +5545,23 @@ class TestResume:
         assert reference.authors_by_timestamp == {timestamp: identity_id}
         assert reference.author_context == ""
 
+    _ASKING_ABOUT_EVERY_TOOL: ClassVar[dict[str, Any]] = {
+        "messages": [],
+        "tool_call_ids": {},
+        "admitted_as": {"approval_mode": "ask_all", "acts_for_sender": False},
+    }
+    _HIDING_A_TOOL = AgentSpec(
+        name="Clerk",
+        capabilities=[
+            {"id": "drafts", "tool_overrides": {"write_draft": {"ui_visibility": "private"}}}
+        ],
+    )
+
     @pytest.mark.anyio
-    async def test_a_run_parked_under_ask_all_is_rebuilt_with_the_gate_it_parked_behind(self):
+    @pytest.mark.parametrize("configures", [True, False])
+    async def test_a_run_parked_under_ask_all_is_rebuilt_with_the_gate_it_parked_behind(
+        self, configures: bool
+    ):
         """The strictest mode used to be the one that failed open (#1326).
 
         `ASK_ALL` gates tools the spec leaves open. The resume took the default
@@ -5469,14 +5570,69 @@ class TestResume:
         rejection.
         """
         build = await self._resumed(
-            paused_state={
-                "messages": [],
-                "tool_call_ids": {},
-                "admitted_as": {"approval_mode": "ask_all", "acts_for_sender": False},
-            }
+            paused_state=dict(self._ASKING_ABOUT_EVERY_TOOL), configures=configures
         )
 
         assert build.call_args.kwargs["gate_every_tool"] is True
+        assert build.call_args.kwargs["may_see_hidden_calls"] is configures
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_an_approver_without_configuration_access_continues_the_owners_ask_all(self):
+        """The approver saw the call on its card; the owner's access is what counts."""
+        build = await self._resumed(
+            paused_state=dict(self._ASKING_ABOUT_EVERY_TOOL),
+            spec=self._HIDING_A_TOOL,
+            resumer=_ctx(),
+        )
+
+        assert self.resumer.user_id != self.resumed_run.user_id
+        assert build.call_args.kwargs["may_see_hidden_calls"] is True
+        assert {call.args[0].user_id for call in self.viewing.await_args_list} == {
+            self.resumed_run.user_id
+        }
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("configures", "owner_left"),
+        [
+            pytest.param(False, False, id="owner-lost-configuration-access"),
+            pytest.param(True, True, id="owner-left-the-organization"),
+        ],
+    )
+    async def test_an_owner_who_may_no_longer_ask_leaves_the_run_parked(
+        self, configures: bool, owner_left: bool
+    ):
+        with pytest.raises(AuthorizationError) as refused:
+            await self._resumed(
+                paused_state=dict(self._ASKING_ABOUT_EVERY_TOOL),
+                spec=self._HIDING_A_TOOL,
+                configures=configures,
+                owner_left=owner_left,
+            )
+
+        assert refused.value.details is not None
+        assert refused.value.details["code"] == "ASK_ALL_NEEDS_CONFIGURATION"
+        self.build.assert_not_called()
+        self.finished.assert_not_awaited()
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("owner_left", "orphaned"),
+        [pytest.param(True, False, id="owner-left"), pytest.param(False, True, id="owner-deleted")],
+    )
+    async def test_an_owner_who_is_gone_does_not_stop_an_agent_hiding_nothing(
+        self, owner_left: bool, orphaned: bool
+    ):
+        build = await self._resumed(
+            paused_state=dict(self._ASKING_ABOUT_EVERY_TOOL),
+            owner_left=owner_left,
+            orphaned=orphaned,
+        )
+
+        assert build.call_args.kwargs["gate_every_tool"] is True
+        assert build.call_args.kwargs["may_see_hidden_calls"] is False
 
     @pytest.mark.anyio
     async def test_a_run_parked_before_this_was_recorded_resumes_as_it_always_did(self):
@@ -6205,7 +6361,7 @@ class TestResume:
         assert recorded["cost_usd"] == Decimal("0.25")
         assert recorded["input_tokens"] == 1000
         channel = build.call_args.kwargs["request_approval"]
-        assert channel.decided["call-1"] == ApprovalRejected(note="no")
+        assert channel.decided["call-1"] == ApprovalRejected(note="no", on_card=True)
 
     @pytest.mark.anyio
     async def test_a_decision_from_an_earlier_park_is_not_replayed(self):

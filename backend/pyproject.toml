@@ -793,6 +793,7 @@ include = [
     # public surface filters at - so a toggle that fails open sends an agent's
     # reasoning to a stranger.
     "app/services/run_stream.py",
+    "app/services/tool_visibility.py",
     "app/services/run_reaper.py",
     "app/services/run_heartbeat.py",
     # Agent presence: a person's agents and what each is doing for them now.
@@ -1954,6 +1955,7 @@ include = [
     # public surface filters at - so a toggle that fails open sends an agent's
     # reasoning to a stranger.
     "app/services/run_stream.py",
+    "app/services/tool_visibility.py",
     "app/services/run_reaper.py",
     "app/services/run_heartbeat.py",
     # Agent presence: a person's agents and what each is doing for them now.

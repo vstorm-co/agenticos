@@ -557,6 +557,25 @@ it("keeps renderer identity when rebuilding a saved or run-timeline turn", () =>
   });
 });
 
+it("keeps a hidden call's stamp when rebuilding a saved turn", () => {
+  const call = {
+    tool_call_id: "call",
+    tool_name: "look_up_account",
+    args: {},
+    result: "[REDACTED]",
+    status: "completed",
+  };
+  const message = conversationMessageToChatMessage(
+    raw({
+      tool_calls: [
+        { ...call, ui_visibility: "redacted" },
+        { ...call, tool_call_id: "other" },
+      ],
+    }),
+  );
+  expect(message.toolCalls?.map((tc) => tc.ui_visibility)).toEqual(["redacted", null]);
+});
+
 it("restores a failed turn's state and safe cause after reloading", () => {
   const message = conversationMessageToChatMessage(
     raw({
@@ -572,6 +591,16 @@ it("marks a failed turn even when no detailed cause is available", () => {
   const message = conversationMessageToChatMessage(raw({ run_status: "failed", run_error: null }));
   expect(message.runFailed).toBe(true);
   expect(message.runError).toBeUndefined();
+});
+
+it.each([
+  ["awaiting_approval", "ask_all_owner_lost_configuration"],
+  ["completed", undefined],
+])("says why a decided %s run still waits only while it waits", (status, expected) => {
+  const message = conversationMessageToChatMessage(
+    raw({ run_status: status, run_waiting_reason: "ask_all_owner_lost_configuration" }),
+  );
+  expect(message.runWaitingReason).toBe(expected);
 });
 
 it("does not show a stale failure on a completed turn", () => {

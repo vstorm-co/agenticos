@@ -1,5 +1,5 @@
 ---
-source_sha: "4f9b0162f3f8"
+source_sha: "4bb01a1a4e8d"
 ---
 
 # Ochrona danych { #data-protection }
@@ -24,6 +24,8 @@ Inwentarz capability uwzględnia też lokalnego coding agenta wybieranego dla ko
 Eksport danych osobowych zawiera nazwy plików i patche zadań kodujących z rozmów objętych eksportem; ich JSON wlicza się do limitu rozmiaru przed pobraniem. Zakończenie członkostwa w organizacji usuwa osobiste połączenia kodujące w tej samej transakcji. Ponowne dołączenie wymaga nowego połączenia i nowej zgody; nie przywraca poprzedniego uprawnienia.
 
 Eksport danych osobowych obejmuje także prywatne tablice zadań, wartości rekordów, zachowaną historię zmian i schematy kolumn oraz przeglądy dostępu ich rutyn z ustawieniem każdego narzędzia. Te dane JSON wliczają się do limitu rozmiaru eksportu. Wspólne tabele projektów, grup i organizacji nie są eksportowane tylko dlatego, że osoba utworzyła w nich zadanie.
+
+Eksport danych osobowych pokazuje wywołania narzędzi tak, jak widzi je na czacie osoba spoza konfiguracji agenta: wywołanie, które agent ukrywa, jest pomijane, a wywołanie `redacted` zachowuje nazwę i argumenty bez wyniku. Organizacja nadal może sięgnąć do całego wywołania przez manifest runa, gdy odpowiada na żądanie dostępu. Zobacz [Ukryte wywołania narzędzi](governance.md#hidden-tool-calls).
 
 ## Co wychodzi domyślnie { #nothing-leaves-by-default }
 

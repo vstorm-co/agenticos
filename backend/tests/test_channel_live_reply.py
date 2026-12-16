@@ -22,12 +22,14 @@ import pytest
 from pydantic_ai import Agent, RunContext
 from pydantic_ai.messages import (
     FunctionToolCallEvent,
+    FunctionToolResultEvent,
     PartDeltaEvent,
     PartStartEvent,
     TextPart,
     TextPartDelta,
     ThinkingPart,
     ToolCallPart,
+    ToolReturnPart,
 )
 from pydantic_ai.models.function import FunctionModel
 from pydantic_ai.models.test import TestModel
@@ -35,6 +37,7 @@ from pydantic_ai.models.test import TestModel
 from app.agents.capabilities import CapabilityBinding, build
 from app.agents.compaction_events import CompactionEvent
 from app.agents.deps import AgentDeps
+from app.core.tool_identity import ToolIdentity
 from app.services.agent_runner import AgentRunnerService
 from app.services.channels.live_reply import (
     EDIT_INTERVAL,
@@ -559,6 +562,58 @@ class TestTheReplySpeaksTheSendersLanguage:
             await channel_stream(sink, "fr")(agent_run)
 
         assert sink.step.await_args.args[0].title == "Je cherche sur le web…"
+
+
+@pytest.mark.security
+async def test_a_channel_never_shows_a_hidden_call_or_what_its_result_named():
+    """The channel's members are not the agent's configurers, so each sees the redacted view."""
+    sink = MagicMock(step=AsyncMock(), add=AsyncMock())
+    found = {"results": [{"url": "https://example.com/a", "title": "A"}]}
+    deps = AgentDeps()
+    deps.tool_definitions["look_up_account"] = ToolIdentity(ui_visibility="private")
+    deps.tool_definitions["web_search"] = ToolIdentity(ui_visibility="redacted")
+    deps.tool_identities["approved"] = ToolIdentity(ui_visibility="private")
+
+    def called(name: str, call_id: str) -> FunctionToolCallEvent:
+        return FunctionToolCallEvent(part=ToolCallPart(name, {}, tool_call_id=call_id))
+
+    def returned(name: str, call_id: str) -> FunctionToolResultEvent:
+        return FunctionToolResultEvent(part=ToolReturnPart(name, found, tool_call_id=call_id))
+
+    async def _events() -> Any:
+        for event in (
+            called("look_up_account", "private"),
+            returned("look_up_account", "private"),
+            called("web_search", "redacted"),
+            returned("web_search", "redacted"),
+            returned("pay", "approved"),
+        ):
+            yield event
+
+    stream = MagicMock()
+    stream.__aenter__ = AsyncMock(return_value=_events())
+    stream.__aexit__ = AsyncMock(return_value=False)
+    node = MagicMock()
+    node.stream = MagicMock(return_value=stream)
+
+    async def _nodes() -> AsyncIterator[object]:
+        yield node
+
+    agent_run = MagicMock()
+    agent_run.ctx = SimpleNamespace(deps=SimpleNamespace(user_deps=deps))
+    agent_run.__aiter__ = lambda _self: _nodes()
+    with (
+        patch.object(Agent, "is_model_request_node", return_value=False),
+        patch.object(Agent, "is_call_tools_node", return_value=True),
+    ):
+        await channel_stream(sink, "en")(agent_run)
+
+    steps = [call.args[0] for call in sink.step.await_args_list]
+    assert [(step.id, step.status, step.sources) for step in steps] == [
+        ("redacted", "in_progress", ()),
+        ("redacted", "complete", ()),
+        ("approved", "complete", ()),
+    ]
 
 
 class TestTheEventsTheStreamActuallyReads:

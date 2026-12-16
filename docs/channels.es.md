@@ -1,5 +1,5 @@
 ---
-source_sha: "80e375578e0c"
+source_sha: "10977944fe0e"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -406,6 +406,8 @@ estaría mal» o bien «esto todavía no está construido» — nunca silencio.
 La última columna es Teams (#1985), en representación de las plataformas de chat.
 WhatsApp (#2076) lee y envía archivos y notas de voz, responde en un único mensaje y
 ofrece las aprobaciones y las preguntas como botones: mira [WhatsApp](#whatsapp).
+
+Todas las superficies aplican la misma regla a una llamada de herramienta que su agent oculta, decidiéndola para cada lector: vea [Llamadas de herramientas ocultas](governance.md#hidden-tool-calls). En el socket, los frames de una llamada oculta también llevan `ui_visibility` y `agent_id`.
 
 | | `/chat` (panel) | WebSocket en crudo | La API pública | Teams |
 |---|---|---|---|---|

@@ -363,13 +363,14 @@ test.describe("Agents", () => {
     // fails before its teardown leaves the next one with nothing to change,
     // and then the suite fails for a reason that has nothing to do with the
     // behaviour under test.
-    if (!(await tool.getByRole("combobox").textContent())?.includes("Follow the capability")) {
-      await tool.getByRole("combobox").click();
+    const toolApproval = tool.getByRole("combobox", { name: "Approval", exact: true });
+    if (!(await toolApproval.textContent())?.includes("Follow the capability")) {
+      await toolApproval.click();
       await page.getByRole("option", { name: "Follow the capability" }).click();
       await saveDraft(page);
     }
 
-    await tool.getByRole("combobox").click();
+    await toolApproval.click();
     await page.getByRole("option", { name: "Always ask", exact: true }).click();
     await expect(tool.getByText("overridden")).toBeVisible();
 
@@ -383,7 +384,9 @@ test.describe("Agents", () => {
     // Re-read from scratch, because the point is what came back from the API
     // rather than what React still had in memory.
     const saved = await toolRow(page);
-    await expect(saved.getByRole("combobox")).toContainText("Always ask");
+    await expect(saved.getByRole("combobox", { name: "Approval", exact: true })).toContainText(
+      "Always ask",
+    );
     await expect(saved.getByText("overridden")).toBeVisible();
 
     // And the capability it belongs to was left alone — an override that quietly
@@ -400,6 +403,30 @@ test.describe("Agents", () => {
     await panel.getByRole("tab", { name: "Settings", exact: true }).click();
 
     await expect(panel.getByLabel("Human approval")).toContainText("Never ask");
+  });
+
+  test("who sees one tool's calls in chat is set on that tool and sticks", async ({ page }) => {
+    // The choice only matters once it reaches the stored spec: a select that
+    // shows "Nothing" while the draft keeps the default hides no call.
+    const tool = await openToolRow(page);
+    const shown = tool.getByRole("combobox", { name: "Shown in chat", exact: true });
+    if (!(await shown.textContent())?.includes("Everything")) {
+      await shown.click();
+      await page.getByRole("option", { name: "Everything", exact: true }).click();
+      await saveDraft(page);
+    }
+
+    await shown.click();
+    await page.getByRole("option", { name: "Nothing", exact: true }).click();
+    await expect(tool.getByText("overridden")).toBeVisible();
+    await expect(unsaved(page)).toBeVisible();
+    await saveDraft(page);
+    await page.reload();
+
+    const saved = await toolRow(page);
+    await expect(saved.getByRole("combobox", { name: "Shown in chat", exact: true })).toContainText(
+      "Nothing",
+    );
   });
 
   test("a tool renamed for one agent sticks, and the code default can be had back", async ({

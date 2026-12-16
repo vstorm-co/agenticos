@@ -59,6 +59,24 @@ REAPED_ERROR = (
     "The process running this run died before recording an outcome; ended by the stale-run sweep."
 )
 
+ASK_ALL_OWNER_LOST_CONFIGURATION = "ask_all_owner_lost_configuration"
+"""A parked run's `error` once its ask-all continuation was refused: the person who
+turned asking about every tool on may no longer view the agent's configuration.
+A code, not a sentence - readers translate it, and the run is waiting, not failed."""
+
+_STILL_WAITING = frozenset({ASK_ALL_OWNER_LOST_CONFIGURATION})
+
+
+def still_waiting_reason(status: str, error: str | None) -> str | None:
+    """Why a run waiting for approval did not continue once decided, as a code, or `None`."""
+    return error if status == "awaiting_approval" and error in _STILL_WAITING else None
+
+
+def recorded_failure(status: str, error: str | None) -> str | None:
+    """`error` as a failure explanation: `None` when it only says why a run still waits."""
+    return None if still_waiting_reason(status, error) else error
+
+
 CONTENT_FILTER_SUMMARY = (
     "The model provider blocked this response with its content filter. "
     "The run stopped without a final answer."
