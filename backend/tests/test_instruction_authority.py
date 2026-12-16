@@ -308,7 +308,13 @@ class TestOtherPeoplesData:
             {"kind": "channel_context", "authority": "none"}
         ]
 
-    async def test_the_run_record_keeps_no_channel_details(self) -> None:
+    @pytest.mark.parametrize(
+        "prompt", ["Who is here?", f"What does `{CHANNEL_CONTEXT_BLOCK}` hold?"]
+    )
+    async def test_the_run_record_keeps_the_message_and_no_channel_details(
+        self, prompt: str
+    ) -> None:
+        """A message naming the block is the person's, and stays; only the block is left out."""
         recorder = RunRecorder()
         agent = Agent(
             RecordingModel(
@@ -318,11 +324,12 @@ class TestOtherPeoplesData:
             capabilities=[lowered_text(CHANNEL_CONTEXT_BLOCK, CHANNEL_TEXT, "none")],
         )
 
-        await agent.run("Who is here?")
+        await agent.run(prompt)
 
         kept = json.dumps(recorder.messages)
-        assert "Who is here?" in kept
-        assert "Support room" not in kept and CHANNEL_CONTEXT_BLOCK not in kept
+        assert json.dumps(prompt)[1:-1] in kept
+        assert "Support room" not in kept
+        assert "capability_instructions" not in kept
 
     async def test_an_integrations_account_labels_are_information(
         self, monkeypatch: pytest.MonkeyPatch

@@ -40,20 +40,30 @@ def recorded_channel_messages(messages: list[ModelMessage]) -> list[ModelMessage
 
 def _kept(parts: Sequence[ModelRequestPart]) -> list[ModelRequestPart]:
     kept: list[ModelRequestPart] = []
-    body_follows = False
-    for part in parts:
-        if body_follows:
-            body_follows = False
+    index = 0
+    while index < len(parts):
+        part = parts[index]
+        if _opens_channel_block(part, parts[index + 1] if index + 1 < len(parts) else None):
+            index += 2
             continue
-        if isinstance(part, ChannelReferencePart):
-            continue
-        if isinstance(part, UserPromptPart | SystemPromptPart) and (
-            f"`{CHANNEL_CONTEXT_BLOCK}`" in _text(part)
-        ):
-            body_follows = True
-            continue
-        kept.append(part)
+        if not isinstance(part, ChannelReferencePart):
+            kept.append(part)
+        index += 1
     return kept
+
+
+def _opens_channel_block(part: ModelRequestPart, following: ModelRequestPart | None) -> bool:
+    """Whether `part` is the channel block's note and `following` the framed body it introduces.
+
+    Only the pair is the block: a person's message may name the block, and is kept.
+    """
+    return (
+        isinstance(part, UserPromptPart | SystemPromptPart)
+        and isinstance(following, UserPromptPart)
+        and (isinstance(part, SystemPromptPart) or _text(part).startswith("<system>"))
+        and f"`{CHANNEL_CONTEXT_BLOCK}`" in _text(part)
+        and _text(following).startswith("<capability_instructions>")
+    )
 
 
 def _text(part: UserPromptPart | SystemPromptPart) -> str:

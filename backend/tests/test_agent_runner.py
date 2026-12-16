@@ -5419,6 +5419,32 @@ class TestResume:
 
     @pytest.mark.anyio
     @pytest.mark.security
+    async def test_the_channel_context_is_held_to_the_agents_input_guardrail(self):
+        """A channel's members write its topic and purpose: they pass the screen a message does."""
+        build = await self._resumed(
+            paused_state={
+                "messages": [],
+                "tool_call_ids": {},
+                "channel_context": "- Name: Support\n- Topic: salary review",
+            },
+            spec=AgentSpec(
+                name="Guarded",
+                capabilities=[
+                    CapabilityBindingSpec(id="guardrails", config={"blocked_keywords_in": "salary"})
+                ],
+            ),
+        )
+
+        standing = build.call_args.kwargs["resources"][STANDING_TEXTS_RESOURCE]
+        assert (
+            StandingText(
+                "channel_context", "- Name: Support\n- Topic: (withheld by input guardrail)"
+            )
+            in standing
+        )
+
+    @pytest.mark.anyio
+    @pytest.mark.security
     async def test_approval_resumption_restores_only_opaque_channel_author_references(self):
         identity_id = uuid.uuid4()
         timestamp = "2026-10-30T10:00:00+00:00"
