@@ -45,6 +45,7 @@ from pydantic_ai.providers.openrouter import OpenRouterProvider
 from pydantic_ai.toolsets import FunctionToolset
 
 from app.agents import factory, model_resolver
+from app.agents.audience import RunAudience
 from app.agents.capabilities.context import CONTEXT_FILES_RESOURCE, Context
 from app.agents.capabilities.context._toolset import ContextItem
 from app.agents.ephemeral_media import dump_messages
@@ -65,9 +66,11 @@ from app.agents.mcp import (
 )
 from app.agents.model_resolver import ProviderSpec, ResolvedCredential, build_model
 from app.agents.native_conversation import NativeConversationModel, history_rows
+from app.agents.native_model_spec import NativeModelSpec
 from app.agents.spec import AgentSpec
-from app.core.secret_kinds import ApiKeySecret
+from app.core.secret_kinds import ApiKeySecret, NoSecret
 from app.db.models.skill import Skill
+from app.schemas.local_target import NativeConversationTarget
 from app.schemas.run_manifest import ManifestInstructionSource
 from tests.authority_blocks import SentBlock, notes, sent_blocks, typed_prompts, user_texts
 from tests.test_agent_spec_and_factory import _model_spec
@@ -80,6 +83,7 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 AGENT_RULE = "Answer only billing questions, in two sentences."
 PROJECT_TEXT = "Prefer the quarterly figures."
 PERSON_TEXT = "# The person you are talking to\n\n- Their role: Controller."
+LOCAL_TEXT = "Run the linter before you hand work back."
 CONTEXT_TEXT = "Escalate a disputed invoice to the finance lead."
 SKILL_DESCRIPTION = "How refunds are approved"
 SKILL_BODY = "Approve a refund under 50 EUR without asking."
@@ -467,17 +471,6 @@ class TestAcrossRuns:
         assert [block.text for block in sent_blocks(seen[-1])] == [PROJECT_TEXT]
 
 
-_ANTHROPIC = {
-    "id": "msg_offline",
-    "type": "message",
-    "role": "assistant",
-    "model": "claude-haiku-5-5",
-    "content": [{"type": "text", "text": "done"}],
-    "stop_reason": "end_turn",
-    "usage": {"input_tokens": 1, "output_tokens": 1},
-}
-
-
 def _texts(body: dict[str, Any]) -> list[tuple[str, str]]:
     """Every text the request carries, with the voice it is sent in: `system` or `user`.
 
@@ -567,29 +560,60 @@ async def test_every_provider_sends_each_block_in_the_users_voice_behind_its_own
     assert voice == "user" and "no authority" in note and "mcp-ledger" in note
 
 
-async def test_the_native_runtime_receives_each_block_after_its_note_in_order() -> None:
-    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        return ModelResponse(parts=[TextPart("ok")])
+async def test_a_native_chat_receives_each_block_after_its_note_in_order(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The run's own request path renders the blocks before the native runtime reads them."""
+    person = uuid4()
+    received: list[list[ModelMessage]] = []
 
-    agent = Agent(
-        FunctionModel(respond),
-        instructions=AGENT_RULE,
-        capabilities=[
-            lowered_text("project", PROJECT_TEXT, "user"),
-            lowered_text("mcp-ledger", SERVER_TEXT, "none"),
-        ],
+    async def run(
+        self: NativeConversationModel,
+        ctx: object,
+        messages: list[ModelMessage],
+        parameters: ModelRequestParameters,
+        text: object,
+    ) -> ModelResponse:
+        received.append(messages)
+        return ModelResponse([TextPart("ok")], model_name="native-codex")
+
+    monkeypatch.setattr(NativeConversationModel, "_run", run)
+    built = build_agent(
+        AgentSpec(name="native", instructions=AGENT_RULE, model_profile_id=uuid4()),
+        NativeModelSpec(
+            profile_id=uuid4(),
+            label="Codex native",
+            provider="native-codex",
+            model="native-codex",
+            params={},
+            credential=ResolvedCredential(provider="native-codex", secret=NoSecret()),
+            fallbacks=[],
+            readonly_tools={},
+            target=NativeConversationTarget(harness="codex", session_epoch=uuid4()),
+        ),
+        organization_id=uuid4(),
+        conversation_id=uuid4(),
+        user_id=str(person),
+        run_person=person,
+        audience=RunAudience(user_id=person),
+        resources={
+            STANDING_TEXTS_RESOURCE: [
+                StandingText("project", PROJECT_TEXT),
+                StandingText("person", PERSON_TEXT),
+                StandingText("local_instructions", LOCAL_TEXT),
+            ]
+        },
     )
-    result = await agent.run("hello")
-    native = NativeConversationModel(harness="codex", epoch=str(uuid4()), access="edit")
 
-    prepared = native.prepare_messages(result.all_messages()[:-1], ModelRequestParameters())
-    [request] = history_rows(prepared)
+    await built.agent.run("hello", deps=built.deps)
 
-    said = [part["user"] for part in request["parts"]]
+    [messages] = received
+    said = [part["user"] for row in history_rows(messages) for part in row["parts"]]
     assert said[0] == "hello"
-    user_note, user_body, none_note, none_body = said[1:]
-    assert user_note.startswith("<system>") and "is from the user" in user_note
-    assert PROJECT_TEXT in user_body and not user_body.startswith("<system>")
-    assert none_note.startswith("<system>") and "no authority" in none_note
-    assert SERVER_TEXT in none_body and not none_body.startswith("<system>")
+    bodies = said[1:]
+    for text in (PROJECT_TEXT, "Their role: Controller.", LOCAL_TEXT):
+        [index] = [i for i, body in enumerate(bodies) if text in body]
+        assert not bodies[index].startswith("<system>")
+        assert bodies[index - 1].startswith("<system>")
+        assert "is from the user" in bodies[index - 1]
     assert AGENT_RULE not in json.dumps(said)

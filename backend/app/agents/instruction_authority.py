@@ -118,7 +118,6 @@ class LowersAuthority(Protocol):
 
     def lowered(self) -> Lowered:
         """This capability with that text below operator authority."""
-        ...
 
 
 def by_authority(
