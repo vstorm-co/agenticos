@@ -1,5 +1,5 @@
 ---
-source_sha: "ea0a5716102b"
+source_sha: "2adae4f13282"
 ---
 
 # Governance { #governance }
@@ -3682,7 +3682,7 @@ Fenster zu einem Streifen über den Tabs wird:
 
 - **Mögliche Ersparnis** summiert, was es im Monat sparen würde, sich um die
   Vorschläge zu kümmern, wenn dir Beträge angezeigt werden, wobei jeder Betrag
-  so auf den Cent gerundet addiert wird, wie er angezeigt wird, und zählt sie sonst,
+  so auf den Cent gerundet addiert wird, wie er in US-Dollar angezeigt wird, und zählt sie sonst,
   mit einem Balken je Typ: die sieben größten, dann **Sonstige**. Ein Balken
   filtert **Zu prüfen** auf seinen Typ.
 - **Diese Woche** listet nach Tagen die Pausen und Schlüsselwiderrufe, die das

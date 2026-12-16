@@ -385,6 +385,18 @@ describe("the To review tab", () => {
     expect(cards()).toEqual(["Quarterly writer"]);
   });
 
+  it("totals the list as the sum of the amounts its cards show", async () => {
+    findings = ["a", "b", "c"].map((id) =>
+      finding({ id, resource_id: id, resource_name: id, estimated_monthly_usd: "3.335" }),
+    );
+    show();
+    await screen.findByText("a");
+    expect(screen.getAllByText("$3.34")).toHaveLength(3);
+    expect(screen.getByRole("heading", { name: /All suggestions/ })).toHaveTextContent(
+      "All suggestions3 · could save $10.02 a month",
+    );
+  });
+
   it("names an owner nobody named, and a reason this console does not know", async () => {
     findings = [
       finding({ id: "x", resource_id: "x", rule: "new_rule", owner: { user_id: "z", name: null } }),

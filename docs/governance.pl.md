@@ -1,5 +1,5 @@
 ---
-source_sha: "ea0a5716102b"
+source_sha: "2adae4f13282"
 ---
 
 # Governance { #governance }
@@ -3439,7 +3439,7 @@ się paskiem nad zakładkami:
 
 - **Możliwa oszczędność** sumuje, ile miesięcznie zaoszczędziłoby zajęcie się
   podpowiedziami, gdy kwoty są dla Ciebie widoczne, dodając każdą kwotę
-  zaokrągloną do grosza tak, jak jest pokazana, a gdy nie, liczy je, z
+  zaokrągloną do centa tak, jak jest pokazana w dolarach amerykańskich, a gdy nie, liczy je, z
   paskiem dla każdego typu: siedmiu największych, potem **Inne**. Pasek filtruje
   **Do przejrzenia** do swojego typu.
 - **W tym tygodniu** pokazuje, dzień po dniu, wstrzymania i unieważnienia kluczy

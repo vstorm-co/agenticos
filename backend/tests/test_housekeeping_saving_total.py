@@ -39,3 +39,9 @@ def test_only_the_largest_saving_of_each_resource_counts() -> None:
 
 def test_no_named_amount_leaves_no_total() -> None:
     assert _largest_saving_each([_finding(uuid.uuid4(), None)]) is None
+
+
+def test_a_half_cent_rounds_to_the_even_cent_as_the_console_prints_it() -> None:
+    assert _largest_saving_each(
+        [_finding(uuid.uuid4(), "0.125"), _finding(uuid.uuid4(), "0.135")]
+    ) == Decimal("0.26")

@@ -1,5 +1,5 @@
 ---
-source_sha: "ea0a5716102b"
+source_sha: "2adae4f13282"
 ---
 
 # Governance { #governance }
@@ -3477,8 +3477,8 @@ Tres pestañas están junto a una columna de tres tarjetas, que en una ventana
 estrecha se convierte en una franja sobre las pestañas:
 
 - **Could save** suma cuánto ahorraría al mes ocuparse de las sugerencias
-  cuando se te muestran importes, sumando cada importe redondeado al céntimo
-  tal como se muestra, o las cuenta si no, con una barra por tipo:
+  cuando se te muestran importes, sumando cada importe redondeado al centavo
+  tal como se muestra en dólares estadounidenses, o las cuenta si no, con una barra por tipo:
   los siete mayores y luego **Other**. Una barra filtra **To review** por su
   tipo.
 - **This week** muestra, por día, las pausas y revocaciones de clave que la
