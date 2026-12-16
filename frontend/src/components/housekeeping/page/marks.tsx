@@ -63,7 +63,7 @@ export function OwnerLine({ owner }: { owner: HousekeepingOwner | null }) {
   const me = useAuthStore((state) => state.user?.id);
   if (owner === null)
     return (
-      <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
+      <span className="text-muted-foreground flex max-w-full shrink-0 items-center gap-1.5 text-xs">
         <span aria-hidden className="bg-muted grid size-6 shrink-0 place-items-center rounded-full">
           <Building2 className="size-3.5" />
         </span>
@@ -74,7 +74,7 @@ export function OwnerLine({ owner }: { owner: HousekeepingOwner | null }) {
   const yours = me !== undefined && owner.user_id === me;
   return (
     <span
-      className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs"
+      className="text-muted-foreground flex max-w-full shrink-0 items-center gap-1.5 text-xs"
       title={yours ? t("row.ownedByYou") : t("row.owner", { name })}
     >
       <EntityAvatar seed={owner.user_id} name={name} size="sm" ariaHidden />
