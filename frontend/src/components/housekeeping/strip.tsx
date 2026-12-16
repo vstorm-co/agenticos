@@ -52,7 +52,6 @@ function storeOpen(id: string, open: boolean): void {
   }
 }
 
-// Read once per render; nothing else writes the key while the page is open.
 const noSubscription = () => () => {};
 
 /**
