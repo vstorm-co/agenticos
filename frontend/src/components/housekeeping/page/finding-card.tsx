@@ -162,9 +162,10 @@ export function ResourceCard({
         </div>
       </div>
       <div className="flex min-h-11 items-center gap-2 border-t px-4 py-2">
-        {showOwner && <OwnerLine owner={resource.owner ?? null} />}
-        {badge}
-        <span className="flex-1" />
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5">
+          {showOwner && <OwnerLine owner={resource.owner ?? null} />}
+          {badge}
+        </div>
         <ReviewScope>{action}</ReviewScope>
       </div>
     </Card>
