@@ -407,14 +407,6 @@ describe("ChatInput attachments", () => {
       }
       return realRemoveChild.call(this, child) as T;
     };
-    state.info.mockReset();
-    state.info.mockImplementation(async (id) => {
-      const call = state.info.mock.calls.length;
-      note(`info#${call} ${id}`);
-      const answer = await (call === 1 ? Promise.resolve(pdf) : parsed.promise);
-      note(`info#${call} answered ${answer.read_status}`);
-      return answer;
-    });
     const { container } = render(
       <Profiler
         id="chat"
@@ -438,22 +430,26 @@ describe("ChatInput attachments", () => {
       note(
         `found connected=${reading.isConnected} sameBody=${document.body === body} container=${container.isConnected}`,
       );
+      note(`asserting connected=${reading.isConnected} infoCalls=${state.info.mock.calls.length}`);
       expect(reading).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: "Waiting for attachments to be read" }),
+      ).toBeDisabled();
+      // The agent decides which reader reads it.
+      expect(state.upload).toHaveBeenCalledWith(expect.any(File), "agent-1", false);
+
+      parsed.resolve({ ...pdf, read_status: "ready", preview: "# Contract" });
+      note("parsed");
+      await waitFor(() => expect(screen.queryByText("Reading…")).toBeNull());
+      expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+      expect(state.info).toHaveBeenCalledWith("f-pdf");
     } catch (error) {
       throw new Error(`${(error as Error).message}\n#4183 TRACE\n${trace.join("\n")}`);
     } finally {
       Node.prototype.removeChild = realRemoveChild;
+      note(`info results ${state.info.mock.results.map((r) => r.type).join(",")}`);
+      console.error(`#4183 TRACE\n${trace.join("\n")}`);
     }
-    expect(
-      screen.getByRole("button", { name: "Waiting for attachments to be read" }),
-    ).toBeDisabled();
-    // The agent decides which reader reads it.
-    expect(state.upload).toHaveBeenCalledWith(expect.any(File), "agent-1", false);
-
-    parsed.resolve({ ...pdf, read_status: "ready", preview: "# Contract" });
-    await waitFor(() => expect(screen.queryByText("Reading…")).toBeNull());
-    expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
-    expect(state.info).toHaveBeenCalledWith("f-pdf");
   });
 
   it("keeps a slow poll alive while another upload completes and retries a missed read", async () => {
