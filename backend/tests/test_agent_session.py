@@ -73,6 +73,7 @@ from pydantic_ai.messages import (
     ToolCallPart,
     ToolCallPartDelta,
     ToolReturnPart,
+    UserPromptPart,
 )
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 from pydantic_ai.tools import DeferredToolRequests
@@ -97,7 +98,7 @@ from app.agents.deps import AgentDeps
 from app.agents.loop_guard import ToolLoopStopped
 from app.agents.pass_turn import MAX_HANDOVERS, Participant, PassTurn
 from app.agents.spec import AgentSpec
-from app.agents.steering import SteeringInbox
+from app.agents.steering import Steering, SteeringInbox
 from app.agents.subagent_events import (
     SubagentFinished,
     SubagentStarted,
@@ -4237,6 +4238,49 @@ class TestAddingToARunningTurn:
         parts = chat.answer.await_args.kwargs["parts"]
         assert MessagePart(type="steer", text="use the EU numbers") in parts
         assert session._steering is None
+
+    async def test_a_correction_a_real_run_enqueues_is_shown_once_where_it_landed(self):
+        session = _session()
+        running = asyncio.Event()
+        release = asyncio.Event()
+        seen: list[list[ModelMessage]] = []
+
+        def model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.append(messages)
+            return ModelResponse(parts=[TextPart(content="Using the EU numbers.")])
+
+        async def runs_until_released(**kwargs: Any) -> ChatTurn:
+            running.set()
+            await release.wait()
+            agent = PydanticAgent(FunctionModel(model), capabilities=[Steering()])
+            result = await agent.run(
+                "draft the report", deps=AgentDeps(steering=kwargs["steering"])
+            )
+            assert (
+                sum(
+                    str(part.content).count("use the EU numbers")
+                    for message in result.new_messages()
+                    for part in message.parts
+                    if isinstance(part, UserPromptPart)
+                )
+                == 1
+            )
+            return _finished_turn()
+
+        with _chat(AsyncMock(side_effect=runs_until_released)) as chat:
+            await session.handle_frame(_message("draft the report"))
+            turn = session._turn_task
+            assert turn is not None
+            await _wait(running)
+            await session.handle_frame({"type": "steer", "text": "use the EU numbers"})
+            release.set()
+            await turn
+
+        frames = [event for event in _sent_events(session) if event[0].startswith("steer")]
+        assert frames == [("steer_applied", {"text": "use the EU numbers"})]
+        parts = chat.answer.await_args.kwargs["parts"]
+        assert parts.count(MessagePart(type="steer", text="use the EU numbers")) == 1
+        assert len(seen) == 1
 
     async def test_one_that_arrived_after_the_last_request_is_handed_back(self):
         session = _session()

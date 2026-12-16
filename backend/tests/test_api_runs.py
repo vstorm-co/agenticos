@@ -127,12 +127,13 @@ async def test_only_a_screened_and_authorized_correction_is_consumed(
         with pytest.raises(GuardrailBlocked):
             await Steering().before_model_request(ctx, request)
         finish.assert_not_awaited()
-        assert ctx.messages == messages
+        ctx.enqueue.assert_not_called()
         assert inbox.transcript == {}
     elif case == "redacted":
-        sent = await Steering().before_model_request(ctx, request)
-        assert "Added by the person" in str(sent.messages)
-        assert text not in str(sent.messages) and text not in str(ctx.messages)
+        assert await Steering().before_model_request(ctx, request) is request
+        (enqueued,), _ = ctx.enqueue.call_args
+        assert "Added by the person" in enqueued
+        assert text not in enqueued and ctx.messages == messages
         assert inbox.transcript and text not in str(inbox.transcript)
         finish.assert_awaited_once_with(db, job_id=row.id, run_id=deps.run_id)
     else:

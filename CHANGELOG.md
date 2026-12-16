@@ -50,6 +50,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- A correction sent to a running agent now reaches the model through Pydantic
+  AI's message queue, as a request of its own. On a run that continued a stored
+  history, the correction was written into a message that history already held,
+  so it was missing from what the run recorded as its new messages. (#3569)
 - An asynchronous API run (`Prefer: respond-async`) of an agent with an
   `output_schema` returns its answer as `structured`, as the synchronous call
   does. Previously the field was always null.
