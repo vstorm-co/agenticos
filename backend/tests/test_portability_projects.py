@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
+from pydantic import ValidationError
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError
@@ -18,6 +19,7 @@ from app.schemas.resource_bundle import BundleResourceKind as Kind
 from app.schemas.workflow import WorkflowSettings
 from app.services.file_storage import LocalFileStorage
 from app.services.portability import transfers
+from app.services.portability.content import ProjectContent
 from app.services.portability.contracts import require_project_root
 from app.services.portability.facade import PortabilityService
 from app.services.portability.file_bundle import hydrate_text
@@ -195,3 +197,12 @@ async def test_project_zip_rebinds_links_and_keeps_drafts_inactive(
         check_files(target.assets, 1)
     with pytest.raises(BadRequestError, match="500 files"):
         check_files(target.assets * 501, 10000)
+
+
+async def test_project_entrypoint_must_be_linked_and_cannot_be_an_app_root(
+    mock_db_session: AsyncMock,
+) -> None:
+    with pytest.raises(ValidationError, match="main workflow must be linked"):
+        ProjectContent(name="Demo", main_workflow_id=uuid4(), workflows=(uuid4(),))
+    with pytest.raises(BadRequestError, match="root"):
+        await PortabilityService(mock_db_session).export_resource(actor(), Kind.APP, uuid4())
