@@ -11,9 +11,14 @@ import type { Artifact } from "@/types/artifact";
 
 const can = vi.fn((_permission: string) => true);
 const get = vi.fn();
-vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can }) }));
+const retryPermissions = vi.fn();
+const retryAgents = vi.fn();
+const permissionError = vi.fn<() => Error | null>(() => null);
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can, error: permissionError(), refetch: retryPermissions }),
+}));
 vi.mock("@/lib/api-client", () => ({ apiClient: { get: (url: string) => get(url) } }));
-vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents }) }));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents, refetch: retryAgents }) }));
 vi.mock("@/components/onboarding/page-help", () => ({ PageHelp: () => null }));
 
 const agent: Agent = {
@@ -121,4 +126,99 @@ it("uses the full authorized catalog, isolates pins and drops revoked entries", 
   );
   expect(sidebar.queryByRole("link")).toBeNull();
   expect(screen.queryByText("Support assistant")).toBeNull();
+});
+
+it("orders recent visits, unpins from the sidebar and combines filters", async () => {
+  can.mockReturnValue(true);
+  useAuthStore.setState({
+    user: { id: "reviewer", email: "another@example.com", is_active: true, created_at: "" },
+  });
+  useOrgStore.setState({ activeOrgId: "team" });
+  get.mockResolvedValue({ items: [app], total: 1 });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  const navigate = vi.fn();
+  render(
+    <QueryClientProvider client={client}>
+      <ExploreCatalog />
+      <aside>
+        <SidebarPins onNavigate={navigate} />
+      </aside>
+    </QueryClientProvider>,
+  );
+  const user = userEvent.setup();
+  await screen.findByText("Weekly reports");
+  const click = async (name: string) => user.click(screen.getByRole("button", { name }));
+  await click("My departments");
+  expect(screen.getAllByRole("article")).toHaveLength(2);
+  await click("Organization-wide");
+  expect(screen.getAllByRole("article")).toHaveLength(1);
+  await click("All available");
+  await user.selectOptions(screen.getByLabelText("All types"), "app");
+  await user.selectOptions(screen.getByLabelText("All categories"), "Operations");
+  expect(screen.getByText("No matches")).toBeVisible();
+  await click("Clear filters");
+  await user.selectOptions(screen.getByLabelText("All tags"), "Product");
+  expect(screen.queryByText("Weekly reports")).toBeNull();
+  await click("Clear filters");
+  await user.click(screen.getByRole("link", { name: /Open/ }));
+  await click("Pin Weekly reports");
+  await click("Pin Support assistant");
+  const side = within(screen.getByRole("complementary"));
+  await user.click(side.getByRole("link", { name: "Support assistant" }));
+  expect(navigate).toHaveBeenCalledOnce();
+  await user.click(side.getByRole("button", { name: "Unpin Weekly reports" }));
+  await click("Recently used");
+  expect(
+    screen.getAllByRole("article").map((card) => within(card).getByRole("heading").textContent),
+  ).toEqual(["Support assistant", "Weekly reports"]);
+});
+it("retries a failed listing without showing cached entries as successful", async () => {
+  can.mockReturnValue(true);
+  permissionError.mockReturnValue(new Error("Offline"));
+  useOrgStore.setState({ activeOrgId: "retry" });
+  useAuthStore.setState({
+    user: { id: "user", email: "user@example.com", is_active: true, created_at: "" },
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  get.mockRejectedValueOnce(new Error("Offline")).mockResolvedValue({ items: [], total: 0 });
+  render(
+    <QueryClientProvider client={client}>
+      <ExploreCatalog />
+    </QueryClientProvider>,
+  );
+  await userEvent.click(within(await screen.findByRole("alert")).getByRole("button"));
+  expect(retryPermissions).toHaveBeenCalledOnce();
+  expect(retryAgents).toHaveBeenCalledOnce();
+});
+
+it("shows private agents without optional metadata and retries only permissions on denial", async () => {
+  can.mockImplementation((permission) => permission === Perm.agentsView);
+  permissionError.mockReturnValue(null);
+  useAuthStore.setState({
+    user: { id: "other", email: "other@example.com", is_active: true, created_at: "" },
+  });
+  useOrgStore.setState({ activeOrgId: "empty" });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const basic = { ...agent, id: "empty", name: "Drafting", description: null };
+  delete basic.my_departments;
+  agents.push(basic);
+  try {
+    const view = () => (
+      <QueryClientProvider client={client}>
+        <ExploreCatalog />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(view());
+    expect(screen.getByText("Personal access")).toBeVisible();
+    permissionError.mockReturnValue(new Error("Offline"));
+    can.mockReturnValue(false);
+    retryAgents.mockClear();
+    rerender(view());
+    await userEvent.click(within(screen.getByRole("alert")).getByRole("button"));
+    expect(retryAgents).not.toHaveBeenCalled();
+  } finally {
+    agents.pop();
+  }
 });
