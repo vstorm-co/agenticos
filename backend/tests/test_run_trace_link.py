@@ -26,16 +26,17 @@ from app.agents.manifest import RunRecorder
 from app.agents.observability import current_trace_id
 from app.agents.spec import AgentSpec, ObservabilitySpec
 from app.core.permissions import AuthContext, OrgRoleName
-from app.db.models.agent_run import RunStatus
+from app.db.models.agent_run import AgentRun, RunStatus
 from app.services.agent_runner import AdmittedAs, AgentRunnerService
 
 pytestmark = pytest.mark.anyio
 
 MODULE = "app.services.agent_runner"
+ORG = uuid.uuid4()
 
 
 def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+    return AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role=OrgRoleName.OWNER)
 
 
 class TestReadingTheTraceIdOffTheCurrentSpan:
@@ -77,6 +78,7 @@ class TestTheIdIsWrittenHoweverTheRunEnded:
         # store what the run handed its model, and an empty one is what a run
         # that never reached a model has.
         prepared.built.recorder = RunRecorder()
+        prepared.built.logfire_project_url = "https://logfire-us.pydantic.dev/client/support"
         return prepared
 
     @pytest.mark.parametrize(
@@ -103,15 +105,24 @@ class TestTheIdIsWrittenHoweverTheRunEnded:
         ):
             await service.finish(prepared, status=status)
 
+        assert finish.await_args is not None
         assert finish.await_args.kwargs["logfire_trace_id"] == "a" * 32
+        assert finish.await_args.kwargs["logfire_project_url"] == prepared.built.logfire_project_url
 
 
 class TestWhereTheTraceCanBeRead:
     @staticmethod
-    def _run(**overrides) -> SimpleNamespace:
-        row = {"logfire_trace_id": "b" * 32, "agent_version_id": None}
+    def _run(**overrides) -> AgentRun:
+        row = {
+            "logfire_trace_id": "b" * 32,
+            "agent_version_id": None,
+            "environment_id": None,
+            "organization_id": ORG,
+            "logfire_project_url": None,
+            "test_spec": None,
+        }
         row.update(overrides)
-        return SimpleNamespace(**row)
+        return AgentRun(**row)
 
     @staticmethod
     def _version(stored: object) -> SimpleNamespace:
@@ -132,6 +143,37 @@ class TestWhereTheTraceCanBeRead:
         assert url == (
             "https://logfire-us.pydantic.dev/vstorm/agenticos?q=trace_id%3D%27" + "b" * 32 + "%27"
         )
+
+    async def test_snapshot_survives_environment_changes_and_never_crosses_tenants(self):
+        service = AgentRunnerService(MagicMock())
+        run = self._run(
+            environment_id=uuid.uuid4(),
+            logfire_project_url="https://logfire-eu.pydantic.dev/acme/support",
+        )
+        assert await service.trace_url(_ctx(), run) == (
+            "https://logfire-eu.pydantic.dev/acme/support?q=trace_id%3D%27" + "b" * 32 + "%27"
+        )
+        run.organization_id = uuid.uuid4()
+        assert await service.trace_url(_ctx(), run) is None
+
+    async def test_no_guess_for_unlinkable_or_historical_environment_traces(self):
+        service = AgentRunnerService(MagicMock())
+        assert await service.trace_url(_ctx(), self._run(logfire_project_url="")) is None
+        assert await service.trace_url(_ctx(), self._run(environment_id=uuid.uuid4())) is None
+
+    async def test_draft_slugs_without_a_token_do_not_redirect_the_trace(self):
+        service = AgentRunnerService(MagicMock())
+        block = {"organization": "acme", "project": "support"}
+        run = self._run(test_spec={"observability": block})
+        with patch(f"{MODULE}.settings") as configured:
+            configured.LOGFIRE_ORGANIZATION = "vstorm"
+            configured.LOGFIRE_PROJECT = "agenticos"
+            configured.LOGFIRE_BASE_URL = "https://logfire-eu.pydantic.dev"
+            url = await service.trace_url(_ctx(), run)
+            assert url and "/vstorm/agenticos?" in url
+            block["token_secret_id"] = str(uuid.uuid4())
+            url = await service.trace_url(_ctx(), run)
+            assert url and "/acme/support?" in url
 
     async def test_a_trailing_slash_on_the_base_url_does_not_double(self):
         service = AgentRunnerService(MagicMock())
@@ -178,7 +220,13 @@ class TestWhereTheTraceCanBeRead:
         would point at a project that does not contain this run."""
         service = AgentRunnerService(MagicMock())
         version = self._version(
-            {"observability": {"organization": "acme", "project": "assistants"}}
+            {
+                "observability": {
+                    "organization": "acme",
+                    "project": "assistants",
+                    "token_secret_id": str(uuid.uuid4()),
+                }
+            }
         )
 
         with (
@@ -210,9 +258,7 @@ class TestWhereTheTraceCanBeRead:
             configured.LOGFIRE_BASE_URL = "https://logfire-us.pydantic.dev"
             url = await service.trace_url(_ctx(), self._run(agent_version_id=uuid.uuid4()))
 
-        # The agent redirects nothing readable, so the deployment's slugs stand.
-        assert url is not None
-        assert "/vstorm/agenticos?" in url
+        assert url is None
 
     @pytest.mark.parametrize(
         "stored",
@@ -255,7 +301,7 @@ class TestWhereTheTraceCanBeRead:
         assert url is not None
         assert "run_trace_observability_unreadable" in caplog.text
 
-    async def test_a_version_that_has_been_deleted_falls_back(self):
+    async def test_a_deleted_version_cannot_identify_the_old_destination(self):
         service = AgentRunnerService(MagicMock())
 
         with (
@@ -267,7 +313,7 @@ class TestWhereTheTraceCanBeRead:
             configured.LOGFIRE_BASE_URL = "https://logfire-us.pydantic.dev"
             url = await service.trace_url(_ctx(), self._run(agent_version_id=uuid.uuid4()))
 
-        assert url is not None
+        assert url is None
 
 
 class TestTheSpecCarriesTheSlugs:
