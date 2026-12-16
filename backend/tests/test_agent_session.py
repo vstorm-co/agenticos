@@ -1527,6 +1527,7 @@ class TestATurnThatDidNotFinish:
         assert _frame_types(session) == ["user_prompt", "error"]
         assert _sent_events(session)[-1] == ("error", {"message": "That agent is not published"})
 
+    @pytest.mark.security
     async def test_a_refused_approval_mode_names_its_code(self):
         """The console reads the code to fall back to the agent's approvals."""
         session = _session()
