@@ -1284,7 +1284,9 @@
       "skillNotice": "Skill »{name}« is archived — the agent doesn't use it",
       "publishSkillNote": "{count, plural, =1 {The archived skill {names} stays bound, and the agent will not load it.} other {The archived skills {names} stay bound, and the agent will not load them.}}",
       "connectionNotice": "MCP connection »{name}« is archived — the agent doesn't use its tools",
-      "publishConnectionNote": "{count, plural, =1 {The archived MCP connection {names} stays bound, and the agent will not use its tools.} other {The archived MCP connections {names} stay bound, and the agent will not use their tools.}}"
+      "publishConnectionNote": "{count, plural, =1 {The archived MCP connection {names} stays bound, and the agent will not use its tools.} other {The archived MCP connections {names} stay bound, and the agent will not use their tools.}}",
+      "title": "Archived items",
+      "summary": "{count, plural, one {# archived item in use} other {# archived items in use}} · {names}"
     },
     "onePerLine": "One per line",
     "enableIntegrationTool": "Enable {tool}",
@@ -4275,7 +4277,7 @@
         "description": "What you could archive or slow down because nobody uses it, what that would save by type and over the last eight weeks, and every suggestion to review.",
         "empty": "Nothing to review.",
         "toReview": "{count, plural, one {# thing to review} other {# things to review}}",
-        "amount": "about {amount} a month",
+        "amount": "could save about {amount} a month",
         "typeNames": {
           "agent": "Agents",
           "workflow": "Workflows",
@@ -32468,9 +32470,19 @@
       "schedule_unchanged": "{unchanged} of {runs, plural, one {# scheduled run} other {# scheduled runs}} in {days} days followed no change to the agent or what it reads. Run on change only checks each change once.",
       "no_run": "Nothing has started it for {days, plural, one {# day} other {# days}}. Test runs from the editor do not count. Archiving it pauses its triggers.",
       "model_never_used": "Nothing has used this model in the {days, plural, one {# day} other {# days}} since it was added: no agent, workflow, knowledge base or run names it.",
-      "expensive_model": "{runs, plural, one {# run} other {# runs}} in {days} days on {profile}{perRun, select, none {} other { (about {perRun} per run)}}. {cheaper}{source, select, own {, from the same provider,} add {, from the same provider and not added yet,} elsewhere {, from another provider your organization has a key for,} other {}} {cheaperPerRun, select, none {costs less} other {costs about {cheaperPerRun} per run}} at the same token counts. Nothing changes until you switch the model.",
       "archived_bindings": "It still uses {count, plural, one {# archived skill, knowledge base or MCP server} other {# archived skills, knowledge bases or MCP servers}}. Remove them from the agent and publish.",
       "member_inactive": "Hasn't acted in this organization for {days, plural, one {# day} other {# days}}{owned, plural, =0 {.} one { and owns # item here.} other { and owns # items here.}}"
+    },
+    "expensiveModel": {
+      "spending": "Spending: {amount} · {profile}",
+      "couldSave": "Could save: {amount} a month · {model}",
+      "model": "Model: {profile}",
+      "cheaperOption": "Cheaper option: {model}",
+      "about": "About these figures",
+      "runs": "{profile}: {runs, plural, one {# run} other {# runs}} in {days} days{spent, select, none {} other {, costing about {spent}}}.",
+      "cheaper": "{model}{source, select, own {, from the same provider,} add {, from the same provider and not added yet,} elsewhere {, from another provider your organization has a key for,} other {}} {cost, select, none {costs less} other {would cost about {cost}}} for the same tokens.",
+      "rest": "The {recorded} spent in these days also counts {rest, select, test {test runs} models {runs on other models} other {test runs and runs on other models}}, which these figures leave out.",
+      "nothingChanges": "Nothing changes until you switch the model."
     },
     "saving": "Saves about {amount} a month",
     "spends": "Costs about {amount} a month",
@@ -32602,12 +32614,14 @@
       "neverCalledEver": "No agent has ever called its tools · created {since}",
       "neverMessagedEver": "Never messaged · created {since}",
       "neverCheckedEver": "Never run · created {since}",
-      "evalCost": "{amount} on evals in 30 days"
+      "evalCost": "{amount} on evals in 30 days",
+      "summary": "{use}{spend, select, none {} other { · {spend}}}",
+      "summaryCost": "{amount} / 30 days"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} to review since {since}",
       "basesToReview": "{count, plural, one {# knowledge base} other {# knowledge bases}} to review since {since}",
-      "amount": "about {amount} a month",
+      "amount": "could save about {amount} a month",
       "review": "Review",
       "allSuggestions": "All suggestions",
       "dismiss": "Dismiss",
@@ -32637,7 +32651,10 @@
       "switched": "{model} is set in the draft. Publish to make it live.",
       "askToAdd": "{model} is not added to your organization yet. Ask someone who manages models to add it, then switch to it here.",
       "compare": "Compare on an eval",
-      "noDataset": "To compare the two models on an eval, this agent needs a dataset first. <link>Create a dataset</link>."
+      "noDataset": "To compare the two models on an eval, this agent needs a dataset first. <link>Create a dataset</link>.",
+      "title": "Costly model",
+      "summary": "Spending {spent} · Could save {saving}/mo",
+      "summaryNames": "{profile} · {cheaper} costs less"
     },
     "filter": {
       "toReview": "To review",
@@ -32681,9 +32698,10 @@
         "moreReasons": "{count, plural, other {+# more}}",
         "biggestWins": "Biggest wins first",
         "biggestWinsCount": "{shown} of {total} · save money or fall due",
+        "biggestWinsYoursCount": "{shown} of {total} · yours, then what saves money or falls due",
         "all": "All suggestions",
         "otherTypes": "Other",
-        "countSaving": "{count} · {amount} a month",
+        "countSaving": "{count} · could save {amount} a month",
         "dueThisWeek": "Falls due this week",
         "removeFilter": "Remove the {filter} filter",
         "noMatch": "No suggestion matches these filters",
@@ -32705,7 +32723,11 @@
           "waiting": "Waiting longest",
           "due": "Due date"
         },
-        "moreReasonsNamed": "{count, plural, one {# more suggestion: {list}} other {# more suggestions: {list}}}"
+        "moreReasonsNamed": "{count, plural, one {# more suggestion: {list}} other {# more suggestions: {list}}}",
+        "groups": {
+          "yours": "Yours",
+          "others": "Others"
+        }
       },
       "hidden": {
         "loadFailed": "What you set aside could not be loaded.",
@@ -32721,12 +32743,14 @@
         "comesBack": "Comes back on {date}",
         "since": "Since {date}",
         "until": "{until, select, never {Until somebody stops it} other {Until {until}}}{who, select, you { · by you} nobody {} other { · by {name}}}",
-        "note": "“{note}”",
+        "reasonNote": "{reason} · “{note}”",
         "noMatch": "Nothing set aside matches"
       },
       "row": {
         "member": "Member",
-        "owner": "Owned by {name}"
+        "owner": "Owned by {name}",
+        "you": "You",
+        "ownedByYou": "Owned by you"
       },
       "sections": {
         "agents": "Agents",
@@ -32893,7 +32917,7 @@
           "eval_runs": "Eval runs",
           "other": "On other models"
         },
-        "events": "Events",
+        "eventCount": "{count, plural, one {# event} other {# events}}",
         "empty": {
           "agent": "Nobody ran it in these 90 days",
           "routine": "It didn't run in these 90 days",
@@ -32911,7 +32935,6 @@
           "retention": "Earlier weeks are no longer kept. The chart starts on {date}.",
           "tracking_started": "Reading was first recorded in the week of {date}."
         },
-        "before": "← Last used {date}",
         "notKept": "Not kept",
         "spent": "{amount} spent",
         "week": "Week of {date}",
@@ -33027,6 +33050,10 @@
           "page_edit_consents": "{count, plural, one {Editors of # page they own can no longer republish it} other {Editors of # pages they own can no longer republish them}}"
         }
       }
+    },
+    "strip": {
+      "show": "Details",
+      "hide": "Hide details"
     }
   },
   "accountActivity": {

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { Coins } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { StartEvalDialog } from "@/components/evals/start-eval-dialog";
@@ -11,7 +12,10 @@ import {
   FindingActions,
   FindingDetail,
   HousekeepingNotice,
+  StripCell,
+  StripLine,
 } from "@/components/housekeeping";
+import { useMoney } from "@/components/providers/currency-provider";
 import { useModelProviders } from "@/hooks";
 import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { getErrorMessage } from "@/lib/api-error";
@@ -62,6 +66,8 @@ export function ExpensiveModelNotice({
 }: ExpensiveModelNoticeProps) {
   const t = useTranslations("housekeeping.modelSwitch");
   const tErrors = useTranslations("errors");
+  const money = useMoney();
+  const locale = useLocale();
   const { createProfile } = useModelProviders({ silentCreate: true });
   const { findings } = useHousekeepingFindings(AGENT_TYPES);
   const [comparing, setComparing] = useState(false);
@@ -120,37 +126,55 @@ export function ExpensiveModelNotice({
     });
   }
   const askToAdd = cheaper === undefined && toAdd !== null && !canAddModel;
+  const spent = param(finding, "spent_usd");
+  const saving = finding.estimated_monthly_usd;
+  const summary = (
+    <StripLine
+      icon={Coins}
+      label={t("title")}
+      text={
+        spent !== null && saving !== null
+          ? t("summary", {
+              spent: money.format(spent, locale),
+              saving: money.format(saving, locale),
+            })
+          : t("summaryNames", { profile: param(finding, "profile") ?? "", cheaper: name })
+      }
+    />
+  );
 
   return (
-    <HousekeepingNotice
-      role="note"
-      actions={<FindingActions finding={finding} actions={actions} />}
-    >
-      <FindingDetail finding={finding} wide />
-      {switched && <p className="font-medium">{t("switched", { model: name })}</p>}
-      {askToAdd && <p className="text-muted-foreground">{t("askToAdd", { model: name })}</p>}
-      {canCompare && !hasDataset && (
-        <p className="text-muted-foreground">
-          {t.rich("noDataset", {
-            link: (chunks) => (
-              <Link href={ROUTES.DATASETS} className="underline">
-                {chunks}
-              </Link>
-            ),
-          })}
-        </p>
-      )}
-      {comparing && served !== undefined && cheaper !== undefined && (
-        <StartEvalDialog
-          agentId={agentId}
-          target="version"
-          models={[
-            { id: served.id, label: served.label },
-            { id: cheaper.id, label: cheaper.label },
-          ]}
-          onOpenChange={setComparing}
-        />
-      )}
-    </HousekeepingNotice>
+    <StripCell summary={summary}>
+      <HousekeepingNotice
+        role="note"
+        actions={<FindingActions finding={finding} actions={actions} />}
+      >
+        <FindingDetail finding={finding} wide />
+        {switched && <p className="font-medium">{t("switched", { model: name })}</p>}
+        {askToAdd && <p className="text-muted-foreground">{t("askToAdd", { model: name })}</p>}
+        {canCompare && !hasDataset && (
+          <p className="text-muted-foreground">
+            {t.rich("noDataset", {
+              link: (chunks) => (
+                <Link href={ROUTES.DATASETS} className="underline">
+                  {chunks}
+                </Link>
+              ),
+            })}
+          </p>
+        )}
+        {comparing && served !== undefined && cheaper !== undefined && (
+          <StartEvalDialog
+            agentId={agentId}
+            target="version"
+            models={[
+              { id: served.id, label: served.label },
+              { id: cheaper.id, label: cheaper.label },
+            ]}
+            onOpenChange={setComparing}
+          />
+        )}
+      </HousekeepingNotice>
+    </StripCell>
   );
 }

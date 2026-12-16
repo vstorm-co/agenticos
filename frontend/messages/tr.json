@@ -9471,7 +9471,9 @@
       "skillNotice": "»{name}« skill’i arşivlendi — agent onu kullanmıyor",
       "publishSkillNote": "{count, plural, =1 {Arşivlenmiş {names} skill’i bağlı kalır ve agent onu yüklemez.} other {Arşivlenmiş {names} skill’leri bağlı kalır ve agent onları yüklemez.}}",
       "connectionNotice": "»{name}« MCP bağlantısı arşivlendi — agent araçlarını kullanmıyor",
-      "publishConnectionNote": "{count, plural, =1 {Arşivlenmiş {names} MCP bağlantısı bağlı kalır ve agent araçlarını kullanmaz.} other {Arşivlenmiş {names} MCP bağlantıları bağlı kalır ve agent araçlarını kullanmaz.}}"
+      "publishConnectionNote": "{count, plural, =1 {Arşivlenmiş {names} MCP bağlantısı bağlı kalır ve agent araçlarını kullanmaz.} other {Arşivlenmiş {names} MCP bağlantıları bağlı kalır ve agent araçlarını kullanmaz.}}",
+      "title": "Arşivlenmiş öğeler",
+      "summary": "{count, plural, other {Kullanımda # arşivlenmiş öğe}} · {names}"
     },
     "onePerLine": "Satır başına bir tane",
     "enableIntegrationTool": "{tool} etkinleştir",
@@ -10394,7 +10396,7 @@
         "description": "Kimse kullanmadığı için arşivleyebileceğiniz veya yavaşlatabileceğiniz şeyler, bunun türe göre ve son sekiz haftada ne kadar tasarruf sağlayacağı ve incelenecek her öneri.",
         "empty": "İncelenecek bir şey yok.",
         "toReview": "{count, plural, one {İncelenecek # öğe} other {İncelenecek # öğe}}",
-        "amount": "ayda yaklaşık {amount}",
+        "amount": "ayda yaklaşık {amount} tasarruf edilebilir",
         "typeNames": {
           "agent": "Agent'lar",
           "workflow": "Workflow'lar",
@@ -29246,9 +29248,19 @@
       "schedule_unchanged": "{days} günde {runs, plural, other {# zamanlanmış run}} içinden {unchanged} tanesi agent'ta ya da okuduklarında hiçbir değişiklikten sonra gelmedi. Yalnızca değişiklikte çalıştırmak her değişikliği bir kez kontrol eder.",
       "no_run": "{days, plural, other {# gündür}} onu hiçbir şey başlatmadı. Düzenleyicideki test run'ları sayılmaz. Arşivlemek tetikleyicilerini duraklatır.",
       "model_never_used": "Bu model eklendiğinden bu yana geçen {days, plural, one {# günde} other {# günde}} hiçbir şey onu kullanmadı: hiçbir agent, workflow, bilgi tabanı veya run onu adlandırmıyor.",
-      "expensive_model": "{profile} üzerinde {days} günde {runs, plural, one {# run} other {# run}}{perRun, select, none {} other { (run başına yaklaşık {perRun})}}. {source, select, own {Aynı sağlayıcının } add {Aynı sağlayıcının henüz eklenmemiş } elsewhere {Kuruluşunuzun anahtarı olan başka bir sağlayıcının } other {}}{cheaper} modeli, aynı token sayılarıyla {cheaperPerRun, select, none {daha ucuz} other {run başına yaklaşık {cheaperPerRun}}}. Modeli değiştirene kadar hiçbir şey değişmez.",
       "archived_bindings": "Hâlâ {count, plural, other {# arşivlenmiş skill, bilgi tabanı veya MCP sunucusu}} kullanıyor. Bunları agent'tan kaldırıp yayımlayın.",
       "member_inactive": "Bu kuruluşta {days, plural, one {# gündür} other {# gündür}} işlem yapmadı{owned, plural, =0 {.} one { ve burada # öğesi var.} other { ve burada # öğesi var.}}"
+    },
+    "expensiveModel": {
+      "spending": "Harcama: {amount} · {profile}",
+      "couldSave": "Olası tasarruf: ayda {amount} · {model}",
+      "model": "Model: {profile}",
+      "cheaperOption": "Daha ucuz seçenek: {model}",
+      "about": "Bu tutarlar hakkında",
+      "runs": "{profile}: {days} günde {runs, plural, one {# run} other {# run}}{spent, select, none {} other {, maliyet yaklaşık {spent}}}.",
+      "cheaper": "{source, select, own {Aynı sağlayıcının } add {Aynı sağlayıcının henüz eklenmemiş } elsewhere {Kuruluşunuzun anahtarı olan başka bir sağlayıcının } other {}}{model} modeli, aynı token'larla {cost, select, none {daha ucuz} other {yaklaşık {cost} tutardı}}.",
+      "rest": "Bu günlerde harcanan {recorded}, bu tutarların dışarıda bıraktığı {rest, select, test {test run'larını} models {diğer modellerdeki run'ları} other {test run'larını ve diğer modellerdeki run'ları}} de içerir.",
+      "nothingChanges": "Modeli değiştirene kadar hiçbir şey değişmez."
     },
     "saving": "Ayda yaklaşık {amount} tasarruf sağlar",
     "spends": "Ayda yaklaşık {amount} tutuyor",
@@ -29380,12 +29392,14 @@
       "neverCalledEver": "Hiçbir agent araçlarını çağırmadı · {since} tarihinde oluşturuldu",
       "neverMessagedEver": "Kimse yazmadı · {since} tarihinde oluşturuldu",
       "neverCheckedEver": "Hiç çalışmadı · {since} tarihinde oluşturuldu",
-      "evalCost": "30 günde değerlendirmelere {amount}"
+      "evalCost": "30 günde değerlendirmelere {amount}",
+      "summary": "{use}{spend, select, none {} other { · {spend}}}",
+      "summaryCost": "{amount} / 30 gün"
     },
     "banner": {
       "toReview": "{since} tarihinden beri incelenecek {count, plural, other {# rutin}}",
       "basesToReview": "{since} tarihinden beri incelenecek {count, plural, other {# bilgi tabanı}}",
-      "amount": "ayda yaklaşık {amount}",
+      "amount": "ayda yaklaşık {amount} tasarruf edilebilir",
       "review": "İncele",
       "allSuggestions": "Tüm öneriler",
       "dismiss": "Kapat",
@@ -29415,7 +29429,10 @@
       "switched": "{model} taslakta ayarlandı. Yayına almak için yayımlayın.",
       "askToAdd": "{model} henüz kuruluşunuza eklenmedi. Modelleri yöneten birinden eklemesini isteyin, ardından buradan ona geçin.",
       "compare": "Bir eval ile karşılaştır",
-      "noDataset": "İki modeli bir eval ile karşılaştırmak için bu agent'ın önce bir dataset'e ihtiyacı var. <link>Dataset oluştur</link>."
+      "noDataset": "İki modeli bir eval ile karşılaştırmak için bu agent'ın önce bir dataset'e ihtiyacı var. <link>Dataset oluştur</link>.",
+      "title": "Pahalı model",
+      "summary": "Harcama {spent} · Olası tasarruf {saving}/ay",
+      "summaryNames": "{profile} · {cheaper} daha ucuz"
     },
     "filter": {
       "toReview": "İncelenecek",
@@ -29459,9 +29476,10 @@
         "moreReasons": "{count, plural, other {+# daha}}",
         "biggestWins": "Önce en büyük kazançlar",
         "biggestWinsCount": "{total} içinden {shown} · tasarruf sağlar veya vadesi gelir",
+        "biggestWinsYoursCount": "{shown} / {total} · sizinkiler, ardından tasarruf sağlayan veya süresi dolanlar",
         "all": "Tüm öneriler",
         "otherTypes": "Diğer",
-        "countSaving": "{count} · aylık {amount}",
+        "countSaving": "{count} · ayda {amount} tasarruf edilebilir",
         "dueThisWeek": "Bu hafta vadesi gelen",
         "removeFilter": "{filter} filtresini kaldır",
         "noMatch": "Bu filtrelerle eşleşen öneri yok",
@@ -29483,7 +29501,11 @@
           "waiting": "En uzun bekleyen",
           "due": "Vade tarihi"
         },
-        "moreReasonsNamed": "{count, plural, one {# öneri daha: {list}} other {# öneri daha: {list}}}"
+        "moreReasonsNamed": "{count, plural, one {# öneri daha: {list}} other {# öneri daha: {list}}}",
+        "groups": {
+          "yours": "Sizin",
+          "others": "Diğerleri"
+        }
       },
       "hidden": {
         "loadFailed": "Kenara koyduklarınız yüklenemedi.",
@@ -29499,12 +29521,14 @@
         "comesBack": "{date} tarihinde geri gelir",
         "since": "{date} tarihinden beri",
         "until": "{until, select, never {Biri durdurana kadar} other {{until} tarihine kadar}}{who, select, you { · sizin tarafınızdan} nobody {} other { · {name} tarafından}}",
-        "note": "“{note}”",
+        "reasonNote": "{reason} · “{note}”",
         "noMatch": "Kenara ayrılanlardan eşleşen yok"
       },
       "row": {
         "member": "Üye",
-        "owner": "Sahibi: {name}"
+        "owner": "Sahibi: {name}",
+        "you": "Siz",
+        "ownedByYou": "Size ait"
       },
       "sections": {
         "agents": "Agent'lar",
@@ -29671,7 +29695,7 @@
           "eval_runs": "Eval run'ları",
           "other": "Diğer modellerde"
         },
-        "events": "Olaylar",
+        "eventCount": "{count, plural, other {# olay}}",
         "empty": {
           "agent": "Bu 90 günde kimse çalıştırmadı",
           "routine": "Bu 90 günde çalışmadı",
@@ -29689,7 +29713,6 @@
           "retention": "Önceki haftalar artık saklanmıyor. Grafik {date} tarihinde başlıyor.",
           "tracking_started": "Okuma ilk kez {date} haftasında kaydedildi."
         },
-        "before": "← Son kullanım {date}",
         "notKept": "Veri tutulmuyor",
         "spent": "{amount} harcandı",
         "week": "{date} haftası",
@@ -29805,6 +29828,10 @@
           "page_edit_consents": "{count, plural, one {Ona ait # sayfanın düzenleyicileri onu artık yeniden yayımlayamaz} other {Ona ait # sayfanın düzenleyicileri onları artık yeniden yayımlayamaz}}"
         }
       }
+    },
+    "strip": {
+      "show": "Ayrıntılar",
+      "hide": "Ayrıntıları gizle"
     }
   },
   "accountActivity": {

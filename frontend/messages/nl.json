@@ -1284,7 +1284,9 @@
       "skillNotice": "Skill »{name}« is gearchiveerd — de agent gebruikt hem niet",
       "publishSkillNote": "{count, plural, =1 {De gearchiveerde skill {names} blijft gekoppeld, en de agent laadt hem niet.} other {De gearchiveerde skills {names} blijven gekoppeld, en de agent laadt ze niet.}}",
       "connectionNotice": "MCP-verbinding »{name}« is gearchiveerd — de agent gebruikt haar tools niet",
-      "publishConnectionNote": "{count, plural, =1 {De gearchiveerde MCP-verbinding {names} blijft gekoppeld, en de agent gebruikt haar tools niet.} other {De gearchiveerde MCP-verbindingen {names} blijven gekoppeld, en de agent gebruikt hun tools niet.}}"
+      "publishConnectionNote": "{count, plural, =1 {De gearchiveerde MCP-verbinding {names} blijft gekoppeld, en de agent gebruikt haar tools niet.} other {De gearchiveerde MCP-verbindingen {names} blijven gekoppeld, en de agent gebruikt hun tools niet.}}",
+      "title": "Gearchiveerde items",
+      "summary": "{count, plural, one {# gearchiveerd item in gebruik} other {# gearchiveerde items in gebruik}} · {names}"
     },
     "onePerLine": "Eén per regel",
     "askAnAdministrator": "Vraag het aan een beheerder",
@@ -4275,7 +4277,7 @@
         "description": "Wat u kunt archiveren of minder vaak laten draaien omdat niemand het gebruikt, wat dat per type en over de laatste acht weken bespaart, en elke suggestie om te bekijken.",
         "empty": "Niets te beoordelen.",
         "toReview": "{count, plural, one {# item te beoordelen} other {# items te beoordelen}}",
-        "amount": "ongeveer {amount} per maand",
+        "amount": "mogelijke besparing van ongeveer {amount} per maand",
         "typeNames": {
           "agent": "Agents",
           "workflow": "Workflows",
@@ -32352,9 +32354,19 @@
       "schedule_unchanged": "{unchanged} van {runs, plural, one {# geplande run} other {# geplande runs}} in {days} dagen volgden op geen wijziging aan de agent of wat die leest. Alleen bij wijziging controleert elke wijziging één keer.",
       "no_run": "Niets heeft hem gestart in {days, plural, one {# dag} other {# dagen}}. Testruns uit de editor tellen niet. Archiveren pauzeert zijn triggers.",
       "model_never_used": "Niets heeft dit model gebruikt in de {days, plural, one {# dag} other {# dagen}} sinds het werd toegevoegd: geen agent, workflow, kennisbank of run noemt het.",
-      "expensive_model": "{runs, plural, one {# run} other {# runs}} in {days} dagen op {profile}{perRun, select, none {} other { (ongeveer {perRun} per run)}}. {cheaper}{source, select, own {, van dezelfde aanbieder,} add {, van dezelfde aanbieder en nog niet toegevoegd,} elsewhere {, van een andere aanbieder waarvoor je organisatie een sleutel heeft,} other {}} {cheaperPerRun, select, none {kost minder} other {kost ongeveer {cheaperPerRun} per run}} bij dezelfde aantallen tokens. Er verandert niets tot je van model wisselt.",
       "archived_bindings": "Gebruikt nog {count, plural, one {# gearchiveerde skill, kennisbank of MCP-server} other {# gearchiveerde skills, kennisbanken of MCP-servers}}. Haal ze uit de agent en publiceer.",
       "member_inactive": "Heeft al {days, plural, one {# dag} other {# dagen}} niets gedaan in deze organisatie{owned, plural, =0 {.} one { en heeft hier # item.} other { en heeft hier # items.}}"
+    },
+    "expensiveModel": {
+      "spending": "Uitgaven: {amount} · {profile}",
+      "couldSave": "Mogelijke besparing: {amount} per maand · {model}",
+      "model": "Model: {profile}",
+      "cheaperOption": "Goedkopere optie: {model}",
+      "about": "Over deze bedragen",
+      "runs": "{profile}: {runs, plural, one {# run} other {# runs}} in {days} dagen{spent, select, none {} other {, kosten ongeveer {spent}}}.",
+      "cheaper": "{model}{source, select, own {, van dezelfde aanbieder,} add {, van dezelfde aanbieder en nog niet toegevoegd,} elsewhere {, van een andere aanbieder waarvoor je organisatie een sleutel heeft,} other {}} {cost, select, none {kost minder} other {zou ongeveer {cost} kosten}} voor dezelfde tokens.",
+      "rest": "De {recorded} die in deze dagen is uitgegeven, telt ook {rest, select, test {testruns} models {runs op andere modellen} other {testruns en runs op andere modellen}} mee, die deze bedragen weglaten.",
+      "nothingChanges": "Er verandert niets tot je van model wisselt."
     },
     "saving": "Bespaart ongeveer {amount} per maand",
     "spends": "Kost ongeveer {amount} per maand",
@@ -32486,12 +32498,14 @@
       "neverCalledEver": "Geen agent heeft ooit zijn tools aangeroepen · gemaakt op {since}",
       "neverMessagedEver": "Nooit een bericht gestuurd · gemaakt op {since}",
       "neverCheckedEver": "Nooit uitgevoerd · gemaakt op {since}",
-      "evalCost": "{amount} aan evals in 30 dagen"
+      "evalCost": "{amount} aan evals in 30 dagen",
+      "summary": "{use}{spend, select, none {} other { · {spend}}}",
+      "summaryCost": "{amount} / 30 dagen"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} te bekijken sinds {since}",
       "basesToReview": "{count, plural, one {# kennisbank} other {# kennisbanken}} te bekijken sinds {since}",
-      "amount": "ongeveer {amount} per maand",
+      "amount": "mogelijke besparing van ongeveer {amount} per maand",
       "review": "Bekijken",
       "allSuggestions": "Alle suggesties",
       "dismiss": "Sluiten",
@@ -32521,7 +32535,10 @@
       "switched": "{model} staat in het concept. Publiceer om het live te zetten.",
       "askToAdd": "{model} is nog niet aan je organisatie toegevoegd. Vraag iemand die modellen beheert om het toe te voegen en schakel er dan hier naar over.",
       "compare": "Vergelijken in een eval",
-      "noDataset": "Om beide modellen in een eval te vergelijken, heeft deze agent eerst een dataset nodig. <link>Een dataset maken</link>."
+      "noDataset": "Om beide modellen in een eval te vergelijken, heeft deze agent eerst een dataset nodig. <link>Een dataset maken</link>.",
+      "title": "Duur model",
+      "summary": "Uitgaven {spent} · Mogelijke besparing {saving}/maand",
+      "summaryNames": "{profile} · {cheaper} kost minder"
     },
     "filter": {
       "toReview": "Te bekijken",
@@ -32565,9 +32582,10 @@
         "moreReasons": "{count, plural, other {+# meer}}",
         "biggestWins": "Grootste winst eerst",
         "biggestWinsCount": "{shown} van {total} · besparen geld of vervallen",
+        "biggestWinsYoursCount": "{shown} van {total} · die van jou, dan wat bespaart of binnenkort verloopt",
         "all": "Alle suggesties",
         "otherTypes": "Overig",
-        "countSaving": "{count} · {amount} per maand",
+        "countSaving": "{count} · mogelijke besparing van {amount} per maand",
         "dueThisWeek": "Vervalt deze week",
         "removeFilter": "Filter {filter} verwijderen",
         "noMatch": "Geen suggestie past bij deze filters",
@@ -32589,7 +32607,11 @@
           "waiting": "Langst wachtend",
           "due": "Vervaldatum"
         },
-        "moreReasonsNamed": "{count, plural, one {# andere suggestie: {list}} other {# andere suggesties: {list}}}"
+        "moreReasonsNamed": "{count, plural, one {# andere suggestie: {list}} other {# andere suggesties: {list}}}",
+        "groups": {
+          "yours": "Van jou",
+          "others": "Van anderen"
+        }
       },
       "hidden": {
         "loadFailed": "Wat je hebt uitgesteld, kon niet worden geladen.",
@@ -32605,12 +32627,14 @@
         "comesBack": "Komt terug op {date}",
         "since": "Sinds {date}",
         "until": "{until, select, never {Tot iemand het stopt} other {Tot {until}}}{who, select, you { · door jou} nobody {} other { · door {name}}}",
-        "note": "‘{note}’",
+        "reasonNote": "{reason} · ‘{note}’",
         "noMatch": "Niets opzijgezets komt overeen"
       },
       "row": {
         "member": "Lid",
-        "owner": "Eigendom van {name}"
+        "owner": "Eigendom van {name}",
+        "you": "Jij",
+        "ownedByYou": "Van jou"
       },
       "sections": {
         "agents": "Agents",
@@ -32777,7 +32801,7 @@
           "eval_runs": "Eval-runs",
           "other": "Op andere modellen"
         },
-        "events": "Gebeurtenissen",
+        "eventCount": "{count, plural, one {# gebeurtenis} other {# gebeurtenissen}}",
         "empty": {
           "agent": "Niemand heeft hem in deze 90 dagen gedraaid",
           "routine": "Niet gedraaid in deze 90 dagen",
@@ -32795,7 +32819,6 @@
           "retention": "Eerdere weken worden niet meer bewaard. De grafiek begint op {date}.",
           "tracking_started": "Lezen wordt bijgehouden sinds de week van {date}."
         },
-        "before": "← Laatst gebruikt {date}",
         "notKept": "Niet bewaard",
         "spent": "{amount} uitgegeven",
         "week": "Week van {date}",
@@ -32911,6 +32934,10 @@
           "page_edit_consents": "{count, plural, one {Bewerkers van # pagina van hen kunnen die niet meer opnieuw publiceren} other {Bewerkers van # pagina's van hen kunnen die niet meer opnieuw publiceren}}"
         }
       }
+    },
+    "strip": {
+      "show": "Details",
+      "hide": "Details verbergen"
     }
   },
   "accountActivity": {

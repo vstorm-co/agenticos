@@ -1257,7 +1257,9 @@
       "skillNotice": "Skill »{name}« đã được lưu trữ — agent không dùng nó",
       "publishSkillNote": "{count, plural, =1 {Skill đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tải nó.} other {Các skill đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tải chúng.}}",
       "connectionNotice": "Kết nối MCP »{name}« đã được lưu trữ — agent không dùng công cụ của nó",
-      "publishConnectionNote": "{count, plural, =1 {Kết nối MCP đã lưu trữ {names} vẫn được liên kết, và agent sẽ không dùng công cụ của nó.} other {Các kết nối MCP đã lưu trữ {names} vẫn được liên kết, và agent sẽ không dùng công cụ của chúng.}}"
+      "publishConnectionNote": "{count, plural, =1 {Kết nối MCP đã lưu trữ {names} vẫn được liên kết, và agent sẽ không dùng công cụ của nó.} other {Các kết nối MCP đã lưu trữ {names} vẫn được liên kết, và agent sẽ không dùng công cụ của chúng.}}",
+      "title": "Mục đã lưu trữ",
+      "summary": "{count, plural, other {# mục đã lưu trữ đang dùng}} · {names}"
     },
     "enableIntegrationTool": "Bật {tool}",
     "noteForAdministratorPlaceholder": "Vì sao {bot} nên dùng agent này để trả lời khách hàng",
@@ -4236,7 +4238,7 @@
         "description": "Những gì bạn có thể lưu trữ hoặc chạy thưa hơn vì không ai dùng, khoản tiết kiệm theo loại và trong tám tuần qua, cùng mọi đề xuất cần xem xét.",
         "empty": "Không có gì cần xem lại.",
         "toReview": "{count, plural, other {# mục cần xem lại}}",
-        "amount": "khoảng {amount} mỗi tháng",
+        "amount": "có thể tiết kiệm khoảng {amount} mỗi tháng",
         "typeNames": {
           "agent": "Agent",
           "workflow": "Workflow",
@@ -32468,9 +32470,19 @@
       "schedule_unchanged": "{unchanged} trong {runs, plural, other {# run theo lịch}} trong {days} ngày không đi sau thay đổi nào của agent hay những gì nó đọc. Chỉ chạy khi có thay đổi sẽ kiểm tra mỗi thay đổi một lần.",
       "no_run": "Không có gì khởi chạy nó trong {days, plural, other {# ngày}}. Các run thử từ trình soạn thảo không được tính. Lưu trữ sẽ tạm dừng các trình kích hoạt của nó.",
       "model_never_used": "Không có gì dùng mô hình này trong {days, plural, other {# ngày}} kể từ khi được thêm: không agent, quy trình, cơ sở tri thức hay run nào nhắc đến nó.",
-      "expensive_model": "{runs, plural, other {# run}} trong {days} ngày trên {profile}{perRun, select, none {} other { (khoảng {perRun} mỗi run)}}. {cheaper}{source, select, own {, cùng nhà cung cấp,} add {, cùng nhà cung cấp và chưa được thêm,} elsewhere {, của nhà cung cấp khác mà tổ chức bạn có khóa,} other {}} {cheaperPerRun, select, none {rẻ hơn} other {tốn khoảng {cheaperPerRun} mỗi run}} với cùng số token. Không có gì thay đổi cho đến khi bạn đổi mô hình.",
       "archived_bindings": "Vẫn dùng {count, plural, other {# skill, cơ sở tri thức hoặc server MCP đã lưu trữ}}. Hãy gỡ chúng khỏi agent rồi xuất bản.",
       "member_inactive": "Không hoạt động trong tổ chức này {days, plural, other {# ngày}}{owned, plural, =0 {.} other { và sở hữu # mục ở đây.}}"
+    },
+    "expensiveModel": {
+      "spending": "Chi tiêu: {amount} · {profile}",
+      "couldSave": "Có thể tiết kiệm: {amount} mỗi tháng · {model}",
+      "model": "Mô hình: {profile}",
+      "cheaperOption": "Lựa chọn rẻ hơn: {model}",
+      "about": "Về các số tiền này",
+      "runs": "{profile}: {runs, plural, other {# run}} trong {days} ngày{spent, select, none {} other {, chi phí khoảng {spent}}}.",
+      "cheaper": "{model}{source, select, own {, cùng nhà cung cấp,} add {, cùng nhà cung cấp và chưa được thêm,} elsewhere {, của nhà cung cấp khác mà tổ chức bạn có khóa,} other {}} {cost, select, none {rẻ hơn} other {sẽ tốn khoảng {cost}}} với cùng số token.",
+      "rest": "Khoản {recorded} đã chi trong những ngày này còn gồm {rest, select, test {các run thử nghiệm} models {các run trên mô hình khác} other {các run thử nghiệm và run trên mô hình khác}}, mà các số tiền này không tính.",
+      "nothingChanges": "Không có gì thay đổi cho đến khi bạn đổi mô hình."
     },
     "saving": "Tiết kiệm khoảng {amount} mỗi tháng",
     "spends": "Tốn khoảng {amount} mỗi tháng",
@@ -32602,12 +32614,14 @@
       "neverCalledEver": "Chưa agent nào gọi công cụ · tạo ngày {since}",
       "neverMessagedEver": "Chưa ai nhắn · tạo ngày {since}",
       "neverCheckedEver": "Chưa từng chạy · tạo ngày {since}",
-      "evalCost": "{amount} cho đánh giá trong 30 ngày"
+      "evalCost": "{amount} cho đánh giá trong 30 ngày",
+      "summary": "{use}{spend, select, none {} other { · {spend}}}",
+      "summaryCost": "{amount} / 30 ngày"
     },
     "banner": {
       "toReview": "{count, plural, other {# tác vụ định kỳ}} cần xem lại từ {since}",
       "basesToReview": "{count, plural, other {# kho tri thức}} cần xem lại từ {since}",
-      "amount": "khoảng {amount} mỗi tháng",
+      "amount": "có thể tiết kiệm khoảng {amount} mỗi tháng",
       "review": "Xem lại",
       "allSuggestions": "Tất cả đề xuất",
       "dismiss": "Đóng",
@@ -32637,7 +32651,10 @@
       "switched": "{model} đã được đặt trong bản nháp. Hãy xuất bản để áp dụng.",
       "askToAdd": "{model} chưa được thêm vào tổ chức của bạn. Hãy nhờ người quản lý mô hình thêm nó, sau đó chuyển sang nó tại đây.",
       "compare": "So sánh bằng một eval",
-      "noDataset": "Để so sánh hai mô hình bằng một eval, agent này cần có dataset trước. <link>Tạo dataset</link>."
+      "noDataset": "Để so sánh hai mô hình bằng một eval, agent này cần có dataset trước. <link>Tạo dataset</link>.",
+      "title": "Mô hình tốn kém",
+      "summary": "Chi tiêu {spent} · Có thể tiết kiệm {saving}/tháng",
+      "summaryNames": "{profile} · {cheaper} rẻ hơn"
     },
     "filter": {
       "toReview": "Cần xem lại",
@@ -32681,9 +32698,10 @@
         "moreReasons": "{count, plural, other {+# nữa}}",
         "biggestWins": "Lợi ích lớn nhất trước",
         "biggestWinsCount": "{shown}/{total} · tiết kiệm tiền hoặc sắp đến hạn",
+        "biggestWinsYoursCount": "{shown} trên {total} · của bạn, rồi những mục tiết kiệm hoặc sắp đến hạn",
         "all": "Tất cả đề xuất",
         "otherTypes": "Khác",
-        "countSaving": "{count} · {amount} mỗi tháng",
+        "countSaving": "{count} · có thể tiết kiệm {amount} mỗi tháng",
         "dueThisWeek": "Đến hạn tuần này",
         "removeFilter": "Bỏ bộ lọc {filter}",
         "noMatch": "Không có đề xuất nào khớp bộ lọc này",
@@ -32705,7 +32723,11 @@
           "waiting": "Chờ lâu nhất",
           "due": "Ngày đến hạn"
         },
-        "moreReasonsNamed": "{count, plural, other {Thêm # đề xuất: {list}}}"
+        "moreReasonsNamed": "{count, plural, other {Thêm # đề xuất: {list}}}",
+        "groups": {
+          "yours": "Của bạn",
+          "others": "Của người khác"
+        }
       },
       "hidden": {
         "loadFailed": "Không thể tải những gì bạn đã gác lại.",
@@ -32721,12 +32743,14 @@
         "comesBack": "Quay lại vào {date}",
         "since": "Từ {date}",
         "until": "{until, select, never {Cho đến khi có người dừng} other {Đến {until}}}{who, select, you { · bởi bạn} nobody {} other { · bởi {name}}}",
-        "note": "“{note}”",
+        "reasonNote": "{reason} · “{note}”",
         "noMatch": "Không có mục đã để sang bên nào khớp"
       },
       "row": {
         "member": "Thành viên",
-        "owner": "Thuộc về {name}"
+        "owner": "Thuộc về {name}",
+        "you": "Bạn",
+        "ownedByYou": "Thuộc về bạn"
       },
       "sections": {
         "agents": "Agent",
@@ -32893,7 +32917,7 @@
           "eval_runs": "Run đánh giá",
           "other": "Trên các mô hình khác"
         },
-        "events": "Sự kiện",
+        "eventCount": "{count, plural, other {# sự kiện}}",
         "empty": {
           "agent": "Không ai chạy nó trong 90 ngày này",
           "routine": "Nó không chạy trong 90 ngày này",
@@ -32911,7 +32935,6 @@
           "retention": "Các tuần trước không còn được lưu. Biểu đồ bắt đầu từ {date}.",
           "tracking_started": "Việc đọc được ghi nhận lần đầu trong tuần {date}."
         },
-        "before": "← Dùng lần cuối {date}",
         "notKept": "Không còn dữ liệu",
         "spent": "Đã chi {amount}",
         "week": "Tuần {date}",
@@ -33027,6 +33050,10 @@
           "page_edit_consents": "{count, plural, other {Người chỉnh sửa # trang của họ không thể tái xuất bản nữa}}"
         }
       }
+    },
+    "strip": {
+      "show": "Chi tiết",
+      "hide": "Ẩn chi tiết"
     }
   },
   "accountActivity": {

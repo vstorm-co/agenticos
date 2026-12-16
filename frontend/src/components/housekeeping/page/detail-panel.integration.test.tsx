@@ -670,6 +670,7 @@ describe("the Housekeeping detail panel", () => {
         { kind: "model_change", at: "2026-10-20T10:00:00Z", model_label: "Opus" },
         { kind: "model_change", at: "2026-10-21T10:00:00Z", model_label: null },
         { kind: "last_used", at: "2026-01-01T10:00:00Z", model_label: null },
+        { kind: "model_change", at: "2026-01-02T10:00:00Z", model_label: "Sonnet" },
       ],
     };
     items[`agent:${A1}`] = writer;
@@ -677,8 +678,16 @@ describe("the Housekeeping detail panel", () => {
     await heading("Quarterly writer");
     expect(panel().getAllByText("On Opus")).toHaveLength(2);
     expect(panel().getAllByText("On other models")).toHaveLength(2);
-    expect(panel().getByText(/← Last used/)).toBeVisible();
-    expect(panel().getByText("Events")).toBeVisible();
+    expect(panel().getAllByText(/\$3\.00 a month/)).toEqual([
+      panel().getByText(/^Could save: \$3\.00 a month/),
+    ]);
+    expect(panel().queryByText("Events")).not.toBeInTheDocument();
+    expect(panel().queryByText(/Last used Jan 1/)).not.toBeInTheDocument();
+    expect(panel().getByText("Switched to Sonnet · Jan 2")).toBeVisible();
+    const label = within(panel().getByTestId("event-labels")).getByText("3 events");
+    expect(label).toHaveAccessibleName(
+      "3 events: Last used Oct 22; Switched to Opus · Oct 20; Model changed · Oct 21",
+    );
     const marked = panel()
       .getAllByRole("listitem", { name: /^Week of / })
       .filter((week) => week.querySelector(".border-dashed") !== null);
@@ -730,8 +739,54 @@ describe("the Housekeeping detail panel", () => {
     expect(panel().getByText("no saving")).toBeVisible();
     expect(panel().queryByText(/Acting on the suggestion/)).not.toBeInTheDocument();
     expect(panel().getByText(/It was created in the week of/)).toBeVisible();
-    expect(panel().getByText(/← Last used/)).toBeVisible();
-    expect(panel().queryByText("Events")).not.toBeInTheDocument();
+    expect(panel().getByText("Last used Jan 1")).toBeVisible();
+    expect(panel().queryByTestId("event-labels")).not.toBeInTheDocument();
+  });
+
+  it("labels each marker with what happened, and counts the ones too close to name", async () => {
+    const user = userEvent.setup();
+    const writer = item(WRITER);
+    writer.activity = {
+      ...writer.activity!,
+      markers: [
+        { kind: "model_change", at: "2026-09-22T10:00:00Z", model_label: "Haiku" },
+        { kind: "model_change", at: "2026-11-24T10:00:00Z", model_label: "Opus" },
+        { kind: "last_used", at: "2026-12-01T10:00:00Z", model_label: null },
+      ],
+    };
+    items[`agent:${A1}`] = writer;
+    show(`item=agent:${A1}`);
+    await heading("Quarterly writer");
+
+    const labels = within(panel().getByTestId("event-labels"));
+    expect(labels.getByText("Switched to Haiku · Sep 22")).toBeVisible();
+    const close = labels.getByText("2 events");
+    await user.hover(close);
+    const tip = await screen.findByRole("tooltip");
+    expect(tip).toHaveTextContent("Switched to Opus · Nov 24");
+    expect(tip).toHaveTextContent("Last used Dec 1");
+  });
+
+  it("names the owner in the header, the reader as You", async () => {
+    show(`item=routine:${R1}`);
+    await heading("Daily digest");
+    expect(within(panel().getByRole("banner")).getByText("Ada")).toBeVisible();
+    cleanup();
+    useAuthStore.setState({ user: { id: "u2" } as User });
+    show(`item=routine:${R1}`);
+    await heading("Daily digest");
+    const header = within(panel().getByRole("banner"));
+    expect(header.getByText("You")).toBeVisible();
+    expect(header.queryByText("Ada")).not.toBeInTheDocument();
+    useAuthStore.setState({ user: null });
+  });
+
+  it("leads each section with its heading alone", async () => {
+    show(`item=routine:${R1}`);
+    await heading("Daily digest");
+    for (const title of panel().getAllByRole("heading", { level: 3 })) {
+      expect(title.previousElementSibling).toBeNull();
+    }
   });
 
   it("lists a secret's dates with what is still to come, and no use on record", async () => {

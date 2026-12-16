@@ -1,8 +1,8 @@
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Suspense } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AgentBuilderPage from "./page";
 import type { AgentSpec, AgentDraftUpdate } from "@/types/agents";
@@ -59,6 +59,7 @@ const state = {
   servedProfileId: null as string | null,
   status: "draft" as "draft" | "archived",
   skillIds: [] as string[],
+  archivedSkills: [] as { id: string; name: string; archived_at: string }[],
 };
 
 const nav = vi.hoisted(() => ({ params: "" }));
@@ -72,6 +73,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
 const housekeeping = vi.hoisted(() => ({
   findings: [] as HousekeepingFinding[],
   keep: null as HousekeepingKeep | null,
+  cost: null as string | null,
 }));
 vi.mock("@/hooks/use-housekeeping-findings", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/use-housekeeping-findings")>()),
@@ -94,7 +96,7 @@ vi.mock("@/hooks/use-housekeeping-findings", async (importOriginal) => ({
       unused_since: null,
       as_of: null,
       keep: housekeeping.keep,
-      cost_30d_usd: null,
+      cost_30d_usd: housekeeping.cost,
       fires_30d: null,
       read_days_60d: null,
       syncs_30d: null,
@@ -202,7 +204,10 @@ vi.mock("@/hooks", async () => {
     useRuns: () => ({ runs: [] }),
     useSecretPurposes: () => ({ purposes: [] }),
     useSecrets: () => ({ secrets: [] }),
-    useSkills: () => ({ skills: [], total: 0 }),
+    useSkills: (options?: { archived?: boolean }) =>
+      options?.archived
+        ? { skills: state.archivedSkills, total: state.archivedSkills.length }
+        : { skills: [], total: 0 },
   };
 });
 
@@ -275,6 +280,7 @@ beforeEach(() => {
   nav.params = "";
   housekeeping.findings = [];
   housekeeping.keep = null;
+  housekeeping.cost = null;
   state.canEdit = true;
   state.agentError = null;
   refetchAgent.mockReset();
@@ -288,6 +294,7 @@ beforeEach(() => {
   state.runsADataset = false;
   state.servedProfileId = null;
   state.skillIds = [];
+  state.archivedSkills = [];
   saveDraft.mockClear();
 });
 
@@ -535,6 +542,9 @@ it("does not ask a personal-key agent builder to connect an organization model k
 });
 
 describe("a rarely used agent on a costly model", () => {
+  beforeEach(() => localStorage.setItem("housekeeping-strip:a-1", "open"));
+  afterEach(() => localStorage.clear());
+
   function costly(params: Record<string, unknown> = {}): HousekeepingFinding {
     return {
       id: "f-a-1",
@@ -560,16 +570,40 @@ describe("a rarely used agent on a costly model", () => {
     };
   }
 
-  it("names both models and what a run costs on each, above the agent's tabs", async () => {
-    housekeeping.findings = [costly({ per_run_usd: "0.4", cheaper_per_run_usd: "0.05" })];
+  async function figures() {
+    const notice = await screen.findByRole("note");
+    await userEvent.click(within(notice).getByRole("button", { name: "About these figures" }));
+    return screen.findByRole("dialog");
+  }
+
+  it("says what it spends and could save above the agent's tabs, the rest behind ?", async () => {
+    housekeeping.findings = [
+      {
+        ...costly({
+          spent_usd: "5.54",
+          cheaper_spent_usd: "1.98",
+          recorded_usd: "10.08",
+          rest: "test",
+        }),
+        estimated_monthly_usd: "3.56",
+      },
+    ];
     await mount();
 
     const notice = await screen.findByRole("note");
-    expect(notice).toHaveTextContent(
-      /12 runs in 30 days on Opus \(about \$0\.40 per run\)\. Haiku, from the same provider, costs about \$0\.05 per run/,
-    );
-    expect(notice).toHaveTextContent("Nothing changes until you switch the model.");
+    expect(notice).toHaveTextContent("Spending: $5.54 · Opus");
+    expect(notice).toHaveTextContent("Could save: $3.56 a month · Haiku");
+    expect(notice).not.toHaveTextContent(/runs in 30 days|Saves about/);
     expect(notice.closest("[data-tour='agent-model']")).toBeNull();
+    const details = await figures();
+    expect(details).toHaveTextContent("Opus: 12 runs in 30 days, costing about $5.54.");
+    expect(details).toHaveTextContent(
+      "Haiku, from the same provider, would cost about $1.98 for the same tokens.",
+    );
+    expect(details).toHaveTextContent(
+      "The $10.08 spent in these days also counts test runs, which these figures leave out.",
+    );
+    expect(details).toHaveTextContent("Nothing changes until you switch the model.");
   });
 
   it("stays at the top whichever tab is open", async () => {
@@ -577,16 +611,22 @@ describe("a rarely used agent on a costly model", () => {
     housekeeping.findings = [costly()];
     await mount();
 
-    expect(await screen.findByRole("note")).toHaveTextContent("12 runs in 30 days on Opus.");
+    expect(await screen.findByRole("note")).toHaveTextContent("Model: Opus");
   });
 
   it("leaves the amounts out for a reader who may not see spending", async () => {
     housekeeping.findings = [costly({ same_provider: false })];
     await mount();
 
-    expect(await screen.findByRole("note")).toHaveTextContent(
-      "12 runs in 30 days on Opus. Haiku, from another provider your organization has a key for, costs less at the same token counts.",
+    const notice = await screen.findByRole("note");
+    expect(notice).toHaveTextContent("Model: Opus");
+    expect(notice).toHaveTextContent("Cheaper option: Haiku");
+    const details = await figures();
+    expect(details).toHaveTextContent("Opus: 12 runs in 30 days.");
+    expect(details).toHaveTextContent(
+      "Haiku, from another provider your organization has a key for, costs less for the same tokens.",
     );
+    expect(details).not.toHaveTextContent("$");
   });
 
   it("says when the cheaper model is one of the provider's not added yet", async () => {
@@ -599,7 +639,7 @@ describe("a rarely used agent on a costly model", () => {
     ];
     await mount();
 
-    expect(await screen.findByRole("note")).toHaveTextContent(
+    expect(await figures()).toHaveTextContent(
       "Haiku, from the same provider and not added yet, costs less",
     );
   });
@@ -831,7 +871,7 @@ describe("a rarely used agent on a costly model", () => {
     ];
     await mount();
 
-    expect(await screen.findByRole("note")).toHaveTextContent("12 runs in 30 days on Opus.");
+    expect(await screen.findByRole("note")).toHaveTextContent("Model: Opus");
   });
 
   it("leaves the agent's suggestions to the Model card, not the Usage card", async () => {
@@ -874,5 +914,146 @@ describe("a rarely used agent on a costly model", () => {
 
     expect(scrolled.mock.contexts.at(-1)).toHaveAttribute("data-tour", "agent-model");
     scrolled.mockRestore();
+  });
+});
+
+describe("the housekeeping row above the tabs", () => {
+  afterEach(() => localStorage.clear());
+
+  function suggestion(overrides: Partial<HousekeepingFinding>): HousekeepingFinding {
+    return {
+      id: "f-a-1",
+      resource_type: "agent",
+      resource_id: "a-1",
+      resource_name: "Support",
+      rule: "agent_expensive_model",
+      reason_key: "expensive_model",
+      params: {
+        runs: 12,
+        days: 30,
+        profile: "Opus",
+        cheaper_profile: "Haiku",
+        cheaper_profile_id: "p-haiku",
+        same_provider: true,
+        spent_usd: "5.54",
+        cheaper_spent_usd: "1.98",
+      },
+      estimated_monthly_usd: "3.56",
+      personal: false,
+      evidence_as_of: "2026-12-01T00:00:00Z",
+      first_seen_at: "2026-11-01T00:00:00Z",
+      snoozed_until: null,
+      ...overrides,
+    };
+  }
+
+  const ARCHIVED_BINDINGS = suggestion({
+    id: "f-a-2",
+    rule: "agent_archived_bindings",
+    reason_key: "archived_bindings",
+    params: { bindings: [{ type: "skill", id: "s-1", name: "Refunds" }] },
+    estimated_monthly_usd: null,
+  });
+
+  function all() {
+    state.skillIds = ["s-1"];
+    state.archivedSkills = [{ id: "s-1", name: "Refunds", archived_at: "2026-11-01T00:00:00Z" }];
+    housekeeping.cost = "5.54";
+    housekeeping.findings = [suggestion({}), ARCHIVED_BINDINGS];
+  }
+
+  const strip = () => screen.getByTestId("housekeeping-strip");
+  const details = () => screen.getByRole("button", { name: /Details$/ });
+
+  it("folds the agent's banners into one line each, the actions behind Details", async () => {
+    all();
+    await mount();
+
+    await screen.findByRole("note", { name: "Costly model" });
+    expect(strip()).toHaveAttribute("data-columns", "3");
+    expect(screen.getByRole("note", { name: "Archived items" })).toHaveTextContent(
+      "1 archived item in use · Refunds",
+    );
+    expect(screen.getByRole("note", { name: "Costly model" })).toHaveTextContent(
+      "Spending $5.54 · Could save $3.56/mo",
+    );
+    expect(screen.getByRole("note", { name: "Usage" })).toHaveTextContent(
+      /^Last run .+ · \$5\.54 \/ 30 days/,
+    );
+    expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Unbind" })).toBeNull();
+    expect(details()).toHaveAttribute("aria-expanded", "false");
+    expect(details()).toHaveAttribute("aria-controls", strip().id);
+  });
+
+  it("opens the full cards with every action, and remembers that for the agent", async () => {
+    all();
+    await mount();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Details" }));
+    const hide = screen.getByRole("button", { name: "Hide details" });
+    expect(hide).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Unbind" })).toBeVisible();
+    expect(screen.getAllByRole("button", { name: "Review" })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "About these figures" })).toBeVisible();
+    expect(strip()).toHaveAttribute("data-columns", "3");
+    expect(strip().className).not.toMatch(/grid-cols/);
+    expect(localStorage.getItem("housekeeping-strip:a-1")).toBe("open");
+
+    cleanup();
+    await mount();
+    expect(await screen.findByRole("button", { name: "Hide details" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Hide details" }));
+    expect(await screen.findByRole("button", { name: "Details" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(localStorage.getItem("housekeeping-strip:a-1")).toBeNull();
+  });
+
+  it("takes as many columns as banners apply, stacked below the container's width", async () => {
+    all();
+    await mount();
+    await screen.findByRole("note", { name: "Costly model" });
+    expect(strip().className).toContain("@3xl/strip:grid-cols-3");
+    expect(strip().className).not.toMatch(/(^|\s)grid-cols-/);
+
+    cleanup();
+    housekeeping.findings = [suggestion({}), ARCHIVED_BINDINGS];
+    state.skillIds = [];
+    state.archivedSkills = [];
+    await mount();
+    await screen.findByRole("note", { name: "Costly model" });
+    expect(strip()).toHaveAttribute("data-columns", "2");
+    expect(strip().className).toContain("@3xl/strip:grid-cols-2");
+    expect(screen.queryByRole("note", { name: "Archived items" })).toBeNull();
+
+    cleanup();
+    housekeeping.findings = [suggestion({})];
+    await mount();
+    await screen.findByRole("note", { name: "Costly model" });
+    expect(strip()).toHaveAttribute("data-columns", "1");
+    expect(strip().className).not.toMatch(/grid-cols/);
+  });
+
+  it("renders no row and no Details button when nothing applies", async () => {
+    await mount();
+    await screen.findByRole("tab", { name: /Build/ });
+    expect(strip()).toHaveAttribute("data-columns", "0");
+    expect(screen.queryByRole("button", { name: "Details" })).toBeNull();
+  });
+
+  it("names the models without amounts for a reader who may not see spending", async () => {
+    housekeeping.findings = [
+      suggestion({
+        params: { runs: 12, days: 30, profile: "Opus", cheaper_profile: "Haiku" },
+        estimated_monthly_usd: null,
+      }),
+    ];
+    await mount();
+
+    const line = await screen.findByRole("note", { name: "Costly model" });
+    expect(line).toHaveTextContent("Opus · Haiku costs less");
+    expect(line).not.toHaveTextContent("$");
   });
 });

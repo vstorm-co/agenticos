@@ -1298,7 +1298,9 @@
       "skillNotice": "Le skill »{name}« est archivé — l’agent ne l’utilise pas",
       "publishSkillNote": "{count, plural, =1 {Le skill archivé {names} reste lié, et l’agent ne le chargera pas.} other {Les skills archivés {names} restent liés, et l’agent ne les chargera pas.}}",
       "connectionNotice": "La connexion MCP »{name}« est archivée — l’agent n’utilise pas ses outils",
-      "publishConnectionNote": "{count, plural, =1 {La connexion MCP archivée {names} reste liée, et l’agent n’utilisera pas ses outils.} other {Les connexions MCP archivées {names} restent liées, et l’agent n’utilisera pas leurs outils.}}"
+      "publishConnectionNote": "{count, plural, =1 {La connexion MCP archivée {names} reste liée, et l’agent n’utilisera pas ses outils.} other {Les connexions MCP archivées {names} restent liées, et l’agent n’utilisera pas leurs outils.}}",
+      "title": "Éléments archivés",
+      "summary": "{count, plural, one {# élément archivé utilisé} other {# éléments archivés utilisés}} · {names}"
     },
     "profileSettings": "Paramètres du profil"
   },
@@ -4168,7 +4170,7 @@
         "description": "Ce que vous pourriez archiver ou ralentir parce que personne ne l'utilise, ce que cela économiserait par type et sur les huit dernières semaines, et chaque suggestion à examiner.",
         "empty": "Rien à examiner.",
         "toReview": "{count, plural, one {# élément à examiner} other {# éléments à examiner}}",
-        "amount": "environ {amount} par mois",
+        "amount": "économie possible d’environ {amount} par mois",
         "typeNames": {
           "agent": "Agents",
           "workflow": "Workflows",
@@ -30509,9 +30511,19 @@
       "schedule_unchanged": "{unchanged} sur {runs, plural, one {# run planifié} other {# runs planifiés}} en {days} jours n'ont suivi aucun changement de l'agent ni de ce qu'il lit. Lancer seulement après un changement vérifie chaque changement une fois.",
       "no_run": "Rien ne l'a démarré depuis {days, plural, one {# jour} other {# jours}}. Les runs de test depuis l'éditeur ne comptent pas. L'archiver met ses déclencheurs en pause.",
       "model_never_used": "Rien n'a utilisé ce modèle depuis son ajout il y a {days, plural, one {# jour} other {# jours}} : aucun agent, workflow, base de connaissances ni run ne le nomme.",
-      "expensive_model": "{runs, plural, one {# run} other {# runs}} en {days} jours sur {profile}{perRun, select, none {} other { (environ {perRun} par run)}}. {cheaper}{source, select, own {, du même fournisseur,} add {, du même fournisseur et pas encore ajouté,} elsewhere {, d’un autre fournisseur pour lequel votre organisation a une clé,} other {}} {cheaperPerRun, select, none {coûte moins} other {coûte environ {cheaperPerRun} par run}} pour les mêmes nombres de tokens. Rien ne change tant que vous ne changez pas de modèle.",
       "archived_bindings": "Utilise encore {count, plural, one {# skill, base de connaissances ou serveur MCP archivé} other {# skills, bases de connaissances ou serveurs MCP archivés}}. Retirez-les de l’agent et publiez.",
       "member_inactive": "N'a rien fait dans cette organisation depuis {days, plural, one {# jour} other {# jours}}{owned, plural, =0 {.} one { et possède # élément ici.} other { et possède # éléments ici.}}"
+    },
+    "expensiveModel": {
+      "spending": "Dépenses : {amount} · {profile}",
+      "couldSave": "Économie possible : {amount} par mois · {model}",
+      "model": "Modèle : {profile}",
+      "cheaperOption": "Option moins chère : {model}",
+      "about": "À propos de ces montants",
+      "runs": "{profile} : {runs, plural, one {# run} other {# runs}} en {days} jours{spent, select, none {} other {, coût d’environ {spent}}}.",
+      "cheaper": "{model}{source, select, own {, du même fournisseur,} add {, du même fournisseur et pas encore ajouté,} elsewhere {, d’un autre fournisseur pour lequel votre organisation a une clé,} other {}} {cost, select, none {coûte moins} other {coûterait environ {cost}}} pour les mêmes tokens.",
+      "rest": "Les {recorded} dépensés sur cette période comptent aussi {rest, select, test {des runs de test} models {des runs sur d’autres modèles} other {des runs de test et des runs sur d’autres modèles}}, que ces montants laissent de côté.",
+      "nothingChanges": "Rien ne change tant que vous ne changez pas de modèle."
     },
     "saving": "Économise environ {amount} par mois",
     "spends": "Coûte environ {amount} par mois",
@@ -30643,12 +30655,14 @@
       "neverCalledEver": "Aucun agent n’a jamais appelé ses outils · créé le {since}",
       "neverMessagedEver": "Personne ne lui a jamais écrit · créé le {since}",
       "neverCheckedEver": "Jamais lancée · créée le {since}",
-      "evalCost": "{amount} en évals en 30 jours"
+      "evalCost": "{amount} en évals en 30 jours",
+      "summary": "{use}{spend, select, none {} other { · {spend}}}",
+      "summaryCost": "{amount} / 30 jours"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} à examiner depuis le {since}",
       "basesToReview": "{count, plural, one {# base de connaissances} other {# bases de connaissances}} à examiner depuis le {since}",
-      "amount": "environ {amount} par mois",
+      "amount": "économie possible d’environ {amount} par mois",
       "review": "Examiner",
       "allSuggestions": "Toutes les suggestions",
       "dismiss": "Fermer",
@@ -30678,7 +30692,10 @@
       "switched": "{model} est défini dans le brouillon. Publiez pour le mettre en service.",
       "askToAdd": "{model} n’est pas encore ajouté à votre organisation. Demandez à une personne qui gère les modèles de l’ajouter, puis passez-y ici.",
       "compare": "Comparer dans un eval",
-      "noDataset": "Pour comparer les deux modèles dans un eval, cet agent a d’abord besoin d’un dataset. <link>Créer un dataset</link>."
+      "noDataset": "Pour comparer les deux modèles dans un eval, cet agent a d’abord besoin d’un dataset. <link>Créer un dataset</link>.",
+      "title": "Modèle coûteux",
+      "summary": "Dépenses {spent} · Économie possible {saving}/mois",
+      "summaryNames": "{profile} · {cheaper} coûte moins cher"
     },
     "filter": {
       "toReview": "À examiner",
@@ -30722,9 +30739,10 @@
         "moreReasons": "{count, plural, one {+# autre} other {+# autres}}",
         "biggestWins": "Les plus gros gains d'abord",
         "biggestWinsCount": "{shown} sur {total} · économisent ou arrivent à échéance",
+        "biggestWinsYoursCount": "{shown} sur {total} · les vôtres, puis ce qui fait économiser ou arrive à échéance",
         "all": "Toutes les suggestions",
         "otherTypes": "Autres",
-        "countSaving": "{count} · {amount} par mois",
+        "countSaving": "{count} · économie possible de {amount} par mois",
         "dueThisWeek": "Échéance cette semaine",
         "removeFilter": "Retirer le filtre {filter}",
         "noMatch": "Aucune suggestion ne correspond à ces filtres",
@@ -30746,7 +30764,11 @@
           "waiting": "En attente depuis le plus longtemps",
           "due": "Échéance"
         },
-        "moreReasonsNamed": "{count, plural, one {# autre suggestion : {list}} other {# autres suggestions : {list}}}"
+        "moreReasonsNamed": "{count, plural, one {# autre suggestion : {list}} other {# autres suggestions : {list}}}",
+        "groups": {
+          "yours": "Les vôtres",
+          "others": "Les autres"
+        }
       },
       "hidden": {
         "loadFailed": "Impossible de charger ce que vous avez mis de côté.",
@@ -30762,12 +30784,14 @@
         "comesBack": "Revient le {date}",
         "since": "Depuis le {date}",
         "until": "{until, select, never {Jusqu'à ce que quelqu'un l'arrête} other {Jusqu'au {until}}}{who, select, you { · par vous} nobody {} other { · par {name}}}",
-        "note": "« {note} »",
+        "reasonNote": "{reason} · « {note} »",
         "noMatch": "Rien de mis de côté ne correspond"
       },
       "row": {
         "member": "Membre",
-        "owner": "Propriétaire : {name}"
+        "owner": "Propriétaire : {name}",
+        "you": "Vous",
+        "ownedByYou": "Vous appartient"
       },
       "sections": {
         "agents": "Agents",
@@ -30934,7 +30958,7 @@
           "eval_runs": "Runs d'évaluation",
           "other": "Sur d'autres modèles"
         },
-        "events": "Événements",
+        "eventCount": "{count, plural, one {# événement} other {# événements}}",
         "empty": {
           "agent": "Personne ne l'a exécuté au cours de ces 90 jours",
           "routine": "Aucune exécution au cours de ces 90 jours",
@@ -30952,7 +30976,6 @@
           "retention": "Les semaines plus anciennes ne sont plus conservées. Le graphique commence le {date}.",
           "tracking_started": "La lecture a été enregistrée pour la première fois la semaine du {date}."
         },
-        "before": "← Dernière utilisation le {date}",
         "notKept": "Données non conservées",
         "spent": "{amount} dépensés",
         "week": "Semaine du {date}",
@@ -31068,6 +31091,10 @@
           "page_edit_consents": "{count, plural, one {Les éditeurs de # page qui lui appartient ne peuvent plus la republier} other {Les éditeurs de # pages qui lui appartiennent ne peuvent plus les republier}}"
         }
       }
+    },
+    "strip": {
+      "show": "Détails",
+      "hide": "Masquer les détails"
     }
   },
   "accountActivity": {

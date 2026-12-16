@@ -2920,19 +2920,32 @@ These suggestions are raised today:
   ago that had 1 to 20 real runs on its own model in the last 30 days, when
   that model's output price is in the most expensive quarter of the
   organization's priced chat models with a key. The suggestion names a cheaper
-  model the organization can run, and what one run cost on each at the agent's
-  own token counts. It looks first at the organization's other models from the
+  model the organization can run, and what those runs' tokens cost on each over
+  the 30 days, both rounded as the console shows amounts. It looks first at the organization's other models from the
   agent's own provider, then at that provider's current models nobody has added
   yet, which would run on the agent's own key, then at the models of another
   provider the organization has a key for. From the first of these with a
   cheaper model it takes the most expensive one that is still cheaper, the
-  smallest step down. The amount is the 30-day difference. In the agent's Model
+  smallest step down. The amount is the difference of the two totals as shown.
+  When the agent's recorded spend in those days is a tenth or more above what
+  the rule counted, because of test runs or runs on other models, the suggestion
+  says so: the agent's Usage card counts those too. It reads as two lines, what
+  the agent spends and what switching could save, with the run count, both
+  totals and that remainder behind its **?** button. In the agent's Model
   panel, **Review** offers **Compare on an eval**, which runs the published
   version on both models side by side, and **Switch to** the model, which puts
   it in the draft; nothing changes until you publish. A model nobody has added
   yet is added first, on the agent's key, by somebody who manages connections.
   A run records its tokens as one total, so an agent whose version also names
   another model, for a reviewer, a specialist or a capability, is left out.
+
+Above an agent's tabs, the archived items it still binds, the costly-model
+suggestion and the Usage card with its other suggestion sit in one row, one
+line each and one column per card that applies, stacked on a narrow screen:
+how many archived items it uses, what it spends and could save, and when it
+last ran and what it cost in 30 days. **Details** opens the full cards with
+**Restore**, **Unbind**, **Review** and the **?** figures; the page remembers
+for each agent whether they are open, and they start closed.
 
 The other thresholds are kept for the suggestions that read them. See
 [Housekeeping for routines](triggers.md#housekeeping) for how a suggestion
@@ -2970,7 +2983,8 @@ alone. The
 **Agents** page's banner and **To review** count agents alone. The same
 suggestion marks the model in an agent's Model panel. An agent on a costly
 model is marked there too, with **Open the model settings** in place of
-**Archive**; its Model panel shows both models and what a run costs on each.
+**Archive**; its Model panel shows what it spends and could save, and both totals
+behind **?**.
 
 On the **Workflows** page, **To review** lists the workflows with a suggestion,
 and deleting one from its **Review** menu asks you to confirm. A workflow's
@@ -3248,15 +3262,18 @@ The tabs:
 
 - **To review** shows one card per resource, with its reason and the evidence
   for it, what it would save a month, **+1 more** when it has several
-  suggestions, a planned pause or revocation's day, the owner when the list
-  spans more than one, and the **Review** menu. With more than 15 resources and
+  suggestions, a planned pause or revocation's day, the owner, **You** on your
+  own, and the **Review** menu. With more than 15 resources and
   no filter, it shows the biggest wins first, those that save something or are
   due this week, and **Show the other N** lists the rest. Filters narrow it by
   type, owner and reason, a search by name, and it sorts by saving, by how long
-  a resource has waited or by when its action is due.
+  a resource has waited or by when its action is due. When you own any listed
+  resource, yours come first under **Yours**, then **Others**, each in that
+  order, and the biggest-wins view never folds yours away; the detail panel
+  names the owner too, **You** on your own.
 - **Hidden and kept** shows a card for each thing you snoozed, with the day it
   returns and **Remind me now**; each you chose **Never** for, with **Undo**;
-  and each keep on what you may act on, with the reason or note, until when,
+  and each keep on what you may act on, with the reason and any note, until when,
   who kept it and **Stop keeping**. A filter with counts picks one of the three,
   and a search narrows by name. Each name opens the resource's page, or its
   whole list where it has none.
@@ -3282,7 +3299,11 @@ links each resource it lists that way. The panel shows:
   many agents made them; a model profile's runs; an eval suite's runs. A run
   counts as last use does: a Builder test, an eval and an Improve candidate are
   not uses. The day it was last used, and an agent's latest move to another
-  model profile, are marked on the chart. An API key, a vault key and a skill
+  model profile, are marked on the chart, each line labelled with what happened;
+  lines too close to label apart share one label that counts them and lists
+  them on hover or focus. A last use before the 13 weeks is not repeated under
+  the chart when the **Last used** figure gives it; a model change before them
+  is. An API key, a vault key and a skill
   fork have no chart, only the dates below;
 - a week the platform no longer holds the records of as not kept, rather than as
   zero, with why: the resource did not exist yet, [retention](#retention) or a

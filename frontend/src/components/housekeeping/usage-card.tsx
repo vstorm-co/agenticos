@@ -24,6 +24,7 @@ import { FindingActions, type FindingAction } from "./finding-actions";
 import { FindingBadge } from "./finding-badge";
 import { HousekeepingNotice } from "./housekeeping-notice";
 import { announced, PlannedActionBadge, PlannedActionMenu } from "./planned-pause";
+import { StripCell, StripLine } from "./strip";
 
 /** How the card words a use, by what using the resource means. */
 interface UseCopy {
@@ -137,18 +138,25 @@ export function UsageCard({ resourceType, resourceId, review: reviewing }: Usage
       {planned && <PlannedActionBadge planned={planned} />}
     </div>
   );
+  const badge = finding && <FindingBadge finding={finding} />;
   // The suggestion and its menu stand without the usage: a failed read leaves them.
   if (!usage) {
     return finding || pausing ? (
-      <HousekeepingNotice
-        role="region"
-        aria-label={t("title")}
-        icon={Activity}
-        title={t("title")}
-        actions={review}
+      <StripCell
+        summary={
+          <StripLine icon={Activity} label={t("title")} text={t("title")} trailing={badge} />
+        }
       >
-        {badges}
-      </HousekeepingNotice>
+        <HousekeepingNotice
+          role="region"
+          aria-label={t("title")}
+          icon={Activity}
+          title={t("title")}
+          actions={review}
+        >
+          {badges}
+        </HousekeepingNotice>
+      </StripCell>
     ) : null;
   }
   const keep = usage.keep;
@@ -186,130 +194,151 @@ export function UsageCard({ resourceType, resourceId, review: reviewing }: Usage
     }
   }
 
-  return (
-    <HousekeepingNotice
-      role="region"
-      aria-label={t("title")}
-      className="w-full"
-      tone={keep || finding || pausing ? "warning" : "neutral"}
+  const tone = keep || finding || pausing ? "warning" : "neutral";
+  const lastUse =
+    usage.last_used_at === null
+      ? t(usage.never_used ? copy.neverEver : copy.never, {
+          since: usage.unused_since ? dateFormat.format(new Date(usage.unused_since)) : "—",
+        })
+      : t(reader === null ? copy.last : copy.lastBy, {
+          when: timeAgo(usage.last_used_at, tTime, locale),
+          name: reader ?? "",
+        });
+  let spend = "none";
+  if (usage.cost_30d_usd !== null)
+    spend =
+      Number(usage.cost_30d_usd) === 0
+        ? t("noCost")
+        : t("summaryCost", { amount: money.format(usage.cost_30d_usd, locale) });
+  const summary = (
+    <StripLine
       icon={Activity}
-      title={t("title")}
-      actions={
-        finding || pausing || keep ? (
-          <>
-            {review}
-            {keep && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8"
-                disabled={revoke.isPending}
-                onClick={() => void stopKeeping(keep.id)}
-              >
-                {t("revoke")}
-              </Button>
-            )}
-          </>
-        ) : undefined
-      }
-    >
-      {badges}
-      <Stats>
-        {[
-          <span key="use" className="text-foreground">
-            {usage.last_used_at === null
-              ? t(usage.never_used ? copy.neverEver : copy.never, {
-                  since: usage.unused_since ? dateFormat.format(new Date(usage.unused_since)) : "—",
-                })
-              : t(reader === null ? copy.last : copy.lastBy, {
-                  when: timeAgo(usage.last_used_at, tTime, locale),
-                  name: reader ?? "",
-                })}
-          </span>,
-          usage.chats_30d != null && t("chats", { count: usage.chats_30d }),
-          resourceType === "agent" &&
-            delegators.length > 0 &&
-            t.rich("delegatedBy", { names: () => <AgentLinkList agents={delegators} /> }),
-          usage.eval_suite &&
-            t("checksAgent", {
-              named: usage.dependants.length,
-              name: usage.dependants[0]?.name ?? "",
-            }),
-          usage.eval_suite && t("suiteRuns", { count: usage.eval_suite.runs_30d }),
-          usage.eval_suite &&
-            t("scheduledAfterChange", {
-              scheduled: usage.eval_suite.scheduled_30d,
-              changed: usage.eval_suite.after_change_30d,
-            }),
-          usage.workflow && t("workflowRuns", { count: usage.workflow.runs_30d }),
-          usage.workflow &&
-            usage.workflow.last_trigger !== null &&
-            t("lastStartedBy", {
-              trigger: tWorkflows(`trigger.${usage.workflow.last_trigger}`),
-            }),
-          usage.workflow &&
-            (usage.dependants.length + usage.hidden_dependants === 0
-              ? t("usesNothing")
-              : t("uses", {
-                  names: usage.dependants.map((dependant) => dependant.name).join(", "),
-                  hidden: usage.hidden_dependants,
-                  named: usage.dependants.length,
-                })),
-          usage.syncs_30d !== null && t("syncs", { count: usage.syncs_30d }),
-          usage.syncs_30d !== null && t("searchDays", { count: usage.read_days_60d ?? 0 }),
-          (searched || bound) &&
-            (usage.dependants.length + usage.hidden_dependants === 0
-              ? t("noAgents")
-              : t("agents", {
-                  names: usage.dependants.map((dependant) => dependant.name).join(", "),
-                  hidden: usage.hidden_dependants,
-                  named: usage.dependants.length,
-                })),
-          usage.mcp && t("checks", { count: usage.mcp.checks_per_day }),
-          usage.mcp && t("outageAlerts", { count: usage.mcp.outage_alerts_30d }),
-          usage.mcp &&
-            usage.mcp.routines + usage.mcp.watches + usage.mcp.workflows > 0 &&
-            t("heldBy", {
-              routines: usage.mcp.routines,
-              watches: usage.mcp.watches,
-              workflows: usage.mcp.workflows,
-            }),
-          usage.fires_30d !== null && t("fires", { count: usage.fires_30d }),
-          usage.fires_30d !== null &&
-            usage.read_days_60d !== null &&
-            t("readDays", { count: usage.read_days_60d }),
-          usage.cost_30d_usd !== null &&
-            (Number(usage.cost_30d_usd) === 0
-              ? t("noCost")
-              : t("cost", { amount: money.format(usage.cost_30d_usd, locale) })),
-          usage.eval_cost_30d_usd != null &&
-            Number(usage.eval_cost_30d_usd) > 0 &&
-            t("evalCost", { amount: money.format(usage.eval_cost_30d_usd, locale) }),
-        ]}
-      </Stats>
-      {keep && (
-        <p>
-          {keep.expires_at === null
-            ? t("keptForever")
-            : t("kept", { until: dateFormat.format(new Date(keep.expires_at)) })}
-        </p>
-      )}
-      {keep && <KeepDetail keep={keep} me={me} dateFormat={dateFormat} />}
-      {usage.muted && (
-        <div className="text-muted-foreground flex flex-wrap items-center gap-x-2">
-          <span>{t("muted")}</span>
-          <Button
-            variant="link"
-            size="sm"
-            className="h-auto p-0"
-            disabled={unmute.isPending}
-            onClick={() => void remindAgain()}
-          >
-            {t("unmute")}
-          </Button>
-        </div>
-      )}
-    </HousekeepingNotice>
+      tone={tone}
+      label={t("title")}
+      text={t("summary", { use: lastUse, spend })}
+      trailing={badge}
+    />
+  );
+
+  return (
+    <StripCell summary={summary}>
+      <HousekeepingNotice
+        role="region"
+        aria-label={t("title")}
+        className="w-full"
+        tone={tone}
+        icon={Activity}
+        title={t("title")}
+        actions={
+          finding || pausing || keep ? (
+            <>
+              {review}
+              {keep && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8"
+                  disabled={revoke.isPending}
+                  onClick={() => void stopKeeping(keep.id)}
+                >
+                  {t("revoke")}
+                </Button>
+              )}
+            </>
+          ) : undefined
+        }
+      >
+        {badges}
+        <Stats>
+          {[
+            <span key="use" className="text-foreground">
+              {lastUse}
+            </span>,
+            usage.chats_30d != null && t("chats", { count: usage.chats_30d }),
+            resourceType === "agent" &&
+              delegators.length > 0 &&
+              t.rich("delegatedBy", { names: () => <AgentLinkList agents={delegators} /> }),
+            usage.eval_suite &&
+              t("checksAgent", {
+                named: usage.dependants.length,
+                name: usage.dependants[0]?.name ?? "",
+              }),
+            usage.eval_suite && t("suiteRuns", { count: usage.eval_suite.runs_30d }),
+            usage.eval_suite &&
+              t("scheduledAfterChange", {
+                scheduled: usage.eval_suite.scheduled_30d,
+                changed: usage.eval_suite.after_change_30d,
+              }),
+            usage.workflow && t("workflowRuns", { count: usage.workflow.runs_30d }),
+            usage.workflow &&
+              usage.workflow.last_trigger !== null &&
+              t("lastStartedBy", {
+                trigger: tWorkflows(`trigger.${usage.workflow.last_trigger}`),
+              }),
+            usage.workflow &&
+              (usage.dependants.length + usage.hidden_dependants === 0
+                ? t("usesNothing")
+                : t("uses", {
+                    names: usage.dependants.map((dependant) => dependant.name).join(", "),
+                    hidden: usage.hidden_dependants,
+                    named: usage.dependants.length,
+                  })),
+            usage.syncs_30d !== null && t("syncs", { count: usage.syncs_30d }),
+            usage.syncs_30d !== null && t("searchDays", { count: usage.read_days_60d ?? 0 }),
+            (searched || bound) &&
+              (usage.dependants.length + usage.hidden_dependants === 0
+                ? t("noAgents")
+                : t("agents", {
+                    names: usage.dependants.map((dependant) => dependant.name).join(", "),
+                    hidden: usage.hidden_dependants,
+                    named: usage.dependants.length,
+                  })),
+            usage.mcp && t("checks", { count: usage.mcp.checks_per_day }),
+            usage.mcp && t("outageAlerts", { count: usage.mcp.outage_alerts_30d }),
+            usage.mcp &&
+              usage.mcp.routines + usage.mcp.watches + usage.mcp.workflows > 0 &&
+              t("heldBy", {
+                routines: usage.mcp.routines,
+                watches: usage.mcp.watches,
+                workflows: usage.mcp.workflows,
+              }),
+            usage.fires_30d !== null && t("fires", { count: usage.fires_30d }),
+            usage.fires_30d !== null &&
+              usage.read_days_60d !== null &&
+              t("readDays", { count: usage.read_days_60d }),
+            usage.cost_30d_usd !== null &&
+              (Number(usage.cost_30d_usd) === 0
+                ? t("noCost")
+                : t("cost", { amount: money.format(usage.cost_30d_usd, locale) })),
+            usage.eval_cost_30d_usd != null &&
+              Number(usage.eval_cost_30d_usd) > 0 &&
+              t("evalCost", { amount: money.format(usage.eval_cost_30d_usd, locale) }),
+          ]}
+        </Stats>
+        {keep && (
+          <p>
+            {keep.expires_at === null
+              ? t("keptForever")
+              : t("kept", { until: dateFormat.format(new Date(keep.expires_at)) })}
+          </p>
+        )}
+        {keep && <KeepDetail keep={keep} me={me} dateFormat={dateFormat} />}
+        {usage.muted && (
+          <div className="text-muted-foreground flex flex-wrap items-center gap-x-2">
+            <span>{t("muted")}</span>
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto p-0"
+              disabled={unmute.isPending}
+              onClick={() => void remindAgain()}
+            >
+              {t("unmute")}
+            </Button>
+          </div>
+        )}
+      </HousekeepingNotice>
+    </StripCell>
   );
 }
 

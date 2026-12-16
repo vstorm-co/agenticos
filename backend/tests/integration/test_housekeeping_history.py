@@ -167,6 +167,44 @@ class TestWhatCounts:
         assert (theirs.reason, theirs.days, theirs.params) == ("routine_cadence", 40, {"days": 40})
         assert everything.params == {"days": 40, "cost_30d": "12.50"}
 
+    async def test_a_costly_models_earlier_per_run_amounts_stay_hidden_too(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await tenant.person("member")
+        agent = await tenant.agent(owner=member)
+        earlier: dict[str, JsonValue] = {
+            "runs": 9,
+            "days": 30,
+            "profile": "Opus",
+            "cheaper_profile": "Sonnet",
+            "per_run_usd": "1.12",
+            "cheaper_per_run_usd": "0.40",
+        }
+        await _suggest(tenant, "agent", agent.id, rule="agent_expensive_model", params=earlier)
+        await _audit(
+            tenant,
+            "housekeeping.finding_resolved",
+            actor=member,
+            target_type="agent",
+            target_id=agent.id,
+            details={
+                "rule": "agent_expensive_model",
+                "reason": "expensive_model",
+                "params": earlier,
+                "change": "model",
+            },
+        )
+        service = HousekeepingService(db)
+        without = {"runs": 9, "days": 30, "profile": "Opus", "cheaper_profile": "Sonnet"}
+
+        [finding] = (await service.findings(member, rule="agent_expensive_model")).items
+        [entry] = await _history(tenant, member)
+        [everything] = await _history(tenant, tenant.owner)
+
+        assert finding.params == without
+        assert (entry.kind, entry.params) == ("resolved", without)
+        assert everything.params == earlier
+
     async def test_a_routine_is_found_by_the_id_its_agents_entry_carries(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

@@ -171,3 +171,43 @@ export function chartModel(
     })),
   };
 }
+
+/** How many weeks wide a marker's label may be. */
+export const LABEL_SPAN = 4;
+
+/** One label above the chart: the events it names and the line it hangs from. */
+export interface EventLabel {
+  markers: ActivityMarker[];
+  /** The line is this column's right edge. */
+  column: number;
+  /** `before` ends the label at its line, over the week; `after` starts it there. */
+  side: "before" | "after";
+}
+
+/**
+ * The labels for the markers inside the window, left to right, none overlapping:
+ * each is at most `LABEL_SPAN` weeks wide, and a group with no room beside its line
+ * joins the label before it, which then counts its events.
+ */
+export function eventLabels(markers: PlacedMarker[], columns: number): EventLabel[] {
+  const byColumn = new Map<number, ActivityMarker[]>();
+  for (const { marker, column } of markers) {
+    if (column !== null) byColumn.set(column, [...(byColumn.get(column) ?? []), marker]);
+  }
+  const labels: EventLabel[] = [];
+  let free = 0;
+  for (const [column, events] of [...byColumn].sort(([a], [b]) => a - b)) {
+    const line = column + 1;
+    const last = labels.at(-1);
+    if (line - LABEL_SPAN >= free) {
+      labels.push({ markers: events, column, side: "before" });
+      free = line;
+    } else if (last === undefined || (line >= free && line + LABEL_SPAN <= columns)) {
+      labels.push({ markers: events, column, side: "after" });
+      free = line + LABEL_SPAN;
+    } else {
+      last.markers = [...last.markers, ...events];
+    }
+  }
+  return labels;
+}

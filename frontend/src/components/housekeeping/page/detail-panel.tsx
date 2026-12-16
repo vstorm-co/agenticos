@@ -291,7 +291,6 @@ function Body({
           item={item}
           href={href}
           moneyVisible={moneyVisible}
-          showOwner={!member}
           headingId={HEADING_ID}
           headingRef={headingRef}
         />

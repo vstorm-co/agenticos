@@ -237,8 +237,8 @@ function useReason(item: Item): { title: ReactNode; detail: ReactNode } {
         }),
         detail:
           keep.note !== null && keep.note !== "" ? (
-            <span className="[overflow-wrap:anywhere] italic">
-              {t("note", { note: keep.note })}
+            <span className="[overflow-wrap:anywhere]">
+              {t("reasonNote", { reason: tKeep(keep.reason), note: keep.note })}
             </span>
           ) : (
             tKeep(keep.reason)

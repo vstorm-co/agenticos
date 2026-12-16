@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { ActivityWeek, HousekeepingActivity } from "@/lib/housekeeping-api";
-import { chartModel, zoneOf } from "./detail-chart";
+import type { ActivityMarker, ActivityWeek, HousekeepingActivity } from "@/lib/housekeeping-api";
+import { chartModel, eventLabels, type PlacedMarker, zoneOf } from "./detail-chart";
 
 function week(start: string, overrides: Partial<ActivityWeek> = {}): ActivityWeek {
   return {
@@ -145,5 +145,47 @@ describe("zoneOf", () => {
       activity({ weeks: [week("2026-11-23", { primary: 137 }), week("2026-11-30")] }),
     );
     expect(model.ticks).toEqual([0, 70, 140]);
+  });
+});
+
+describe("eventLabels", () => {
+  const change = (at: string): ActivityMarker => ({ kind: "model_change", at, model_label: null });
+  const placed = (...columns: (number | null)[]): PlacedMarker[] =>
+    columns.map((column, index) => ({ marker: change(`2026-10-0${index + 1}`), column }));
+  const shape = (markers: PlacedMarker[], columns = 13) =>
+    eventLabels(markers, columns).map((label) => [label.column, label.side, label.markers.length]);
+
+  it("ends a label at its line, over the week, where there is room", () => {
+    expect(shape(placed(6, 11))).toEqual([
+      [6, "before", 1],
+      [11, "before", 1],
+    ]);
+  });
+
+  it("starts a label at its line near the left edge", () => {
+    expect(shape(placed(0, 9))).toEqual([
+      [0, "after", 1],
+      [9, "before", 1],
+    ]);
+  });
+
+  it("puts the markers of one week in one label", () => {
+    expect(shape(placed(5, 5))).toEqual([[5, "before", 2]]);
+  });
+
+  it("counts a marker with no room beside its line into the label before it", () => {
+    expect(shape(placed(9, 11))).toEqual([[9, "before", 2]]);
+    expect(shape(placed(4, 5, 12))).toEqual([
+      [4, "before", 1],
+      [5, "after", 2],
+    ]);
+  });
+
+  it("leaves out the markers before the window", () => {
+    expect(shape(placed(null, 8))).toEqual([[8, "before", 1]]);
+  });
+
+  it("still labels a chart narrower than one label", () => {
+    expect(shape(placed(0, 1), 2)).toEqual([[0, "after", 2]]);
   });
 });

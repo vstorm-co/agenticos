@@ -1,5 +1,5 @@
 ---
-source_sha: "8095861d1a3c"
+source_sha: "6478b4f30408"
 ---
 
 # Governance { #governance }
@@ -3295,14 +3295,20 @@ Heute entstehen diese Vorschläge:
   Runs auf seinem eigenen Modell hatte, wenn der Ausgabepreis dieses Modells im
   teuersten Viertel der bepreisten Chat-Modelle der Organisation mit Schlüssel
   liegt. Der Vorschlag nennt ein günstigeres Modell, das die Organisation
-  ausführen kann, und was ein Run auf jedem bei den Token-Zahlen des Agents
-  gekostet hat. Er sucht zuerst unter den anderen Modellen der Organisation vom
+  ausführen kann, und was die Tokens dieser Runs über die 30 Tage auf jedem
+  kosten, beide Beträge gerundet, wie die Konsole sie zeigt. Er sucht zuerst unter den anderen Modellen der Organisation vom
   Anbieter des Agents, dann unter den aktuellen Modellen dieses Anbieters, die
   noch niemand hinzugefügt hat und die mit dem Schlüssel des Agents liefen, und
   zuletzt unter den Modellen eines anderen Anbieters, für den die Organisation
   einen Schlüssel hat. Aus der ersten dieser Gruppen mit einem günstigeren
   Modell nimmt er das teuerste, das noch günstiger ist: den kleinsten Schritt
-  nach unten. Der Betrag ist der Unterschied über 30 Tage. Im Model-Panel des
+  nach unten. Der Betrag ist der Unterschied der beiden gezeigten Summen. Liegen
+  die erfassten Ausgaben des Agents in diesen Tagen um ein Zehntel oder mehr
+  über dem, was die Regel gezählt hat, wegen Test-Runs oder Runs auf anderen
+  Modellen, sagt der Vorschlag das: die Nutzungskarte des Agents zählt sie mit.
+  Er steht in zwei Zeilen, was der Agent ausgibt und was ein Wechsel sparen
+  könnte; Anzahl der Runs, beide Summen und dieser Rest liegen hinter seinem
+  **?**-Knopf. Im Model-Panel des
   Agents bietet **Prüfen** **In einem Eval vergleichen**, das die
   veröffentlichte Version auf beiden Modellen nebeneinander ausführt, und
   **Zu … wechseln**, das das Modell in den Entwurf setzt; nichts ändert sich,
@@ -3311,6 +3317,16 @@ Heute entstehen diese Vorschläge:
   Ein Run speichert seine Tokens als eine Summe, deshalb bleibt ein Agent außen
   vor, dessen Version noch ein anderes Modell nennt, für einen Reviewer, einen
   Spezialisten oder eine Capability.
+
+Über den Tabs eines Agents stehen die archivierten Elemente, die er noch
+bindet, der Vorschlag zum teuren Modell und die Karte Nutzung mit seinem
+anderen Vorschlag in einer Reihe, je eine Zeile und eine Spalte pro Karte, die
+zutrifft, auf einem schmalen Bildschirm untereinander: wie viele archivierte
+Elemente er nutzt, was er ausgibt und sparen könnte, und wann er zuletzt lief
+und was er in 30 Tagen gekostet hat. **Details** öffnet die vollständigen
+Karten mit **Wiederherstellen**, **Lösen**, **Prüfen** und den Zahlen hinter
+**?**; die Seite merkt sich für jeden Agent, ob sie offen sind, und sie
+beginnen geschlossen.
 
 Die übrigen Schwellen sind für die Vorschläge hinterlegt, die sie lesen. Wie
 ein Vorschlag auf der Seite Routinen erscheint, beschreibt
@@ -3350,8 +3366,8 @@ aber keine Einstellungen der Organisation, etwa ein Builder, sieht in diesem
 Reiter nur die Modelle. Banner und **Zu prüfen** der Seite **Agents** zählen nur
 Agents. Derselbe Vorschlag markiert das Modell im Model-Panel eines Agents. Ein Agent auf
 einem teuren Modell ist dort ebenfalls markiert, mit **Modelleinstellungen
-öffnen** statt **Archivieren**; sein Model-Panel zeigt beide Modelle und was ein
-Run auf jedem kostet.
+öffnen** statt **Archivieren**; sein Model-Panel zeigt, was er ausgibt und
+sparen könnte, und beide Summen hinter **?**.
 
 Auf der Seite **Workflows** zeigt **Zu prüfen** die Workflows mit einem
 Vorschlag, und das Löschen eines davon über sein Menü **Prüfen** bittet um
@@ -3672,16 +3688,20 @@ Die Tabs:
 
 - **Zu prüfen** zeigt eine Karte pro Ressource, mit dem Grund und seinem Beleg,
   der monatlichen Ersparnis, **+1 weitere**, wenn sie mehrere Vorschläge hat,
-  dem Tag einer geplanten Pause oder eines Widerrufs, dem Eigentümer, wenn die
-  Liste mehr als einen umfasst, und dem Menü **Prüfen**. Bei mehr als 15
+  dem Tag einer geplanten Pause oder eines Widerrufs, dem Eigentümer, bei deinen
+  **Du**, und dem Menü **Prüfen**. Bei mehr als 15
   Ressourcen und ohne Filter zeigt sie zuerst die größten Gewinne, also was
   etwas spart oder diese Woche fällig ist, und **Die anderen N zeigen** listet
   den Rest. Filter grenzen sie nach Typ, Eigentümer und Grund ein, eine Suche
   nach Name, und sortiert wird nach Ersparnis, Wartezeit oder Fälligkeit.
+  Gehört dir eine der gelisteten Ressourcen, stehen deine zuerst unter
+  **Deine**, dann **Andere**, jeweils in dieser Reihenfolge, und die Ansicht
+  der größten Gewinne klappt deine nie weg; auch das Detailfenster nennt den
+  Eigentümer, bei deinen **Du**.
 - **Ausgeblendet und behalten** zeigt eine Karte für alles, was du
   zurückgestellt hast, mit dem Tag seiner Rückkehr und **Jetzt erinnern**; für
   alles, wofür du **Nie** gewählt hast, mit **Rückgängig**; und für jedes
-  Behalten von etwas, worum du dich kümmern darfst, mit Grund oder Notiz, bis
+  Behalten von etwas, worum du dich kümmern darfst, mit Grund und einer etwaigen Notiz, bis
   wann, wer es behalten hat und **Nicht mehr behalten**. Ein Filter mit Zahlen
   wählt eines der drei, eine Suche grenzt nach Name ein. Jeder Name öffnet die
   Seite der Ressource oder, wo sie keine hat, ihre ganze Liste.
@@ -3713,7 +3733,12 @@ Ressource, die sie auflistet. Das Panel zeigt:
   einer Eval-Suite. Ein Run zählt so wie die letzte Nutzung: ein Test im
   Builder, ein Eval und ein Improve-Kandidat sind keine Nutzung. Das Diagramm
   markiert den Tag der letzten Nutzung und den letzten Wechsel eines Agenten
-  zu einem anderen Modellprofil. Ein API-Schlüssel, ein Vault-Schlüssel und ein
+  zu einem anderen Modellprofil, jede Linie beschriftet mit dem, was geschah;
+  Linien, die zu nah beieinander liegen, um sie einzeln zu beschriften, teilen
+  eine Beschriftung, die sie zählt und bei Hover oder Fokus auflistet. Eine
+  letzte Nutzung vor den 13 Wochen wird unter dem Diagramm nicht wiederholt,
+  wenn die Kennzahl **Zuletzt genutzt** sie nennt; ein Modellwechsel davor
+  schon. Ein API-Schlüssel, ein Vault-Schlüssel und ein
   Skill-Fork haben kein Diagramm, nur die Daten unten;
 - eine Woche, deren Datensätze die Plattform nicht mehr hat, als nicht
   aufbewahrt statt als null, mit dem Grund: die Ressource gab es noch nicht,

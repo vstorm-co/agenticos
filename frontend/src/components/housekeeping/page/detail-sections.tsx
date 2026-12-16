@@ -41,14 +41,12 @@ export function DetailHeader({
   item,
   href,
   moneyVisible,
-  showOwner,
   headingId,
   headingRef,
 }: {
   item: HousekeepingItem;
   href: string;
   moneyVisible: boolean;
-  showOwner: boolean;
   headingId: string;
   headingRef: React.Ref<HTMLHeadingElement>;
 }) {
@@ -82,7 +80,7 @@ export function DetailHeader({
           {tag !== null && ` · ${tag}`}
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
-          {showOwner && <OwnerLine owner={item.owner} />}
+          <OwnerLine owner={item.owner} />
           <Link href={href} className="inline-flex items-center gap-1 underline underline-offset-2">
             {t("open", { type: item.resource_type })}
             <ArrowRight aria-hidden className="size-3" />
@@ -140,11 +138,13 @@ export function DetailWhy({
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-baseline gap-2">
                 <span className="min-w-0 flex-1 text-sm font-semibold">{label(finding)}</span>
-                {moneyVisible && finding.estimated_monthly_usd !== null && (
-                  <span className="shrink-0 text-sm font-semibold text-[var(--series-2)] tabular-nums">
-                    {t("saving", { amount: money.format(finding.estimated_monthly_usd, locale) })}
-                  </span>
-                )}
+                {moneyVisible &&
+                  finding.estimated_monthly_usd !== null &&
+                  finding.reason_key !== "expensive_model" && (
+                    <span className="shrink-0 text-sm font-semibold text-[var(--series-2)] tabular-nums">
+                      {t("saving", { amount: money.format(finding.estimated_monthly_usd, locale) })}
+                    </span>
+                  )}
               </div>
               <div className="text-muted-foreground text-[13px]">
                 <FindingDetail finding={finding} />
@@ -170,7 +170,7 @@ export function DetailNext({ item, member }: { item: HousekeepingItem; member: b
   const keep = item.keep;
   return (
     <section aria-labelledby="hk-detail-next" className="space-y-2">
-      <SectionTitle tone="bg-[var(--series-3)]">
+      <SectionTitle>
         <span id="hk-detail-next">{t("title")}</span>
       </SectionTitle>
       {planned !== null && planned.done_at === null ? (

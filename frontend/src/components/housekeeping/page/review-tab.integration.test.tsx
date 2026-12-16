@@ -53,7 +53,7 @@ function finding(overrides: Partial<HousekeepingFinding>): HousekeepingFinding {
     evidence_as_of: "2026-12-01T00:00:00Z",
     first_seen_at: "2026-11-12T00:00:00Z",
     snoozed_until: null,
-    owner: { user_id: "me", name: "Olivia Owner" },
+    owner: { user_id: "olivia", name: "Olivia Owner" },
     ...overrides,
   };
 }
@@ -75,6 +75,9 @@ function wrapper({ children }: { children: ReactNode }) {
   );
 }
 
+const opened = vi.fn();
+const ordered = vi.fn();
+
 function Tab({
   moneyVisible,
   otherTypes,
@@ -83,7 +86,13 @@ function Tab({
   otherTypes: HousekeepingResourceType[];
 }) {
   return (
-    <ReviewTab filters={useReviewFilters()} moneyVisible={moneyVisible} otherTypes={otherTypes} />
+    <ReviewTab
+      filters={useReviewFilters()}
+      moneyVisible={moneyVisible}
+      otherTypes={otherTypes}
+      onOpen={opened}
+      onOrder={ordered}
+    />
   );
 }
 
@@ -96,6 +105,15 @@ function cards() {
   return screen
     .getAllByTestId("housekeeping-card")
     .map((card) => within(card).getAllByRole("link")[0]!.textContent);
+}
+
+/** The card whose name link reads `name`. */
+function cardOf(name: string) {
+  const found = screen
+    .getAllByTestId("housekeeping-card")
+    .find((card) => within(card).getAllByRole("link")[0]!.textContent === name);
+  if (!found) throw new Error(`no card named ${name}`);
+  return found;
 }
 
 /** Sixteen unpriced keys with nothing planned: enough rows to lead with the wins. */
@@ -181,6 +199,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.mocked(apiClient.get).mockReset();
+  opened.mockReset();
+  ordered.mockReset();
   useAuthStore.setState({ user: null });
 });
 
@@ -194,21 +214,31 @@ describe("the To review tab", () => {
     expect(within(writer).getByText("+1 more")).toBeVisible();
     expect(within(writer).getByRole("link", { name: "review writer" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /All suggestions/ })).toHaveTextContent(
-      "All suggestions4 · $8.79 a month",
+      "All suggestions4 · could save $8.79 a month",
     );
     expect(screen.queryByText("Snoozed one")).not.toBeInTheDocument();
   });
 
-  it("names owners only when the cards have more than one", async () => {
+  it("names every card's owner, the reader as You", async () => {
+    findings = findings.map((each) =>
+      each.id === "kpi" ? { ...each, owner: { user_id: "me", name: "Maya Member" } } : each,
+    );
     show();
     await screen.findByText("Ticket triage");
-    expect(screen.getAllByText("Olivia")).toHaveLength(2);
-    expect(screen.getByText("The organization")).toBeVisible();
-    cleanup();
-    findings = findings.filter((each) => each.owner?.user_id === "me");
+    expect(within(cardOf("KPI pull")).getByText("You")).toBeVisible();
+    expect(within(cardOf("KPI pull")).queryByText("Maya")).not.toBeInTheDocument();
+    expect(within(cardOf("Quarterly writer")).getByText("Ana")).toBeVisible();
+    expect(within(cardOf("Ticket triage")).getByText("Olivia")).toBeVisible();
+    expect(within(cardOf("OLD_TOKEN")).getByText("The organization")).toBeVisible();
+  });
+
+  it("keeps the owner on every card for a reader who owns them all", async () => {
+    findings = findings.map((each) => ({ ...each, owner: { user_id: "me", name: "Maya" } }));
     show();
     await screen.findByText("Ticket triage");
-    expect(screen.queryByText("Olivia")).not.toBeInTheDocument();
+    for (const each of screen.getAllByTestId("housekeeping-card")) {
+      expect(within(each).getByText("You")).toBeVisible();
+    }
   });
 
   it("leads with what saves money or falls due past fifteen cards, then shows the others", async () => {
@@ -224,6 +254,54 @@ describe("the To review tab", () => {
     expect(screen.queryByRole("button", { name: /Show the other/ })).not.toBeInTheDocument();
   });
 
+  it("puts the reader's own rows first, each group by saving", async () => {
+    findings = findings.map((each) =>
+      each.id === "kpi" || each.id === "vault"
+        ? { ...each, owner: { user_id: "me", name: "Maya Member" } }
+        : each,
+    );
+    show();
+    await screen.findByText("Ticket triage");
+    const [yours, others] = screen.getAllByRole("region");
+    expect(within(yours!).getByRole("heading", { name: "Yours" })).toBeVisible();
+    expect(within(others!).getByRole("heading", { name: "Others" })).toBeVisible();
+    expect(cards()).toEqual(["KPI pull", "OLD_TOKEN", "Ticket triage", "Quarterly writer"]);
+    expect(ordered).toHaveBeenLastCalledWith(
+      ["routine:r2", "secret:s1", "routine:r1", "agent:a1"],
+      "All suggestions",
+    );
+  });
+
+  it("never folds the reader's own rows away behind the biggest wins", async () => {
+    findings = [
+      ...findings,
+      ...manyKeys().map((key, index) =>
+        index === 0 ? { ...key, owner: { user_id: "me", name: "Maya Member" } } : key,
+      ),
+    ];
+    show();
+    await screen.findByText("Ticket triage");
+    expect(cards()).toEqual(["Key 0", "Ticket triage", "Quarterly writer", "KPI pull"]);
+    expect(screen.getByRole("heading", { name: /Biggest wins first/ })).toHaveTextContent(
+      "4 of 20 · yours, then what saves money or falls due",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Show the other 16" }));
+    expect(cards()).toHaveLength(20);
+    expect(cards()[0]).toBe("Key 0");
+  });
+
+  it("keeps one list without group headings for a reader who owns none of it", async () => {
+    show();
+    await screen.findByText("Ticket triage");
+    expect(screen.queryByRole("heading", { name: "Yours" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Others" })).not.toBeInTheDocument();
+    cleanup();
+    findings = findings.map((each) => ({ ...each, owner: { user_id: "me", name: "Maya" } }));
+    show();
+    await screen.findByText("Ticket triage");
+    expect(screen.queryByRole("heading", { name: "Yours" })).not.toBeInTheDocument();
+  });
+
   it("shows everything a search matches, wins or not", async () => {
     findings = [...findings, ...manyKeys()];
     show();
@@ -237,7 +315,7 @@ describe("the To review tab", () => {
     await screen.findByText("Ticket triage");
     expect(cards()).toEqual(["Ticket triage", "KPI pull"]);
     expect(screen.getByRole("heading", { name: /Routines/ })).toHaveTextContent(
-      "Routines2 · $5.79 a month",
+      "Routines2 · could save $5.79 a month",
     );
     expect(screen.getByRole("link", { name: "Open Routines" })).toHaveAttribute(
       "href",
@@ -276,7 +354,7 @@ describe("the To review tab", () => {
     expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
       "Any owner",
       "Ana Nowak",
-      "You",
+      "Olivia Owner",
       "The organization",
     ]);
     await userEvent.click(screen.getByRole("option", { name: "Ana Nowak" }));
@@ -348,6 +426,38 @@ describe("the To review tab", () => {
     expect(await screen.findByText("No suggestion matches these filters")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(cards()).toHaveLength(4);
+  });
+
+  it("gives a costly model two lines of figures, the rest behind ?", async () => {
+    const user = userEvent.setup();
+    findings = [
+      finding({
+        id: "costly",
+        resource_id: "a9",
+        resource_name: "Contract reviewer",
+        rule: "agent_expensive_model",
+        reason_key: "expensive_model",
+        params: {
+          runs: 9,
+          days: 30,
+          profile: "Opus",
+          cheaper_profile: "Sonnet",
+          same_provider: true,
+          spent_usd: "5.54",
+          cheaper_spent_usd: "1.98",
+        },
+        estimated_monthly_usd: "3.56",
+      }),
+    ];
+    show();
+    const card = (await screen.findAllByTestId("housekeeping-card"))[0]!;
+    expect(card).toHaveTextContent("Spending: $5.54 · Opus");
+    expect(card).toHaveTextContent("Could save: $3.56 a month · Sonnet");
+    await user.click(within(card).getByRole("button", { name: "About these figures" }));
+    const details = await screen.findByRole("dialog");
+    expect(details).toHaveTextContent("Opus: 9 runs in 30 days, costing about $5.54.");
+    await user.click(within(details).getByText(/9 runs in 30 days/));
+    expect(opened).not.toHaveBeenCalled();
   });
 
   it("shows no amounts to a reader who may not see spending", async () => {

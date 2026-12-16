@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { cn } from "@/lib/utils";
 
+import { ExpensiveModelFigures } from "./expensive-model-figures";
+
 const REASONS = [
   "output_unread",
   "paused_long",
@@ -46,18 +48,6 @@ function knownReason(finding: Pick<HousekeepingFinding, "reason_key">): Reason |
 
 function count(value: unknown): number {
   return typeof value === "number" ? value : 0;
-}
-
-function text(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
-
-/** Where the costly-model suggestion's cheaper model comes from, as the copy selects on. */
-function modelSource(params: HousekeepingFinding["params"]): string {
-  if (typeof params.cheaper_model === "string") return "add";
-  if (params.same_provider === true) return "own";
-  if (params.same_provider === false) return "elsewhere";
-  return "unknown";
 }
 
 /** The schedules the sync form offers, as the copy names them. */
@@ -120,25 +110,27 @@ export function FindingSlot({ finding }: { finding: HousekeepingFinding }) {
 
 /**
  * The evidence behind a suggestion, in one sentence from its own figures: "Ran 120
- * times in 30 days; its results are read about every 10 days." Nothing for a reason
- * this console does not know yet.
+ * times in 30 days; its results are read about every 10 days." A costly model is
+ * two lines of figures instead. Nothing for a reason this console does not know yet.
  */
 export function FindingEvidence({
   finding,
   className,
 }: {
-  finding: Pick<HousekeepingFinding, "reason_key" | "params">;
+  finding: Pick<HousekeepingFinding, "reason_key" | "params" | "estimated_monthly_usd">;
   className?: string;
 }) {
   const t = useTranslations("housekeeping.details");
-  const money = useMoney();
-  const locale = useLocale();
   const reason = knownReason(finding);
   if (reason === null) return null;
+  if (reason === "expensive_model") {
+    return (
+      <span className={className}>
+        <ExpensiveModelFigures finding={finding} />
+      </span>
+    );
+  }
   const { params } = finding;
-  // "none" selects the copy without an amount, for a reader who may not see spending.
-  const amount = (value: unknown) =>
-    typeof value === "string" ? money.format(value, locale) : "none";
   return (
     <span className={className}>
       {t(reason, {
@@ -156,11 +148,6 @@ export function FindingEvidence({
         changed: count(params.changed),
         count: count(params.count),
         owned: count(params.owned),
-        profile: text(params.profile),
-        cheaper: text(params.cheaper_profile),
-        source: modelSource(params),
-        perRun: amount(params.per_run_usd),
-        cheaperPerRun: amount(params.cheaper_per_run_usd),
       })}
     </span>
   );
@@ -184,7 +171,7 @@ export function FindingDetail({
       className={cn("flex flex-col gap-0.5 font-normal", wide ? "text-sm" : "max-w-72 text-xs")}
     >
       <FindingEvidence finding={finding} />
-      {finding.estimated_monthly_usd !== null && (
+      {finding.estimated_monthly_usd !== null && reason !== "expensive_model" && (
         <span className="text-muted-foreground">
           {tHousekeeping(
             reason === "output_unread" || reason === "not_searched" ? "spends" : "saving",

@@ -9,3 +9,4 @@ export { HousekeepingNotice, HousekeepingNoticeRow, ReviewButton } from "./house
 export { REVIEW, ReviewFilter, type ReviewFilterOption } from "./review-filter";
 export { PausedByHousekeeping, PlannedActionBadge, PlannedActionMenu } from "./planned-pause";
 export { UsageCard } from "./usage-card";
+export { HousekeepingStrip, StripCell, StripLine } from "./strip";

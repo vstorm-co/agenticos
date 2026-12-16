@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMoney } from "@/components/providers/currency-provider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type {
+  ActivityMarker,
   HousekeepingActivity,
   HousekeepingItem,
   HousekeepingTimelineEvent,
@@ -12,7 +13,16 @@ import type {
 } from "@/lib/housekeeping-api";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
-import { chartModel, type Column, type SeriesTotal, type Tone, zoneOf } from "./detail-chart";
+import {
+  chartModel,
+  type Column,
+  type EventLabel,
+  eventLabels,
+  LABEL_SPAN,
+  type SeriesTotal,
+  type Tone,
+  zoneOf,
+} from "./detail-chart";
 
 const TONE_BG: Record<Tone, string> = {
   teal: "bg-[var(--series-2)]",
@@ -26,19 +36,26 @@ function useShortDate() {
   return (iso: string) => format.format(new Date(iso.length === 10 ? `${iso}T00:00:00` : iso));
 }
 
-/** A section's heading, with the dot every section of the panel leads with. */
+/** What a marker says happened: "Switched to Opus · Nov 23", "Last used Nov 23". */
+function useEventText() {
+  const t = useTranslations("housekeeping.detail.activity");
+  const day = useShortDate();
+  return (marker: ActivityMarker) =>
+    marker.kind === "last_used"
+      ? t("lastUsedOn", { date: day(marker.at) })
+      : t("modelChange", { model: marker.model_label ?? "none", date: day(marker.at) });
+}
+
+/** A section's heading, with what it covers beside it. */
 export function SectionTitle({
   children,
   aside,
-  tone = "bg-muted-foreground/60",
 }: {
   children: React.ReactNode;
   aside?: React.ReactNode;
-  tone?: string;
 }) {
   return (
     <div className="mb-3 flex items-baseline gap-2">
-      <span aria-hidden className={cn("size-2 shrink-0 rounded-full", tone)} />
       <h3 className="text-sm font-semibold">{children}</h3>
       <span className="flex-1" />
       {aside}
@@ -62,10 +79,7 @@ export function DetailActivity({
   if (item.activity === null) return <Timeline item={item} />;
   return (
     <section aria-labelledby="hk-detail-activity">
-      <SectionTitle
-        tone="bg-[var(--series-1)]"
-        aside={<span className="text-muted-foreground text-xs">{t("window")}</span>}
-      >
+      <SectionTitle aside={<span className="text-muted-foreground text-xs">{t("window")}</span>}>
         <span id="hk-detail-activity">{t("title")}</span>
       </SectionTitle>
       <Chart item={item} activity={item.activity} flaggedModel={flaggedModel} />
@@ -90,8 +104,13 @@ function Chart({
     total.measure === "flagged"
       ? t("flagged", { model: flaggedModel ?? "none" })
       : t(`measure.${total.measure}`);
-  const before = model.markers.filter((placed) => placed.column === null);
-  const drawn = model.markers.length > before.length;
+  const event = useEventText();
+  // The Last used figure below already gives that date.
+  const tiled = item.usage !== null && item.usage.last_used_at !== null;
+  const before = model.markers.filter(
+    (placed) => placed.column === null && !(tiled && placed.marker.kind === "last_used"),
+  );
+  const labels = eventLabels(model.markers, model.columns.length);
   const gap = activity.gap_reason;
   return (
     <div className="space-y-3">
@@ -102,44 +121,43 @@ function Chart({
             {label(total)}
           </li>
         ))}
-        {drawn && (
-          <li className="flex items-center gap-1.5">
-            <span aria-hidden className="h-0.5 w-3 bg-[var(--series-3)]" />
-            {t("events")}
-          </li>
-        )}
       </ul>
       <div className="flex gap-2">
         <div
           aria-hidden
-          className="text-muted-foreground flex h-36 flex-col-reverse justify-between font-mono text-[10px] tabular-nums"
+          className="text-muted-foreground flex h-36 flex-col-reverse justify-between self-end font-mono text-[10px] tabular-nums"
         >
           {model.ticks.map((tick) => (
             <span key={tick}>{tick}</span>
           ))}
         </div>
-        <div className="relative h-36 flex-1">
-          <div aria-hidden className="absolute inset-0 flex flex-col justify-between">
-            {model.ticks.map((tick) => (
-              <span key={tick} className="border-foreground/[0.06] border-t" />
-            ))}
-          </div>
-          <ol className="absolute inset-0 flex items-end gap-1" aria-label={t("chart")}>
-            {model.columns.map((column, index) => (
-              <WeekColumn
-                key={column.weekStart}
-                column={column}
-                form={model.form}
-                label={label}
-                markers={model.markers.filter((placed) => placed.column === index)}
-              />
-            ))}
-          </ol>
-          {model.empty && (
-            <p className="text-muted-foreground absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-xs">
-              {t(`empty.${item.resource_type}`)}
-            </p>
+        <div className="min-w-0 flex-1">
+          {labels.length > 0 && (
+            <EventLabels labels={labels} columns={model.columns.length} text={event} />
           )}
+          <div className="relative h-36">
+            <div aria-hidden className="absolute inset-0 flex flex-col justify-between">
+              {model.ticks.map((tick) => (
+                <span key={tick} className="border-foreground/[0.06] border-t" />
+              ))}
+            </div>
+            <ol className="absolute inset-0 flex items-end gap-1" aria-label={t("chart")}>
+              {model.columns.map((column, index) => (
+                <WeekColumn
+                  key={column.weekStart}
+                  column={column}
+                  form={model.form}
+                  label={label}
+                  markers={model.markers.filter((placed) => placed.column === index)}
+                />
+              ))}
+            </ol>
+            {model.empty && (
+              <p className="text-muted-foreground absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-xs">
+                {t(`empty.${item.resource_type}`)}
+              </p>
+            )}
+          </div>
         </div>
       </div>
       <div className="text-muted-foreground flex justify-between pl-6 font-mono text-[10px]">
@@ -154,7 +172,8 @@ function Chart({
           {gap !== null && <span>{t(`gap.${gap}`, { date: day(activity.series_start) })}</span>}
           {before.map(({ marker }) => (
             <span key={`${marker.kind}-${marker.at}`} className="text-[var(--series-3)]">
-              {t("before", { date: day(marker.at) })}
+              <span aria-hidden>← </span>
+              {event(marker)}
             </span>
           ))}
         </p>
@@ -180,6 +199,7 @@ function WeekColumn({
   const locale = useLocale();
   const money = useMoney();
   const day = useShortDate();
+  const event = useEventText();
   const parts = column.kept
     ? column.segments.map((segment) => `${label(segment)}: ${segment.value}`)
     : [t("notKept")];
@@ -240,13 +260,67 @@ function WeekColumn({
         {spent !== null && <span className="text-[var(--series-2)]">{spent}</span>}
         {markers.map(({ marker }) => (
           <span key={`${marker.kind}-${marker.at}`} className="text-[var(--series-3)]">
-            {marker.kind === "last_used"
-              ? t("lastUsedOn", { date: day(marker.at) })
-              : t("modelChange", { model: marker.model_label ?? "none", date: day(marker.at) })}
+            {event(marker)}
           </span>
         ))}
       </TooltipContent>
     </Tooltip>
+  );
+}
+
+/** Where a marker's line sits across the chart, gaps between the weeks included. */
+function lineAt(column: number, columns: number): string {
+  const after = columns - 1 - column;
+  return `calc(${(after / columns) * 100}% + ${(after * 4) / columns}px)`;
+}
+
+/** The row above the chart naming what each marker's line stands for. */
+function EventLabels({
+  labels,
+  columns,
+  text,
+}: {
+  labels: EventLabel[];
+  columns: number;
+  text: (marker: ActivityMarker) => string;
+}) {
+  const t = useTranslations("housekeeping.detail.activity");
+  return (
+    <div className="relative h-5" data-testid="event-labels">
+      {labels.map((label) => {
+        const lines = label.markers.map(text);
+        const at = lineAt(label.column, columns);
+        return (
+          <Tooltip key={`${label.column}-${label.side}`}>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                aria-label={
+                  lines.length === 1
+                    ? lines[0]
+                    : `${t("eventCount", { count: lines.length })}: ${lines.join("; ")}`
+                }
+                className={cn(
+                  "focus-visible:ring-ring absolute top-0 truncate rounded-sm px-1 text-[10px] leading-5 text-[var(--series-3)] focus-visible:ring-2 focus-visible:outline-none",
+                  label.side === "before" ? "text-right" : "text-left",
+                )}
+                style={{
+                  maxWidth: `${(LABEL_SPAN / columns) * 100}%`,
+                  ...(label.side === "before" ? { right: at } : { left: `calc(100% - ${at})` }),
+                }}
+              >
+                {lines.length === 1 ? lines[0] : t("eventCount", { count: lines.length })}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent className="flex flex-col gap-0.5 text-xs">
+              {lines.map((line, index) => (
+                <span key={`${index}-${line}`}>{line}</span>
+              ))}
+            </TooltipContent>
+          </Tooltip>
+        );
+      })}
+    </div>
   );
 }
 
@@ -313,7 +387,7 @@ function MonthlyCosts({ item }: { item: HousekeepingItem }) {
   );
   return (
     <section aria-labelledby="hk-detail-months" className="pt-2">
-      <SectionTitle tone="bg-[var(--series-2)]">
+      <SectionTitle>
         <span id="hk-detail-months">{t("title")}</span>
       </SectionTitle>
       <ul className="grid grid-cols-4 gap-3">
@@ -368,7 +442,7 @@ function Timeline({ item }: { item: HousekeepingItem }) {
   const events = [...item.timeline].reverse();
   return (
     <section aria-labelledby="hk-detail-timeline">
-      <SectionTitle tone="bg-[var(--series-3)]">
+      <SectionTitle>
         <span id="hk-detail-timeline">{t("title")}</span>
       </SectionTitle>
       <p className="text-muted-foreground mb-3 text-xs">{t(`lead.${item.resource_type}`)}</p>
