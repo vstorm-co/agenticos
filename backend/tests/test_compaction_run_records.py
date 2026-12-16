@@ -34,6 +34,7 @@ from app.agents.capabilities.compaction import (
     NotifyingSummarizingCompaction,
     build_strategy,
 )
+from app.agents.tool_call_ids import UniqueToolCallIds
 from app.services.agent_runner import AgentRunnerService, RunSegment
 from app.services.transcript import RecordedToolCall
 from tests.test_agent_runner import _db, _prepared
@@ -68,30 +69,43 @@ STRATEGIES = [
 
 
 def _agent(
-    strategy: Strategy | None, script: Sequence[str]
+    strategy: Strategy | None,
+    script: Sequence[str],
+    *,
+    call_id: str | None = None,
+    renaming: bool = False,
 ) -> Agent[None, str | DeferredToolRequests]:
     """An agent that compacts before every request with `strategy`, calling the tools
-    in `script` in turn and then answering. `send` waits for a person's approval."""
+    in `script` in turn and then answering. `send` waits for a person's approval.
+
+    Each call is named after its script entry, or `call_id` for a provider that
+    reuses one; `renaming` adds the capability every built agent carries."""
     answered = iter(script)
 
     def answer(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
-        call_id = next(answered, None)
-        if call_id is None:
+        step = next(answered, None)
+        if step is None:
             return ModelResponse(parts=[TextPart("done")])
-        tool = "send" if call_id.startswith("send") else "lookup"
+        tool = "send" if step.startswith("send") else "lookup"
         return ModelResponse(
-            parts=[ToolCallPart(tool, json.dumps({"q": call_id}), tool_call_id=call_id)]
+            parts=[ToolCallPart(tool, json.dumps({"q": step}), tool_call_id=call_id or step)]
         )
 
     agent = Agent(
         FunctionModel(answer),
         output_type=[str, DeferredToolRequests],
-        capabilities=[]
-        if strategy is None
-        else [
-            MeteredCompaction(
-                trigger=CompactionTrigger(fraction=0.001, context_window=1_000), wrapped=strategy
-            )
+        capabilities=[
+            *([UniqueToolCallIds()] if renaming else []),
+            *(
+                []
+                if strategy is None
+                else [
+                    MeteredCompaction(
+                        trigger=CompactionTrigger(fraction=0.001, context_window=1_000),
+                        wrapped=strategy,
+                    )
+                ]
+            ),
         ],
     )
 
@@ -240,3 +254,50 @@ async def test_an_approved_call_spanning_a_compaction_settles_exactly_once(strat
     assert _ids(second["tool_calls"]) == ["c4", "c5"]
     assert second["settled"] == {"send3": "sent send3"}
     assert segment.settled == {"send3": "sent send3"}
+
+
+@pytest.mark.parametrize("renaming", [True, False], ids=["renamed", "reused"])
+@pytest.mark.parametrize("strategy", STRATEGIES)
+async def test_a_provider_reusing_an_id_across_a_compaction_records_each_call_apart(
+    strategy: Any, renaming: bool
+) -> None:
+    """Some providers name every response's call `call_0`. Renamed as it arrives,
+    each call has its own id; and where an id is shared anyway, each call keeps its
+    own arguments and result rather than one being written over the other."""
+    result = await _agent(
+        strategy(), ["c1", "c2", "c3", "c4"], call_id="call_0", renaming=renaming
+    ).run("new question")
+    assert result.compactions
+
+    recorded, _segment, _handed, _finish = await _recorded(result)
+
+    calls = recorded["tool_calls"]
+    assert [call.args["q"] for call in calls] == ["c1", "c2", "c3", "c4"]
+    assert all(call.result.startswith(f"found {call.args['q']} ") for call in calls)
+    if renaming:
+        assert _ids(calls) == ["call_0", "call_0~2", "call_0~3", "call_0~4"]
+
+
+@pytest.mark.parametrize("renaming", [True, False], ids=["renamed", "reused"])
+@pytest.mark.parametrize("strategy", STRATEGIES)
+async def test_a_parked_call_sharing_an_earlier_calls_id_stays_pending(
+    strategy: Any, renaming: bool
+) -> None:
+    result = await _agent(
+        strategy(), ["c1", "c2", "send3"], call_id="call_0", renaming=renaming
+    ).run("new question")
+    assert isinstance(result.output, DeferredToolRequests)
+    assert result.compactions
+    (parked,) = result.output.approvals
+
+    recorded, _segment, _handed, _finish = await _recorded(
+        result, parked={parked.tool_call_id: parked.tool_call_id}
+    )
+
+    calls = recorded["tool_calls"]
+    assert [call.args["q"] for call in calls] == ["c1", "c2", "send3"]
+    assert calls[-1].result is None
+    assert [call.result is not None for call in calls[:-1]] == [True, True]
+    assert recorded["parked"] == frozenset({parked.tool_call_id})
+    if renaming:
+        assert parked.tool_call_id == "call_0~3"

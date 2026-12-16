@@ -25,7 +25,7 @@ must not make the run inside it unaccountable.
 import json
 import logging
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
@@ -279,49 +279,41 @@ def tool_calls_in(
     call's `ModelResponse`, so the call - when it is in these messages at all -
     has always been seen first.
 
+    A result belongs to the latest call before it with its id that has none yet,
+    so two calls sharing an id, which some providers reuse, stay two calls. A
+    result whose call already has one, such as a cleared copy, is skipped.
+
     `scripts` holds what each `run_code` script called, by the script's call id
     (`CodeContinuations.script_calls`); the model's messages hold only the script.
     """
-    calls: dict[str, RecordedToolCall] = {}
-    results: dict[str, str] = {}
-    apps: dict[str, McpAppRecord] = {}
+    calls: list[RecordedToolCall] = []
+    awaiting: dict[str, int] = {}
     for message in messages:
         for part in message.parts:
             if isinstance(part, ToolCallPart):
                 identity = (identities or {}).get(
                     part.tool_call_id, (definitions or {}).get(part.tool_name, ToolIdentity())
                 )
-                calls[part.tool_call_id] = RecordedToolCall(
-                    tool_call_id=part.tool_call_id,
-                    tool_name=part.tool_name,
-                    args=part.args_as_dict(raise_if_invalid=False),
-                    tool_id=identity.tool_id,
-                    presentation_kind=identity.presentation_kind,
+                awaiting[part.tool_call_id] = len(calls)
+                calls.append(
+                    RecordedToolCall(
+                        tool_call_id=part.tool_call_id,
+                        tool_name=part.tool_name,
+                        args=part.args_as_dict(raise_if_invalid=False),
+                        tool_id=identity.tool_id,
+                        presentation_kind=identity.presentation_kind,
+                        script_calls=script_calls_record(
+                            (scripts or {}).get(part.tool_call_id, ()),
+                            omitted=(omitted_scripts or {}).get(part.tool_call_id, 0),
+                        ),
+                    )
                 )
-            elif (
-                isinstance(part, ToolReturnPart)
-                and part.tool_call_id in calls
-                and part.tool_call_id not in results
-            ):
-                results[part.tool_call_id] = _result_text(part)
-                if (app := app_record(part.metadata)) is not None:
-                    apps[part.tool_call_id] = app
-    return [
-        RecordedToolCall(
-            tool_call_id=call.tool_call_id,
-            tool_name=call.tool_name,
-            args=call.args,
-            result=results.get(call.tool_call_id),
-            tool_id=call.tool_id,
-            presentation_kind=call.presentation_kind,
-            mcp_app=apps.get(call.tool_call_id),
-            script_calls=script_calls_record(
-                (scripts or {}).get(call.tool_call_id, ()),
-                omitted=(omitted_scripts or {}).get(call.tool_call_id, 0),
-            ),
-        )
-        for call in calls.values()
-    ]
+            elif isinstance(part, ToolReturnPart) and part.tool_call_id in awaiting:
+                index = awaiting.pop(part.tool_call_id)
+                calls[index] = replace(
+                    calls[index], result=_result_text(part), mcp_app=app_record(part.metadata)
+                )
+    return calls
 
 
 def settled_calls_in(messages: Sequence[ModelMessage]) -> dict[str, str]:

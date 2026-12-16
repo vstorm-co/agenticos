@@ -2675,6 +2675,72 @@ class TestStreamingAModelResponse:
             )
         ]
 
+    async def test_after_a_compaction_the_console_and_the_run_agree_on_a_renamed_id(self):
+        """The stream renames a reused id before the console hears of it, and the
+        capability renames the finished response. A compaction removes the earlier
+        call from the history both read, so both must still count its id as used,
+        or the console shows one id and the transcript another."""
+        from pydantic_ai_harness.compaction import SlidingWindowCompaction
+
+        from app.agents.capabilities.compaction import CompactionTrigger, MeteredCompaction
+        from app.agents.tool_call_ids import UniqueToolCallIds
+        from app.services.transcript import run_messages
+
+        def respond(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+            raise AssertionError("streamed")
+
+        answered = 0
+
+        async def stream(
+            _messages: list[ModelMessage], _info: AgentInfo
+        ) -> AsyncIterator[str | DeltaToolCalls]:
+            nonlocal answered
+            answered += 1
+            if answered > 3:
+                yield "done"
+            else:
+                yield {
+                    0: DeltaToolCall(
+                        name="count_open", json_args='{"team": "sales"}', tool_call_id="call_0"
+                    )
+                }
+
+        agent = PydanticAgent(
+            FunctionModel(respond, stream_function=stream),
+            deps_type=AgentDeps,
+            tools=[count_open],
+            capabilities=[
+                UniqueToolCallIds(),
+                MeteredCompaction(
+                    trigger=CompactionTrigger(fraction=0.001, context_window=1_000),
+                    wrapped=SlidingWindowCompaction(
+                        keep_messages=2, preserve_first_user_message=False
+                    ),
+                ),
+            ],
+        )
+        session = _session()
+
+        async with agent.iter("how many?", deps=AgentDeps()) as agent_run:
+            await _frames(session).drive(agent_run)
+        result = agent_run.result
+        assert result is not None
+        assert result.compactions
+
+        shown = [
+            payload["tool_call_id"]
+            for name, payload in _sent_events(session)
+            if name == "part_start" and payload.get("part_type") == "ToolCallPart"
+        ]
+        kept = [
+            part.tool_call_id
+            for message in run_messages(result)
+            if isinstance(message, ModelResponse)
+            for part in message.parts
+            if isinstance(part, ToolCallPart)
+        ]
+        assert shown == kept == ["call_0", "call_0~2", "call_0~3"]
+
     async def test_the_frame_that_says_the_answer_has_started(self):
         session = _session()
 

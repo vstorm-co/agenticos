@@ -162,8 +162,14 @@ run's tool calls through `run_messages`, which puts back what each kept
 `CompactionRecord.summarized` holds from this run (`message.run_id`). Messages
 from an earlier run, or from a history stored before messages carried a run id,
 are left out: whoever made them recorded them. Clearing tool results keeps the
-message and replaces its content, so the first return of each call is the one
-recorded.
+message and replaces its content, so a result goes to the latest call before it
+with its id that has none yet, and a cleared copy finds its call answered.
+
+A provider that names every response's call `call_0` relies on
+`UniqueToolCallIds` renaming a reused id as it arrives. After a compaction the
+earlier call is no longer in the history the next request carries, so the
+capability keeps the run's used ids itself, and the stream renames by the
+history plus what the run's compactions replaced. Both pick the same id.
 
 ## Metering
 

@@ -25,7 +25,8 @@ Two things are versioned separately from this file and worth knowing about:
   through keep every tool call they made. Before, the calls made before the
   compaction were missing from the run's transcript and from what it handed to
   a workflow step or a channel. An approval left open across a compaction is
-  still settled once.
+  still settled once. A provider that reuses a tool call id across the
+  compaction no longer has a later call recorded with an earlier call's result.
 
 ### Changed
 
