@@ -4255,7 +4255,7 @@
         "description": "Was Sie archivieren oder seltener ausführen könnten, weil es niemand nutzt, was das nach Typ und über die letzten acht Wochen spart, und jeder Vorschlag zur Prüfung.",
         "empty": "Nichts zu prüfen.",
         "toReview": "{count, plural, one {# Eintrag zu prüfen} other {# Einträge zu prüfen}}",
-        "amount": "etwa {amount} pro Monat",
+        "amount": "mögliche Ersparnis etwa {amount} im Monat",
         "typeNames": {
           "agent": "Agents",
           "workflow": "Workflows",
@@ -31931,7 +31931,7 @@
     "banner": {
       "toReview": "{count, plural, one {# Routine} other {# Routinen}} zu prüfen seit {since}",
       "basesToReview": "{count, plural, one {# Wissensdatenbank} other {# Wissensdatenbanken}} zu prüfen seit {since}",
-      "amount": "etwa {amount} im Monat",
+      "amount": "mögliche Ersparnis etwa {amount} im Monat",
       "review": "Prüfen",
       "allSuggestions": "Alle Vorschläge",
       "dismiss": "Schließen",
@@ -32007,7 +32007,7 @@
         "biggestWinsCount": "{shown} von {total} · sparen Geld oder werden fällig",
         "all": "Alle Vorschläge",
         "otherTypes": "Sonstige",
-        "countSaving": "{count} · {amount} pro Monat",
+        "countSaving": "{count} · mögliche Ersparnis {amount} im Monat",
         "dueThisWeek": "Diese Woche fällig",
         "removeFilter": "Filter {filter} entfernen",
         "noMatch": "Kein Vorschlag passt zu diesen Filtern",

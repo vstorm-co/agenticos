@@ -4236,7 +4236,7 @@
         "description": "Những gì bạn có thể lưu trữ hoặc chạy thưa hơn vì không ai dùng, khoản tiết kiệm theo loại và trong tám tuần qua, cùng mọi đề xuất cần xem xét.",
         "empty": "Không có gì cần xem lại.",
         "toReview": "{count, plural, other {# mục cần xem lại}}",
-        "amount": "khoảng {amount} mỗi tháng",
+        "amount": "có thể tiết kiệm khoảng {amount} mỗi tháng",
         "typeNames": {
           "agent": "Agent",
           "workflow": "Workflow",
@@ -32617,7 +32617,7 @@
     "banner": {
       "toReview": "{count, plural, other {# tác vụ định kỳ}} cần xem lại từ {since}",
       "basesToReview": "{count, plural, other {# kho tri thức}} cần xem lại từ {since}",
-      "amount": "khoảng {amount} mỗi tháng",
+      "amount": "có thể tiết kiệm khoảng {amount} mỗi tháng",
       "review": "Xem lại",
       "allSuggestions": "Tất cả đề xuất",
       "dismiss": "Đóng",
@@ -32693,7 +32693,7 @@
         "biggestWinsCount": "{shown}/{total} · tiết kiệm tiền hoặc sắp đến hạn",
         "all": "Tất cả đề xuất",
         "otherTypes": "Khác",
-        "countSaving": "{count} · {amount} mỗi tháng",
+        "countSaving": "{count} · có thể tiết kiệm {amount} mỗi tháng",
         "dueThisWeek": "Đến hạn tuần này",
         "removeFilter": "Bỏ bộ lọc {filter}",
         "noMatch": "Không có đề xuất nào khớp bộ lọc này",

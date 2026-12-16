@@ -4168,7 +4168,7 @@
         "description": "Ce que vous pourriez archiver ou ralentir parce que personne ne l'utilise, ce que cela économiserait par type et sur les huit dernières semaines, et chaque suggestion à examiner.",
         "empty": "Rien à examiner.",
         "toReview": "{count, plural, one {# élément à examiner} other {# éléments à examiner}}",
-        "amount": "environ {amount} par mois",
+        "amount": "économie possible d’environ {amount} par mois",
         "typeNames": {
           "agent": "Agents",
           "workflow": "Workflows",
@@ -30658,7 +30658,7 @@
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} à examiner depuis le {since}",
       "basesToReview": "{count, plural, one {# base de connaissances} other {# bases de connaissances}} à examiner depuis le {since}",
-      "amount": "environ {amount} par mois",
+      "amount": "économie possible d’environ {amount} par mois",
       "review": "Examiner",
       "allSuggestions": "Toutes les suggestions",
       "dismiss": "Fermer",
@@ -30734,7 +30734,7 @@
         "biggestWinsCount": "{shown} sur {total} · économisent ou arrivent à échéance",
         "all": "Toutes les suggestions",
         "otherTypes": "Autres",
-        "countSaving": "{count} · {amount} par mois",
+        "countSaving": "{count} · économie possible de {amount} par mois",
         "dueThisWeek": "Échéance cette semaine",
         "removeFilter": "Retirer le filtre {filter}",
         "noMatch": "Aucune suggestion ne correspond à ces filtres",

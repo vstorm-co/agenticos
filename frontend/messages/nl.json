@@ -4275,7 +4275,7 @@
         "description": "Wat u kunt archiveren of minder vaak laten draaien omdat niemand het gebruikt, wat dat per type en over de laatste acht weken bespaart, en elke suggestie om te bekijken.",
         "empty": "Niets te beoordelen.",
         "toReview": "{count, plural, one {# item te beoordelen} other {# items te beoordelen}}",
-        "amount": "ongeveer {amount} per maand",
+        "amount": "mogelijke besparing van ongeveer {amount} per maand",
         "typeNames": {
           "agent": "Agents",
           "workflow": "Workflows",
@@ -32501,7 +32501,7 @@
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} te bekijken sinds {since}",
       "basesToReview": "{count, plural, one {# kennisbank} other {# kennisbanken}} te bekijken sinds {since}",
-      "amount": "ongeveer {amount} per maand",
+      "amount": "mogelijke besparing van ongeveer {amount} per maand",
       "review": "Bekijken",
       "allSuggestions": "Alle suggesties",
       "dismiss": "Sluiten",
@@ -32577,7 +32577,7 @@
         "biggestWinsCount": "{shown} van {total} · besparen geld of vervallen",
         "all": "Alle suggesties",
         "otherTypes": "Overig",
-        "countSaving": "{count} · {amount} per maand",
+        "countSaving": "{count} · mogelijke besparing van {amount} per maand",
         "dueThisWeek": "Vervalt deze week",
         "removeFilter": "Filter {filter} verwijderen",
         "noMatch": "Geen suggestie past bij deze filters",

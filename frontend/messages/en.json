@@ -4275,7 +4275,7 @@
         "description": "What you could archive or slow down because nobody uses it, what that would save by type and over the last eight weeks, and every suggestion to review.",
         "empty": "Nothing to review.",
         "toReview": "{count, plural, one {# thing to review} other {# things to review}}",
-        "amount": "about {amount} a month",
+        "amount": "could save about {amount} a month",
         "typeNames": {
           "agent": "Agents",
           "workflow": "Workflows",
@@ -32617,7 +32617,7 @@
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} to review since {since}",
       "basesToReview": "{count, plural, one {# knowledge base} other {# knowledge bases}} to review since {since}",
-      "amount": "about {amount} a month",
+      "amount": "could save about {amount} a month",
       "review": "Review",
       "allSuggestions": "All suggestions",
       "dismiss": "Dismiss",
@@ -32693,7 +32693,7 @@
         "biggestWinsCount": "{shown} of {total} · save money or fall due",
         "all": "All suggestions",
         "otherTypes": "Other",
-        "countSaving": "{count} · {amount} a month",
+        "countSaving": "{count} · could save {amount} a month",
         "dueThisWeek": "Falls due this week",
         "removeFilter": "Remove the {filter} filter",
         "noMatch": "No suggestion matches these filters",

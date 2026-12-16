@@ -4275,7 +4275,7 @@
         "description": "O que você poderia arquivar ou desacelerar porque ninguém usa, quanto isso economizaria por tipo e nas últimas oito semanas, e cada sugestão para revisar.",
         "empty": "Nada para revisar.",
         "toReview": "{count, plural, one {# item para revisar} other {# itens para revisar}}",
-        "amount": "cerca de {amount} por mês",
+        "amount": "economia possível de cerca de {amount} por mês",
         "typeNames": {
           "agent": "Agents",
           "workflow": "Workflows",
@@ -32501,7 +32501,7 @@
     "banner": {
       "toReview": "{count, plural, one {# rotina} other {# rotinas}} para revisar desde {since}",
       "basesToReview": "{count, plural, one {# base de conhecimento} other {# bases de conhecimento}} para revisar desde {since}",
-      "amount": "cerca de {amount} por mês",
+      "amount": "economia possível de cerca de {amount} por mês",
       "review": "Revisar",
       "allSuggestions": "Todas as sugestões",
       "dismiss": "Fechar",
@@ -32577,7 +32577,7 @@
         "biggestWinsCount": "{shown} de {total} · economizam ou vencem",
         "all": "Todas as sugestões",
         "otherTypes": "Outros",
-        "countSaving": "{count} · {amount} por mês",
+        "countSaving": "{count} · economia possível de {amount} por mês",
         "dueThisWeek": "Vence esta semana",
         "removeFilter": "Remover o filtro {filter}",
         "noMatch": "Nenhuma sugestão corresponde a estes filtros",

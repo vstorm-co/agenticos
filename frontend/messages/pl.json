@@ -7157,7 +7157,7 @@
         "description": "Co możesz zarchiwizować albo uruchamiać rzadziej, bo nikt tego nie używa, ile to zaoszczędzi według typu i w ostatnich ośmiu tygodniach, oraz każda sugestia do przejrzenia.",
         "empty": "Nie ma nic do przejrzenia.",
         "toReview": "{count, plural, one {# rzecz do przejrzenia} few {# rzeczy do przejrzenia} many {# rzeczy do przejrzenia} other {# rzeczy do przejrzenia}}",
-        "amount": "około {amount} miesięcznie",
+        "amount": "możliwa oszczędność około {amount} miesięcznie",
         "typeNames": {
           "agent": "Agenci",
           "workflow": "Workflowy",
@@ -32384,7 +32384,7 @@
     "banner": {
       "toReview": "{count, plural, one {# rutyna} few {# rutyny} many {# rutyn} other {# rutyny}} do przejrzenia od {since}",
       "basesToReview": "{count, plural, one {# baza wiedzy} few {# bazy wiedzy} many {# baz wiedzy} other {# bazy wiedzy}} do przejrzenia od {since}",
-      "amount": "około {amount} miesięcznie",
+      "amount": "możliwa oszczędność około {amount} miesięcznie",
       "review": "Przejrzyj",
       "allSuggestions": "Wszystkie sugestie",
       "dismiss": "Zamknij",
@@ -32460,7 +32460,7 @@
         "biggestWinsCount": "{shown} z {total} · oszczędzają lub mają termin",
         "all": "Wszystkie sugestie",
         "otherTypes": "Inne",
-        "countSaving": "{count} · {amount} miesięcznie",
+        "countSaving": "{count} · możliwa oszczędność {amount} miesięcznie",
         "dueThisWeek": "Termin w tym tygodniu",
         "removeFilter": "Usuń filtr: {filter}",
         "noMatch": "Żadna sugestia nie pasuje do tych filtrów",

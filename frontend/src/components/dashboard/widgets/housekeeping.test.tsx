@@ -306,7 +306,7 @@ describe("the housekeeping card", () => {
 
     expect(container.querySelector("[data-widget-empty]")).toBeNull();
     expect(screen.getByText(/5 things to review/)).toBeVisible();
-    expect(screen.getByText(/about \$46\.00 a month/)).toBeVisible();
+    expect(screen.getByText(/· could save about \$46\.00 a month/)).toBeVisible();
     expect(state.types).toEqual([
       "agent",
       "workflow",

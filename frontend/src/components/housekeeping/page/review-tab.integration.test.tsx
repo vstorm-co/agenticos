@@ -202,7 +202,7 @@ describe("the To review tab", () => {
     expect(within(writer).getByText("+1 more")).toBeVisible();
     expect(within(writer).getByRole("link", { name: "review writer" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /All suggestions/ })).toHaveTextContent(
-      "All suggestions4 · $8.79 a month",
+      "All suggestions4 · could save $8.79 a month",
     );
     expect(screen.queryByText("Snoozed one")).not.toBeInTheDocument();
   });
@@ -245,7 +245,7 @@ describe("the To review tab", () => {
     await screen.findByText("Ticket triage");
     expect(cards()).toEqual(["Ticket triage", "KPI pull"]);
     expect(screen.getByRole("heading", { name: /Routines/ })).toHaveTextContent(
-      "Routines2 · $5.79 a month",
+      "Routines2 · could save $5.79 a month",
     );
     expect(screen.getByRole("link", { name: "Open Routines" })).toHaveAttribute(
       "href",

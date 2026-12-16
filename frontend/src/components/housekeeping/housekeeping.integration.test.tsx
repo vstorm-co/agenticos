@@ -905,7 +905,7 @@ describe("the review banner", () => {
     const onReview = banner();
 
     expect(await screen.findByText(/3 routines to review since Nov 12, 2026/)).toBeVisible();
-    expect(screen.getByText(/about \$10\.00 a month/)).toBeVisible();
+    expect(screen.getByText(/· could save about \$10\.00 a month/)).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Review" }));
     expect(onReview).toHaveBeenCalledOnce();
   });
