@@ -30772,7 +30772,7 @@
         "comesBack": "Revient le {date}",
         "since": "Depuis le {date}",
         "until": "{until, select, never {Jusqu'à ce que quelqu'un l'arrête} other {Jusqu'au {until}}}{who, select, you { · par vous} nobody {} other { · par {name}}}",
-        "note": "« {note} »",
+        "reasonNote": "{reason} · « {note} »",
         "noMatch": "Rien de mis de côté ne correspond"
       },
       "row": {

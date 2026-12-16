@@ -32731,7 +32731,7 @@
         "comesBack": "Quay lại vào {date}",
         "since": "Từ {date}",
         "until": "{until, select, never {Cho đến khi có người dừng} other {Đến {until}}}{who, select, you { · bởi bạn} nobody {} other { · bởi {name}}}",
-        "note": "“{note}”",
+        "reasonNote": "{reason} · “{note}”",
         "noMatch": "Không có mục đã để sang bên nào khớp"
       },
       "row": {

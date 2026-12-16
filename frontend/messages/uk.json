@@ -32500,7 +32500,7 @@
         "comesBack": "Повернеться {date}",
         "since": "З {date}",
         "until": "{until, select, never {Доки хтось не скасує} other {До {until}}}{who, select, you { · вами} nobody {} other { · {name}}}",
-        "note": "«{note}»",
+        "reasonNote": "{reason} · «{note}»",
         "noMatch": "Нічого з відкладеного не підходить"
       },
       "row": {

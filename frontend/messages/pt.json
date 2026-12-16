@@ -32615,7 +32615,7 @@
         "comesBack": "Volta em {date}",
         "since": "Desde {date}",
         "until": "{until, select, never {Até alguém interromper} other {Até {until}}}{who, select, you { · por você} nobody {} other { · por {name}}}",
-        "note": "“{note}”",
+        "reasonNote": "{reason} · “{note}”",
         "noMatch": "Nada deixado de lado corresponde"
       },
       "row": {

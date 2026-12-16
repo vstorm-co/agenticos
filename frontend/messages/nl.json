@@ -32615,7 +32615,7 @@
         "comesBack": "Komt terug op {date}",
         "since": "Sinds {date}",
         "until": "{until, select, never {Tot iemand het stopt} other {Tot {until}}}{who, select, you { · door jou} nobody {} other { · door {name}}}",
-        "note": "‘{note}’",
+        "reasonNote": "{reason} · ‘{note}’",
         "noMatch": "Niets opzijgezets komt overeen"
       },
       "row": {

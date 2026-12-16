@@ -29509,7 +29509,7 @@
         "comesBack": "{date} tarihinde geri gelir",
         "since": "{date} tarihinden beri",
         "until": "{until, select, never {Biri durdurana kadar} other {{until} tarihine kadar}}{who, select, you { · sizin tarafınızdan} nobody {} other { · {name} tarafından}}",
-        "note": "“{note}”",
+        "reasonNote": "{reason} · “{note}”",
         "noMatch": "Kenara ayrılanlardan eşleşen yok"
       },
       "row": {

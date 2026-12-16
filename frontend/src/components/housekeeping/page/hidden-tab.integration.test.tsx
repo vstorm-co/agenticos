@@ -245,7 +245,9 @@ describe("the Hidden and kept tab", () => {
     await screen.findByText("Seasonal wiki");
     const wiki = card("Seasonal wiki");
     expect(within(wiki).getByText("Until somebody stops it · by Ana Nowak")).toBeVisible();
-    expect(within(wiki).getByText("“Needed for the year-end close”")).toBeVisible();
+    expect(
+      within(wiki).getByText("It is needed at certain times · “Needed for the year-end close”"),
+    ).toBeVisible();
     const nightly = card("Nightly checks");
     expect(within(nightly).getByText(/· by you$/)).toBeVisible();
     expect(within(nightly).getByText("Another reason")).toBeVisible();

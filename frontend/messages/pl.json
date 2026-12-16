@@ -32498,7 +32498,7 @@
         "comesBack": "Wraca {date}",
         "since": "Od {date}",
         "until": "{until, select, never {Dopóki ktoś tego nie wyłączy} other {Do {until}}}{who, select, you { · przez Ciebie} nobody {} other { · przez: {name}}}",
-        "note": "„{note}”",
+        "reasonNote": "{reason} · „{note}”",
         "noMatch": "Nic odłożonego nie pasuje"
       },
       "row": {

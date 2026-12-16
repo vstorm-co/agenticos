@@ -32731,7 +32731,7 @@
         "comesBack": "Comes back on {date}",
         "since": "Since {date}",
         "until": "{until, select, never {Until somebody stops it} other {Until {until}}}{who, select, you { · by you} nobody {} other { · by {name}}}",
-        "note": "“{note}”",
+        "reasonNote": "{reason} · “{note}”",
         "noMatch": "Nothing set aside matches"
       },
       "row": {

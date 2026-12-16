@@ -32045,7 +32045,7 @@
         "comesBack": "Kommt am {date} zurück",
         "since": "Seit {date}",
         "until": "{until, select, never {Bis jemand es beendet} other {Bis {until}}}{who, select, you { · von dir} nobody {} other { · von {name}}}",
-        "note": "„{note}“",
+        "reasonNote": "{reason} · „{note}“",
         "noMatch": "Nichts Zurückgestelltes passt"
       },
       "row": {
