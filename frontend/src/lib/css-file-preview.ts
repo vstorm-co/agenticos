@@ -55,7 +55,8 @@ export class WorkspacePreviewAssets {
   }
 
   private reserve(path: string): void {
-    if (++this.files > MAX_ASSETS) throw new HtmlPreviewAssetError(path);
+    if (this.bytes >= MAX_BYTES || this.output >= MAX_OUTPUT || ++this.files > MAX_ASSETS)
+      throw new HtmlPreviewAssetError(path);
   }
 
   private account(path: string, bytes: number): void {

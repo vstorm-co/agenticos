@@ -275,3 +275,14 @@ it("stops reading after the shared asset limit even if every image is missing", 
   expect(bytes).toHaveBeenCalledTimes(64);
   expect(result.content).not.toContain("src=");
 });
+
+it("stops fetching new images after the input budget is exhausted", async () => {
+  const bytes = vi.fn().mockResolvedValue(new Blob([new Uint8Array(8 * 1024 * 1024 + 1)]));
+  const file = {
+    content: '<img src="first.png"><img alt="next" src="next.png">',
+    truncated: false,
+  };
+  const result = await prepareHtmlFilePreview("index.html", file, vi.fn(), bytes);
+  expect(bytes).toHaveBeenCalledTimes(1);
+  expect(result.content).toContain('<img><img alt="next">');
+});
