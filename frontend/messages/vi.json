@@ -32535,7 +32535,8 @@
       "notePlaceholderPersonal": "Điều bạn muốn ghi nhớ về mục này",
       "durationsPersonal": {
         "never": "Cho đến khi bạn dừng"
-      }
+      },
+      "reasonPlaceholder": "Chọn lý do"
     },
     "delete": {
       "title": "Xóa {name}?",

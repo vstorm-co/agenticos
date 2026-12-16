@@ -47,7 +47,7 @@ export function KeepDialog({
   const tc = useTranslations("common");
   const tHousekeeping = useTranslations("housekeeping");
   const { keep, revoke } = useHousekeepingDecisions();
-  const [reason, setReason] = useState<KeepReason>("seasonal");
+  const [reason, setReason] = useState<KeepReason | null>(null);
   const [duration, setDuration] = useState<KeepDuration>("3m");
   const [note, setNote] = useState("");
 
@@ -60,6 +60,7 @@ export function KeepDialog({
   }
 
   async function save() {
+    if (reason === null) return;
     try {
       const kept = await keep.mutateAsync({
         resource_type: resourceType,
@@ -89,9 +90,12 @@ export function KeepDialog({
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="keep-reason">{t("reason")}</Label>
-            <Select value={reason} onValueChange={(value) => setReason(value as KeepReason)}>
+            <Select
+              value={reason ?? undefined}
+              onValueChange={(value) => setReason(value as KeepReason)}
+            >
               <SelectTrigger id="keep-reason">
-                <SelectValue />
+                <SelectValue placeholder={t("reasonPlaceholder")} />
               </SelectTrigger>
               <SelectContent>
                 {REASONS.map((value) => (
@@ -134,7 +138,7 @@ export function KeepDialog({
           <Button variant="outline" onClick={onClose}>
             {tc("cancel")}
           </Button>
-          <Button onClick={() => void save()} disabled={keep.isPending}>
+          <Button onClick={() => void save()} disabled={reason === null || keep.isPending}>
             {t("save")}
           </Button>
         </DialogFooter>

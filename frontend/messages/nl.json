@@ -32419,7 +32419,8 @@
       "notePlaceholderPersonal": "Wat je erover wilt onthouden",
       "durationsPersonal": {
         "never": "Tot jij het stopt"
-      }
+      },
+      "reasonPlaceholder": "Kies een reden"
     },
     "delete": {
       "title": "{name} verwijderen?",

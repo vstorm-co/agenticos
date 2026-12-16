@@ -32419,7 +32419,8 @@
       "notePlaceholderPersonal": "O que você quer lembrar sobre isso",
       "durationsPersonal": {
         "never": "Até você interromper"
-      }
+      },
+      "reasonPlaceholder": "Escolha um motivo"
     },
     "delete": {
       "title": "Excluir {name}?",

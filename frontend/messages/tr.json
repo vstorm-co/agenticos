@@ -29313,7 +29313,8 @@
       "notePlaceholderPersonal": "Bununla ilgili hatırlamak istedikleriniz",
       "durationsPersonal": {
         "never": "Siz durdurana kadar"
-      }
+      },
+      "reasonPlaceholder": "Bir neden seçin"
     },
     "delete": {
       "title": "{name} silinsin mi?",

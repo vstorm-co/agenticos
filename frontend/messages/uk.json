@@ -32304,7 +32304,8 @@
       "notePlaceholderPersonal": "Що ви хочете про це пам'ятати",
       "durationsPersonal": {
         "never": "Поки ви не скасуєте"
-      }
+      },
+      "reasonPlaceholder": "Виберіть причину"
     },
     "delete": {
       "title": "Видалити {name}?",

@@ -98,6 +98,12 @@ function usage(overrides: Partial<ResourceUsage> = {}): ResourceUsage {
   };
 }
 
+/** Picks the keep's reason, which the dialog leaves for the reader to choose. */
+async function chooseReason(name = "It is needed at certain times") {
+  await userEvent.click(await screen.findByRole("combobox", { name: "Why" }));
+  await userEvent.click(await screen.findByRole("option", { name }));
+}
+
 const routes: Record<string, unknown> = {};
 
 beforeEach(() => {
@@ -227,7 +233,8 @@ describe("the review menu", () => {
     await userEvent.click(screen.getByRole("button", { name: "Review" }));
     expect(screen.getByRole("menu")).toHaveAttribute("data-align", "start");
     await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
+    await chooseReason();
+    await userEvent.click(screen.getByRole("button", { name: "Keep" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await userEvent.click(screen.getByRole("button", { name: "Syncs pause Dec 8" }));
     await userEvent.keyboard("{Escape}");
@@ -450,7 +457,8 @@ describe("the review menu", () => {
     vi.mocked(apiClient.delete).mockRejectedValueOnce(new Error("nope"));
     await open();
     await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
+    await chooseReason();
+    await userEvent.click(screen.getByRole("button", { name: "Keep" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
 
     undoLastToast();
@@ -478,7 +486,10 @@ describe("the review menu", () => {
     vi.mocked(apiClient.post).mockRejectedValueOnce(new Error("nope"));
     await open();
     await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
+    expect(await screen.findByRole("button", { name: "Keep" })).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: "Why" })).toHaveTextContent("Choose a reason");
+    await chooseReason();
+    await userEvent.click(screen.getByRole("button", { name: "Keep" }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(apiClient.post).toHaveBeenCalledWith(
@@ -1582,7 +1593,8 @@ describe("the planned pause menu", () => {
     ).toBeVisible();
     expect(screen.queryByRole("menuitem", { name: "Pause now" })).toBeNull();
     await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
+    await chooseReason();
+    await userEvent.click(screen.getByRole("button", { name: "Keep" }));
 
     await waitFor(() =>
       expect(apiClient.post).toHaveBeenCalledWith(

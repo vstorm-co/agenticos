@@ -30576,7 +30576,8 @@
       "notePlaceholderPersonal": "Ce que vous voulez en retenir",
       "durationsPersonal": {
         "never": "Jusqu’à ce que vous l’arrêtiez"
-      }
+      },
+      "reasonPlaceholder": "Choisissez une raison"
     },
     "delete": {
       "title": "Supprimer {name} ?",

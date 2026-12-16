@@ -32535,7 +32535,8 @@
       "notePlaceholderPersonal": "What you want to remember about it",
       "durationsPersonal": {
         "never": "Until you stop it"
-      }
+      },
+      "reasonPlaceholder": "Choose a reason"
     },
     "delete": {
       "title": "Delete {name}?",

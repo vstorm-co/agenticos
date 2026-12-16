@@ -31849,7 +31849,8 @@
       "notePlaceholderPersonal": "Was du dir dazu merken willst",
       "durationsPersonal": {
         "never": "Bis du es beendest"
-      }
+      },
+      "reasonPlaceholder": "Grund auswählen"
     },
     "delete": {
       "title": "{name} löschen?",
