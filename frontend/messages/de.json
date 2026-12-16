@@ -5303,6 +5303,19 @@
     "weDoNotTrainOnCustomerData": "<b>Wir trainieren nicht auf Ihren Kundendaten.</b> Punkt."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Persönliche Server",
+      "new": "Neuer Server",
+      "hint": "Jedes Mitglied gibt eigene Zugangsdaten ein. Definieren Sie die Felder und legen Sie mindestens ein Pflichtfeld fest.",
+      "variable": "Variable",
+      "header": "HTTP-Header",
+      "help": "Hilfetext",
+      "required": "Pflichtfeld",
+      "masked": "Maskiert",
+      "add": "Feld hinzufügen",
+      "reauthorize": "Eine Änderung oder Löschung widerruft bestehende Zugangsdaten. Mitglieder müssen die Verbindung erneut herstellen.",
+      "publish": "Veröffentlichen"
+    },
     "onboarding": {
       "browseAll": "Alle Dienste durchsuchen",
       "showFeatured": "Zurück zu vorgeschlagenen Diensten",
@@ -5705,6 +5718,10 @@
       "improvement-session": {
         "title": "Diese Sitzung durchgehen",
         "body": "Sehen Sie, was jeder Schritt getan hat: die Fragen, die heutigen Antworten, das Ergebnis und was das Veröffentlichen dort ändert, wo Leute den Agent nutzen."
+      },
+      "import-project": {
+        "title": "Projekt kopieren",
+        "body": "Wählen Sie Projekt importieren, um eine private Kopie aus einem Paket zu erstellen."
       },
       "create-project-tracker": {
         "title": "Projektbegleiter einrichten?",
@@ -6457,6 +6474,10 @@
         "title": "Geben Sie ihm einen erkennbaren Namen",
         "body": "Öffnen Sie das Drei-Punkte-Menü und wählen Sie Details, um Name, Beschreibung, Kategorien und Tags zu ändern. Beim Umbenennen bleibt das Handle für andere Agents gleich."
       },
+      "projects-import": {
+        "title": "Projekt kopieren",
+        "body": "Wählen Sie Projekt importieren, um eine private Kopie aus einem Paket zu erstellen."
+      },
       "projects-new": {
         "title": "Ein Projekt anlegen",
         "body": "Gib laufender Arbeit ein Zuhause: Anweisungen, die jeder Agent darin liest, und Dateien, die jeder Chat darin teilt."
@@ -6828,6 +6849,10 @@
       "project-tracking": {
         "title": "Projekt im Blick behalten",
         "body": "Wählen Sie Aufgaben automatisch aktualisieren. Prüfen Sie den veröffentlichten Quellagenten und seine Konten, bevor Sie ausdrücklich einen privaten Tracker veröffentlichen, der die Aufgabentabelle des Projekts nach Plan aktualisiert."
+      },
+      "flow-project-import-review": {
+        "title": "Verknüpfte Ressourcen prüfen",
+        "body": "Wählen Sie eine ZIP-, YAML- oder JSON-Datei. Prüfen Sie vor dem Import, welche Ressourcen Sie erstellen, verwenden oder überspringen möchten."
       },
       "flow-project-tracker-create": {
         "title": "Projektbegleiter einrichten?",
@@ -31255,6 +31280,14 @@
     "zipTooLarge": "ZIP-Pakete dürfen 512 MiB nicht überschreiten.",
     "noTransferSelected": "Keine Übertragung ausgewählt",
     "noReviewedTransfer": "Keine geprüfte Übertragung ausgewählt",
+    "exportProjectTitle": "Projekt exportieren",
+    "importProjectTitle": "Projekt importieren",
+    "openProject": "Projekt öffnen",
+    "exportProjectDescription": "Wählen Sie die Inhalte der privaten Projektkopie.",
+    "projectRootDefinition": "Projekteinstellungen · erforderlich",
+    "projectFiles": "Projektdateien",
+    "projectFilesHint": "Wählen Sie bis zu 500 Dateien. Prüfen Sie vor dem Export jede Datei auf vertrauliche Daten.",
+    "projectFilesUnavailable": "Die Dateiliste ist unvollständig. Sie können die Konfiguration weiterhin exportieren.",
     "exportWorkflowTitle": "Workflow exportieren",
     "exportWorkflowDescription": "Workflow-Definition und verknüpfte Inhalte auswählen.",
     "workflowRootDefinition": "Workflow-Definition · erforderlich",
@@ -31268,6 +31301,8 @@
     "layerDefinition": "Definition",
     "layerSkillFiles": "Skill-Dateien",
     "layerContext": "Kontextinhalt",
+    "usePublished": "Veröffentlichte Agenten und Workflows statt Entwürfen verwenden",
+    "layerRecords": "Tabellendatensätze (nur ZIP)",
     "layerOriginals": "Originaldokumente",
     "layerParsedText": "Gespeicherter verarbeiteter Text",
     "unavailableLayer": "Nicht verfügbare Inhaltsebene",

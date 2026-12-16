@@ -5492,6 +5492,19 @@
     "weDoNotTrainOnCustomerData": "<b>We don't train on your Customer Data.</b> Period."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Personal servers",
+      "new": "New server",
+      "hint": "Each member enters their own credentials. Define the fields here and keep at least one required.",
+      "variable": "Variable",
+      "header": "HTTP header",
+      "help": "Help text",
+      "required": "Required",
+      "masked": "Masked",
+      "add": "Add field",
+      "reauthorize": "Changing or deleting this definition revokes existing credentials. Members must connect again.",
+      "publish": "Publish"
+    },
     "onboarding": {
       "browseAll": "Browse all services",
       "showFeatured": "Back to suggested services",
@@ -5897,6 +5910,10 @@
       "improvement-session": {
         "title": "Walk through this session",
         "body": "See what each step did: the questions, today's answers, the result, and what publishing changes where people use the agent."
+      },
+      "import-project": {
+        "title": "Copy a project",
+        "body": "Open Import project to create a private copy from a bundle."
       },
       "create-project-tracker": {
         "title": "Set up a project tracker?",
@@ -6649,6 +6666,10 @@
         "title": "Call it something recognizable",
         "body": "Open the three-dot menu and choose Details to edit the name, description, categories and tags. Renaming keeps the handle that other agents use."
       },
+      "projects-import": {
+        "title": "Copy a project",
+        "body": "Open Import project to create a private copy from a bundle."
+      },
       "projects-new": {
         "title": "Start a project",
         "body": "Give ongoing work a home: instructions every agent in it reads, and files every chat in it shares."
@@ -7020,6 +7041,10 @@
       "project-tracking": {
         "title": "Keep project on track",
         "body": "Choose Automate task updates. Review a published source agent and its accounts before explicitly publishing a private tracker that updates the project’s task table on a schedule."
+      },
+      "flow-project-import-review": {
+        "title": "Review linked resources",
+        "body": "Select a ZIP, YAML or JSON file. Review which resources to create, reuse or skip before importing."
       },
       "flow-project-tracker-create": {
         "title": "Set up a project tracker?",
@@ -31941,6 +31966,14 @@
     "zipTooLarge": "ZIP bundles must not exceed 512 MiB.",
     "noTransferSelected": "No transfer selected",
     "noReviewedTransfer": "No reviewed transfer selected",
+    "exportProjectTitle": "Export project",
+    "importProjectTitle": "Import project",
+    "openProject": "Open project",
+    "exportProjectDescription": "Choose what to copy into a private project.",
+    "projectRootDefinition": "Project settings · required",
+    "projectFiles": "Project files",
+    "projectFilesHint": "Select up to 500 files. Check each for confidential data before exporting.",
+    "projectFilesUnavailable": "File list incomplete. You can still export the configuration.",
     "exportWorkflowTitle": "Export workflow",
     "exportWorkflowDescription": "Choose the workflow definition and linked content to include.",
     "workflowRootDefinition": "Workflow definition · required",
@@ -31954,6 +31987,8 @@
     "layerDefinition": "Definition",
     "layerSkillFiles": "Skill files",
     "layerContext": "Context content",
+    "usePublished": "Use published agents and workflows instead of drafts",
+    "layerRecords": "Table records (ZIP only)",
     "layerOriginals": "Original documents",
     "layerParsedText": "Parsed text snapshots",
     "unavailableLayer": "Unavailable content layer",

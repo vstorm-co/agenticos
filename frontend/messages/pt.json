@@ -5376,6 +5376,19 @@
     "weDoNotTrainOnCustomerData": "<b>Não treinamos com seus Dados do Cliente.</b> Ponto final."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Servidores pessoais",
+      "new": "Novo servidor",
+      "hint": "Cada membro informa suas próprias credenciais. Defina os campos e torne pelo menos um obrigatório.",
+      "variable": "Variável",
+      "header": "Cabeçalho HTTP",
+      "help": "Texto de ajuda",
+      "required": "Obrigatório",
+      "masked": "Oculto",
+      "add": "Adicionar campo",
+      "reauthorize": "Alterar ou excluir a definição revoga as credenciais atuais. Os membros devem se conectar novamente.",
+      "publish": "Publicar"
+    },
     "onboarding": {
       "browseAll": "Ver todos os serviços",
       "showFeatured": "Voltar aos serviços sugeridos",
@@ -5781,6 +5794,10 @@
       "improvement-session": {
         "title": "Percorrer esta sessão",
         "body": "Veja o que cada etapa fez: as perguntas, as respostas de hoje, o resultado e o que a publicação muda onde as pessoas usam o agente."
+      },
+      "import-project": {
+        "title": "Copiar projeto",
+        "body": "Escolha Importar projeto para criar uma cópia privada de um pacote."
       },
       "create-project-tracker": {
         "title": "Configurar um acompanhador de projetos?",
@@ -6529,6 +6546,10 @@
         "title": "Dê um nome reconhecível",
         "body": "Abra o menu de três pontos e escolha Detalhes para editar o nome, a descrição, as categorias e as tags. Renomear mantém o identificador que os outros agentes usam."
       },
+      "projects-import": {
+        "title": "Copiar projeto",
+        "body": "Escolha Importar projeto para criar uma cópia privada de um pacote."
+      },
       "projects-new": {
         "title": "Comece um projeto",
         "body": "Dê um lar ao trabalho contínuo: instruções que todos os agentes dele leem e arquivos que todos os chats dele compartilham."
@@ -6884,6 +6905,10 @@
       "project-tracking": {
         "title": "Mantenha o projeto em dia",
         "body": "Escolha Automatizar a atualização de tarefas. Reveja um agente de origem publicado e as suas contas antes de publicar explicitamente um acompanhador privado que atualiza a tabela de tarefas do projeto de forma programada."
+      },
+      "flow-project-import-review": {
+        "title": "Revisar recursos vinculados",
+        "body": "Escolha um arquivo ZIP, YAML ou JSON. Antes de importar, revise quais recursos criar, reutilizar ou ignorar."
       },
       "flow-project-tracker-create": {
         "title": "Configurar um acompanhador de projeto?",
@@ -31687,6 +31712,14 @@
     "zipTooLarge": "Os pacotes ZIP não podem exceder 512 MiB.",
     "noTransferSelected": "Nenhuma transferência selecionada",
     "noReviewedTransfer": "Nenhuma transferência revisada selecionada",
+    "exportProjectTitle": "Exportar projeto",
+    "importProjectTitle": "Importar projeto",
+    "openProject": "Abrir projeto",
+    "exportProjectDescription": "Escolha o conteúdo da cópia privada do projeto.",
+    "projectRootDefinition": "Configurações do projeto · obrigatórias",
+    "projectFiles": "Arquivos do projeto",
+    "projectFilesHint": "Selecione até 500 arquivos. Verifique se há dados confidenciais antes de exportar.",
+    "projectFilesUnavailable": "Lista de arquivos incompleta. Você ainda pode exportar a configuração.",
     "exportWorkflowTitle": "Exportar workflow",
     "exportWorkflowDescription": "Escolha a definição do workflow e o conteúdo vinculado.",
     "workflowRootDefinition": "Definição do workflow · obrigatória",
@@ -31700,6 +31733,8 @@
     "layerDefinition": "Definição",
     "layerSkillFiles": "Arquivos Skill",
     "layerContext": "Conteúdo de contexto",
+    "usePublished": "Usar agentes e fluxos publicados em vez de rascunhos",
+    "layerRecords": "Registros da tabela (somente ZIP)",
     "layerOriginals": "Documentos originais",
     "layerParsedText": "Cópias do texto processado",
     "unavailableLayer": "Camada de conteúdo indisponível",

@@ -13,18 +13,24 @@ from app.schemas.resource_bundle import (
     BundleResourceKind,
     ResourceBundle,
 )
+from app.services.portability.apps import AppContent
 from app.services.portability.content import (
     ContextContent,
     KnowledgeBaseContent,
     McpContent,
     ModelContent,
+    ProjectContent,
     SkillContent,
     SkillSnapshotContent,
 )
 from app.services.portability.references import ResourcePin, resource_pins
+from app.services.portability.tables import TableContent
 from app.services.portability.workflows import WorkflowContent, workflow_omissions, workflow_pins
 
 DEFINITION_MODELS: dict[BundleResourceKind, type[BaseModel]] = {
+    BundleResourceKind.APP: AppContent,
+    BundleResourceKind.TABLE: TableContent,
+    BundleResourceKind.PROJECT: ProjectContent,
     BundleResourceKind.AGENT: AgentSpec,
     BundleResourceKind.WORKFLOW: WorkflowContent,
     BundleResourceKind.AGENT_VERSION: AgentSpec,
@@ -38,6 +44,9 @@ DEFINITION_MODELS: dict[BundleResourceKind, type[BaseModel]] = {
 }
 
 CREATE_PERMISSIONS = {
+    BundleResourceKind.APP: "artifacts:edit",
+    BundleResourceKind.TABLE: "tables:create",
+    BundleResourceKind.PROJECT: "projects:edit",
     BundleResourceKind.AGENT: "agents:edit",
     BundleResourceKind.WORKFLOW: "workflows:create",
     BundleResourceKind.CONTEXT: "context:edit",
@@ -65,7 +74,7 @@ def definition_model(resource: BundleResource) -> BaseModel:
             details={"resource": resource.key},
         )
     try:
-        return model.model_validate(resource.definition)
+        content = model.model_validate(resource.definition)
     except ValidationError as exc:
         raise BadRequestError(
             message="A resource definition does not match its type",
@@ -75,9 +84,18 @@ def definition_model(resource: BundleResource) -> BaseModel:
                 )
             },
         ) from exc
+    if isinstance(content, TableContent) and (content.records is not None) != (
+        BundleContentLayer.TABLE_ROWS in resource.included
+    ):
+        raise BadRequestError(message="Table data must match the declared records layer")
+    return content
 
 
 def references_for(model: BaseModel) -> tuple[tuple[BundleReference, ResourcePin], ...]:
+    if isinstance(model, TableContent):
+        # Column and option IDs are local to the definition. The table importer
+        # translates them together with their cells. External bindings are refused.
+        return ()
     return tuple(
         (
             BundleReference(
@@ -149,6 +167,12 @@ def owner_key(bundle: ResourceBundle, resource: BundleResource) -> str:
 
 def binding_omissions(resource: BundleResource) -> dict[BundlePath, BundlePath]:
     """Skip a required-ID binding as a whole, retaining every policy on kept bindings."""
+    if resource.kind == BundleResourceKind.APP:
+        return {
+            ref.path: ref.path[:-1]
+            for ref in resource.references
+            if len(ref.path) == 3 and ref.path[0] in ("tables", "actions", "logs")
+        }
     if resource.kind == BundleResourceKind.WORKFLOW:
         return workflow_omissions(WorkflowContent.model_validate(resource.definition))
     if resource.kind not in (BundleResourceKind.AGENT, BundleResourceKind.AGENT_VERSION):
@@ -188,8 +212,17 @@ def require_supported_root(bundle: ResourceBundle) -> None:
     if len(bundle.roots) != 1 or by_key[bundle.roots[0]].kind not in (
         BundleResourceKind.AGENT,
         BundleResourceKind.WORKFLOW,
+        BundleResourceKind.PROJECT,
     ):
-        raise BadRequestError(message="This importer requires exactly one agent or workflow root")
+        raise BadRequestError(
+            message="This importer requires exactly one agent, workflow or project root"
+        )
+
+
+def require_project_root(bundle: ResourceBundle) -> None:
+    by_key = {resource.key: resource for resource in bundle.resources}
+    if len(bundle.roots) != 1 or by_key[bundle.roots[0]].kind != BundleResourceKind.PROJECT:
+        raise BadRequestError(message="This importer requires exactly one project root")
 
 
 def require_workflow_root(bundle: ResourceBundle) -> None:

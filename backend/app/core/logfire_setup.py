@@ -203,7 +203,8 @@ def redact_secret_arguments(request: HTTPConnection, attributes: dict[str, Any])
         and error.get("loc")
         and (
             error["loc"][-1] in secret
-            or error["loc"][-1] in SECRET_BODY_FIELDS
+            or any(part in SECRET_BODY_FIELDS for part in error["loc"])
+            or _scrub_body(error.get("input"))[1]
             or (mfa_body and error["loc"][0] == "body")
         )
         else error
@@ -217,8 +218,8 @@ def redact_secret_arguments(request: HTTPConnection, attributes: dict[str, Any])
     return redacted_attributes
 
 
-SECRET_BODY_FIELDS: Final = frozenset({"phone"})
-"""Request body fields whose value never reaches a trace: a customer's phone number."""
+SECRET_BODY_FIELDS: Final = frozenset({"phone", "auth_fields", "auth_token"})
+"""Request body fields whose values never reach a trace."""
 
 
 def _scrub_body(value: Any) -> tuple[Any, bool]:

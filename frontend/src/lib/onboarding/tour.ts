@@ -1749,6 +1749,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.projectsEdit,
   },
   {
+    id: "projects-import",
+    page: ROUTES.PROJECTS,
+    target: "projects-import",
+    permission: Perm.projectsEdit,
+  },
+  {
     id: "projects-list",
     page: ROUTES.PROJECTS,
     target: "projects-list",

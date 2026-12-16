@@ -573,6 +573,28 @@ unlinked channel sender and an agent event trigger's delivery (GitHub, email,
 webhook relay) do not count, and neither does a workflow run admitted by a public
 door or anywhere in such a run's chain.
 
+## Copy an App { #copy-an-app }
+
+In a project export, select the App and review its dependencies. The copy includes
+the current HTML or Markdown source and its inline assets. ZIP stores the source
+as a separate file. Check the source for private text before sharing the archive.
+You need permission to edit the source App and the destination publishing agent.
+
+The new App is private. Public links, sharing grants, live records and approvals
+stay behind. If the source declares actions or queries, the current copy opens
+as a static page. To use the declarations, publish the mapped agent and workflows,
+review the bindings in **History** and restore version 1. Restore checks access again.
+Queries may need new consent.
+
+Table queries need matching column labels and types. When you select a different table,
+review the option labels too. An App with no publishing agent or a query for one
+specific past run can only map to an existing App. A query that needs another linked
+table requires manual setup. IDs written directly in page code remain unchanged.
+
+If you skip a dependency, the import omits the actions and queries that use it.
+A query with an archived column or option makes the App available by reference only.
+A filter on a workflow step keeps its step ID.
+
 ## Actions { #actions }
 
 A page can start a [workflow](workflows.md), or ask an existing agent for something

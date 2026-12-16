@@ -1,5 +1,5 @@
 ---
-source_sha: "9d7b31db61d1"
+source_sha: "ee20b459e399"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -3116,6 +3116,13 @@ sama i którego nie opakowuje żaden strażnik budżetu, więc każda odpowiedź
 ten agent płaci, jest księgowana w rejestrze runa, z rachunkiem samego providera,
 jeśli go podaje. Streszczenie jest pomijane, gdy run jest już na limicie, a takie,
 które limit przekracza, zatrzymuje run, zanim wyjdzie żądanie, dla którego powstało.
+
+**Run zapisuje każde wywołanie narzędzia, które wykonał, niezależnie od kompaktowania.**
+Kompaktowanie w trakcie runa usuwa jego wcześniejsze wiadomości z historii, z którą
+run kończy. Jego transkrypt, jego zatwierdzenia i to, co przekazuje do kroku workflow
+albo do kanału, nadal wymieniają każde jego wywołanie z wynikiem, który zwróciło,
+odczytane z tego, co kompaktowanie zastąpiło. Wywołania z wcześniejszych tur nie są
+zapisywane ponownie.
 
 **Wskaźnik obok nie jest częścią tego powiązania.** To, jak pełne było okno,
 raportuje każdy agent, niezależnie od tego, czy kompaktuje — zobacz

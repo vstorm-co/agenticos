@@ -5453,6 +5453,19 @@
     "weDoNotTrainOnCustomerData": "<b>Chúng tôi không huấn luyện trên Dữ liệu khách hàng của bạn.</b> Chấm hết."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Máy chủ cá nhân",
+      "new": "Máy chủ mới",
+      "hint": "Mỗi thành viên nhập thông tin xác thực riêng. Hãy thiết lập các trường và đặt ít nhất một trường bắt buộc.",
+      "variable": "Biến",
+      "header": "Tiêu đề HTTP",
+      "help": "Gợi ý",
+      "required": "Bắt buộc",
+      "masked": "Ẩn",
+      "add": "Thêm trường",
+      "reauthorize": "Thay đổi hoặc xóa cấu hình sẽ thu hồi thông tin xác thực hiện tại. Thành viên phải kết nối lại.",
+      "publish": "Xuất bản"
+    },
     "accessToken": "Token truy cập",
     "accountsOnThisServer": "Từng tài khoản được kết nối với server này, và nơi có thể dùng chúng.",
     "addCustomServer": "Thêm server tuỳ chỉnh",
@@ -5858,6 +5871,10 @@
       "improvement-session": {
         "title": "Xem qua phiên này",
         "body": "Xem từng bước đã làm gì: các câu hỏi, câu trả lời hiện tại, kết quả, và việc xuất bản thay đổi gì ở nơi mọi người dùng agent."
+      },
+      "import-project": {
+        "title": "Sao chép dự án",
+        "body": "Chọn Nhập dự án để tạo bản sao riêng tư từ một gói."
       },
       "create-project-tracker": {
         "title": "Thiết lập một trình theo dõi dự án?",
@@ -6598,6 +6615,10 @@
         "title": "Đặt tên dễ nhận biết",
         "body": "Mở menu ba chấm và chọn Chi tiết để sửa tên, mô tả, danh mục và thẻ. Đổi tên vẫn giữ nguyên handle mà các agent khác dùng."
       },
+      "projects-import": {
+        "title": "Sao chép dự án",
+        "body": "Chọn Nhập dự án để tạo bản sao riêng tư từ một gói."
+      },
       "projects-new": {
         "title": "Bắt đầu một dự án",
         "body": "Cho công việc dài hạn một chỗ ở: hướng dẫn mà mọi agent trong đó đều đọc, và các tệp mà mọi cuộc trò chuyện trong đó dùng chung."
@@ -6953,6 +6974,10 @@
       "project-tracking": {
         "title": "Giữ dự án đúng tiến độ",
         "body": "Chọn Theo dõi dự án tự động. Xem xét một agent nguồn đã xuất bản và các tài khoản của nó trước khi xuất bản rõ ràng một trình theo dõi riêng tư cập nhật bảng công việc của dự án theo lịch."
+      },
+      "flow-project-import-review": {
+        "title": "Xem các tài nguyên liên kết",
+        "body": "Chọn tệp ZIP, YAML hoặc JSON. Trước khi nhập, hãy xem các tài nguyên cần tạo, dùng lại hoặc bỏ qua."
       },
       "flow-project-tracker-create": {
         "title": "Thiết lập một trình theo dõi dự án?",
@@ -31711,6 +31736,14 @@
     "zipTooLarge": "Gói ZIP không được vượt quá 512 MiB.",
     "noTransferSelected": "Chưa chọn lượt chuyển",
     "noReviewedTransfer": "Chưa chọn lượt chuyển đã xem xét",
+    "exportProjectTitle": "Xuất dự án",
+    "importProjectTitle": "Nhập dự án",
+    "openProject": "Mở dự án",
+    "exportProjectDescription": "Chọn nội dung cho bản sao dự án riêng tư.",
+    "projectRootDefinition": "Cài đặt dự án · bắt buộc",
+    "projectFiles": "Tệp dự án",
+    "projectFilesHint": "Chọn tối đa 500 tệp. Kiểm tra dữ liệu bí mật trong từng tệp trước khi xuất.",
+    "projectFilesUnavailable": "Danh sách tệp chưa đầy đủ. Bạn vẫn có thể xuất cấu hình.",
     "exportWorkflowTitle": "Xuất quy trình",
     "exportWorkflowDescription": "Chọn định nghĩa quy trình và nội dung liên kết cần đưa vào.",
     "workflowRootDefinition": "Định nghĩa quy trình · bắt buộc",
@@ -31724,6 +31757,8 @@
     "layerDefinition": "Định nghĩa",
     "layerSkillFiles": "Tệp skill",
     "layerContext": "Nội dung ngữ cảnh",
+    "usePublished": "Dùng tác nhân và quy trình đã xuất bản thay cho bản nháp",
+    "layerRecords": "Bản ghi của bảng (chỉ ZIP)",
     "layerOriginals": "Tài liệu gốc",
     "layerParsedText": "Bản chụp văn bản đã phân tích",
     "unavailableLayer": "Lớp nội dung không khả dụng",

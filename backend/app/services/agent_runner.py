@@ -537,6 +537,7 @@ from app.services.transcript import (
     STOPPED_TOOL_RESULT,
     RecordedToolCall,
     TranscriptService,
+    run_messages,
     settled_apps_in,
     settled_calls_in,
     tool_calls_in,
@@ -10986,7 +10987,7 @@ class AgentRunnerService:
                         ),
                     )
                 )
-            new_messages = result.new_messages()
+            new_messages = run_messages(result)
             called = tool_calls_in(
                 new_messages,
                 identities=prepared.built.deps.tool_identities,
