@@ -448,6 +448,8 @@ limit. Review the data before sharing. Automatic numbers allow schema copies
 only. Map tables with links, people, agents, rich text, templates or automatic
 fills to an existing table instead. Copies get new column and option IDs.
 Check workflow bindings that rely on those IDs before publishing.
+Cleared cells stay empty. If a record still uses an archived option,
+replace it before exporting records or copy only the schema.
 
 ## Generate a shared workbook with a private skill { #private-skill-workbook }
 

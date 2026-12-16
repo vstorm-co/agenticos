@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "4449a3cfcf56"
+source_sha: "3205c805c95c"
 ---
 
 # Projekte { #projects }
@@ -483,6 +483,8 @@ Schema kopieren. Ordnen Sie Tabellen mit Verknüpfungen, Personen, Agenten,
 Rich Text, Vorlagen oder automatischer Befüllung vorhandenen Tabellen zu.
 Prüfen Sie vor der Veröffentlichung Workflow-Bindungen an die neuen
 Spalten- und Options-IDs.
+Leere Zellen bleiben leer. Wenn ein Datensatz eine archivierte Option enthält,
+ersetzen Sie die Option vor dem Export oder kopieren Sie nur das Schema.
 
 ## Gemeinsame Arbeitsmappe mit privatem Skill { #private-skill-workbook }
 

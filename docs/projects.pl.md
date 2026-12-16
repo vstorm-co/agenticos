@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "4449a3cfcf56"
+source_sha: "3205c805c95c"
 ---
 
 # Projekty { #projects }
@@ -453,6 +453,8 @@ Automatyczna numeracja pozwala kopiować tylko schemat. Tabele zawierające
 powiązania, osoby, agentów, tekst sformatowany, szablony lub automatyczne
 uzupełnianie przypisz do istniejących tabel. Kopie mają nowe identyfikatory
 kolumn i opcji. Przed publikacją sprawdź powiązania w przepływach pracy.
+Wyczyszczone komórki pozostają puste. Jeżeli rekord zawiera zarchiwizowaną
+opcję, zastąp ją przed eksportem rekordów lub skopiuj sam schemat.
 
 ## Wspólny skoroszyt z prywatną umiejętnością { #private-skill-workbook }
 

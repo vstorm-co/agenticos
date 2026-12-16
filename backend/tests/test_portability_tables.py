@@ -130,6 +130,24 @@ async def test_project_tables_default_to_schema_only(
     assert add.await_args is not None
     assert add.await_args.args[2][0].resource_id == target.id
 
+    from app.services.portability.transfers import PortableTransferService
+
+    transfer = PortableTransferService(mock_db_session)
+    ready = SimpleNamespace(
+        direction="export",
+        status="ready",
+        output_path="copy.zip",
+        manifest=bundle.model_dump(mode="json"),
+    )
+    monkeypatch.setattr(transfer, "_owned", AsyncMock(return_value=ready))
+    monkeypatch.setattr(
+        VirtualTableService,
+        "describe_table",
+        AsyncMock(return_value=source.model_copy(update={"can_manage": False})),
+    )
+    with pytest.raises(AuthorizationError, match="management access"):
+        await transfer.download(ctx, uuid4())
+
 
 async def test_unavailable_schema_and_refused_rows(
     mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
@@ -277,3 +295,43 @@ async def test_table_download_rechecks_management(
     )
     with pytest.raises(AuthorizationError, match="management access"):
         await BundleSources(mock_db_session).read(actor(), resource)
+
+
+async def test_cleared_cells_do_not_regain_defaults_and_retired_choices_block_export(
+    mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ctx = actor()
+    source = sample()
+    target = sample()
+    content = table_content(source)
+    assert content is not None
+    content.records = [RecordCreate(values={})]
+    write = AsyncMock(return_value=SimpleNamespace(created=1))
+    monkeypatch.setattr(VirtualTableService, "create_table", AsyncMock(return_value=target))
+    monkeypatch.setattr(VirtualTableService, "create_records", write)
+    await create_table(mock_db_session, ctx, content)
+    assert write.await_args is not None
+    assert write.await_args.args[2].records[0].values == {str(target.columns[0].id): None}
+
+    archived = OptionDef(id=uuid4(), label="Former", archived=True)
+    source.columns[0].options.append(archived)
+    schema = table_content(source)
+    assert schema is not None
+    resource = BundleResource(
+        key=f"table/{source.id}",
+        kind=Kind.TABLE,
+        source_id=source.id,
+        name="Example",
+        definition=schema.model_dump(mode="json"),
+        included=frozenset({Layer.DEFINITION}),
+    )
+    row = SimpleNamespace(
+        id=uuid4(), values={str(source.columns[0].id): str(archived.id)}, external_id=None
+    )
+    page = SimpleNamespace(items=[row], has_more=False)
+    monkeypatch.setattr(VirtualTableService, "list_records", AsyncMock(return_value=page))
+    with pytest.raises(BadRequestError, match="archived option"):
+        await export_records(mock_db_session, ctx, resource)
+    row.values = {str(source.columns[0].id): str(source.columns[0].options[0].id)}
+    monkeypatch.setattr(VirtualTableService, "describe_table", AsyncMock(return_value=source))
+    assert Layer.TABLE_ROWS in (await export_records(mock_db_session, ctx, resource)).included

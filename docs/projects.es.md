@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "4449a3cfcf56"
+source_sha: "3205c805c95c"
 ---
 
 # Proyectos { #projects }
@@ -477,6 +477,8 @@ compartirlos. Con numeración automática solo se copia el esquema. Asigne las
 tablas con vínculos, personas, agentes, texto enriquecido, plantillas o relleno
 automático a tablas existentes. Las copias tienen nuevos identificadores de
 columnas y opciones. Revise los vínculos de los flujos antes de publicarlos.
+Las celdas vacías se mantienen vacías. Si un registro usa una opción archivada,
+sustitúyala antes de exportar los registros o copie solo el esquema.
 
 ## Libro compartido con una habilidad privada { #private-skill-workbook }
 

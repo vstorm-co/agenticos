@@ -29,6 +29,7 @@ from app.schemas.virtual_table import (
 )
 from app.services.portability.documents import MAX_DOCUMENT_BYTES
 from app.services.virtual_tables import VirtualTableService
+from app.services.virtual_tables.types import CellProblem, validate_cell
 
 _LOCAL_ONLY = {
     "link",
@@ -97,6 +98,12 @@ async def export_records(
     if identity is None or not content.supports_records:
         raise BadRequestError(message="This table cannot export records")
     fields = [column.id for column in content.columns if column.type != "formula"]
+    # Older records may still select retired options that new writes cannot use.
+    retired = {
+        str(column.id): column
+        for column in content.columns
+        if any(option.archived for option in column.options)
+    }
     records: list[RecordCreate] = []
     seen: set[UUID] = set()
     size = 0
@@ -108,6 +115,13 @@ async def export_records(
             if row.id in seen:
                 raise ConflictError(message="The table changed during export")
             seen.add(row.id)
+            for key in retired.keys() & row.values.keys():
+                try:
+                    validate_cell(retired[key], row.values[key])
+                except CellProblem as exc:
+                    raise BadRequestError(
+                        message="Replace archived option values before exporting table records"
+                    ) from exc
             record = RecordCreate(external_id=row.external_id, values=row.values)
             size += len(record.model_dump_json().encode())
             if size > MAX_DOCUMENT_BYTES:
@@ -165,10 +179,16 @@ async def create_table(
         for old, new in zip(content.columns, table.columns, strict=True)
         if old.type != "formula"
     }
+    # Storage omits cleared values. A create needs explicit nulls to keep defaults out.
+    cleared: dict[str, CellValue] = {
+        str(column.id): None
+        for column in table.columns
+        if column.nullable and column.default is not None and column.type != "formula"
+    }
     for batch in batched(content.records or (), MAX_BATCH, strict=False):
         records = []
         for record in batch:
-            cells: dict[str, CellValue] = {}
+            cells = cleared.copy()
             for key, value in record.values.items():
                 if key not in fields:
                     raise BadRequestError(
