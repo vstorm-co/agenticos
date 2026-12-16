@@ -167,6 +167,7 @@ class Artifact(Base, TimestampMixin):
     # A version number rather than a foreign key: the version rows reference
     # this table, and a number is what "keep this one" means to pruning.
     public_version_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    public_execution: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     public_password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     public_view_count: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"

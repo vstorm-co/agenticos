@@ -74,7 +74,7 @@ def _historical_conversation(db: DatabaseSession, **values: object) -> SimpleNam
     The ORM writes NULL into every nullable column the model has at head, and a
     column added after the revision under test does not exist yet. Inserting
     through the model's table names those too when they carry a Python default -
-    `kind` does since `0468_rooms` - so the insert goes through a table of the
+    `kind` does since `0470_rooms` - so the insert goes through a table of the
     columns the revision has, with the defaults of those alone.
     """
     from sqlalchemy import column, table
@@ -4603,7 +4603,6 @@ def test_desktop_install_snooze_round_trip_preserves_accounts_and_matches_models
 
 def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_models() -> None:
     from app.db.models.event_source import EventDelivery, EventSource, EventSourceCredential
-    from app.db.models.organization import Organization
 
     previous = "0389_eval_arm_answer_prices"
     result = _alembic("upgrade", previous)
@@ -4613,15 +4612,15 @@ def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_
     try:
         with DatabaseSession(engine) as db:
             db.execute(_HISTORICAL_USER_INSERT, {"id": actor, "email": f"{actor}@example.test"})
-            db.add(
-                Organization(
-                    id=organization,
-                    name="History",
-                    slug=f"history-{organization}",
-                    created_by_user_id=actor,
-                )
+            db.execute(
+                _HISTORICAL_ORGANIZATION_INSERT,
+                {
+                    "id": organization,
+                    "name": "History",
+                    "slug": f"history-{organization}",
+                    "owner": actor,
+                },
             )
-            db.flush()
             db.add(
                 EventSourceCredential(
                     id=secret,

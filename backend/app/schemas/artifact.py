@@ -679,6 +679,40 @@ class ArtifactRead(BaseSchema):
     )
 
 
+class PublicWorkflow(BaseSchema):
+    """The two exact versions an owner may make interactive."""
+
+    app_version_id: UUID
+    workflow_id: UUID
+    workflow_version_id: UUID
+
+
+class PublicWorkflowChoice(PublicWorkflow):
+    label: str
+    name: str
+    version: int
+
+
+class PublicExecution(PublicWorkflow):
+    """Run one reviewed action. Zero uploads and no files out by default."""
+
+    retention_hours: int = Field(default=24, ge=1, le=168)
+    runs_per_minute: int = Field(default=3, ge=1, le=30)
+    max_files: int = Field(default=0, ge=0, le=10)
+    max_mb: int = Field(default=5, ge=1, le=25)
+    suffixes: list[Annotated[str, StringConstraints(pattern=r"^[a-z0-9]{1,10}$")]] = Field(
+        default_factory=list, max_length=32
+    )
+    results: bool = False
+
+
+class VisitorReceipt(BaseSchema):
+    """Presented only by the host page. The App receives no credential."""
+
+    run_id: UUID
+    receipt: str = Field(min_length=43, max_length=43, pattern=r"^[A-Za-z0-9_-]+$", repr=False)
+
+
 class ArtifactPublicLinkRead(BaseSchema):
     """The public link's settings, which hold whether or not the link is on."""
 
@@ -688,6 +722,8 @@ class ArtifactPublicLinkRead(BaseSchema):
     pinned_version_id: UUID | None = Field(
         default=None, description="The version the link shows instead of the newest one"
     )
+    execution_choices: list[PublicWorkflowChoice] = Field(default_factory=list)
+    execution: PublicExecution | None = None
     pinned_version: int | None = Field(default=None, description="That version's number")
     password_protected: bool = Field(
         description="Whether a visitor must give a password before the page is shown"
@@ -899,6 +935,7 @@ class ArtifactPublicLinkUpdate(BaseSchema):
     pinned_version_id: UUID | None = Field(
         default=None, description="A kept version the link shows instead of the newest one"
     )
+    execution: PublicExecution | None = None
     password: str | None = Field(
         default=None,
         min_length=6,
@@ -1058,7 +1095,7 @@ class ArtifactView(BaseSchema):
         default=False,
         description=(
             "Whether this address belongs to the page viewer, whose frame may start the "
-            "actions listed. False for history, thumbnails, public links, embeds and previews"
+            "actions listed. The separate public App host handles visitor execution"
         ),
     )
     actions: list[ArtifactActionView] = Field(
@@ -1079,6 +1116,7 @@ class PublicArtifactRead(BaseSchema):
     """
 
     show_agenticos_attribution: bool = True
+    interactive_url: str | None = None
     password_required: bool = False
     title: str | None = None
     published_at: datetime | None = None
