@@ -1,5 +1,5 @@
 ---
-source_sha: "af5c6612d4b7"
+source_sha: "29a5025adbeb"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -424,6 +424,29 @@ Tres modos, que es lo único que varía de verdad entre servidores.
     configuración de un token.
 
     `PATCH` con `auth_token: ""` lo borra.
+
+    Si administras MCP para la organización, elige **Personal servers** en la
+    lista de servidores. Introduce el nombre, el prefijo de herramientas y la
+    dirección HTTPS. Añade cada variable con su cabecera y etiqueta, y elige
+    **Publish**. Los miembros se conectan desde la galería. Introduce aquí solo
+    definiciones de campos. Editar o retirar una definición revoca los permisos
+    anteriores, aunque vuelvas a publicar la misma definición.
+
+    Para servidores que requieren varias cabeceras, el administrador de la
+    instalación puede añadir `personal_fields` a una entrada de token en
+    `backend/app/core/catalog/mcp_servers.json`. Indica una URL HTTPS fija para
+    Streamable HTTP. Cada elemento define una variable y una cabecera, por
+    ejemplo `{"name":"KEY","label":"API key","header":"X-Service-Key"}`. También
+    admite `description`, `type` (`text` o `password`), `required` y `sensitive`.
+    Por defecto son campos de contraseña obligatorios y enmascarados. Define
+    hasta doce campos únicos, al menos uno obligatorio. Las cabeceras empiezan
+    por `X-Service-`, `X-Account-`, `X-API-`, `X-User-`, `X-Client-` o `X-Tenant-`.
+
+    Cada miembro introduce sus propios valores. La consola envía `auth_fields`
+    y `field_revision` del catálogo. La bóveda cifra todos los campos, incluidos
+    los de texto. Al sustituirlos, vuelve a rellenar los obligatorios.
+    Un cambio de URL o de asignación invalida el permiso anterior. Una
+    redirección no puede enviar las cabeceras a otra ruta u otro servidor.
 
 === "OAuth 2.1"
 

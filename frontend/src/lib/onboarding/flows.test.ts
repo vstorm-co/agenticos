@@ -732,3 +732,12 @@ it("only offers project tracker publication when every required permission and c
   expect(stepsForFlow(flow, { ...state, hasRoomForAgent: false }, allow, {})).toHaveLength(0);
   expect(stepsForFlow(flow, EMPTY, allow, {})).toHaveLength(0);
 });
+
+it("guides a project editor to the import dialog before reviewing mappings", () => {
+  expect(flowForPage(ROUTES.PROJECTS)).toBe("import-project");
+  expect(FLOWS["import-project"].permission).toBe(Perm.projectsEdit);
+  expect(FLOWS["import-project"].steps).toMatchObject([
+    { target: "projects-import", signal: { kind: "opened" } },
+    { target: "project-import-dialog", inOverlay: true },
+  ]);
+});

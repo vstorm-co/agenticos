@@ -76,6 +76,7 @@ async def test_preview_download_and_import_are_one_typed_contract(
     )
     assert imported.status_code == 201
     assert imported.json()["roots"][bundle.roots[0]] == str(created)
+    assert service.import_agent.await_args is not None
     assert service.import_agent.await_args.args[0] == ctx
 
 
@@ -121,6 +122,7 @@ async def test_destination_picker_is_typed_and_scoped_to_import_permission(
     )
     assert response.status_code == 200
     assert response.json()["items"] == [{"id": str(identity), "name": "Policy"}]
+    assert service.destinations.await_args is not None
     assert service.destinations.await_args.args[0] == ctx
     assert service.destinations.await_args.args[1].search == "Policy"
     assert (await client.get("/api/v1/agents/import-destinations?kind=invalid")).status_code == 422
@@ -131,3 +133,41 @@ async def test_destination_picker_is_typed_and_scoped_to_import_permission(
     app.dependency_overrides[deps.get_auth_context] = lambda: viewer
     assert (await client.get("/api/v1/agents/import-destinations?kind=context")).status_code == 403
     service.destinations.assert_awaited_once()
+
+
+async def test_project_bundle_roundtrip_routes(
+    wired: tuple[AsyncClient, MagicMock, AuthContext],
+) -> None:
+    client, service, ctx = wired
+    source, created = uuid4(), uuid4()
+    bundle = agent_snapshot(AgentSpec(name="Linked"), source_id=source)
+    key = bundle.roots[0]
+    preview = BundlePreview(bundle=bundle, options=())
+    service.export_resource = AsyncMock(return_value=preview)
+    service.download_project = AsyncMock(return_value=b"portable project")
+    service.preview_project = AsyncMock(return_value=preview)
+    service.import_project = AsyncMock(
+        return_value=BundleImportRead(
+            roots={key: created}, created={key: created}, reused={}, skipped=()
+        )
+    )
+    base = "/api/v1/projects"
+    assert (await client.get(f"{base}/{source}/export-preview")).status_code == 200
+    download = await client.post(
+        f"{base}/{source}/bundle-export",
+        json={"file_format": "json", "resources": {key: ["definition"]}},
+    )
+    assert download.content == b"portable project"
+    response = await client.post(f"{base}/bundle-import-preview", json={"text": "preview"})
+    assert response.status_code == 200
+    service.preview_project.assert_awaited_once_with(ctx, "preview")
+    imported = await client.post(
+        f"{base}/bundle-import",
+        json={
+            "operation_id": str(uuid4()),
+            "bundle": bundle.model_dump(mode="json"),
+            "choices": {key: {"action": "create"}},
+        },
+    )
+    assert imported.status_code == 201
+    assert imported.json()["roots"][key] == str(created)

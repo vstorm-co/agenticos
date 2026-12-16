@@ -72,7 +72,37 @@
     "settings": "Ustawienia",
     "logout": "Wyloguj"
   },
+  "explore": {
+    "title": "Odkrywaj",
+    "description": "Znajdź dostępnych agentów i aplikacje.",
+    "all": "Dostępne",
+    "pinned": "Przypięte",
+    "recent": "Ostatnio używane",
+    "mine": "Moje działy",
+    "organization": "Cała organizacja",
+    "search": "Szukaj agentów i aplikacji",
+    "types": "Wszystkie typy",
+    "agents": "Agenci",
+    "apps": "Aplikacje",
+    "department": "Wszystkie działy",
+    "category": "Wszystkie kategorie",
+    "tag": "Wszystkie tagi",
+    "clear": "Wyczyść filtry",
+    "failed": "Nie udało się wczytać katalogu.",
+    "noPins": "Przypnij agenta lub aplikację, aby zobaczyć je tutaj i na pasku bocznym.",
+    "empty": "Brak wyników",
+    "agent": "Agent",
+    "app": "Aplikacja",
+    "pin": "Przypnij {name}",
+    "unpin": "Odepnij {name}",
+    "appFallback": "Opublikowana aplikacja",
+    "chat": "Rozpocznij czat",
+    "open": "Otwórz",
+    "direct": "Dostęp osobisty",
+    "searchAgents": "Szukaj agentów"
+  },
   "nav": {
+    "explore": "Odkrywaj",
     "accountActivity": "Aktywność kont",
     "members": "Członkowie",
     "roles": "Role",
@@ -8111,6 +8141,10 @@
         "title": "Przejdź przez tę sesję",
         "body": "Zobacz, co zrobił każdy krok: pytania, dzisiejsze odpowiedzi, wynik i co publikacja zmieni tam, gdzie ludzie używają agenta."
       },
+      "import-project": {
+        "title": "Skopiuj projekt",
+        "body": "Wybierz Importuj projekt, aby utworzyć prywatną kopię z pakietu."
+      },
       "create-project-tracker": {
         "title": "Skonfigurować opiekuna projektu?",
         "body": "Przejrzyj opublikowanego agenta, którego możesz edytować, i jego konta. Następnie jawnie opublikuj prywatnego opiekuna z tabelą zadań i cyklicznymi sprawdzeniami."
@@ -8641,6 +8675,10 @@
         "title": "Połączenia usług",
         "body": "Połączenia usług: punkty końcowe embeddingów i OCR – Ollama, brama zgodna z OpenAI z kluczem z sejfu, serwer OCR – rejestrowane raz i wybierane dla kolekcji."
       },
+      "explore": {
+        "title": "Odkrywaj",
+        "body": "Szukaj według nazwy lub działu. Przypnij agentów i aplikacje do paska bocznego na tym urządzeniu."
+      },
       "artifacts-list": {
         "title": "Opublikowane strony",
         "body": "Raporty i dashboardy opublikowane przez Twoje agenty. Otwórz jeden, żeby go zobaczyć, wybierz wcześniejszą wersję, udostępnij go współpracownikom albo nadaj mu link publiczny."
@@ -8857,6 +8895,10 @@
       "agent-identity": {
         "title": "Nadaj mu rozpoznawalną nazwę",
         "body": "Otwórz menu z trzema kropkami i wybierz Szczegóły, żeby zmienić nazwę, opis, kategorie i tagi. Zmiana nazwy zachowuje identyfikator, którego używają inne agenty."
+      },
+      "projects-import": {
+        "title": "Skopiuj projekt",
+        "body": "Wybierz Importuj projekt, aby utworzyć prywatną kopię z pakietu."
       },
       "projects-new": {
         "title": "Załóż projekt",
@@ -9229,6 +9271,10 @@
       "project-tracking": {
         "title": "Pilnuj projektu",
         "body": "Wybierz Automatyzuj aktualizację zadań. Przejrzyj opublikowanego agenta źródłowego i jego konta, zanim jawnie opublikujesz prywatnego opiekuna, który będzie cyklicznie aktualizował tabelę zadań projektu."
+      },
+      "flow-project-import-review": {
+        "title": "Sprawdź powiązane zasoby",
+        "body": "Wybierz plik ZIP, YAML lub JSON. Przed importem zdecyduj, które zasoby utworzyć, powiązać lub pominąć."
       },
       "flow-project-tracker-create": {
         "title": "Skonfigurować opiekuna projektu?",
@@ -9685,6 +9731,19 @@
     }
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Serwery osobiste",
+      "new": "Nowy serwer",
+      "hint": "Każdy podaje własne dane dostępowe. Zdefiniuj pola i oznacz przynajmniej jedno jako wymagane.",
+      "variable": "Zmienna",
+      "header": "Nagłówek HTTP",
+      "help": "Podpowiedź",
+      "required": "Wymagane",
+      "masked": "Maskowane",
+      "add": "Dodaj pole",
+      "reauthorize": "Zmiana lub usunięcie definicji unieważni dotychczasowe dane dostępowe. Użytkownicy będą musieli połączyć się ponownie.",
+      "publish": "Opublikuj"
+    },
     "onboarding": {
       "browseAll": "Przeglądaj wszystkie usługi",
       "showFeatured": "Wróć do proponowanych usług",
@@ -15531,6 +15590,20 @@
     },
     "lightTheme": "Użyj jasnego motywu aplikacji",
     "darkTheme": "Użyj ciemnego motywu aplikacji",
+    "visitorTitle": "Dostęp gości",
+    "visitorEnabled": "Interaktywna",
+    "visitorViewer": "Tylko podgląd",
+    "visitorStop": "Wyłącz uruchamianie",
+    "visitorWarning": "Każdy z linkiem może uruchomić ten workflow z Twoimi uprawnieniami i zobaczyć wynik. Najpierw sprawdź workflow, połączone konta i koszty.",
+    "visitorAction": "Workflow",
+    "visitorRate": "Uruchomienia na minutę",
+    "visitorRetention": "Przechowywanie (godz.)",
+    "visitorUpload": "Zezwól na przesyłanie plików",
+    "visitorTypes": "Rozszerzenia plików",
+    "visitorCount": "Maksymalna liczba plików",
+    "visitorLimit": "Łączny rozmiar (MB)",
+    "visitorResults": "Zezwól na podgląd i pobieranie wyników",
+    "visitorEnable": "Włącz publiczne uruchamianie",
     "linkSettings": "Ustawienia linku",
     "passwordProtected": "Chroniony hasłem",
     "expiresOn": "Wygasa {date}",
@@ -15548,6 +15621,18 @@
       "aProject": "projekt",
       "chooseFiles": "Wybierz pliki",
       "chooseFile": "Wybierz plik",
+      "filing": "Miejsce zapisu w projekcie",
+      "filingWhy": "Utwórz zadanie w projekcie, gdy użytkownik doda pliki do tego przepływu. Opcjonalnie użyj pola wyniku jako nazwy podfolderu.",
+      "manual": "Wybierz zadanie ręcznie",
+      "groupBy": "Pole wyniku (opcjonalne)",
+      "layout": "Układ plików",
+      "flatFiles": "Wszystkie pliki razem",
+      "separateFiles": "Osobne foldery na dane i wyniki",
+      "collision": "Gdy folder już istnieje",
+      "timestamp": "Utwórz podfolder z datą i godziną",
+      "stopCollision": "Przerwij zapis",
+      "saveFiling": "Zapisz ustawienia",
+      "automaticWhy": "Dodanie plików utworzy zadanie w tym projekcie. Przepływ uzupełni nazwę folderu w nawiasach klamrowych.",
       "chooseWhy": "Prosi o to strona. To, co dodasz, zachowa zadanie „{task}” i trafi do jego następnego runu.",
       "fromComputer": "Z komputera",
       "fromProject": "Z projektu",
@@ -31639,6 +31724,14 @@
     "zipTooLarge": "Pakiety ZIP nie mogą przekraczać 512 MiB.",
     "noTransferSelected": "Nie wybrano transferu",
     "noReviewedTransfer": "Nie wybrano przejrzanego transferu",
+    "exportProjectTitle": "Eksportuj projekt",
+    "importProjectTitle": "Importuj projekt",
+    "openProject": "Otwórz projekt",
+    "exportProjectDescription": "Wybierz zawartość prywatnej kopii projektu.",
+    "projectRootDefinition": "Ustawienia projektu · wymagane",
+    "projectFiles": "Pliki projektu",
+    "projectFilesHint": "Wybierz do 500 plików. Przed eksportem sprawdź, czy zawierają dane poufne.",
+    "projectFilesUnavailable": "Lista plików jest niepełna. Nadal możesz wyeksportować konfigurację.",
     "exportWorkflowTitle": "Eksportuj workflow",
     "exportWorkflowDescription": "Wybierz definicję workflow i powiązane treści do dołączenia.",
     "workflowRootDefinition": "Definicja workflow · wymagana",
@@ -31652,6 +31745,8 @@
     "layerDefinition": "Definicja",
     "layerSkillFiles": "Pliki Skilla",
     "layerContext": "Treść kontekstu",
+    "usePublished": "Użyj opublikowanych wersji agentów i przepływów pracy zamiast szkiców",
+    "layerRecords": "Rekordy tabeli (tylko ZIP)",
     "layerOriginals": "Oryginalne dokumenty",
     "layerParsedText": "Zapisany przetworzony tekst",
     "unavailableLayer": "Niedostępna warstwa treści",

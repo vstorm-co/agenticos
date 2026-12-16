@@ -7146,7 +7146,11 @@ class TestEnvironmentObservability:
         spec = AgentSpec(
             name="Support",
             observability=ObservabilitySpec(
-                token_secret_id=uuid.uuid4(), service_name="from-spec", environment="free-text"
+                token_secret_id=uuid.uuid4(),
+                service_name="from-spec",
+                environment="free-text",
+                organization="acme",
+                project="support",
             ),
         )
         environment = MagicMock(logfire_token_secret_id=env_secret, service_name="from-env")
@@ -7163,6 +7167,8 @@ class TestEnvironmentObservability:
 
         assert merged.observability is not None
         assert merged.observability.token_secret_id == env_secret
+        assert merged.observability.organization is None
+        assert merged.observability.project is None
         assert merged.observability.service_name == "from-env"
         assert merged.observability.environment == "client-prod"
 
@@ -7171,7 +7177,12 @@ class TestEnvironmentObservability:
         spec_secret = uuid.uuid4()
         spec = AgentSpec(
             name="Support",
-            observability=ObservabilitySpec(token_secret_id=spec_secret, environment="free-text"),
+            observability=ObservabilitySpec(
+                token_secret_id=spec_secret,
+                environment="free-text",
+                organization="acme",
+                project="support",
+            ),
         )
         environment = MagicMock(logfire_token_secret_id=None, service_name=None)
         environment.name = "dev"
@@ -7187,6 +7198,8 @@ class TestEnvironmentObservability:
 
         assert merged.observability is not None
         assert merged.observability.token_secret_id == spec_secret
+        assert merged.observability.organization == "acme"
+        assert merged.observability.project == "support"
         # The one thing the environment always decides.
         assert merged.observability.environment == "dev"
 

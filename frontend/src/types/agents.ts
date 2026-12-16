@@ -566,6 +566,7 @@ export interface Agent {
   visibility: Visibility;
   /** The groups it is shared with, by name (#2072). Only the listing carries it. */
   shared_groups?: string[];
+  my_departments?: string[];
   owner_user_id: string | null;
   current_version_id: string | null;
   /**

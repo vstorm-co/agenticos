@@ -43,9 +43,9 @@ it("marks unsupported resource adapters as unresolved instead of offering a fail
   render(
     <ImportResourceChoice
       resource={{
-        key: "app/source",
-        kind: "app",
-        name: "App",
+        key: "channel_bot/source",
+        kind: "channel_bot",
+        name: "Channel bot",
         source_id: null,
         source_parent_id: null,
         source_version: null,
@@ -54,7 +54,7 @@ it("marks unsupported resource adapters as unresolved instead of offering a fail
         included: [],
       }}
       choice={{ action: "skip" }}
-      option={{ key: "app/source", available: false, can_create: false, reusable_id: null }}
+      option={{ key: "channel_bot/source", available: false, can_create: false, reusable_id: null }}
       root={false}
       busy={false}
       parentId={undefined}
@@ -62,7 +62,7 @@ it("marks unsupported resource adapters as unresolved instead of offering a fail
     />,
   );
   expect(screen.getByText(/This resource has no import adapter/)).toBeVisible();
-  await userEvent.click(screen.getByRole("combobox", { name: "Action for App" }));
+  await userEvent.click(screen.getByRole("combobox", { name: "Action for Channel bot" }));
   expect(await screen.findByRole("option", { name: "Use an existing resource" })).toHaveAttribute(
     "aria-disabled",
     "true",
