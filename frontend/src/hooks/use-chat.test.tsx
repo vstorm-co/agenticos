@@ -9173,6 +9173,24 @@ describe("useChat - an agent's call waiting in a room (#3902)", () => {
     expect(result.current.roomDecisions["run-1"]).toEqual({ status: "rejected", decidedBy: null });
   });
 
+  it("leaves the call waiting when the decision is about another run", async () => {
+    get.mockImplementation(async (url: string) => (url.endsWith("/parked") ? [waiting] : false));
+    const { result } = room();
+    parks(false);
+    await waitFor(() => expect(result.current.pendingApproval?.runId).toBe("run-1"));
+
+    receive("approval_decided", {
+      conversation_id: "r-1",
+      approval_id: "ar-9",
+      run_id: "run-9",
+      status: "approved",
+      decided_by: ada,
+    });
+
+    expect(result.current.pendingApproval?.actionRequests.map((call) => call.id)).toEqual(["ar-1"]);
+    expect(result.current.roomDecisions["run-9"]).toEqual({ status: "approved", decidedBy: ada });
+  });
+
   it("does not take another room's decision for this one's", () => {
     const { result } = room();
 
@@ -9287,6 +9305,18 @@ describe("useChat - people writing in a room (#3902)", () => {
     // Read once, as it landed in the open room; not for the repeat or the other room.
     expect(onRoomMessageHeard).toHaveBeenCalledOnce();
     expect(onRoomMessageHeard).toHaveBeenCalledWith("r-1");
+  });
+
+  it("stops saying a teammate types once their message lands in the room", () => {
+    const { result } = room();
+    const ola = { user_id: "u-3", name: "Ola", has_avatar: false, avatar_color: null };
+    receive("typing", { conversation_id: "r-1", person: anna });
+    receive("typing", { conversation_id: "r-1", person: ola });
+    expect(result.current.typing).toEqual([anna, ola]);
+
+    receive("room_message", { conversation_id: "r-1", message: saved() });
+
+    expect(result.current.typing).toEqual([ola]);
   });
 
   it("puts a refused message back in the queue saying why, and leaves the turn state alone", () => {
