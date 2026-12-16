@@ -19,6 +19,15 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Hide an MCP server tool's calls from people who may not configure its agent,
+  as already possible for built-in tools. The eye beside each tool in the
+  server's settings, or `tool_ui_visibility` on an organization MCP binding,
+  keyed by the server's tool name, chooses who sees the calls. A server cannot
+  change the setting, and the MCP Apps page of a hidden call opens only for
+  the agent's configurers. (#4159)
+
 ## [1.126.0] - 2026-12-16
 
 ### Added
@@ -49,11 +58,6 @@ Two things are versioned separately from this file and worth knowing about:
   see every call, marked with a badge. The setting applies in chat, stored
   transcripts, the API, the website widget, channels, voice calls and the
   personal data export. (#3570)
-- Hide an MCP server tool's calls the same way. The eye beside each tool in the
-  server's settings, or `tool_ui_visibility` on an organization MCP binding,
-  keyed by the server's tool name, chooses who sees the calls. A server cannot
-  change the setting, and the MCP Apps page of a hidden call opens only for
-  the agent's configurers. (#4159)
 
 ### Changed
 
