@@ -140,11 +140,13 @@ export function DetailWhy({
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-baseline gap-2">
                 <span className="min-w-0 flex-1 text-sm font-semibold">{label(finding)}</span>
-                {moneyVisible && finding.estimated_monthly_usd !== null && (
-                  <span className="shrink-0 text-sm font-semibold text-[var(--series-2)] tabular-nums">
-                    {t("saving", { amount: money.format(finding.estimated_monthly_usd, locale) })}
-                  </span>
-                )}
+                {moneyVisible &&
+                  finding.estimated_monthly_usd !== null &&
+                  finding.reason_key !== "expensive_model" && (
+                    <span className="shrink-0 text-sm font-semibold text-[var(--series-2)] tabular-nums">
+                      {t("saving", { amount: money.format(finding.estimated_monthly_usd, locale) })}
+                    </span>
+                  )}
               </div>
               <div className="text-muted-foreground text-[13px]">
                 <FindingDetail finding={finding} />

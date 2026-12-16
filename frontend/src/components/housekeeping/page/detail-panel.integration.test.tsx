@@ -678,6 +678,9 @@ describe("the Housekeeping detail panel", () => {
     await heading("Quarterly writer");
     expect(panel().getAllByText("On Opus")).toHaveLength(2);
     expect(panel().getAllByText("On other models")).toHaveLength(2);
+    expect(panel().getAllByText(/\$3\.00 a month/)).toEqual([
+      panel().getByText(/^Could save: \$3\.00 a month/),
+    ]);
     expect(panel().queryByText("Events")).not.toBeInTheDocument();
     expect(panel().queryByText(/Last used Jan 1/)).not.toBeInTheDocument();
     expect(panel().getByText("Switched to Sonnet · Jan 2")).toBeVisible();
