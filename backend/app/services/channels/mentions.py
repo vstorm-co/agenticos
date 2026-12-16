@@ -83,6 +83,7 @@ from app.services.channels.next_steps import buttons_of, next_steps_of
 from app.services.channels.reply_receipts import saved_rendering, segment_sink
 from app.services.channels.steering import current_steering, is_asked_aside
 from app.services.file_storage import get_file_storage
+from app.services.tool_visibility import shown_as
 from app.services.transcript import RecordedToolCall
 from app.services.usage_report import (
     UsageReportService,
@@ -198,10 +199,11 @@ async def drawn_picture(
     no browser to draw it with gives none, and records a delivery notice in
     `notices` so the channel does not silently confirm a missing picture. For a
     `stranger` - a customer with no account here - the notice says only that the
-    picture could not be attached, not where to look for it.
+    picture could not be attached, not where to look for it. A call whose result
+    the agent's author hid draws nothing here.
     """
     for call in reversed(called):
-        if call.result is None:
+        if call.result is None or shown_as(call.ui_visibility) is not None:
             continue
         if call.renderer_name == "generate_image":
             image = parse_generated_image(call.result)

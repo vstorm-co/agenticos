@@ -110,6 +110,7 @@ from app.services.onboarding import OnboardingService
 from app.services.parked_runs import run_result
 from app.services.run_stream import RunFrames
 from app.services.shipped_agents import ShippedAgentService
+from app.services.tool_visibility import HIDDEN_CALL_FRAMES, result_stamp, view_frame
 from app.services.usage_report import usage_frame
 from app.services.ws_auth import authenticate_socket_session, authenticate_socket_token
 
@@ -434,6 +435,9 @@ class AgentSession:
         # `shutdown` to tell a person who left before the answer came (#2108).
         self._turn_agent_id: UUID | None = None
         self._turn_runs: list[OpenedRun] = []
+        # Whether this person sees an agent's hidden calls whole, by agent id,
+        # with when the answer has to be asked again.
+        self._sees_hidden: dict[str, tuple[bool, float]] = {}
         self._cancelled_turn: tuple[bool, str | None] | None = None
         self._outcome: _Outcome | None = None
         # The conversation whose running turn this socket is writing, and that
@@ -846,7 +850,9 @@ class AgentSession:
 
     async def _resume_frame(self, kind: str, payload: dict[str, Any]) -> None:
         """Send the owner its continuation; the runner publishes the shared trace."""
-        await send_event(self.websocket, kind, payload)
+        shown = await self._shown(kind, payload)
+        if shown is not None:
+            await send_event(self.websocket, kind, shown)
 
     async def _chat_context(self, db: AsyncSession) -> AuthContext:
         """The socket's current membership, refreshed before paid work starts."""
@@ -937,7 +943,7 @@ class AgentSession:
                             emit=self._resume_frame,
                         ),
                     )
-                    result = await run_result(runner, ctx, segment)
+                    result = await run_result(runner, ctx, segment, for_caller=False)
                     if segment.run.status not in (
                         RunStatus.AWAITING_ANSWER.value,
                         RunStatus.AWAITING_APPROVAL.value,
@@ -945,7 +951,11 @@ class AgentSession:
                         self._outcome = _Outcome(segment.run.id, segment.run.agent_id, None)
                 await self._emit(
                     "run_answer_result",
-                    {"request_id": request.request_id, "result": result.model_dump(mode="json")},
+                    {
+                        "request_id": request.request_id,
+                        "result": result.model_dump(mode="json"),
+                        **result_stamp(result, segment.run.agent_id),
+                    },
                 )
         except asyncio.CancelledError:
             status = await self._stop_answered_run(authorized, request.run_id)
@@ -2331,7 +2341,41 @@ class AgentSession:
             raise BadRequestError(message="The original attachments are no longer available")
         return rows
 
+    async def _shown(self, kind: str, payload: object) -> object | None:
+        """The frame as this socket's person may see it; `None` when they may not see it.
+
+        Only a frame about a hidden call is stamped with its agent, so a public
+        frame costs no lookup. A failed lookup shows the frame as everyone else
+        sees it.
+        """
+        if not isinstance(payload, dict) or kind not in HIDDEN_CALL_FRAMES:
+            return payload
+        agent_id = payload.get("agent_id")
+        if not isinstance(agent_id, str) or (
+            kind != "run_answer_result" and payload.get("ui_visibility") is None
+        ):
+            return payload
+        cached = self._sees_hidden.get(agent_id)
+        if cached is None or time.monotonic() >= cached[1]:
+            try:
+                async with get_db_context() as db:
+                    sees = await AgentRegistryService(db).may_see_hidden_calls(
+                        await self._chat_context(db), UUID(agent_id)
+                    )
+            except AuthorizationError, NotFoundError, ValueError:
+                sees = False
+            except SQLAlchemyError:
+                logger.exception("hidden_tool_access_read_failed")
+                sees = False
+            cached = (sees, time.monotonic() + ROOM_READS_FOR_SECONDS)
+            self._sees_hidden[agent_id] = cached
+        return view_frame(kind, payload, may_see_hidden=cached[0])
+
     async def _send_chat_frame(self, kind: str, payload: object) -> bool:
+        shown = await self._shown(kind, payload)
+        if shown is None:
+            return True
+        payload = shown
         accounting = cost_bearing_chat_frame(kind, payload)
         if accounting is None:
             return await send_event(self.websocket, kind, payload)

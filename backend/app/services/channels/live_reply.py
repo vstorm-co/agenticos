@@ -46,6 +46,7 @@ from app.services import live_browse
 from app.services.agent_runner import AgentIteration, RunStream
 from app.services.channels.base import AnswerStep, NativeAnswer, StepSource
 from app.services.channels.i18n import DEFAULT_LOCALE, PHRASES, phrase
+from app.services.tool_visibility import Shown, shown_as
 
 logger = logging.getLogger(__name__)
 
@@ -411,6 +412,8 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
     """
     titles: dict[str, str] = {}
     followers: dict[str, anyio.CancelScope] = {}
+    # A channel's members are never shown what an agent's author hid.
+    hidden: dict[str, Shown] = {}
 
     async def stream(agent_run: AgentIteration[Any, Any]) -> None:
         # `ctx.deps` is the graph's own; the run's `AgentDeps` are inside it.
@@ -542,6 +545,9 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
                                 if isinstance(deps, AgentDeps)
                                 else ToolIdentity()
                             )
+                            hidden[call_id] = shown_as(identity.ui_visibility)
+                            if hidden[call_id] == "private":
+                                continue
                             name = (
                                 ""
                                 if identity.presentation_kind == "generic"
@@ -563,6 +569,15 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
                             call_id = event.tool_call_id
                             if call_id in followers:
                                 followers.pop(call_id).cancel()
+                            if call_id not in hidden and isinstance(deps, AgentDeps):
+                                # A call approved before this stream began: its
+                                # prompt already showed the call, so it is redacted.
+                                hidden[call_id] = shown_as(
+                                    deps.tool_identities.get(call_id, ToolIdentity()).ui_visibility,
+                                    deferred=True,
+                                )
+                            if hidden.get(call_id) == "private":
+                                continue
                             failed = event.part.outcome in ERROR_OUTCOMES
                             await reply.step(
                                 AnswerStep(
@@ -572,6 +587,7 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
                                     sources=(
                                         step_sources(event.part.content)
                                         if event.part.outcome == "success"
+                                        and hidden.get(call_id) is None
                                         else ()
                                     ),
                                 )

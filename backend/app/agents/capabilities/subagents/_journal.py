@@ -1086,7 +1086,7 @@ class DelegationJournal:
                 fresh = await screen.for_run(delegate_ctx)
                 events = fresh.wrap_run_event_stream(delegate_ctx, stream=events)
             async for event in events:
-                frame = frame_for(event, labels)
+                frame = frame_for(event, labels, delegate_ctx.deps)
                 if frame is not None:
                     await sink(frame)
 
