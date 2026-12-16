@@ -395,6 +395,7 @@ class _Row:
     subagent_agent_id: UUID | None
     status: str = ApprovalStatus.PENDING.value
     note: str | None = None
+    capability_tool_id: str | None = None
 
 
 class _Queue:
@@ -424,6 +425,7 @@ class _Queue:
         tool_args: dict[str, Any],
         subagent_name: str | None = None,
         subagent_agent_id: UUID | None = None,
+        capability_tool_id: str | None = None,
     ) -> _Row:
         row = _Row(
             id=approval_id,
@@ -431,6 +433,7 @@ class _Queue:
             tool_args=tool_args,
             subagent_name=subagent_name,
             subagent_agent_id=subagent_agent_id,
+            capability_tool_id=capability_tool_id,
         )
         self.rows.append(row)
         return row
@@ -469,6 +472,7 @@ async def _write_approvals(channel: ApprovalChannel, queue: _Queue) -> None:
             tool_args=parked.tool_args,
             subagent_name=parked.subagent,
             subagent_agent_id=parked.subagent_agent_id,
+            capability_tool_id=parked.capability_tool_id,
         )
 
 

@@ -110,6 +110,7 @@ from app.agents.subagent_runtime import (
     ResolvedSubagent,
     SubagentRuntime,
 )
+from app.agents.tool_identity import ASK_ALL_NEEDS_CONFIGURATION, ask_all_refused
 from app.agents.visual_reports import VisualReport, VisualReports
 from app.core.config import settings
 from app.core.exceptions import (
@@ -1525,6 +1526,20 @@ class TestATurnThatDidNotFinish:
 
         assert _frame_types(session) == ["user_prompt", "error"]
         assert _sent_events(session)[-1] == ("error", {"message": "That agent is not published"})
+
+    @pytest.mark.security
+    async def test_a_refused_approval_mode_names_its_code(self):
+        """The console reads the code to fall back to the agent's approvals."""
+        session = _session()
+        refused = ask_all_refused(uuid4())
+
+        with _chat(AsyncMock(side_effect=refused)):
+            await session.process_message(_message())
+
+        assert _sent_events(session)[-1] == (
+            "error",
+            {"message": refused.message, "code": ASK_ALL_NEEDS_CONFIGURATION},
+        )
 
     async def test_a_budget_stop_says_why_the_answer_stopped(self):
         """A run cut off by a cap looks identical to a broken agent unless

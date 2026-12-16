@@ -214,6 +214,8 @@ def _decision_row(
         id=row.id,
         tool_call_id=tool_call_id,
         decided_via=decided_via.value,
+        capability_tool_id=row.capability_tool_id,
+        subagent_name=row.subagent_name,
         status=row.status,
         tool_args=row.tool_args,
         note=row.note,

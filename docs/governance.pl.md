@@ -1,5 +1,5 @@
 ---
-source_sha: "2c96857bcaac"
+source_sha: "7a4c44e4688e"
 ---
 
 # Governance { #governance }
@@ -1684,7 +1684,11 @@ Delegacja podąża za wywołaniem, które ją otworzyło. Gdy to wywołanie jest
 
 To, co zapisane, nie jest filtrowane. Model czyta każdy wynik przy odtworzeniu i wznowieniu, a manifest runa zachowuje cały zapis na potrzeby żądania dostępu lub audytu.
 
-Prywatne wywołanie czekające na zatwierdzenie jest pokazywane jako `redacted`, gdy tylko nazwie je karta zatwierdzenia: na żywo, w kanale, w zapisie i wtedy, gdy wykonuje się po decyzji. Prywatne wywołanie, które wykonuje się bez karty, pozostaje prywatne, bo zatwierdzenie zostało zapamiętane, rozmowa zatwierdza wszystko albo obejmował je zatwierdzony plan. Rozmowa, która pyta o każde narzędzie, pyta też o prywatne, więc nazwa i argumenty każdego jej prywatnego wywołania są widoczne od chwili, gdy się zaczyna: dla każdego, kto czyta tę rozmowę, nie tylko dla osoby, która to włączyła.
+Prywatne wywołanie czekające na zatwierdzenie jest pokazywane jako `redacted`, gdy tylko nazwie je karta zatwierdzenia: na żywo, w kanale, w zapisie i wtedy, gdy wykonuje się po decyzji. Prywatne wywołanie, które wykonuje się bez karty, pozostaje prywatne, bo zatwierdzenie zostało zapamiętane, rozmowa zatwierdza wszystko albo obejmował je zatwierdzony plan.
+
+Przy agencie z prywatnym narzędziem o każde narzędzie może pytać tylko ktoś, kto może zobaczyć jego konfigurację, bo każda karta nazwałaby prywatne wywołanie: dla każdego, kto czyta tę rozmowę, nie tylko dla osoby, która to włączyła. Dla pozostałych ten wybór jest niedostępny, a obok widać powód. Żądanie go jest odrzucane z kodem `ASK_ALL_NEEDS_CONFIGURATION` i nigdy nie jest po cichu zastępowane zatwierdzeniami samego agenta. Narzędzie `redacted` się nie liczy.
+
+Sprawdzenie odbywa się na początku tury i ponownie przed pierwszym wywołaniem modelu, gdy toolset czyni narzędzie prywatnym dopiero w trakcie działania. Gdy wstrzymany run jest kontynuowany, sprawdzana jest osoba, która włączyła ten tryb, a nie ta, która zatwierdziła kartę, bo ta widziała już wywołanie na karcie. Jeśli osoba, która włączyła tryb, straciła od tego czasu ten dostęp, kontynuacja jest odrzucana, run pozostaje wstrzymany, a jego tura w czacie wyjaśnia dlaczego.
 
 Niektóre przypadki są stałe. Prywatne wywołanie czekające na odpowiedź jest pomijane na czacie na żywo, a po odpowiedzi albo przeładowaniu czatu jest pokazywane jako `redacted`. Narzędzia wyjściowe i zewnętrzne są zawsze pokazywane. Code mode nigdy nie składa ukrytego narzędzia do skryptu, bo wywołania skryptu są pokazywane jako jeden krok. Narzędzie z serwera MCP nie ma jeszcze tego ustawienia.
 
@@ -1972,7 +1976,8 @@ Cztery rzeczy czynią z tego ustawienie sesji, a nie dziurę w modelu:
   wykonały; wiersz jest miejscem, w którym ktoś czyta je potem.
 
 **Ask about everything zaostrza politykę sesji.** Wybranie tego surowszego trybu
-nie wymaga specjalnego uprawnienia. Obejmuje on wywołania MCP obsługiwane przez runner, choć
+nie wymaga specjalnego uprawnienia, chyba że agent
+[ukrywa część wywołań narzędzi](#hidden-tool-calls). Obejmuje on wywołania MCP obsługiwane przez runner, choć
 narzędzia te nie są deklarowane przez capabilities. Listy dozwolonych narzędzi
 na połączeniu i powiązaniu z agentem określają, co jest dostępne; na człowieka
 każe im czekać własna polityka `approval` powiązania - `writes` albo `all` - którą

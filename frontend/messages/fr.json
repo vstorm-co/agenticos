@@ -1611,6 +1611,8 @@
       "permissionsSection": "Permissions",
       "waiverPermission": "Vous avez besoin de la permission de décider des approbations pour utiliser ce mode. Demandez à un administrateur de l’organisation.",
       "waiverOrg": "Votre organisation a désactivé ce mode. Il peut être activé sous Budget et approbations.",
+      "askAllLocked": "Cet agent masque certains de ses appels d’outils : « Tout demander » est donc réservé aux personnes autorisées à voir sa configuration.",
+      "askAllStillWaiting": "Toujours en attente : la personne qui a activé « Tout demander » ne peut plus voir la configuration de cet agent, donc les appels décidés ne peuvent pas continuer. Arrêtez le run ou demandez l’accès à la configuration.",
       "waiverUnknown": "Les paramètres d’approbation de l’organisation ne sont pas encore disponibles. Réessayez quand l’organisation sera chargée.",
       "waiverSettings": "Ouvrir les paramètres d’approbation",
       "toolsTab": "Outils et fichiers",

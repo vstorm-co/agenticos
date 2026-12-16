@@ -593,6 +593,16 @@ it("marks a failed turn even when no detailed cause is available", () => {
   expect(message.runError).toBeUndefined();
 });
 
+it.each([
+  ["awaiting_approval", "ask_all_owner_lost_configuration"],
+  ["completed", undefined],
+])("says why a decided %s run still waits only while it waits", (status, expected) => {
+  const message = conversationMessageToChatMessage(
+    raw({ run_status: status, run_waiting_reason: "ask_all_owner_lost_configuration" }),
+  );
+  expect(message.runWaitingReason).toBe(expected);
+});
+
 it("does not show a stale failure on a completed turn", () => {
   const message = conversationMessageToChatMessage(
     raw({ run_status: "completed", run_error: "old failure" }),
