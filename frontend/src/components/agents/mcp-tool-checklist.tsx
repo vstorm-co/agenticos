@@ -37,11 +37,11 @@ import type {
 const SEARCHABLE = 8;
 
 /** What people see of a tool's calls, as the capability tools' own select says it. */
-const VISIBILITY_OPTIONS: { value: ToolUIVisibility; words: string }[] = [
-  { value: "public", words: "callsShownAll" },
-  { value: "redacted", words: "callsShownArgs" },
-  { value: "private", words: "callsShownNone" },
-];
+const VISIBILITY_WORDS: Record<ToolUIVisibility, string> = {
+  public: "callsShownAll",
+  redacted: "callsShownArgs",
+  private: "callsShownNone",
+};
 
 /** The tools' visibilities with one changed, `public` written as no entry at all. */
 export function withVisibility(
@@ -513,8 +513,7 @@ function ToolVisibility({
   disabled?: boolean;
 }) {
   const t = useTranslations("agents");
-  const words =
-    VISIBILITY_OPTIONS.find((option) => option.value === seen)?.words ?? "callsShownAll";
+  const words = VISIBILITY_WORDS[seen];
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild disabled={disabled}>
@@ -534,9 +533,9 @@ function ToolVisibility({
           value={seen}
           onValueChange={(value) => onSeen(value as ToolUIVisibility)}
         >
-          {VISIBILITY_OPTIONS.map((option) => (
-            <DropdownMenuRadioItem key={option.value} value={option.value} indicator="check">
-              {t(option.words)}
+          {Object.entries(VISIBILITY_WORDS).map(([value, label]) => (
+            <DropdownMenuRadioItem key={value} value={value} indicator="check">
+              {t(label)}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

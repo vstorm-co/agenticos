@@ -746,10 +746,13 @@ describe("several connections behind one catalog entry", () => {
     expect(onChange).toHaveBeenCalledWith([bound("c1", ["read"])]);
   });
 
-  it("keeps each tool's own approval when the binding moves to each person's own", async () => {
+  it("keeps each tool's own settings when the binding moves to each person's own", async () => {
     const onChange = vi.fn();
     const one = [connection({ id: "c1", name: "gh", catalog_key: "github" })];
-    const own = { tool_approval: { read: "never" as const } };
+    const own = {
+      tool_approval: { read: "never" as const },
+      tool_ui_visibility: { read: "redacted" as const },
+    };
     render(picker({ connections: one, value: [{ ...bound("c1"), ...own }], onChange }));
 
     await settings();
@@ -1335,32 +1338,36 @@ describe("a server's settings", () => {
     ]);
   });
 
-  it("writes who sees each tool's calls as the API answers it: sorted, and absent once all are shown", async () => {
-    const onChange = vi.fn();
-    const hidden: PersonalMcpServerRef = {
-      ...personal("notion"),
-      tool_ui_visibility: { "notion-search": "redacted" },
-    };
-    mount({ value: [hidden], onChange });
+  it.each([
+    ["notion-search", "notion-create-pages"],
+    ["notion-create-pages", "notion-search"],
+  ])(
+    "writes who sees each tool's calls sorted, and absent once all are shown, %s hidden first",
+    async (first, second) => {
+      const onChange = vi.fn();
+      const hidden: PersonalMcpServerRef = {
+        ...personal("notion"),
+        tool_ui_visibility: { [first]: "private" },
+      };
+      mount({ value: [hidden], onChange });
 
-    await settings("Pages.");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Who sees the calls of notion-create-pages" }),
-    );
-    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Nothing" }));
-    const [[written]] = onChange.mock.lastCall as [PersonalMcpServerRef[]];
-    expect(JSON.stringify(written!.tool_ui_visibility)).toBe(
-      JSON.stringify({ "notion-create-pages": "private", "notion-search": "redacted" }),
-    );
+      await settings("Pages.");
+      await userEvent.click(
+        screen.getByRole("button", { name: `Who sees the calls of ${second}` }),
+      );
+      await userEvent.click(await screen.findByRole("menuitemradio", { name: "Nothing" }));
+      const [[written]] = onChange.mock.lastCall as [PersonalMcpServerRef[]];
+      expect(JSON.stringify(written!.tool_ui_visibility)).toBe(
+        JSON.stringify({ "notion-create-pages": "private", "notion-search": "private" }),
+      );
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Who sees the calls of notion-search" }),
-    );
-    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Everything" }));
-    const [[cleared]] = onChange.mock.lastCall as [PersonalMcpServerRef[]];
-    expect(cleared).toEqual(personal("notion"));
-    expect("tool_ui_visibility" in cleared!).toBe(false);
-  });
+      await userEvent.click(screen.getByRole("button", { name: `Who sees the calls of ${first}` }));
+      await userEvent.click(await screen.findByRole("menuitemradio", { name: "Everything" }));
+      const [[cleared]] = onChange.mock.lastCall as [PersonalMcpServerRef[]];
+      expect(cleared).toEqual(personal("notion"));
+      expect("tool_ui_visibility" in cleared!).toBe(false);
+    },
+  );
 
   it("connects another of the reader's own accounts, and counts the ones it reaches", async () => {
     const onConnectOwn = vi.fn();
