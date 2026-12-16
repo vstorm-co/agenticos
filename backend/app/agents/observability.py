@@ -42,9 +42,9 @@ _trace_context = TraceContextTextMapPropagator()
 
 
 def current_trace_id() -> str | None:
-    """Return the current W3C trace ID in Logfire URL format, if any."""
+    """Return the current sampled W3C trace ID in Logfire URL format, if any."""
     context = trace.get_current_span().get_span_context()
-    if not context.is_valid:
+    if not context.is_valid or not context.trace_flags.sampled:
         return None
     return trace.format_trace_id(context.trace_id)
 

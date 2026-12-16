@@ -24,6 +24,9 @@ import logfire
 import pytest
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from opentelemetry.sdk.trace.sampling import ALWAYS_OFF
 from pydantic_ai.models.instrumented import InstrumentationSettings
 
 from app.agents.manifest import RunRecorder
@@ -49,6 +52,19 @@ class TestReadingTheTraceIdOffTheCurrentSpan:
         Formatting it would store `000…0` and every link built from it would
         resolve to nothing, which is worse than an empty column."""
         assert current_trace_id() is None
+
+    def test_a_sampled_out_run_records_no_id(self) -> None:
+        provider = TracerProvider(sampler=ALWAYS_OFF)
+        exporter = InMemorySpanExporter()
+        provider.add_span_processor(SimpleSpanProcessor(exporter))
+        instrument = InstrumentationSettings(tracer_provider=provider)
+
+        with run_span(uuid.uuid4(), instrument):
+            assert trace.get_current_span().get_span_context().is_valid
+            recorded = current_trace_id()
+
+        assert exporter.get_finished_spans() == ()
+        assert recorded is None
 
     def test_inside_a_span_the_id_is_thirty_two_hex_characters(self):
         """The W3C trace-id format, and what Logfire puts in a URL."""

@@ -539,7 +539,7 @@ async def test_resumed_run_keeps_its_trace(checkpoint: str) -> None:
     assert resumed_child.parent == continuation.context
     assert [link.context for link in continuation.links] == [approval_request.get_span_context()]
     resumed_id = trace.format_trace_id(continuation.context.trace_id)
-    assert run.logfire_trace_id == (resumed_id if checkpoint == "legacy-unlinked" else original_id)
+    assert run.logfire_trace_id == resumed_id
     if checkpoint == "current":
         assert continuation.parent is not None
         assert continuation.parent.span_id == first_root.context.span_id
@@ -547,12 +547,9 @@ async def test_resumed_run_keeps_its_trace(checkpoint: str) -> None:
     else:
         assert continuation.parent is None
         assert resumed_id != original_id
-    if checkpoint == "legacy-linked":
-        assert "traceparent" not in run.paused_state
-    else:
-        assert run.paused_state["traceparent"].split("-")[2] == trace.format_span_id(
-            continuation.context.span_id
-        )
+    _, saved_id, saved_span_id, _ = run.paused_state["traceparent"].split("-")
+    assert saved_id == resumed_id
+    assert saved_span_id == trace.format_span_id(continuation.context.span_id)
 
 
 class TestMonthBoundary:

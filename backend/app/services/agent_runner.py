@@ -8621,8 +8621,9 @@ class AgentRunnerService:
         reached however the run ended, and the run somebody most wants a trace for
         is the one that failed.
 
-        The execution scope keeps the span current here. A resume retains the
-        row's first trace ID, even if its checkpoint predates the saved parent.
+        The execution scope keeps the span current here. If a checkpoint has no
+        saved parent, a traced resume saves its new trace ID and, if it parks
+        again, the parent for the next segment.
         Set `capture_trace=False` when settling before execution begins.
 
         `paused_state` is what a parked run is resumed from. Passing nothing
@@ -8767,8 +8768,8 @@ class AgentRunnerService:
                 self.db, run=prepared.run, origins=origins
             )
         active_trace_id = current_trace_id() if capture_trace else None
-        trace_id = prepared.run.logfire_trace_id or active_trace_id
-        if parked is not None and active_trace_id is not None and active_trace_id == trace_id:
+        trace_id = active_trace_id or prepared.run.logfire_trace_id
+        if parked is not None and active_trace_id is not None:
             parked.traceparent = current_traceparent()
         finished = await agent_run_repo.finish_run(
             self.db,
