@@ -1457,6 +1457,7 @@
       "default": "Default",
       "defaultForNewChats": "Default agent for new chats",
       "label": "Agent",
+      "loadFailed": "Could not load agents",
       "loading": "Loading…",
       "makeDefaultForNewChats": "Set as default for new chats",
       "none": "Choose agent",
@@ -13613,6 +13614,16 @@
     "dataSourceWhole": "everything it hands on",
     "dataSourceInsert": "Insert data from an earlier step into {field}",
     "dataSourceRead": "Take {field} from an earlier step",
+    "messageButtons": {
+      "title": "Buttons",
+      "label": "Button label",
+      "remove": "Remove button",
+      "url": "HTTPS address",
+      "choice": "Reply value (optional)",
+      "reply": "Add reply",
+      "link": "Add link",
+      "hint": "The first reply sets choice. The step waits up to 24 hours. An empty value uses the label."
+    },
     "dataSourceClear": "Type {field} instead",
     "dataSourceGone": "A step that no longer comes before this one",
     "category": {
@@ -13635,6 +13646,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Transform",
       "model": "Models",
       "mcp": "MCP servers",
@@ -23472,6 +23484,10 @@
       "memory_observe": {
         "name": "Record memory observation",
         "description": "Record a verified delivery in organization memory, with its date and evidence."
+      },
+      "whatsapp_message_send": {
+        "name": "Send a message",
+        "description": "Send to a customer by WhatsApp business-scoped user ID within the 24-hour window."
       }
     },
     "port": {
@@ -25010,6 +25026,22 @@
           "thread_id": {
             "title": "Thread",
             "description": "The thread to answer in: a Slack thread's timestamp, a Mattermost root post's id, a Telegram forum topic"
+          },
+          "buttons": {
+            "title": "Buttons",
+            "description": "Up to three buttons. Use '{'\"label\":\"Open\",\"url\":\"https://example.org\"'}' for a link or '{'\"label\":\"Yes\",\"value\":\"yes\"'}' to wait up to 24 hours for a choice."
+          },
+          "buttons__items__label": {
+            "title": "Label",
+            "description": "Short text shown on the button"
+          },
+          "buttons__items__url": {
+            "title": "Url",
+            "description": "HTTPS link, or omit to reply with the label"
+          },
+          "buttons__items__value": {
+            "title": "Value",
+            "description": "Value returned as choice. Defaults to the label."
           }
         }
       },
@@ -25419,6 +25451,22 @@
           "reply_to": {
             "title": "Reply to",
             "description": "A thread's first message id, to answer in its thread; empty posts a new one"
+          },
+          "buttons": {
+            "title": "Buttons",
+            "description": "Up to three buttons. Use '{'\"label\":\"Open\",\"url\":\"https://example.org\"'}' for a link or '{'\"label\":\"Yes\",\"value\":\"yes\"'}' to wait up to 24 hours for a choice."
+          },
+          "buttons__items__label": {
+            "title": "Label",
+            "description": "Short text shown on the button"
+          },
+          "buttons__items__url": {
+            "title": "Url",
+            "description": "HTTPS link, or omit to reply with the label"
+          },
+          "buttons__items__value": {
+            "title": "Value",
+            "description": "Value returned as choice. Defaults to the label."
           }
         }
       },
@@ -25482,6 +25530,22 @@
           "thread_id": {
             "title": "Thread",
             "description": "The thread to answer in: a Slack thread's timestamp, a Mattermost root post's id, a Telegram forum topic"
+          },
+          "buttons": {
+            "title": "Buttons",
+            "description": "Up to three buttons. Use '{'\"label\":\"Open\",\"url\":\"https://example.org\"'}' for a link or '{'\"label\":\"Yes\",\"value\":\"yes\"'}' to wait up to 24 hours for a choice."
+          },
+          "buttons__items__label": {
+            "title": "Label",
+            "description": "Short text shown on the button"
+          },
+          "buttons__items__url": {
+            "title": "Url",
+            "description": "HTTPS link, or omit to reply with the label"
+          },
+          "buttons__items__value": {
+            "title": "Value",
+            "description": "Value returned as choice. Defaults to the label."
           }
         }
       },
@@ -31298,6 +31362,43 @@
           "subject": {
             "title": "Property",
             "description": "Use deadline for Gmail."
+          }
+        }
+      },
+      "whatsapp_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "WhatsApp bot",
+            "description": "Which of the organization's WhatsApp bots this step acts as"
+          }
+        },
+        "input": {
+          "channel_id": {
+            "title": "Channel",
+            "description": "The platform's channel id"
+          },
+          "text": {
+            "title": "Message"
+          },
+          "thread_id": {
+            "title": "Thread",
+            "description": "The thread to answer in: a Slack thread's timestamp, a Mattermost root post's id, a Telegram forum topic"
+          },
+          "buttons": {
+            "title": "Buttons",
+            "description": "Up to three buttons. Use '{'\"label\":\"Open\",\"url\":\"https://example.org\"'}' for a link or '{'\"label\":\"Yes\",\"value\":\"yes\"'}' to wait up to 24 hours for a choice."
+          },
+          "buttons__items__label": {
+            "title": "Label",
+            "description": "Short text shown on the button"
+          },
+          "buttons__items__url": {
+            "title": "Url",
+            "description": "HTTPS link, or omit to reply with the label"
+          },
+          "buttons__items__value": {
+            "title": "Value",
+            "description": "Value returned as choice. Defaults to the label."
           }
         }
       }

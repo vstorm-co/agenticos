@@ -112,6 +112,52 @@ async def _run(handle, node_input) -> Any:
 
 
 class TestSend:
+    @pytest.mark.parametrize("attempt_no", [1, 2])
+    async def test_only_a_link_continues_immediately(self, teams, attempt_no):
+        from dataclasses import replace
+
+        with context.dispatching_as(replace(_dispatch(ORGANIZATION), attempt_no=attempt_no)):
+            result = await send(
+                CONFIG,
+                TeamsMessageSendInput.model_validate(
+                    {
+                        "conversation_id": CONVERSATION,
+                        "text": "Check",
+                        "buttons": [
+                            {"label": "Open", "url": "https://example.org"},
+                        ],
+                    }
+                ),
+            )
+        assert isinstance(result, Completed)
+        assert result.output.message_id == "1700000000001"
+        assert "choice" not in result.output.model_dump()
+
+    async def test_link_and_reply_share_a_card_and_wait_keeps_the_activity_id(self, teams):
+        from app.services.workflow_execution.channel_buttons import ButtonWait
+
+        result = await _run(
+            send,
+            TeamsMessageSendInput.model_validate(
+                {
+                    "conversation_id": CONVERSATION,
+                    "text": "Check",
+                    "buttons": [
+                        {"label": "Open", "url": "https://example.org"},
+                        {"label": "Yes", "value": "ok"},
+                    ],
+                }
+            ),
+        )
+        assert isinstance(result, ButtonWait)
+        assert result.message_id == "1700000000001"
+        assert result.button_values == ["", "ok"]
+        card = json.loads(teams.requests[0].content)["attachments"][0]["content"]
+        link, reply = card["actions"]
+        assert link == {"type": "Action.OpenUrl", "title": "Open", "url": "https://example.org"}
+        assert reply["type"] == "Action.Execute"
+        assert next(iter(reply["data"].values())).startswith("aoswf:")
+
     async def test_the_message_is_posted_to_the_channel_and_its_id_handed_on(self, teams):
         result = await _run(
             send, TeamsMessageSendInput(conversation_id=CONVERSATION, text="**Needs review**")
@@ -270,7 +316,7 @@ class TestUpdate:
         )
 
         assert isinstance(result, Completed)
-        assert result.output == sent.output
+        assert result.output.model_dump() == sent.output.model_dump()
         posted, edited = teams.requests
         assert edited.method == "PUT"
         assert edited.url.raw_path.decode() == (f"{posted.url.raw_path.decode()}/1700000000001")
@@ -421,3 +467,27 @@ async def test_a_platform_adapter_that_is_not_teams_is_a_call_failure(teams, mon
     result = await _run(send, TeamsMessageSendInput(conversation_id=CONVERSATION, text="x"))
     assert isinstance(result, Failed) and result.error.code == "CHANNEL_CALL_FAILED"
     assert teams.requests == []
+
+
+@pytest.mark.parametrize("selection", [None, ("accept", "1700000000001")])
+async def test_a_woken_card_returns_the_original_id_without_another_post(teams, selection):
+    from dataclasses import replace
+
+    wake = context.ButtonWake(*(selection or (None, None)))
+    with context.dispatching_as(replace(_dispatch(ORGANIZATION), attempt_no=2, button_wake=wake)):
+        result = await send(
+            CONFIG,
+            TeamsMessageSendInput.model_validate(
+                {
+                    "conversation_id": CONVERSATION,
+                    "text": "Choose",
+                    "buttons": [{"label": "Yes", "value": "accept"}],
+                }
+            ),
+        )
+    if selection:
+        assert isinstance(result, Completed)
+        assert (result.output.choice, result.output.message_id) == selection
+    else:
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_CHOICE_TIMEOUT"
+    assert not teams.requests

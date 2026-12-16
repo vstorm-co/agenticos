@@ -691,7 +691,10 @@ class TestAParkedTurnOffersItsChoices:
     """A turn that stopped for somebody puts the choices in the chat (#2064, #2067)."""
 
     async def _run(
-        self, parked_run_id: object, next_steps: list[str] | None = None
+        self,
+        parked_run_id: object,
+        next_steps: list[str] | None = None,
+        buttons: list[object] | None = None,
     ) -> tuple[AsyncMock, AsyncMock]:
         from app.services.channels.router import ChannelMessageRouter
 
@@ -702,6 +705,7 @@ class TestAParkedTurnOffersItsChoices:
             parked_run_id=parked_run_id,
             run_id="run-1",
             next_steps=next_steps or [],
+            buttons=buttons or [],
             acts_as_agent=False,
         )
         offer = AsyncMock()
@@ -737,6 +741,14 @@ class TestAParkedTurnOffersItsChoices:
             "platform_chat_id": "C1:1.0",
             "run_id": "run-1",
         }
+
+    async def test_explicit_buttons_replace_automatic_steps(self):
+        from app.agents.capabilities.follow_ups._buttons import MessageButton
+
+        buttons = [MessageButton(label="Open", url="https://example.org")]
+        _, offer = await self._run(None, ["Other"], buttons)
+        assert offer.await_args.kwargs["buttons"] == buttons
+        assert offer.await_count == 1
 
     async def test_a_finished_run_offers_nothing(self):
         offer, offer_steps = await self._run(None)
@@ -863,6 +875,7 @@ class TestTheNextStepWriter:
             parked_run_id=None,
             run_id="run-1",
             next_steps=[],
+            buttons=[],
             acts_as_agent=acts_as_agent,
         )
 

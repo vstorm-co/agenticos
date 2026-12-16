@@ -1447,6 +1447,7 @@
       "default": "Par défaut",
       "defaultForNewChats": "Agent par défaut des nouveaux chats",
       "label": "Agent",
+      "loadFailed": "Impossible de charger les agents",
       "loading": "Chargement…",
       "makeDefaultForNewChats": "Définir par défaut pour les nouveaux chats",
       "none": "Choisir un agent",
@@ -12913,6 +12914,16 @@
     "dataSourceWhole": "tout ce qu’elle transmet",
     "dataSourceInsert": "Insérer des données d’une étape antérieure dans {field}",
     "dataSourceRead": "Prendre {field} depuis une étape antérieure",
+    "messageButtons": {
+      "title": "Boutons",
+      "label": "Libellé",
+      "remove": "Supprimer le bouton",
+      "url": "Adresse HTTPS",
+      "choice": "Valeur de réponse (facultative)",
+      "reply": "Ajouter une réponse",
+      "link": "Ajouter un lien",
+      "hint": "La première réponse définit choice. Attente maximale de 24 heures. Sans valeur, le libellé est utilisé."
+    },
     "dataSourceClear": "Saisir {field} à la place",
     "dataSourceGone": "Une étape qui ne précède plus celle-ci",
     "category": {
@@ -12935,6 +12946,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Transformer",
       "model": "Modèles",
       "mcp": "Serveurs MCP",
@@ -21571,6 +21583,10 @@
       "memory_observe": {
         "name": "Enregistrer une observation",
         "description": "Enregistrez un événement vérifié avec sa date et sa preuve dans la mémoire de l’organisation."
+      },
+      "whatsapp_message_send": {
+        "name": "Envoyer un message",
+        "description": "Envoyez un message dans les 24 heures avec l’identifiant WhatsApp du client propre à votre entreprise."
       }
     },
     "port": {
@@ -23086,6 +23102,22 @@
           "thread_id": {
             "title": "Fil",
             "description": "Le fil où répondre : l’horodatage d’un fil Slack, l’identifiant du message racine Mattermost, un sujet de forum Telegram"
+          },
+          "buttons": {
+            "title": "Boutons",
+            "description": "Ajoutez jusqu’à trois boutons. Utilisez '{'\"label\":\"Ouvrir\",\"url\":\"https://example.org\"'}' pour ouvrir un lien ou '{'\"label\":\"Oui\",\"value\":\"yes\"'}' pour attendre un choix pendant 24 heures au maximum."
+          },
+          "buttons__items__label": {
+            "title": "Libellé",
+            "description": "Texte court affiché sur le bouton"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Lien HTTPS. Laissez ce champ vide pour répondre avec le libellé."
+          },
+          "buttons__items__value": {
+            "title": "Valeur",
+            "description": "Valeur renvoyée dans choice. Par défaut, il s’agit du libellé."
           }
         }
       },
@@ -23495,6 +23527,22 @@
           "reply_to": {
             "title": "Répondre à",
             "description": "L’identifiant du premier message d’un fil, pour répondre dans ce fil ; vide publie un nouveau message"
+          },
+          "buttons": {
+            "title": "Boutons",
+            "description": "Ajoutez jusqu’à trois boutons. Utilisez '{'\"label\":\"Ouvrir\",\"url\":\"https://example.org\"'}' pour ouvrir un lien ou '{'\"label\":\"Oui\",\"value\":\"yes\"'}' pour attendre un choix pendant 24 heures au maximum."
+          },
+          "buttons__items__label": {
+            "title": "Libellé",
+            "description": "Texte court affiché sur le bouton"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Lien HTTPS. Laissez ce champ vide pour répondre avec le libellé."
+          },
+          "buttons__items__value": {
+            "title": "Valeur",
+            "description": "Valeur renvoyée dans choice. Par défaut, il s’agit du libellé."
           }
         }
       },
@@ -23558,6 +23606,22 @@
           "thread_id": {
             "title": "Fil",
             "description": "Le fil où répondre : l’horodatage d’un fil Slack, l’identifiant du message racine Mattermost, un sujet de forum Telegram"
+          },
+          "buttons": {
+            "title": "Boutons",
+            "description": "Ajoutez jusqu’à trois boutons. Utilisez '{'\"label\":\"Ouvrir\",\"url\":\"https://example.org\"'}' pour ouvrir un lien ou '{'\"label\":\"Oui\",\"value\":\"yes\"'}' pour attendre un choix pendant 24 heures au maximum."
+          },
+          "buttons__items__label": {
+            "title": "Libellé",
+            "description": "Texte court affiché sur le bouton"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Lien HTTPS. Laissez ce champ vide pour répondre avec le libellé."
+          },
+          "buttons__items__value": {
+            "title": "Valeur",
+            "description": "Valeur renvoyée dans choice. Par défaut, il s’agit du libellé."
           }
         }
       },
@@ -29397,6 +29461,43 @@
           "subject": {
             "title": "Propriété",
             "description": "Utilisez deadline pour Gmail."
+          }
+        }
+      },
+      "whatsapp_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "Bot WhatsApp",
+            "description": "Lequel des bots WhatsApp de l’organisation cette étape utilise"
+          }
+        },
+        "input": {
+          "channel_id": {
+            "title": "Canal",
+            "description": "L’identifiant du canal sur la plateforme"
+          },
+          "text": {
+            "title": "Message"
+          },
+          "thread_id": {
+            "title": "Fil",
+            "description": "Le fil où répondre : l’horodatage d’un fil Slack, l’identifiant du message racine Mattermost, un sujet de forum Telegram"
+          },
+          "buttons": {
+            "title": "Boutons",
+            "description": "Ajoutez jusqu’à trois boutons. Utilisez '{'\"label\":\"Ouvrir\",\"url\":\"https://example.org\"'}' pour ouvrir un lien ou '{'\"label\":\"Oui\",\"value\":\"yes\"'}' pour attendre un choix pendant 24 heures au maximum."
+          },
+          "buttons__items__label": {
+            "title": "Libellé",
+            "description": "Texte court affiché sur le bouton"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Lien HTTPS. Laissez ce champ vide pour répondre avec le libellé."
+          },
+          "buttons__items__value": {
+            "title": "Valeur",
+            "description": "Valeur renvoyée dans choice. Par défaut, il s’agit du libellé."
           }
         }
       }

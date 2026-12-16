@@ -9,6 +9,7 @@ from app.agents.capabilities._registry import (
     CapabilityToolInfo,
     register,
 )
+from app.agents.capabilities.channel_tools import CHANNEL_DIRECTORY_RESOURCE
 from app.agents.capabilities.follow_ups._capability import FollowUps, kept_steps
 from app.agents.capabilities.follow_ups._toolset import FollowUpsToolset
 
@@ -48,6 +49,10 @@ class FollowUpsConfig(BaseModel):
     ),
     tools=(
         CapabilityToolInfo(
+            id="offer_buttons",
+            description="Attach link and reply buttons to your answer in this chat.",
+        ),
+        CapabilityToolInfo(
             id="suggest_next_steps",
             # Historical identity for persisted buttons and existing spec overrides.
             description="Next-step buttons generated after the answer by a separate model.",
@@ -66,4 +71,6 @@ class FollowUpsConfig(BaseModel):
     config_schema=FollowUpsConfig,
 )
 def _build(ctx: CapabilityBuildContext) -> FollowUps:
-    return FollowUps()
+    directory = ctx.resources.get(CHANNEL_DIRECTORY_RESOURCE)
+    platform = getattr(getattr(directory, "adapter", None), "platform", None)
+    return FollowUps(channel_buttons=platform in ("teams", "slack", "whatsapp", "telegram"))

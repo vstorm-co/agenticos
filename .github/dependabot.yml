@@ -31,14 +31,22 @@ updates:
     open-pull-requests-limit: 5
     labels: [dependencies, backend]
     groups:
-      # The two wildcards are load-bearing; the rest are exact on purpose.
+      # The three dependencies with extras need wildcards. The others match exactly.
       #
-      # A pattern is matched against the dependency as written, and exactly two
-      # of these are written with extras - `pydantic-ai-slim[openrouter,...]`
-      # and `logfire[fastapi,asyncpg,...]`. Without a wildcard they matched
-      # nothing, so this group never opened a single pull request and the
-      # runtime this platform is built on rode in `backend-everything-else`
-      # for months, majors included.
+      # pydantic-ai-slim pins pydantic-graph exactly, and pydantic-ai-harness
+      # pins slim exactly (Harness 0.N needs slim 2.N), so the three resolve
+      # together or not at all and a pull request that moves one of them alone
+      # cannot be locked. pydantic-ai-skills depends on both. pydantic-monty is
+      # left out on purpose, below. `agent-frameworks.yml` tests this group as one
+      # tuple, locked and newest.
+      #
+      # A pattern is matched against the dependency as written, and three of
+      # these are written with extras - `pydantic-ai-slim[openrouter,...]`,
+      # `pydantic-ai-harness[code-mode,...]` and `logfire[fastapi,asyncpg,...]`.
+      # Without a wildcard they match nothing. While slim and logfire had none,
+      # this group never opened a single pull request and the runtime this
+      # platform is built on rode in `backend-everything-else` for months,
+      # majors included.
       #
       # `fastapi` stays exact because it needs no wildcard: it is declared
       # without extras. It used to need to *avoid* one - `fastapi*` also caught
@@ -49,6 +57,7 @@ updates:
         patterns:
           - fastapi
           - pydantic-ai-slim*
+          - pydantic-ai-harness*
           - pydantic-ai-skills
           - pydantic-graph
           - logfire*
@@ -73,6 +82,7 @@ updates:
         exclude-patterns:
           - fastapi
           - pydantic-ai-slim*
+          - pydantic-ai-harness*
           - pydantic-ai-skills
           - pydantic-graph
           - logfire*

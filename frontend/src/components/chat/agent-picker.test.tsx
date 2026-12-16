@@ -28,7 +28,13 @@ vi.mock("@/hooks/use-watches", () => ({
 }));
 
 vi.mock("@/hooks", () => ({
-  useAgents: () => ({ agents: listed(), isLoading: loading, isFetching: loading || fetching }),
+  useAgents: () => ({
+    agents: listed(),
+    isLoading: loading,
+    isFetching: loading || fetching,
+    error: loadError,
+    refetch,
+  }),
   usePermissions: () => ({ can: () => mayRun() }),
   useWorkflows: ({ enabled }: { enabled: boolean }) => {
     workflowsEnabled(enabled);
@@ -54,6 +60,8 @@ let search = "";
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(search) }));
 
 let loading = false;
+let loadError: Error | null = null;
+const refetch = vi.fn();
 /** A refetch in flight over data already on screen - the stale-while-revalidate window. */
 let fetching = false;
 
@@ -95,10 +103,34 @@ beforeEach(() => {
   knownRoutines.mockReturnValue([]);
   personalWatches.mockReturnValue([]);
   loading = false;
+  loadError = null;
   fetching = false;
 });
 
 describe("the chat's agent picker", () => {
+  it("offers a retry instead of reporting an empty list after a load failure", async () => {
+    loadError = new Error("Offline");
+    await open([], "thread-agent");
+    expect(screen.getByRole("status")).toHaveTextContent("Could not load agents");
+    expect(screen.queryByText(/No published agents yet/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(refetch).toHaveBeenCalledOnce();
+    expect(select).not.toHaveBeenCalled();
+  });
+
+  it("does not replace a thread agent with a stale fallback on refresh failure", async () => {
+    loadError = new Error("Offline");
+    await open(PUBLISHED, "thread-agent");
+    expect(select).not.toHaveBeenCalled();
+    expect(screen.getByText("Support")).toBeVisible();
+  });
+
+  it("skips published agents without run access", async () => {
+    await open([{ ...agent("denied", "Denied"), can_run: false }, ...PUBLISHED], null);
+    expect(screen.queryByText("Denied")).not.toBeInTheDocument();
+    expect(select).toHaveBeenCalledWith("a1");
+  });
+
   it("names the agent on the trigger, so it is readable without opening", async () => {
     // It was a tab inside a settings popover: the most consequential choice in
     // the conversation, two clicks away and invisible until you got there.

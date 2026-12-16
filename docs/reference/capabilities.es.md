@@ -1,5 +1,5 @@
 ---
-source_sha: "4dc37661339b"
+source_sha: "298ebb15a9bb"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -168,7 +168,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `phone_calls` | [Llamadas telefónicas](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
 | `ask_user` | Preguntar al usuario | utility | `ask_user_question` | — | — | en pantalla |
 | `drafts` | Borradores | utility | `write_draft` | — | — | no disponible |
-| `follow_ups` | Follow-ups | utility | `suggest_next_steps`, `propose_setup` | — | — | no disponible |
+| `follow_ups` | Follow-ups | utility | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | no disponible |
 
 Siete de ellas no tienen herramientas a propósito. `thinking` cambia cómo trabaja
 el modelo, no qué puede alcanzar, `clock` pone la fecha en las instrucciones,
@@ -243,7 +243,7 @@ y que un eval retiene y registra:
 | `drafts` | `write_draft` |
 | `excel` | `excel_append_rows` |
 | `external_acp` | `run_acp_agent`, `inspect_acp_agent` |
-| `follow_ups` | `suggest_next_steps`, `propose_setup` |
+| `follow_ups` | `offer_buttons`, `suggest_next_steps`, `propose_setup` |
 | `gmail` | `gmail_create_draft`, `gmail_modify_labels`, `gmail_send_message` |
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
@@ -3853,6 +3853,8 @@ tarjeta: la llamada se muestra como un paso corriente. Seguimiento en
 [#2740](https://github.com/vstorm-co/agenticos/issues/2740).
 
 ## Follow-ups { #follow-ups }
+
+En Teams, Slack, WhatsApp y Telegram, **Follow-ups** también ofrece al agente principal `offer_buttons` para acciones concretas tras una respuesta. No hace falta un modelo de sugerencias. Puedes pedir hasta tres botones. Un enlace abre una dirección HTTPS. Una respuesta envía su etiqueta como siguiente mensaje y sustituye las sugerencias automáticas de ese turno. No concede ninguna aprobación.
 
 Los botones funcionan en el chat de la consola y los canales de mensajería
 indicados. Los widgets públicos, las páginas alojadas y los sockets embed

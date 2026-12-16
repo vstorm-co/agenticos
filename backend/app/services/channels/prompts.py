@@ -71,7 +71,7 @@ from app.services.channels.identity_scope import identity_scope, vouch_requires_
 from app.services.channels.ingress import conversation_queue
 from app.services.channels.live_reply import with_preview_links
 from app.services.channels.mentions import drawn_picture
-from app.services.channels.next_steps import offer_after_resume
+from app.services.channels.next_steps import buttons_of, offer_after_resume
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.mcp_catalog import CATALOG
 from app.services.transcript import RecordedToolCall
@@ -847,7 +847,13 @@ class ChannelPrompts:
             return
         spawn_after_commit(
             self.db,
-            offer_after_resume(bot.organization_id, run.id, bot.id, platform_chat_id),
+            offer_after_resume(
+                bot.organization_id,
+                run.id,
+                bot.id,
+                platform_chat_id,
+                buttons=buttons_of(segment.tool_calls),
+            ),
             name=f"channel-next-steps:{run.id}",
         )
 

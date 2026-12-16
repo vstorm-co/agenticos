@@ -1952,6 +1952,8 @@ class McpConnectionService:
                 redirect_uri=redirect_uri,
                 scopes=scopes,
                 state=state,
+                # A mailbox may need a different account even with a single Google session.
+                select_account=True,
             )
         payload = McpOAuthPayload(
             # A portal grant points at the API it reads rather than at an MCP

@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { ChevronDown, MessageCircleQuestion } from "lucide-react";
+import { CheckCircle2, ChevronDown, MessageCircleQuestion } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { QuestionPrompt } from "@/components/ui/question-prompt";
@@ -123,9 +123,8 @@ export function QuestionTurnCard({
 }
 
 /**
- * An answered round, as one quiet line: the answers are the person's own words,
- * so they read as a line of the chat rather than a form left behind. It opens to
- * the full questions and, under them, the tool's details.
+ * Keep the original headers for tool results. Only the receipt turns machine
+ * keys into labels, with the full questions available on expansion.
  */
 function AnsweredReceipt({
   asked,
@@ -139,31 +138,34 @@ function AnsweredReceipt({
   title: string;
 }) {
   const t = useTranslations("chat.questions");
+  const label = ({ header, question }: AskedQuestion) =>
+    /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/.test(header)
+      ? header.charAt(0).toUpperCase() + header.slice(1).replaceAll("_", " ")
+      : header || question;
   return (
     <NativeDisclosure className="group/receipt">
       <summary
         data-plain
-        className="focus-visible:outline-ring cursor-pointer list-none rounded-lg [&::-webkit-details-marker]:hidden"
+        className="hover:bg-foreground/5 focus-visible:bg-foreground/5 focus-visible:ring-ring/60 w-fit max-w-full cursor-pointer list-none rounded-lg px-2.5 transition-colors focus-visible:ring-1 focus-visible:outline-hidden! focus-visible:ring-inset [&::-webkit-details-marker]:hidden"
       >
-        <span className="text-muted-foreground flex min-w-0 items-center gap-2 text-sm">
-          <MessageCircleQuestion className="size-4 shrink-0" aria-hidden />
+        <span className="text-muted-foreground flex min-w-0 items-start gap-2 text-[13px] leading-5">
+          <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span className="sr-only">{title}</span>
-          <span className="min-w-0 truncate">
+          <span className="flex min-w-0 flex-wrap gap-x-4 gap-y-1">
             {asked.map((item, index) => (
-              <span key={index}>
-                {index > 0 && " · "}
-                {item.header || item.question}{" "}
+              <span key={index} className="min-w-0 [overflow-wrap:anywhere]">
+                <span className="font-normal">{label(item)}</span>{" "}
                 <span className="text-foreground">{answerOf(item)}</span>
               </span>
             ))}
           </span>
           <ChevronDown
-            className="size-3.5 shrink-0 opacity-0 transition group-open/receipt:rotate-180 group-open/receipt:opacity-100 group-hover/receipt:opacity-100 motion-reduce:transition-none"
+            className="mt-0.5 size-3.5 shrink-0 transition group-open/receipt:rotate-180 motion-reduce:transition-none"
             aria-hidden
           />
         </span>
       </summary>
-      <div className="mt-2 space-y-2 pl-6">
+      <div className="mt-2 space-y-2 pl-6 [overflow-wrap:anywhere]">
         <AskedResult asked={asked} />
         {calls.length > 0 && (
           <NativeDisclosure>
