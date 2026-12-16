@@ -31949,7 +31949,8 @@
       "secretsToReview": "{count, plural, one {# Schlüssel} other {# Schlüssel}} zu prüfen seit {since}",
       "suitesToReview": "{count, plural, one {# Eval-Suite} other {# Eval-Suites}} zu prüfen seit {since}",
       "workflowsToReview": "{count, plural, one {# Workflow} other {# Workflows}} zu prüfen seit {since}",
-      "modelsToReview": "{count, plural, one {# Modell} other {# Modelle}} zu prüfen seit {since}"
+      "modelsToReview": "{count, plural, one {# Modell} other {# Modelle}} zu prüfen seit {since}",
+      "hintAutomatic": "Vorschläge kommen aus einem nächtlichen Blick darauf, was genutzt und gelesen wird. Geplante Pausen und Schlüsselsperrungen passieren an ihrem Datum, außer du behältst das Element; alles andere wartet auf dich."
     },
     "autoPause": {
       "planned": "Das Aufräumen pausiert dies am {date}. Behalten verhindert das; Später erinnern nicht.",

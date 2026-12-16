@@ -32402,7 +32402,8 @@
       "secretsToReview": "{count, plural, one {# klucz} few {# klucze} many {# kluczy} other {# klucza}} do przejrzenia od {since}",
       "suitesToReview": "{count, plural, one {# suita} few {# suity} many {# suit} other {# suity}} do przejrzenia od {since}",
       "workflowsToReview": "{count, plural, one {# workflow} few {# workflowy} many {# workflowów} other {# workflowu}} do przejrzenia od {since}",
-      "modelsToReview": "{count, plural, one {# model} few {# modele} many {# modeli} other {# modelu}} do przejrzenia od {since}"
+      "modelsToReview": "{count, plural, one {# model} few {# modele} many {# modeli} other {# modelu}} do przejrzenia od {since}",
+      "hintAutomatic": "Sugestie pochodzą z nocnego przeglądu tego, co jest używane i czytane. Zaplanowane wstrzymania i unieważnienia kluczy następują w wyznaczonym dniu, chyba że zachowasz element; wszystko inne czeka na Ciebie."
     },
     "autoPause": {
       "planned": "Porządki wstrzymają to {date}. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.",

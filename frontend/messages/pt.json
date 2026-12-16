@@ -32519,7 +32519,8 @@
       "secretsToReview": "{count, plural, one {# chave} other {# chaves}} para revisar desde {since}",
       "suitesToReview": "{count, plural, one {# suíte de avaliação} other {# suítes de avaliação}} para revisar desde {since}",
       "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} para revisar desde {since}",
-      "modelsToReview": "{count, plural, one {# modelo} other {# modelos}} para revisar desde {since}"
+      "modelsToReview": "{count, plural, one {# modelo} other {# modelos}} para revisar desde {since}",
+      "hintAutomatic": "As sugestões vêm de uma análise noturna do que é usado e lido. Pausas e revogações de chaves planejadas acontecem na data marcada, a menos que você mantenha o item; todo o resto espera por você."
     },
     "autoPause": {
       "planned": "A arrumação vai pausar isto em {date}. Manter impede isto; Lembrar mais tarde não.",

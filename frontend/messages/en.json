@@ -32635,7 +32635,8 @@
       "secretsToReview": "{count, plural, one {# key} other {# keys}} to review since {since}",
       "suitesToReview": "{count, plural, one {# eval suite} other {# eval suites}} to review since {since}",
       "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} to review since {since}",
-      "modelsToReview": "{count, plural, one {# model} other {# models}} to review since {since}"
+      "modelsToReview": "{count, plural, one {# model} other {# models}} to review since {since}",
+      "hintAutomatic": "Suggestions come from a nightly look at what is used and read. Planned pauses and key revocations happen on their date unless you keep the item; everything else waits for you."
     },
     "autoPause": {
       "planned": "Housekeeping will pause this on {date}. Keep it to stop this; Remind me later doesn't.",

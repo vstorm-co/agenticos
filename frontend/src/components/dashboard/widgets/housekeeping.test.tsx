@@ -84,7 +84,11 @@ vi.mock("../primitives/trend-chart", () => ({
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/api-client", () => ({
   apiClient: {
-    get: vi.fn(async () => ({ items: [], total: 0 })),
+    get: vi.fn(async (path: string) =>
+      path === "/housekeeping/settings"
+        ? { auto_pause: { enabled: false }, key_auto_revoke_policy: { enabled: false, days: 90 } }
+        : { items: [], total: 0 },
+    ),
     post: vi.fn(async () => ({ id: "x", name: "x", is_active: false })),
     patch: vi.fn(async () => ({ id: "x", name: "x", is_active: false })),
   },

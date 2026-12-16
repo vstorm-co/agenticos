@@ -29413,7 +29413,8 @@
       "secretsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# anahtar}}",
       "suitesToReview": "{since} tarihinden beri incelenecek {count, plural, other {# test paketi}}",
       "workflowsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# workflow}}",
-      "modelsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# model}}"
+      "modelsToReview": "{since} tarihinden beri incelenecek {count, plural, other {# model}}",
+      "hintAutomatic": "Öneriler, neyin kullanıldığına ve okunduğuna gece yapılan bir bakıştan gelir. Planlı duraklatmalar ve anahtar iptalleri, öğeyi saklamadığınız sürece tarihinde gerçekleşir; geri kalan her şey sizi bekler."
     },
     "autoPause": {
       "planned": "Temizlik bunu {date} tarihinde duraklatacak. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.",

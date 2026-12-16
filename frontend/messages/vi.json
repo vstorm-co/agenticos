@@ -32635,7 +32635,8 @@
       "secretsToReview": "{count, plural, other {# khóa}} cần xem lại từ {since}",
       "suitesToReview": "{count, plural, other {# bộ kiểm thử}} cần xem lại từ {since}",
       "workflowsToReview": "{count, plural, other {# quy trình}} cần xem lại từ {since}",
-      "modelsToReview": "{count, plural, other {# mô hình}} cần xem lại từ {since}"
+      "modelsToReview": "{count, plural, other {# mô hình}} cần xem lại từ {since}",
+      "hintAutomatic": "Gợi ý đến từ một lượt xem hằng đêm về những gì được dùng và được đọc. Các lần tạm dừng và thu hồi khóa đã lên lịch sẽ diễn ra đúng ngày trừ khi bạn giữ lại mục đó; mọi thứ khác chờ bạn quyết định."
     },
     "autoPause": {
       "planned": "Dọn dẹp sẽ tạm dừng mục này vào {date}. Chọn Giữ lại để ngăn việc này; Nhắc tôi sau thì không.",

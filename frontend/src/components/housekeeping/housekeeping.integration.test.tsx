@@ -1166,6 +1166,24 @@ describe("the review banner", () => {
     expect(screen.queryByText(/nightly look/)).toBeNull();
   });
 
+  it.each([
+    [false, false, /Nothing changes until you act/],
+    [true, false, /Planned pauses and key revocations happen on their date/],
+    [false, true, /Planned pauses and key revocations happen on their date/],
+  ])(
+    "promises nothing changes on its own only while both automatic actions are off (pause %s, revoke %s)",
+    async (pause, revoke, sentence) => {
+      routes[SUMMARY] = summary();
+      routes["/housekeeping/settings"] = {
+        auto_pause: { enabled: pause },
+        key_auto_revoke_policy: { enabled: revoke, days: 90 },
+      };
+      banner();
+
+      expect(await screen.findByText(sentence)).toBeVisible();
+    },
+  );
+
   it("links the banner to every suggestion on the Housekeeping page", async () => {
     routes[SUMMARY] = summary();
     banner();
