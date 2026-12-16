@@ -5294,6 +5294,19 @@
     "weDoNotTrainOnCustomerData": "<b>Wir trainieren nicht auf Ihren Kundendaten.</b> Punkt."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Persönliche Server",
+      "new": "Neuer Server",
+      "hint": "Jedes Mitglied gibt eigene Zugangsdaten ein. Definieren Sie die Felder und legen Sie mindestens ein Pflichtfeld fest.",
+      "variable": "Variable",
+      "header": "HTTP-Header",
+      "help": "Hilfetext",
+      "required": "Pflichtfeld",
+      "masked": "Maskiert",
+      "add": "Feld hinzufügen",
+      "reauthorize": "Eine Änderung oder Löschung widerruft bestehende Zugangsdaten. Mitglieder müssen die Verbindung erneut herstellen.",
+      "publish": "Veröffentlichen"
+    },
     "onboarding": {
       "browseAll": "Alle Dienste durchsuchen",
       "showFeatured": "Zurück zu vorgeschlagenen Diensten",

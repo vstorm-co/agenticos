@@ -240,6 +240,21 @@ async def update(
     return org
 
 
+async def lock_mcp_field_templates(db: AsyncSession, org_id: UUID) -> Organization | None:
+    """Refresh after taking the lock. Authentication may already have loaded this row."""
+    org = await get_by_id_for_update(db, org_id)
+    if org is not None:
+        await db.refresh(org, attribute_names=["mcp_field_templates"])
+    return org
+
+
+async def set_mcp_field_templates(
+    db: AsyncSession, org: Organization, templates: dict[str, JsonValue]
+) -> None:
+    org.mcp_field_templates = templates or None
+    await db.flush()
+
+
 async def set_member_setup(
     db: AsyncSession, org: Organization, *, policy: dict[str, JsonValue] | None
 ) -> Organization:

@@ -9719,6 +9719,19 @@
     }
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Serwery osobiste",
+      "new": "Nowy serwer",
+      "hint": "Każdy podaje własne dane dostępowe. Zdefiniuj pola i oznacz przynajmniej jedno jako wymagane.",
+      "variable": "Zmienna",
+      "header": "Nagłówek HTTP",
+      "help": "Podpowiedź",
+      "required": "Wymagane",
+      "masked": "Maskowane",
+      "add": "Dodaj pole",
+      "reauthorize": "Zmiana lub usunięcie definicji unieważni dotychczasowe dane dostępowe. Użytkownicy będą musieli połączyć się ponownie.",
+      "publish": "Opublikuj"
+    },
     "onboarding": {
       "browseAll": "Przeglądaj wszystkie usługi",
       "showFeatured": "Wróć do proponowanych usług",

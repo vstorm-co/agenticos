@@ -21,6 +21,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- MCP managers can publish personal servers for their organization. Servers
+  can ask each person for several credentials. The connection
+  form shows the destination and header names. Replacing the destination or
+  mapping requires fresh authorization.
 - Find agents and apps in Explore, filter by department and pin shortcuts to
   the sidebar. Search agents by name or description in chat (#4152).
 - App owners can let visitors run one approved workflow through a public link

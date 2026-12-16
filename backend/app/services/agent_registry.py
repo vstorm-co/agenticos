@@ -3598,14 +3598,29 @@ class AgentRegistryService:
                 problems.extend(_platform_tool_approval_problems(ref))
                 continue
             if isinstance(ref, PersonalMcpServerRef):
-                if mcp_catalog.get_entry(ref.catalog_key) is None:
+                owner = mcp_catalog.template_owner(ref.catalog_key)
+                known = (
+                    owner == ctx.organization_id
+                    and any(
+                        entry.key == ref.catalog_key
+                        for entry in await mcp_catalog.organization_entries(self.db, owner)
+                    )
+                    if owner
+                    else mcp_catalog.get_entry(ref.catalog_key) is not None
+                )
+                if not known:
                     problems.append(
                         f"No MCP catalog entry is called {ref.catalog_key!r}. A binding to each "
                         "person's own account names a catalog service, so their connections can "
                         "be matched to it."
                     )
                     continue
-                prefixed.append((ref.catalog_key, f"each person's own {ref.catalog_key}"))
+                prefixed.append(
+                    (
+                        mcp_catalog.binding_name(ref.catalog_key),
+                        f"each person's own {ref.catalog_key}",
+                    )
+                )
                 continue
             connection = found.get(ref.connection_id)
             if (

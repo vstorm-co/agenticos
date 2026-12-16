@@ -6202,6 +6202,19 @@
     }
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Kişisel sunucular",
+      "new": "Yeni sunucu",
+      "hint": "Her üye kendi kimlik bilgilerini girer. Alanları tanımlayın ve en az birini zorunlu yapın.",
+      "variable": "Değişken",
+      "header": "HTTP üst bilgisi",
+      "help": "Yardım metni",
+      "required": "Zorunlu",
+      "masked": "Gizli",
+      "add": "Alan ekle",
+      "reauthorize": "Bu tanımı değiştirmek veya silmek mevcut kimlik bilgilerini iptal eder. Üyelerin yeniden bağlanması gerekir.",
+      "publish": "Yayımla"
+    },
     "accessToken": "Access token",
     "accountsOnThisServer": "Bu sunucuya bağlı her hesap ve nerelerde kullanılabileceği.",
     "addCustomServer": "Özel server ekle",

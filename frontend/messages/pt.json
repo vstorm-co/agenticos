@@ -5367,6 +5367,19 @@
     "weDoNotTrainOnCustomerData": "<b>Não treinamos com seus Dados do Cliente.</b> Ponto final."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Servidores pessoais",
+      "new": "Novo servidor",
+      "hint": "Cada membro informa suas próprias credenciais. Defina os campos e torne pelo menos um obrigatório.",
+      "variable": "Variável",
+      "header": "Cabeçalho HTTP",
+      "help": "Texto de ajuda",
+      "required": "Obrigatório",
+      "masked": "Oculto",
+      "add": "Adicionar campo",
+      "reauthorize": "Alterar ou excluir a definição revoga as credenciais atuais. Os membros devem se conectar novamente.",
+      "publish": "Publicar"
+    },
     "onboarding": {
       "browseAll": "Ver todos os serviços",
       "showFeatured": "Voltar aos serviços sugeridos",
