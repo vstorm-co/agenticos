@@ -5373,7 +5373,37 @@
     "title": "Membres",
     "you": "(vous)"
   },
+  "explore": {
+    "title": "Découvrir",
+    "description": "Trouvez les agents et applications disponibles.",
+    "all": "Tout",
+    "pinned": "Épinglés",
+    "recent": "Récents",
+    "mine": "Mes services",
+    "organization": "Toute l’organisation",
+    "search": "Rechercher des agents et applications",
+    "types": "Tous les types",
+    "agents": "Agents",
+    "apps": "Applications",
+    "department": "Tous les services",
+    "category": "Toutes les catégories",
+    "tag": "Toutes les étiquettes",
+    "clear": "Effacer les filtres",
+    "failed": "Impossible de charger le catalogue.",
+    "noPins": "Épinglez un agent ou une application ici et dans la barre latérale.",
+    "empty": "Aucun résultat",
+    "agent": "Agent",
+    "app": "Application",
+    "pin": "Épingler {name}",
+    "unpin": "Détacher {name}",
+    "appFallback": "Application publiée",
+    "chat": "Discuter",
+    "open": "Ouvrir",
+    "direct": "Accès personnel",
+    "searchAgents": "Rechercher des agents"
+  },
   "nav": {
+    "explore": "Découvrir",
     "accountActivity": "Activité des comptes",
     "members": "Membres",
     "roles": "Rôles",
@@ -6080,6 +6110,10 @@
       "knowledge-service-connections": {
         "title": "Connexions de service",
         "body": "Connexions de service : points d’accès d’embedding et d’OCR – un Ollama, une passerelle compatible OpenAI avec sa clé du coffre, un serveur OCR – enregistrés une fois et choisis par collection."
+      },
+      "explore": {
+        "title": "Découvrir",
+        "body": "Recherchez par nom ou par service. Épinglez des agents et des applications dans la barre latérale sur cet appareil."
       },
       "artifacts-list": {
         "title": "Pages publiées",

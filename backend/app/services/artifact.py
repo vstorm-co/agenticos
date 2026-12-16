@@ -2747,13 +2747,23 @@ class ArtifactService:
         groups = await groups_sharing(
             self.db, ctx, resource_type=ARTIFACT, resource_ids=[item.id for item in items]
         )
+        departments = await groups_sharing(
+            self.db,
+            ctx,
+            resource_type=ARTIFACT,
+            resource_ids=[key for key, names in groups.items() if names],
+            member_only=True,
+        )
         names = await artifact_repo.environment_names(
             self.db, sorted({item.environment_id for item in items if item.environment_id})
         )
         return ArtifactList(
             items=[
                 self._read(item, current.get(item.id), names).model_copy(
-                    update={"shared_groups": groups[item.id]}
+                    update={
+                        "shared_groups": groups[item.id],
+                        "my_departments": departments.get(item.id, []),
+                    }
                 )
                 for item in items
             ],

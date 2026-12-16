@@ -286,7 +286,37 @@
     "releaseCheckUnavailable": "Yeni sürüm kontrol edilemedi. Daha sonra tekrar deneyin.",
     "emailConfirmationRequired": "Devam etmek için e-posta adresinizi doğrulayın. Adresinize gönderilen oturum açma bağlantısını açın."
   },
+  "explore": {
+    "title": "Keşfet",
+    "description": "Kullanabileceğiniz ajanları ve uygulamaları bulun.",
+    "all": "Tümü",
+    "pinned": "Sabitlenenler",
+    "recent": "Son kullanılanlar",
+    "mine": "Bölümlerim",
+    "organization": "Kuruluş genelinde",
+    "search": "Ajan ve uygulama ara",
+    "types": "Tüm türler",
+    "agents": "Ajanlar",
+    "apps": "Uygulamalar",
+    "department": "Tüm bölümler",
+    "category": "Tüm kategoriler",
+    "tag": "Tüm etiketler",
+    "clear": "Filtreleri temizle",
+    "failed": "Katalog yüklenemedi.",
+    "noPins": "Bir ajanı veya uygulamayı buraya ve kenar çubuğuna sabitleyin.",
+    "empty": "Sonuç yok",
+    "agent": "Ajan",
+    "app": "Uygulama",
+    "pin": "{name} sabitle",
+    "unpin": "{name} sabitlemesini kaldır",
+    "appFallback": "Yayınlanan uygulama",
+    "chat": "Sohbet başlat",
+    "open": "Aç",
+    "direct": "Kişisel erişim",
+    "searchAgents": "Ajan ara"
+  },
   "nav": {
+    "explore": "Keşfet",
     "accountActivity": "Hesap etkinliği",
     "members": "Üyeler",
     "roles": "Roller",
@@ -10897,6 +10927,10 @@
       "knowledge-service-connections": {
         "title": "Hizmet bağlantıları",
         "body": "Hizmet bağlantıları: gömme ve OCR uç noktaları – bir Ollama, kasa anahtarlı OpenAI uyumlu bir ağ geçidi, bir OCR sunucusu – bir kez kaydedilir ve koleksiyon başına seçilir."
+      },
+      "explore": {
+        "title": "Keşfet",
+        "body": "Ada veya bölüme göre arayın. Ajanları ve uygulamaları bu cihazın kenar çubuğuna sabitleyin."
       },
       "artifacts-list": {
         "title": "Yayımlanmış sayfalar",

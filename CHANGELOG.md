@@ -21,6 +21,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Find agents and apps in Explore, filter by department and pin shortcuts to
+  the sidebar. Search agents by name or description in chat (#4152).
 - App owners can let visitors run one approved workflow through a public link
   or embed. Set limits for starts, uploads and retention, and choose whether
   visitors can preview and download their own results. Existing links remain

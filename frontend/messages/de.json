@@ -5491,7 +5491,37 @@
     "title": "Mitglieder",
     "you": "(Sie)"
   },
+  "explore": {
+    "title": "Entdecken",
+    "description": "Finden Sie verfügbare Agenten und Apps.",
+    "all": "Alle verfügbaren",
+    "pinned": "Angeheftet",
+    "recent": "Zuletzt verwendet",
+    "mine": "Meine Abteilungen",
+    "organization": "Organisationsweit",
+    "search": "Agenten und Apps suchen",
+    "types": "Alle Typen",
+    "agents": "Agenten",
+    "apps": "Apps",
+    "department": "Alle Abteilungen",
+    "category": "Alle Kategorien",
+    "tag": "Alle Tags",
+    "clear": "Filter löschen",
+    "failed": "Katalog konnte nicht geladen werden.",
+    "noPins": "Heften Sie Agenten oder Apps hier und in der Seitenleiste an.",
+    "empty": "Keine Treffer",
+    "agent": "Agent",
+    "app": "App",
+    "pin": "{name} anheften",
+    "unpin": "{name} lösen",
+    "appFallback": "Veröffentlichte App",
+    "chat": "Chat starten",
+    "open": "Öffnen",
+    "direct": "Persönlicher Zugriff",
+    "searchAgents": "Agenten suchen"
+  },
   "nav": {
+    "explore": "Entdecken",
     "accountActivity": "Kontoaktivität",
     "members": "Mitglieder",
     "roles": "Rollen",
@@ -6196,6 +6226,10 @@
       "knowledge-service-connections": {
         "title": "Dienstverbindungen",
         "body": "Dienstverbindungen: Embedding- und OCR-Endpunkte – ein Ollama, ein OpenAI-kompatibles Gateway mit seinem Vault-Schlüssel, ein OCR-Server – einmal registriert und pro Collection gewählt."
+      },
+      "explore": {
+        "title": "Entdecken",
+        "body": "Suchen Sie nach Namen oder Abteilung. Heften Sie Agenten und Apps auf diesem Gerät an die Seitenleiste an."
       },
       "artifacts-list": {
         "title": "Veröffentlichte Seiten",
