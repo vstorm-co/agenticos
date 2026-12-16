@@ -155,6 +155,10 @@ class Artifact(Base, TimestampMixin):
     )
     name: Mapped[str] = mapped_column(String(64), nullable=False)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
+    task_destinations: Mapped[dict[str, dict[str, str | None]] | None] = mapped_column(
+        JSONB, nullable=True
+    )
+    """Optional Project filing rules keyed by workflow, used only in the authenticated viewer."""
     # The unguessable half of an "anyone with the link" address, or null when
     # the artifact has none. Clearing it is the revocation; a fresh one is a
     # rotation. 192 bits, the same rule the hosted page's key follows.

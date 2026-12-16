@@ -1,5 +1,5 @@
 ---
-source_sha: "e5782159e860"
+source_sha: "1c319bbcdef6"
 ---
 
 # Aplikacje { #artifacts }
@@ -771,6 +771,10 @@ każdego pytania, nagłówek, opcje i to, czy można wybrać kilka) oraz `result
 pokazanego pliku w obrębie runu, jego nazwę i rozmiar), nigdy miejsce przechowywania pliku.
 
 ### Praca w zadaniu { #app-tasks }
+
+Redaktor może wybrać **Miejsce zapisu w projekcie** nad wewnętrzną aplikacją. Wybierz przepływ z polem pliku, projekt, folder główny i układ plików. Opcjonalnie wpisz nazwę pola tekstowego na najwyższym poziomie wyniku. Konsola użyje wartości pola jako nazwy jednego folderu. Jeśli folder istnieje, wybierz przerwanie zapisu lub podfolder z datą i godziną UTC. Równoczesne zgłoszenia dostają różne nazwy.
+
+Gdy żadne zadanie nie jest otwarte, wybierz plik w formularzu. Sprawdź miejsce zapisu przed dodaniem pliku. Dodanie tworzy zadanie, gdy pole wskazuje jeden skonfigurowany przepływ. Nadal trzeba potwierdzić uruchomienie. Otwórz **Wyniki**, aby sprawdzić zapis niezależnie od przetwarzania. Jeśli nazwy brakuje lub jest niedozwolona, popraw ją i ponów zapis, dopóki pliki są dostępne. Pliki pochodzą z tego samego uruchomienia. Zadania ręczne, łącza publiczne i widoki osadzone działają jak wcześniej.
 
 Run uruchomiony ze strony kończy się, a następny niczego nie pamięta. Gdy praca wymaga
 plików albo więcej niż jednego podejścia - umowa do przejrzenia, paczka faktur - osoba

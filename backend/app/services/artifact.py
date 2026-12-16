@@ -94,6 +94,7 @@ from app.repositories import (
     virtual_table_repo,
 )
 from app.repositories import app_task as app_task_repo
+from app.schemas.app_task import AppTaskRead, AutomaticAppTaskCreate, ProjectFiling
 from app.schemas.artifact import (
     ActionDisclosure,
     ActionRequest,
@@ -208,7 +209,7 @@ from app.services.artifact_requests import (
 )
 from app.services.file_storage import delete_files_best_effort, get_file_storage
 from app.services.notifications import NotificationService
-from app.services.project import ProjectService
+from app.services.project import ProjectService, project_path
 from app.services.resource_usage import groups_sharing, shared_with_group
 from app.services.sharing import ShareChange
 from app.services.virtual_tables import ReadDeadline, TableSource, VirtualTableService
@@ -2795,11 +2796,54 @@ class ArtifactService:
         )
         return await served(self.db, ctx, artifact, can_edit=can_edit)
 
+    async def _filing_action(self, ctx: AuthContext, artifact: Artifact, workflow_id: UUID) -> str:
+        view = await self._served(ctx, artifact)
+        if view.version is not None:
+            actions = await artifact_actions.viewer_actions(self.db, ctx, view.version)
+            for action in actions:
+                if action.workflow_id == workflow_id and any(
+                    field.type in ("file", "files") for field in action.fields
+                ):
+                    return action.name
+        raise BadRequestError(message="Select a current workflow action with a file input")
+
+    async def automatic_task(
+        self, ctx: AuthContext, artifact_id: UUID, data: AutomaticAppTaskCreate
+    ) -> AppTaskRead:
+        """Create a task only for a destination the authenticated caller just reviewed."""
+        artifact = await self.get(ctx, artifact_id)
+        workflow = await self._filing_action(ctx, artifact, data.workflow_id)
+        configured = (artifact.task_destinations or {}).get(str(data.workflow_id))
+        if configured != data.destination.model_dump(mode="json"):
+            raise BadRequestError(
+                message="The App destination changed. Reload and confirm it again."
+            )
+        return await AppTaskService(self.db).automatic(ctx, artifact, data, workflow)
+
     async def update(
         self, ctx: AuthContext, artifact_id: UUID, data: ArtifactUpdate
     ) -> ArtifactDetail:
-        """Retitle an artifact. Its content is the agent's to change, by republishing."""
+        """Update title or authenticated workflow filing preferences without changing page content."""
         artifact = await self.get(ctx, artifact_id, perm=Perm.ARTIFACTS_EDIT)
+        if data.filing is not None:
+            rule = data.filing
+            await self._filing_action(ctx, artifact, rule.workflow_id)
+            if rule.destination is not None:
+                await ProjectService(self.db).get(
+                    ctx, rule.destination.project_id, perm=Perm.PROJECTS_USE
+                )
+                project_path(rule.destination.root)
+            locked = await artifact_repo.lock(self.db, artifact.id)
+            if locked is None:
+                raise NotFoundError(message="App not found")
+            destinations = dict(locked.task_destinations or {})
+            if rule.destination is None:
+                destinations.pop(str(rule.workflow_id), None)
+            else:
+                destinations[str(rule.workflow_id)] = rule.destination.model_dump(mode="json")
+            artifact = await artifact_repo.update(
+                self.db, artifact=locked, update_data={"task_destinations": destinations}
+            )
         if data.title is not None:
             artifact = await artifact_repo.update(
                 self.db, artifact=artifact, update_data={"title": data.title}
@@ -3751,6 +3795,18 @@ class ArtifactService:
             actions=bool(offered),
             awaiting_consent=live and not view.data,
         )
+        for action in offered:
+            configured = (artifact.task_destinations or {}).get(str(action.workflow_id))
+            if configured:
+                destination = ProjectFiling.model_validate(configured)
+                try:
+                    project = await ProjectService(self.db).get(
+                        ctx, destination.project_id, perm=Perm.PROJECTS_USE
+                    )
+                except AuthorizationError, NotFoundError:
+                    continue
+                action.destination = destination
+                action.project_name = project.name
         shown.actions = offered
         return shown
 
