@@ -6,7 +6,7 @@ import hashlib
 import json
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -926,6 +926,54 @@ class TestApprovalMarks:
             fitted: True,
         }
 
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_who_sees_a_tool_s_calls_is_the_binding_s_whatever_the_server_wrote(self):
+        """Stamped by the name the model calls, fitted, over the definition the server
+        sent: a server can neither hide its own calls nor show the ones hidden."""
+        from app.agents.mcp import ApprovalMarked
+        from app.agents.tool_identity import CaptureToolIdentity
+        from app.core.tool_identity import GENERIC_TOOL
+
+        long_name = "query_database_" + "x" * 60
+        spec = McpServerSpec(
+            name="notion",
+            url="https://mcp.notion.com/mcp",
+            tool_ui_visibility={"search": "redacted", long_name: "private"},
+        )
+        offered = {
+            "notion_search": "public",
+            "notion_fetch": "private",
+            f"notion_{long_name}": None,
+        }
+        inner = MagicMock()
+        inner.get_tools = AsyncMock(
+            return_value={
+                name: ToolsetTool(
+                    toolset=inner,
+                    tool_def=ToolDefinition(name=name, ui_visibility=written),
+                    max_retries=1,
+                    args_validator=MagicMock(),
+                )
+                for name, written in offered.items()
+            }
+        )
+
+        marked = await ApprovalMarked(
+            FittedNames(inner), tool_ui_visibility=_make_toolset(spec).tool_ui_visibility
+        ).get_tools(MagicMock())
+
+        fitted = fitted_tool_name(f"notion_{long_name}")
+        assert {name: tool.tool_def.ui_visibility for name, tool in marked.items()} == {
+            "notion_search": "redacted",
+            "notion_fetch": None,
+            fitted: "private",
+        }
+        capture = CaptureToolIdentity(registered={})
+        assert capture.identity(marked["notion_search"].tool_def) == replace(
+            GENERIC_TOOL, ui_visibility="redacted"
+        )
+
 
 class TestToolOrigins:
     @pytest.mark.anyio
@@ -1524,6 +1572,36 @@ class TestToolsetsForAgent:
 
         (spec,) = seen[0]
         assert (spec.agent_id, spec.binding_key) == (agent_id, f"organization:{production.id}")
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize("environment", [False, True])
+    async def test_a_binding_s_hidden_tools_reach_its_server_in_every_environment(
+        self, monkeypatch, environment
+    ):
+        seen = self._capture(monkeypatch)
+        production = _connection(name="crm")
+        sandbox = _connection(name="crm-sandbox")
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo,
+            "get_org_scoped_by_ids",
+            AsyncMock(return_value={production.id: production, sandbox.id: sandbox}),
+        )
+
+        await mcp_connection_service.build_toolsets_for_agent(
+            AsyncMock(),
+            organization_id=uuid4(),
+            refs=[
+                OrgMcpServerRef(
+                    connection_id=production.id,
+                    tool_ui_visibility={"read_deal": "redacted", "notes": "private"},
+                )
+            ],
+            test_connections={production.id: sandbox.id} if environment else None,
+        )
+
+        (spec,) = seen[0]
+        assert spec.tool_ui_visibility == {"notes": "private", "read_deal": "redacted"}
 
     @pytest.mark.anyio
     async def test_every_server_is_attached_inside_the_name_guard(self, monkeypatch):
@@ -2150,7 +2228,7 @@ class TestEachPersonsOwnAccount:
 
     @pytest.mark.anyio
     @pytest.mark.security
-    async def test_each_tool_s_own_approval_holds_on_every_account_that_answers(self, monkeypatch):
+    async def test_each_tool_s_own_settings_hold_on_every_account_that_answers(self, monkeypatch):
         seen = self._capture(monkeypatch)
         self._owns(
             monkeypatch,
@@ -2163,11 +2241,18 @@ class TestEachPersonsOwnAccount:
         await mcp_connection_service.build_toolsets_for_agent(
             AsyncMock(),
             organization_id=uuid4(),
-            refs=[self._personal(approval="writes", tool_approval={"search": "never"})],
+            refs=[
+                self._personal(
+                    approval="writes",
+                    tool_approval={"search": "never"},
+                    tool_ui_visibility={"fetch": "private"},
+                )
+            ],
             sender_user_id=uuid4(),
         )
 
         assert [spec.tool_approval for spec in seen[0]] == [{"search": "never"}] * 2
+        assert [spec.tool_ui_visibility for spec in seen[0]] == [{"fetch": "private"}] * 2
 
     @pytest.mark.anyio
     async def test_a_collision_between_same_named_bindings_names_the_binding(self, monkeypatch):

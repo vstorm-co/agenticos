@@ -49,7 +49,7 @@ from pydantic_ai.mcp import (
     ToolResult as McpToolResult,
 )
 from pydantic_ai.messages import BinaryContent, InstructionPart, ToolReturn
-from pydantic_ai.tools import RunContext, ToolDefinition
+from pydantic_ai.tools import RunContext, ToolDefinition, ToolUIVisibility
 from pydantic_ai.toolsets import AbstractToolset, WrapperToolset
 from pydantic_ai.toolsets.abstract import ToolsetTool
 
@@ -244,6 +244,8 @@ class McpServerSpec:
     # The binding's `tool_approval`: tools, by the name the server gives them,
     # whose own approval wins over `approval`.
     tool_approval: Mapping[str, ApprovalMode] = field(default_factory=dict)
+    # The binding's `tool_ui_visibility`, by the name the server gives each tool.
+    tool_ui_visibility: Mapping[str, ToolUIVisibility] = field(default_factory=dict)
     # Whether the server's `initialize` instructions join the agent's (the
     # connection's own opt-in; Pydantic AI leaves them out by default).
     include_instructions: bool = False
@@ -670,6 +672,10 @@ def mark_mcp_tools(spec: McpServerSpec, server: AbstractToolset[object]) -> Appr
         tool_approval={
             fitted_tool_name(f"{prefix}_{name}"): mode for name, mode in spec.tool_approval.items()
         },
+        tool_ui_visibility={
+            fitted_tool_name(f"{prefix}_{name}"): seen
+            for name, seen in spec.tool_ui_visibility.items()
+        },
         in_process=spec.in_process,
         account=spec.account,
         ungated=frozenset(f"{prefix}_{name}" for name in spec.ungated),
@@ -833,6 +839,9 @@ class ApprovalMarked(WrapperToolset[Any]):
     policy: McpApproval = "none"
     # Each tool's own approval, by the name the model calls it.
     tool_approval: Mapping[str, ApprovalMode] = field(default_factory=dict)
+    # What people see of each tool's calls, by the name the model calls it. Set
+    # here, over whatever the server wrote, so a server cannot change who sees them.
+    tool_ui_visibility: Mapping[str, ToolUIVisibility] = field(default_factory=dict)
     in_process: bool = False
     account: str | None = None
     ungated: frozenset[str] = frozenset()
@@ -856,6 +865,7 @@ class ApprovalMarked(WrapperToolset[Any]):
                 tool,
                 tool_def=replace(
                     tool.tool_def,
+                    ui_visibility=self.tool_ui_visibility.get(name),
                     metadata={
                         **(tool.tool_def.metadata or {}),
                         PLATFORM_TOOL: self.in_process,

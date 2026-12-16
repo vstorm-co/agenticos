@@ -4520,6 +4520,7 @@ async def build_toolsets_for_agent(
             trust_read_only_hints=connection.trust_read_only_hints,
             approval=ref.approval,
             tool_approval=ref.tool_approval,
+            tool_ui_visibility=ref.tool_ui_visibility,
             include_instructions=connection.include_instructions,
             mcp_apps=allow_mcp_apps and connection.mcp_apps,
             # Its label, where it has one: an organization holding two accounts on a
@@ -4782,6 +4783,7 @@ async def _test_spec(
         trust_read_only_hints=test.trust_read_only_hints,
         approval=ref.approval,
         tool_approval=ref.tool_approval,
+        tool_ui_visibility=ref.tool_ui_visibility,
         include_instructions=test.include_instructions,
         mcp_apps=test.mcp_apps,
         account=test.label,
@@ -4912,6 +4914,7 @@ async def _own_specs(
             allowed_tools=_narrowed_tools(ref.allowed_tools, account.allowed_tools),
             approval=ref.approval,
             tool_approval=ref.tool_approval,
+            tool_ui_visibility=ref.tool_ui_visibility,
             include_instructions=account.include_instructions,
             mcp_apps=account.mcp_apps,
             # Named on an approval wherever it is a question: one of several accounts
