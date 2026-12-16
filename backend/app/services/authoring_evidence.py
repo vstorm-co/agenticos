@@ -22,6 +22,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.failures import recorded_failure
 from app.agents.untrusted_text import fence
 from app.core.permissions import AuthContext, Perm
 from app.db.models.conversation import Message
@@ -780,7 +781,11 @@ class EvidenceService:
                     prompt=_shown(asked, _TURN_CHARS),
                     answer=_shown(answered, _TURN_CHARS),
                     calls=_calls(messages),
-                    error=None if row.run.error is None else _shown(row.run.error, _TURN_CHARS),
+                    error=(
+                        None
+                        if (failure := recorded_failure(row.run.status, row.run.error)) is None
+                        else _shown(failure, _TURN_CHARS)
+                    ),
                     people=frozenset(
                         [
                             *row.commenters,

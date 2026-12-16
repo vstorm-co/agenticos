@@ -152,6 +152,8 @@ export interface ConversationMessage {
   run_status?: string | null;
   /** Safe failure explanation, never the provider response body. */
   run_error?: string | null;
+  /** Code for why a run still waits after its calls were decided. */
+  run_waiting_reason?: string | null;
   run_started_at?: string | null;
   run_duration_ms?: number | null;
   /** Which configured agent answered. Null for the general assistant. */

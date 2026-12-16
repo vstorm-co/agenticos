@@ -92,6 +92,8 @@ export interface ChatMessage {
   runStepNames?: string[];
   /** Safe run failure explanation, shown separately from the assistant's words. */
   runError?: string;
+  /** Code for why a run did not continue once its calls were decided. */
+  runWaitingReason?: string;
   /** Group ID for related messages in a multi-agent chain. */
   groupId?: string;
   /** IDs of attached files - kept for sending. Use `files` for rendering. */

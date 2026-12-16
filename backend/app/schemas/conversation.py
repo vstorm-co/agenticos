@@ -537,6 +537,15 @@ class MessageRead(MessageBase, TimestampSchema):
         default=None,
         description="The safe failure explanation for a failed run, never a raw provider exception",
     )
+    run_waiting_reason: str | None = Field(
+        default=None,
+        description=(
+            "Why a run waiting for approval did not continue once its calls were decided, "
+            "as a code: `ask_all_owner_lost_configuration` when the person who turned on "
+            "asking about every tool may no longer view the agent's configuration. A plain "
+            "string, so a value added later never breaks an older reader"
+        ),
+    )
     run_started_at: datetime | None = Field(
         default=None, description="The parent run start shared by transcript and sidebar timers"
     )

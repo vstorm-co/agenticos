@@ -1645,6 +1645,8 @@
       "permissionsSection": "Berechtigungen",
       "waiverPermission": "Dieser Modus erfordert die Berechtigung, Genehmigungen zu entscheiden. Wende dich an die Organisationsverwaltung.",
       "waiverOrg": "Deine Organisation hat diesen Modus deaktiviert. Er lässt sich unter Budget und Genehmigungen aktivieren.",
+      "askAllLocked": "Dieser Agent verbirgt einige seiner Tool-Aufrufe, deshalb ist „Zu allem fragen“ nur für Personen verfügbar, die seine Konfiguration sehen dürfen.",
+      "askAllStillWaiting": "Wartet weiterhin: Die Person, die „Zu allem fragen“ eingeschaltet hat, darf die Konfiguration dieses Agents nicht mehr sehen, deshalb können die entschiedenen Aufrufe nicht fortgesetzt werden. Stoppe den Run oder bitte um Zugriff auf die Konfiguration.",
       "waiverUnknown": "Die Genehmigungseinstellungen der Organisation sind noch nicht verfügbar. Versuche es nach dem Laden der Organisation erneut.",
       "waiverSettings": "Genehmigungseinstellungen öffnen",
       "toolsTab": "Werkzeuge und Dateien",

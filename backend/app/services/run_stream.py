@@ -49,7 +49,7 @@ from app.agents.tool_call_ids import fresh_call_id, used_call_ids
 from app.core.tool_identity import ToolIdentity
 from app.services.agent_chat import display_output
 from app.services.chat_timeline import TurnTimeline
-from app.services.tool_visibility import stamp
+from app.services.tool_visibility import NAMED_ON_A_CARD, stamp
 from app.services.transcript import script_calls_record, tool_failure_notice, tool_result_text
 
 logger = logging.getLogger(__name__)
@@ -314,6 +314,7 @@ class RunFrames:
                 app = app_record(tool_event.part.metadata)
                 call = pending.get(tool_event.tool_call_id)
                 if call is not None:
+                    await self._named_on_a_card(tool_event.tool_call_id, call, stamps)
                     call["result"] = content
                     if app is not None:
                         call["mcp_app"] = app
@@ -331,3 +332,23 @@ class RunFrames:
                         ),
                     },
                 )
+        for call_id, call in pending.items():
+            if "result" not in call:
+                await self._named_on_a_card(call_id, call, stamps)
+
+    async def _named_on_a_card(
+        self, call_id: str, call: dict[str, Any], stamps: dict[str, dict[str, str]]
+    ) -> None:
+        """Show a private call to everyone else once the approval gate redacted it.
+
+        Its `tool_call` frame went out before the gate ran, kept from everyone but
+        the people who may see it whole.
+        """
+        if stamps[call_id].get("ui_visibility") != "private":
+            return
+        identity = self.identity(call["tool_name"], call_id)
+        if identity.ui_visibility != "redacted":
+            return
+        call.update(identity.wire())
+        stamps[call_id] = self.stamp(identity)
+        await self.emit("tool_call", {**call, **stamps[call_id], NAMED_ON_A_CARD: True})

@@ -376,6 +376,12 @@ async def _runtime_label(runtime_name: str) -> str:
         return await DeploymentSettingsService(db).app_name_or(PRODUCT_NAME)
 
 
+def _refusal(exc: AppException) -> dict[str, str]:
+    """A refused turn's error frame, with the refusal's `code` when it names one."""
+    code = (exc.details or {}).get("code")
+    return {"message": exc.message, **({"code": code} if isinstance(code, str) else {})}
+
+
 class AgentSession:
     """One WebSocket session with the AI agent."""
 
@@ -1834,7 +1840,9 @@ class AgentSession:
             # working, not a crash. The client is told plainly; nothing answers
             # in the named agent's place.
             logger.info("Agent turn refused: %s", exc)
-            await self._emit("error", {"message": str(exc)})
+            await self._emit(
+                "error", _refusal(exc) if isinstance(exc, AppException) else {"message": str(exc)}
+            )
             if opened:
                 self._outcome = _Outcome(opened[0].run_id, agent_id, str(exc))
         except Exception as exc:
