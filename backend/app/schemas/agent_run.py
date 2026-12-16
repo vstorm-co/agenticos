@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import AliasPath, Field, model_validator
 
-from app.agents.failures import recorded_failure, still_waiting_reason
+from app.agents.failures import still_waiting_reason
 from app.db.models.agent_run import PartialReason
 from app.schemas.base import BaseSchema
 from app.schemas.conversation import MessageRead
@@ -312,8 +312,10 @@ class AgentRunRead(BaseSchema):
     @model_validator(mode="after")
     def _a_waiting_reason_is_not_a_failure(self) -> AgentRunRead:
         """Move the code a parked run keeps in `agent_runs.error` out of `error`."""
-        self.waiting_reason = still_waiting_reason(self.status, self.error)
-        self.error = recorded_failure(self.status, self.error)
+        reason = still_waiting_reason(self.status, self.error)
+        if reason is not None:
+            self.waiting_reason = reason
+            self.error = None
         return self
 
     @model_validator(mode="after")
