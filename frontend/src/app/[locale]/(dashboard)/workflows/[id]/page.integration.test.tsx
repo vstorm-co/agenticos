@@ -369,8 +369,50 @@ describe("the workflow editor page permission gate", () => {
     expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/workflow-runs/starter-run/cancel");
   });
 
+  it("identifies the only active run before cancelling while the canvas shows a finished run", async () => {
+    const earlier = {
+      id: "run-1",
+      workflow_id: "w1",
+      status: "running",
+      triggered_by: "api",
+      retry_of_run_id: null,
+      can_cancel: true,
+    };
+    const scheduled = { ...earlier, id: "scheduled-run", triggered_by: "schedule" };
+    let active = earlier;
+    vi.mocked(apiClient.get).mockImplementation(async (path) =>
+      path === "/workflow-runs" ? { items: [active], total: 1 } : SHARING,
+    );
+    vi.mocked(apiClient.post).mockResolvedValue({ ...scheduled, status: "cancelled" });
+    const client = new QueryClient();
+    await renderPage(client);
+    await userEvent.click(await screen.findByTestId("run-button"));
+    await screen.findByRole("button", { name: "Active runs" });
+
+    active = scheduled;
+    await act(async () => {
+      client.setQueryData(qk.workflows.run(earlier.id), { ...earlier, status: "succeeded" });
+      await client.invalidateQueries({ queryKey: qk.workflows.runs("w1") });
+    });
+    expect(screen.getByTestId("live-run")).toHaveAttribute("data-run", earlier.id);
+    expect(screen.queryByRole("button", { name: "Cancel run" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Active runs" }));
+    const row = (await screen.findByRole("link", { name: "schedule" })).closest("li")!;
+    expect(within(row).getByText("Schedule")).toBeVisible();
+    expect(apiClient.post).not.toHaveBeenCalled();
+    await userEvent.click(within(row).getByRole("button", { name: "Cancel run" }));
+    expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/workflow-runs/scheduled-run/cancel");
+  });
+
   it("shows a run started from Run on the canvas until it is hidden", async () => {
-    const live = { id: "run-1", workflow_id: "w1", status: "running", can_cancel: true };
+    const live = {
+      id: "run-1",
+      workflow_id: "w1",
+      status: "running",
+      triggered_by: "api",
+      retry_of_run_id: null,
+      can_cancel: true,
+    };
     vi.mocked(apiClient.get).mockResolvedValue({ items: [live], total: 1 });
     vi.mocked(apiClient.post).mockResolvedValue({ ...live, status: "cancelled" });
     await renderPage();
@@ -379,6 +421,7 @@ describe("the workflow editor page permission gate", () => {
     expect(screen.getByTestId("canvas")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "hide" }));
     expect(screen.queryByTestId("live-run")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Active runs" }));
     await userEvent.click(screen.getByRole("button", { name: "Cancel run" }));
     expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/workflow-runs/run-1/cancel");
   });

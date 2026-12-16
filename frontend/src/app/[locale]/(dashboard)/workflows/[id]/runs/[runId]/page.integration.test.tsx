@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-error";
 import * as runsApi from "@/lib/workflows/runs-api";
-import type { WorkflowNodeRunRead, WorkflowRunRead } from "@/lib/workflows/types";
+import type { WorkflowGraph, WorkflowNodeRunRead, WorkflowRunRead } from "@/lib/workflows/types";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
 
 import WorkflowRunPage from "./page";
@@ -162,51 +162,104 @@ describe("who sees Resolve and Cancel", () => {
 });
 
 describe("work remaining after cancellation", () => {
-  it("names an in-flight step until its attempt settles", async () => {
-    seed({ status: "cancelled" }, "cancelled");
-    vi.mocked(runsApi.listWorkflowRunNodes)
-      .mockResolvedValueOnce({
-        items: [{ ...step("cancelled"), last_attempt_status: "in_flight" }],
-        total: 1,
-      })
-      .mockResolvedValue({
-        items: [{ ...step("cancelled"), last_attempt_status: "completed" }],
-        total: 1,
-      });
-    await renderPage();
+  const inFlightNotice = "Run cancelled. These step attempts are still awaiting a final result.";
+  const externalWorkNotice = "Already-started external work may continue.";
+  const sandboxGraph: WorkflowGraph = {
+    entry_node_id: "a",
+    nodes: [
+      { id: "a", definition_id: "act", definition_version: 1, config: {}, layout: { x: 0, y: 0 } },
+      {
+        id: "sandbox",
+        definition_id: "code.python.sandbox",
+        definition_version: 1,
+        config: {},
+        layout: { x: 100, y: 0 },
+      },
+    ],
+    edges: [
+      {
+        id: "to-sandbox",
+        source_node_id: "a",
+        source_port: "out",
+        target_node_id: "sandbox",
+        target_port: "in",
+      },
+    ],
+    bindings: [],
+    scopes: [],
+  };
 
-    const message = "Run cancelled. These step attempts are still awaiting a final result.";
-    const notice = (await screen.findByText(message)).closest('[role="status"]');
-    expect(notice).toHaveTextContent("act");
-    await waitFor(() => expect(screen.queryByText(message)).not.toBeInTheDocument(), {
-      timeout: 2700,
-    });
-    expect(screen.getAllByText("Cancelled").length).toBeGreaterThan(0);
-  });
+  it.each(["completed", "uncertain"] as const)(
+    "updates the warning when an in-flight attempt becomes %s",
+    async (status) => {
+      seed({ status: "cancelled" }, "cancelled");
+      vi.mocked(runsApi.listWorkflowRunNodes)
+        .mockResolvedValueOnce({
+          items: [{ ...step("cancelled"), last_attempt_status: "in_flight" }],
+          total: 1,
+        })
+        .mockResolvedValue({
+          items: [{ ...step("cancelled"), last_attempt_status: status }],
+          total: 1,
+        });
+      await renderPage();
+
+      const notice = (await screen.findByText(inFlightNotice)).closest('[role="status"]');
+      expect(notice).toHaveTextContent("act");
+      await waitFor(() => expect(screen.queryByText(inFlightNotice)).not.toBeInTheDocument(), {
+        timeout: 2700,
+      });
+      if (status === "uncertain") {
+        expect(screen.getByText(externalWorkNotice).closest('[role="status"]')).toHaveTextContent(
+          "act",
+        );
+      } else {
+        expect(screen.queryByText(externalWorkNotice)).not.toBeInTheDocument();
+      }
+      expect(screen.getAllByText("Cancelled").length).toBeGreaterThan(0);
+    },
+  );
 
   it("explains that a parked sandbox job may continue without an in-flight attempt", async () => {
-    seed({ status: "cancelled" }, "cancelled");
-    vi.mocked(runsApi.getWorkflowRunGraph).mockResolvedValue({
-      entry_node_id: "a",
-      nodes: [
+    seed({ status: "cancelled" }, "succeeded");
+    vi.mocked(runsApi.getWorkflowRunGraph).mockResolvedValue(sandboxGraph);
+    vi.mocked(runsApi.listWorkflowRunNodes).mockResolvedValue({
+      items: [
+        step("succeeded"),
         {
-          id: "a",
-          definition_id: "code.python.sandbox",
-          definition_version: 1,
-          config: {},
-          layout: { x: 0, y: 0 },
+          ...step("cancelled"),
+          id: "n2",
+          node_instance_id: "sandbox",
+          attempts: 0,
+          started_at: "2026-12-16T00:00:00Z",
         },
       ],
-      edges: [],
-      bindings: [],
-      scopes: [],
+      total: 2,
     });
     await renderPage();
 
-    expect(
-      await screen.findByText("Already-started external work may continue."),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/still awaiting a final result/)).not.toBeInTheDocument();
+    expect(await screen.findByText(externalWorkNotice)).toBeInTheDocument();
+    expect(screen.queryByText(inFlightNotice)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["has no execution record", []],
+    ["was cancelled before starting", [{ ...step("cancelled"), attempts: 0 }]],
+    ["has already completed", [{ ...step("succeeded"), started_at: "2026-12-16T00:00:00Z" }]],
+  ] as const)("omits the sandbox warning when the sandbox %s", async (_case, sandboxSteps) => {
+    seed({ status: "cancelled" }, "succeeded");
+    vi.mocked(runsApi.getWorkflowRunGraph).mockResolvedValue(sandboxGraph);
+    vi.mocked(runsApi.listWorkflowRunNodes).mockResolvedValue({
+      items: [
+        step("succeeded"),
+        ...sandboxSteps.map((row) => ({ ...row, id: "n2", node_instance_id: "sandbox" })),
+      ],
+      total: 1 + sandboxSteps.length,
+    });
+    await renderPage();
+
+    expect(await screen.findByRole("heading", { name: "Flow" })).toBeVisible();
+    expect(screen.queryByText(externalWorkNotice)).not.toBeInTheDocument();
   });
 });
 

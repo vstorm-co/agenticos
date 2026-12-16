@@ -1,5 +1,5 @@
 ---
-source_sha: "58e817dbef9d"
+source_sha: "5877399a25f7"
 ---
 
 # Workflows { #workflows }
@@ -70,7 +70,7 @@ El historial ocupa automáticamente el espacio disponible de la página, sin un 
 
 La paginación del historial está al pie del panel. Los detalles de un run tienen un resumen compacto, una canvas que ocupa el espacio de trabajo y un panel lateral con Steps, Output y archivos disponibles. Pulsa un paso para consultar sus datos guardados. Importar un archivo y pegar JSON tienen pestañas separadas; el campo de código JSON ofrece formato y conserva el contenido si no es válido.
 
-En ambos historiales, elige **Cancelar run** en la fila de un run activo. Quien puede editar el workflow puede cancelar cualquiera de sus runs. Quien inició el run puede cancelarlo mientras conserve el permiso para ejecutar el workflow. Si hay un solo run que puedes cancelar, el editor muestra **Cancelar run**. Con **Runs activos** puedes elegir por ID y origen. Esto también funciona con runs iniciados fuera del editor y después de cerrar la vista superpuesta en la canvas.
+En ambos historiales, elige **Cancelar run** en la fila de un run activo. Quien puede editar el workflow puede cancelar cualquiera de sus runs. Quien inició el run puede cancelarlo mientras conserve el permiso para ejecutar el workflow. En el editor, abre **Runs activos** para ver el ID y el origen de cada run que puedes cancelar antes de seleccionar **Cancelar run**. Esto también funciona con runs iniciados fuera del editor y después de cerrar la vista superpuesta en la canvas.
 
 **Exportar workflow**, en **Más**, abre un paquete de recursos seleccionable. Elige las definiciones vinculadas y usa ZIP para incluir originales o texto procesado de bases de conocimiento. **Importar** en la lista revisa las dependencias antes de crear borradores privados. Los vínculos omitidos aparecen antes de importar y en el resultado; las versiones publicadas de delegados se eligen bajo su agente de destino.
 
@@ -1020,7 +1020,7 @@ siguen visibles aunque un paso fallara antes de empezar. Los demás pasos que no
 empezaron solo se ven en el lienzo; los omitidos aparecen atenuados. Al hacer clic
 en la fila de un paso de un bucle se ven su entrada y su salida en esa iteración.
 
-Un run en curso se actualiza cada pocos segundos. **Cancelar run** impide que se ejecuten más pasos y retira el trabajo en cola, como los temporizadores. El trabajo externo ya iniciado puede continuar, incluidos los trabajos en la sandbox. Si aún falta el resultado final de un intento, los detalles del run cancelado muestran el paso y lo actualizan hasta que se resuelve el intento.
+Un run en curso se actualiza cada pocos segundos. **Cancelar run** impide que se ejecuten más pasos y retira el trabajo en cola, como los temporizadores. El trabajo externo ya iniciado puede continuar, incluidos los trabajos en la sandbox. Los detalles del run cancelado muestran los pasos con un resultado pendiente y se actualizan mientras haya un intento en curso. Los pasos cuyo resultado sea incierto siguen visibles.
 
 En **Archivos** puedes descargar lo que guardó el run, como una página renderizada o la salida de un script.
 

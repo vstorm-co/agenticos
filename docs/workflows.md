@@ -65,7 +65,7 @@ Run history fills the available page area by default, without an expansion contr
 
 Run history keeps pagination at the bottom of its panel. A run detail uses a compact summary, a canvas that fills the workspace and one side panel with Steps, Output and available files. Click a step to inspect its recorded data. File and pasted-JSON imports have separate tabs; pasted JSON has a code field and a format action that reports invalid JSON without discarding it.
 
-Use **Cancel run** on an active row in either run history. A workflow editor can cancel any of its runs. The person who started the run can cancel it while they still have permission to run the workflow. The editor also shows **Cancel run** when there is one eligible run or **Active runs** to choose by run ID and source. This works for runs started outside the editor and after you close the canvas overlay.
+Use **Cancel run** on an active row in either run history. A workflow editor can cancel any of its runs. The person who started the run can cancel it while they still have permission to run the workflow. In the editor, open **Active runs** to see each eligible run’s ID and source before choosing **Cancel run**. This works for runs started outside the editor and after you close the canvas overlay.
 
 **Export workflow**, under **More**, opens a selectable resource bundle. Choose linked definitions, then use ZIP to include selected knowledge-base originals or parsed text. The workflow list's **Import** reviews those dependencies before creating private drafts. Missing bindings are shown before import and in its receipt; published delegate versions must be chosen under their destination agent.
 
@@ -961,7 +961,7 @@ visible even if a step failed before starting. Other steps that never started st
 on the canvas; skipped steps appear faded. Clicking a loop step's row shows its
 input and output in that iteration.
 
-A run in progress refreshes every few seconds. **Cancel run** prevents further steps from being dispatched and withdraws queued work such as timers. Already-started external work may continue, including sandbox jobs. If a step attempt is still awaiting a final result, the cancelled run lists that step and refreshes until the attempt settles.
+A run in progress refreshes every few seconds. **Cancel run** prevents further steps from being dispatched and withdraws queued work such as timers. Already-started external work may continue, including sandbox jobs. The cancelled run lists steps with outstanding attempts and refreshes while any attempt is in progress. It keeps the steps visible if their outcome is uncertain.
 
 Use **Files** to download what the run stored, such as a rendered page or a script's output.
 

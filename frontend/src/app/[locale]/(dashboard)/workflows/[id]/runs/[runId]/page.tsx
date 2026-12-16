@@ -275,20 +275,23 @@ export default function WorkflowRunPage({ params }: PageProps) {
   }
   const reusedCount = [...summaries.values()].filter((step) => step.standIn === "reused").length;
   const stepsRun = listed.filter((node) => node.status === "succeeded").length;
-  const drainingSteps = new Set(
-    run.status === "cancelled"
-      ? nodes
-          .filter((node) => node.last_attempt_status === "in_flight")
-          .map((node) => node.node_instance_id)
-      : [],
+  const stepsOnCancelledRun = run.status === "cancelled" ? nodes : [];
+  const uncertain = stepsOnCancelledRun.some((node) => node.last_attempt_status === "uncertain");
+  const unresolvedSteps = new Set(
+    stepsOnCancelledRun
+      .filter(
+        (node) =>
+          node.last_attempt_status === "in_flight" || node.last_attempt_status === "uncertain",
+      )
+      .map((node) => node.node_instance_id),
   );
-  const cancelledSandbox =
-    run.status === "cancelled" &&
-    graph?.nodes.some(
-      (node) =>
-        node.definition_id === "code.python.sandbox" ||
-        node.definition_id === "code.javascript.sandbox",
-    );
+  const cancelledSandbox = stepsOnCancelledRun.some((step) => {
+    if (step.status !== "cancelled" || step.started_at === null) return false;
+    const definition = graph?.nodes.find(
+      (node) => node.id === step.node_instance_id,
+    )?.definition_id;
+    return definition === "code.python.sandbox" || definition === "code.javascript.sandbox";
+  });
 
   const resolvingNode = nodes.find((node) => node.id === resolving) ?? null;
   const resolvingInstance = graph?.nodes.find(
@@ -470,20 +473,20 @@ export default function WorkflowRunPage({ params }: PageProps) {
         </Alert>
       )}
 
-      {(drainingSteps.size > 0 || cancelledSandbox) && (
+      {(unresolvedSteps.size > 0 || cancelledSandbox) && (
         <Alert role="status">
-          {drainingSteps.size > 0 && (
-            <>
-              <AlertTitle>{t("runAttemptsDraining")}</AlertTitle>
-              <ul className="list-inside list-disc text-sm">
-                {[...drainingSteps].map((id) => (
-                  <li key={id}>{nameOf(id)}</li>
-                ))}
-              </ul>
-            </>
+          {unresolvedSteps.size > 0 && !uncertain && (
+            <AlertTitle>{t("runAttemptsDraining")}</AlertTitle>
           )}
-          {cancelledSandbox && (
+          {(uncertain || cancelledSandbox) && (
             <AlertDescription>{t("runExternalWorkMayContinue")}</AlertDescription>
+          )}
+          {unresolvedSteps.size > 0 && (
+            <ul className="list-inside list-disc text-sm">
+              {[...unresolvedSteps].map((id) => (
+                <li key={id}>{nameOf(id)}</li>
+              ))}
+            </ul>
           )}
         </Alert>
       )}

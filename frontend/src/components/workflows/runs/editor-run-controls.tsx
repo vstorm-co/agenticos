@@ -31,14 +31,10 @@ export function EditorRunControls({ workflowId }: { workflowId: string }) {
     { pollWhenEmpty: true },
   );
   const eligible = runs.filter((run) => run.can_cancel && !isRunTerminal(run.status));
-  const only = eligible.length === 1 ? eligible[0] : undefined;
   const hasOtherPages = page > 0 || total > RUN_HISTORY_PAGE;
   const loadingPage = isLoading || isPlaceholderData;
 
-  if (!open && !hasOtherPages) {
-    if (only) return <CancelRunButton key={only.id} run={only} />;
-    if (eligible.length === 0) return null;
-  }
+  if (!open && !hasOtherPages && eligible.length === 0) return null;
 
   return (
     <Popover
