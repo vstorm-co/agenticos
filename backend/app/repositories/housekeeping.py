@@ -8,6 +8,7 @@ from uuid import UUID
 
 from pydantic import JsonValue
 from sqlalchemy import (
+    Boolean,
     ColumnElement,
     ScalarSelect,
     String,
@@ -19,6 +20,8 @@ from sqlalchemy import (
     exists,
     func,
     literal,
+    literal_column,
+    not_,
     or_,
     select,
     text,
@@ -2186,6 +2189,64 @@ async def labelled_run_tokens(
             cache_write_tokens=int(cache_write),
         )
         for agent_id, runs, input_tokens, output_tokens, cache_read, cache_write in rows.all()
+    }
+
+
+@dataclass(frozen=True)
+class AgentSpendSplit:
+    """What an agent's runs recorded since a date, and the parts a model rule does not count.
+
+    Attributes:
+        recorded: Every run of the agent but an evaluation, as its Usage card counts it.
+        uncounted: Runs that are no use of it: Builder tests, Improve candidates and the
+            platform's own initiative.
+        other_models: Counted runs under another model label than the one judged.
+    """
+
+    recorded: Decimal
+    uncounted: Decimal
+    other_models: Decimal
+
+
+async def agent_spend_split(
+    db: AsyncSession, *, organization_id: UUID, labels: Mapping[UUID, str], since: datetime
+) -> dict[UUID, AgentSpendSplit]:
+    """Per agent, its recorded cost since `since`, with what lies outside its counted runs on the label given.
+
+    An agent with no run is left out.
+    """
+    if not labels:
+        return {}
+    r = AgentRun.__table__.alias("r")
+    # IS TRUE: a run the filter answers NULL for is uncounted, as a WHERE clause would drop it.
+    counted = literal_column(f"({COUNTED_RUN})", Boolean).is_(true())
+    on_label = tuple_(r.c.agent_id, r.c.model_label).in_(list(labels.items())).is_(true())
+    cost = func.coalesce(r.c.cost_usd, 0)
+    rows = await db.execute(
+        select(
+            r.c.agent_id,
+            func.coalesce(func.sum(cost), 0),
+            func.coalesce(func.sum(cost).filter(not_(counted)), 0),
+            func.coalesce(func.sum(cost).filter(counted, not_(on_label)), 0),
+        )
+        .where(
+            r.c.organization_id == organization_id,
+            r.c.agent_id.in_(list(labels)),
+            r.c.started_at >= since,
+            not_(
+                and_(
+                    r.c.surface == RunSurface.EVAL.value,
+                    r.c.improvement_run_id.is_(None),
+                )
+            ),
+        )
+        .group_by(r.c.agent_id)
+    )
+    return {
+        agent_id: AgentSpendSplit(
+            recorded=Decimal(recorded), uncounted=Decimal(uncounted), other_models=Decimal(other)
+        )
+        for agent_id, recorded, uncounted, other in rows.all()
     }
 
 

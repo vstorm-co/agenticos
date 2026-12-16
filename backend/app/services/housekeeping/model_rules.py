@@ -13,7 +13,7 @@ from app.agents.capabilities.budget import price_request
 from app.agents.model_resolver import is_decision_api, lacks_key
 from app.db.models.credential import ModelProfile
 from app.repositories import housekeeping_repo
-from app.repositories.housekeeping import RunTokens
+from app.repositories.housekeeping import AgentSpendSplit, RunTokens
 from app.schemas.token_pricing import TokenPricing
 from app.services.currency import CurrencyService
 from app.services.housekeeping.rules import Candidate, RuleInput
@@ -22,7 +22,9 @@ from app.services.model_outputs import listed_model_outputs
 
 PATTERN_WINDOW = timedelta(days=30)
 RARELY_USED_RUNS = 20
-MICRO = Decimal("0.000001")
+CENT = Decimal("0.01")
+SMALLEST_SHOWN = Decimal("0.0001")
+NOTICEABLE_REST = Decimal("0.1")
 
 
 class ModelProfileUnused:
@@ -112,11 +114,15 @@ class AgentExpensiveModel:
     3. one of the organization's models from another provider.
 
     Each is a chat model with a key and a known price, so the organization can run it.
-    The finding names both models and what a run costs on each; it never changes the agent.
+    The finding names both models and what the counted runs' tokens cost on each, both
+    rounded as the console shows money, and the saving is their difference. When the
+    agent's recorded spend is a tenth or more above the counted runs because of runs that
+    are no use of it or runs on other models, it says so: the Usage card counts those
+    too. It never changes the agent.
     """
 
     key = "agent_expensive_model"
-    money_params: tuple[str, ...] = ("per_run_usd", "cheaper_per_run_usd")
+    money_params: tuple[str, ...] = ("spent_usd", "cheaper_spent_usd", "recorded_usd")
 
     async def candidates(self, rule_input: RuleInput) -> list[Candidate]:
         if not rule_input.settings.agent_expensive_model.enabled:
@@ -146,6 +152,12 @@ class AgentExpensiveModel:
             labels={agent_id: current.profile.label for agent_id, current in judged.items()},
             since=settled,
         )
+        splits = await housekeeping_repo.agent_spend_split(
+            rule_input.db,
+            organization_id=rule_input.organization_id,
+            labels={agent_id: judged[agent_id].profile.label for agent_id in tokens},
+            since=settled,
+        )
         named = {(profile.provider, profile.model) for profile in profiles}
         found: list[Candidate] = []
         for agent_id, used in tokens.items():
@@ -166,7 +178,7 @@ class AgentExpensiveModel:
                     if other.profile.provider != current.profile.provider
                 ],
             )
-            candidate = _cheaper(agent_id, used, current, tiers)
+            candidate = _cheaper(agent_id, used, current, tiers, splits[agent_id])
             if candidate is not None:
                 found.append(candidate)
         return found
@@ -247,21 +259,48 @@ def _top_quarter(priced: dict[UUID, _Priced]) -> set[UUID]:
     return {profile_id for profile_id, model in priced.items() if model.output_per_million >= floor}
 
 
+def _shown(amount: Decimal) -> Decimal:
+    """An amount rounded as the console prints money: cents, four places under a cent."""
+    return amount.quantize(CENT if abs(amount) >= CENT else SMALLEST_SHOWN)
+
+
+def _rest(split: AgentSpendSplit) -> dict[str, JsonValue]:
+    """What else the agent's recorded spend holds, when it is a noticeable part of it."""
+    if split.uncounted + split.other_models < max(CENT, split.recorded * NOTICEABLE_REST):
+        return {}
+    kinds = [
+        kind
+        for kind, amount in (("test", split.uncounted), ("models", split.other_models))
+        if amount > 0
+    ]
+    return {
+        "recorded_usd": str(_shown(split.recorded)),
+        "rest": "both" if len(kinds) == 2 else kinds[0],
+    }
+
+
 def _cheaper(
-    agent_id: UUID, used: RunTokens, current: _Priced, tiers: tuple[list[_Option], ...]
+    agent_id: UUID,
+    used: RunTokens,
+    current: _Priced,
+    tiers: tuple[list[_Option], ...],
+    split: AgentSpendSplit,
 ) -> Candidate | None:
     """The suggestion for this agent: the first tier's dearest model that still costs less.
 
     The last tier holds other providers' models; every one before it, the agent's own.
+    A model costs less only when it does as printed, so the saving is never shown as nothing.
     """
-    spent = current.option.cost(used)
-    if spent is None:
+    price = current.option.cost(used)
+    if price is None:
         return None
+    spent = _shown(Decimal(price))
     for tier, options in enumerate(tiers):
         costs = [
             (cost, option)
             for option in options
-            if (cost := option.cost(used)) is not None and cost < spent
+            if (priced := option.cost(used)) is not None
+            and (cost := _shown(Decimal(priced))) < spent
         ]
         if not costs:
             continue
@@ -282,9 +321,10 @@ def _cheaper(
                 "cheaper_profile": chosen.label,
                 **target,
                 "same_provider": tier < len(tiers) - 1,
-                "per_run_usd": str((Decimal(spent) / used.runs).quantize(MICRO)),
-                "cheaper_per_run_usd": str((Decimal(cost) / used.runs).quantize(MICRO)),
+                "spent_usd": str(spent),
+                "cheaper_spent_usd": str(cost),
+                **_rest(split),
             },
-            estimated_monthly_usd=(Decimal(spent) - Decimal(cost)).quantize(MICRO),
+            estimated_monthly_usd=spent - cost,
         )
     return None

@@ -103,6 +103,7 @@ async def _runs(
     label: str | None = None,
     surface: RunSurface = RunSurface.WEB,
     is_test: bool = False,
+    cost: str | None = None,
 ) -> None:
     for _ in range(count):
         run = await agent_run_repo.create_run(
@@ -119,6 +120,8 @@ async def _runs(
         )
         run.input_tokens = 1000
         run.output_tokens = 1000
+        if cost is not None:
+            run.cost_usd = Decimal(cost)
     await tenant.db.flush()
 
 
@@ -316,10 +319,74 @@ class TestExpensiveModel:
             "cheaper_profile": step.label,
             "cheaper_profile_id": str(step.id),
             "same_provider": True,
-            "per_run_usd": "0.018000",
-            "cheaper_per_run_usd": "0.005000",
+            "spent_usd": "0.22",
+            "cheaper_spent_usd": "0.06",
         }
-        assert flagged.estimated_monthly_usd == Decimal("0.156000")
+        assert flagged.estimated_monthly_usd == Decimal("0.16")
+
+    async def test_the_saving_is_the_difference_of_the_totals_as_printed(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        costly, _ = await self._organization(tenant)
+        agent = await _serving(tenant, costly)
+        await _runs(tenant, agent, costly, 9)
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        flagged = await _finding(db, agent.id, COSTLY)
+        assert flagged is not None
+        spent = Decimal(str(flagged.params["spent_usd"]))
+        cheaper = Decimal(str(flagged.params["cheaper_spent_usd"]))
+        assert (spent, cheaper) == (Decimal("0.16"), Decimal("0.04"))
+        assert flagged.estimated_monthly_usd == spent - cheaper
+
+    @pytest.mark.parametrize(
+        ("tests", "elsewhere", "rest"),
+        [("0.10", None, "test"), (None, "0.10", "models"), ("0.10", "0.10", "both")],
+    )
+    async def test_spend_the_rule_does_not_count_is_named_when_it_is_noticeable(
+        self,
+        db: AsyncSession,
+        tenant: Tenant,
+        tests: str | None,
+        elsewhere: str | None,
+        rest: str,
+    ) -> None:
+        costly, step = await self._organization(tenant)
+        agent = await _serving(tenant, costly)
+        await _runs(tenant, agent, costly, 9, cost="0.02")
+        if tests is not None:
+            await _runs(tenant, agent, costly, 1, is_test=True, cost=tests)
+        if elsewhere is not None:
+            await _runs(tenant, agent, costly, 1, label=step.label, cost=elsewhere)
+        await _runs(tenant, agent, costly, 1, surface=RunSurface.EVAL, cost="5")
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        flagged = await _finding(db, agent.id, COSTLY)
+        assert flagged is not None
+        recorded = Decimal("0.18") + sum(Decimal(x) for x in (tests, elsewhere) if x is not None)
+        assert flagged.params["recorded_usd"] == str(recorded)
+        assert flagged.params["rest"] == rest
+
+    async def test_a_small_or_absent_rest_says_nothing_more(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        costly, _ = await self._organization(tenant)
+        agent = await _serving(tenant, costly)
+        quiet = await _serving(tenant, costly)
+        await _runs(tenant, agent, costly, 9, cost="0.02")
+        await _runs(tenant, agent, costly, 1, is_test=True, cost="0.01")
+        await _runs(tenant, quiet, costly, 9, cost="0.02")
+        await _runs(tenant, quiet, costly, 1, surface=RunSurface.EVAL, cost="5")
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        for judged in (agent, quiet):
+            flagged = await _finding(db, judged.id, COSTLY)
+            assert flagged is not None
+            assert "recorded_usd" not in flagged.params
+            assert "rest" not in flagged.params
 
     async def test_an_agent_whose_version_names_another_model_is_not_judged(
         self, db: AsyncSession, tenant: Tenant
@@ -557,8 +624,8 @@ class TestExpensiveModel:
         owner_view = (await service.findings(tenant.owner, rule=COSTLY)).items[0]
         member_view = (await service.findings(member, rule=COSTLY)).items[0]
 
-        assert owner_view.params["per_run_usd"] == "0.018000"
-        assert owner_view.estimated_monthly_usd == Decimal("0.039000")
+        assert owner_view.params["spent_usd"] == "0.05"
+        assert owner_view.estimated_monthly_usd == Decimal("0.03")
         assert member_view.params == {
             "runs": 3,
             "days": 30,
