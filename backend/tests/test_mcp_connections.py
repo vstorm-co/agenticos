@@ -3548,6 +3548,23 @@ class TestMcpConnectionService:
             )
 
     @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_personal_fields_never_resolve_from_a_shared_connection(self, field_server):
+        conn = _connection(
+            scope="org",
+            user_id=None,
+            organization_id=uuid4(),
+            auth_type="fields",
+            catalog_key=field_server.key,
+            url=field_server.url,
+        )
+        conn.auth_token = _seal_into(
+            conn, json.dumps([field_server.field_revision, {"X-Service-Key": "example-key"}])
+        )
+
+        assert await resolve_auth_headers(conn) is None
+
+    @pytest.mark.anyio
     async def test_personal_fields_are_user_scoped_sealed_and_bound_to_definition(
         self, service, repo, field_server, monkeypatch
     ):
