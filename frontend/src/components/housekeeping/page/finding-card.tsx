@@ -256,7 +256,9 @@ export function FindingCard({
         ),
         detail: <FindingEvidence finding={primary} />,
       }}
-      badge={planned && <PlannedActionBadge planned={planned} resourceType={primary.resource_type} />}
+      badge={
+        planned && <PlannedActionBadge planned={planned} resourceType={primary.resource_type} />
+      }
       action={
         <HousekeepingRowActions
           finding={primary}

@@ -41,10 +41,7 @@ const COPY = {
 } as const;
 
 /** A knowledge base's pause stops only its scheduled syncs; search keeps working. */
-export function plannedKind(
-  planned: Planned,
-  resourceType: string | undefined,
-): keyof typeof COPY {
+export function plannedKind(planned: Planned, resourceType: string | undefined): keyof typeof COPY {
   if (planned.kind === "revoke") return "revoke";
   return resourceType === "knowledge_base" ? "syncs" : "pause";
 }
