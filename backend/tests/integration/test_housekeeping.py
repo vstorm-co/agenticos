@@ -505,6 +505,25 @@ class TestVisibility:
             ("workflow", None),
         ]
 
+    async def test_a_type_saving_in_another_currency_adds_each_part_converted_and_rounded(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        tenant.org.reporting_quote = {"currency": "EUR", "units_per_usd": "0.92"}
+        for _ in range(3):
+            await tenant.agent(status=AgentStatus.ARCHIVED, archived_days=181)
+        service = HousekeepingService(db)
+        await service.compute(tenant.org.id, now=NOW)
+        await db.execute(
+            HousekeepingFinding.__table__.update().values(estimated_monthly_usd=Decimal("10.104"))
+        )
+
+        [item] = (await service.summary(tenant.owner)).items
+        [*_, week] = (await service.weekly(tenant.owner, now=NOW)).weeks
+
+        assert item.estimated_monthly_usd == Decimal("30.30")
+        assert item.estimated_monthly_reported == Decimal("27.90")
+        assert week.estimated_monthly_reported == Decimal("27.90")
+
     async def test_a_suggestion_about_a_resource_archived_since_is_no_longer_listed(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

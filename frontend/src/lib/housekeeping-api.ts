@@ -199,6 +199,11 @@ export interface HousekeepingSummaryItem {
   oldest_since: string;
   newest_since: string;
   estimated_monthly_usd: string | null;
+  /**
+   * The same saving in the reporting currency, each resource's part converted and
+   * rounded to the cent before they are added; what the console shows for the type.
+   */
+  estimated_monthly_reported: string | null;
 }
 
 export interface HousekeepingSummary {
@@ -214,6 +219,8 @@ export interface HousekeepingWeek {
   week_start: string;
   count: number;
   estimated_monthly_usd: string | null;
+  /** The same saving in the reporting currency, added up as a summary item's is. */
+  estimated_monthly_reported: string | null;
 }
 
 /** What the caller had to review at the end of each of the last eight weeks, oldest first. */

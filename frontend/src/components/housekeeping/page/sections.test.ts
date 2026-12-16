@@ -31,6 +31,7 @@ function item(
     resource_type,
     count,
     estimated_monthly_usd: amount,
+    estimated_monthly_reported: amount,
     oldest_since: since,
     newest_since: since,
   };
@@ -51,6 +52,7 @@ describe("the summary by section", () => {
         resource_type: "routine",
         count: 3,
         estimated_monthly_usd: "3.50",
+        estimated_monthly_reported: "3.50",
         oldest_since: "2026-11-01T00:00:00Z",
         newest_since: "2026-11-03T00:00:00Z",
       },
@@ -59,6 +61,7 @@ describe("the summary by section", () => {
         resource_type: "skill",
         count: 2,
         estimated_monthly_usd: null,
+        estimated_monthly_reported: null,
         oldest_since: "2026-11-02T00:00:00Z",
         newest_since: "2026-11-04T00:00:00Z",
       },

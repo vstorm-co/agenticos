@@ -7,7 +7,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/en.json";
 import { toast } from "sonner";
 
+import { CurrencyProvider } from "@/components/providers/currency-provider";
 import { TooltipProvider } from "@/components/ui";
+import type { CurrencyContext } from "@/lib/currency-api";
 import { apiClient } from "@/lib/api-client";
 import type {
   HousekeepingFinding,
@@ -36,7 +38,9 @@ const state = vi.hoisted(() => ({
   maySetUp: true,
   recentHistory: false,
   recentArgs: [] as unknown[],
+  currency: null as CurrencyContext | null,
 }));
+vi.mock("@/hooks/use-currencies", () => ({ useCurrencies: () => ({ data: state.currency }) }));
 vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({ can: (perm: string) => perm === "org:settings" && state.maySetUp }),
 }));
@@ -130,12 +134,15 @@ vi.mock("@/components/agents/archive-agent-dialog", () => ({
 }));
 
 function item(overrides: Partial<HousekeepingSummaryItem> = {}): HousekeepingSummaryItem {
+  const amount =
+    overrides.estimated_monthly_usd === undefined ? "30" : overrides.estimated_monthly_usd;
   return {
     resource_type: "routine",
     count: 3,
     oldest_since: "2026-11-01T00:00:00Z",
     newest_since: "2026-11-20T00:00:00Z",
-    estimated_monthly_usd: "30",
+    estimated_monthly_usd: amount,
+    estimated_monthly_reported: amount,
     ...overrides,
   };
 }
@@ -172,12 +179,14 @@ function show(personal = false) {
     <QueryClientProvider client={queryClient}>
       <NextIntlClientProvider locale="en" messages={messages}>
         <TooltipProvider>
-          <HousekeepingWidget
-            title="Housekeeping"
-            hint=""
-            period={{ preset: "30d", from: "", to: "" }}
-            options={personal ? { personal: true } : undefined}
-          />
+          <CurrencyProvider>
+            <HousekeepingWidget
+              title="Housekeeping"
+              hint=""
+              period={{ preset: "30d", from: "", to: "" }}
+              options={personal ? { personal: true } : undefined}
+            />
+          </CurrencyProvider>
         </TooltipProvider>
       </NextIntlClientProvider>
     </QueryClientProvider>,
@@ -206,6 +215,13 @@ beforeEach(() => {
   state.refetchFindings.mockReset();
   state.maySetUp = true;
   state.recentHistory = false;
+  state.currency = {
+    currency: "USD",
+    default_currency: "USD",
+    inherited: true,
+    reporting_units_per_usd: "1",
+    rates: { USD: "1" },
+  };
   summarize([]);
 });
 
@@ -302,6 +318,27 @@ describe("the housekeeping card", () => {
 
     expect(container.querySelector("[data-widget-empty]")).toBeNull();
     expect(screen.getByRole("button", { name: /retry/i })).toBeVisible();
+  });
+
+  it("totals the saving in the reporting currency as the sum of the type amounts shown", async () => {
+    state.currency = {
+      currency: "EUR",
+      default_currency: "EUR",
+      inherited: false,
+      reporting_units_per_usd: "0.92",
+      rates: { USD: "1", EUR: "0.92" },
+    };
+    const priced = { estimated_monthly_usd: "10.10", estimated_monthly_reported: "9.30" };
+    summarize([
+      item({ resource_type: "routine", ...priced }),
+      item({ resource_type: "agent", ...priced }),
+      item({ resource_type: "skill", ...priced }),
+    ]);
+    show();
+
+    expect(screen.getByText(/· could save about EUR\s27\.90 a month/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Saving" }));
+    expect(screen.getAllByText(/^EUR\s9\.30$/)).toHaveLength(3);
   });
 
   it("counts what waits and what it saves, and reads every type", () => {
@@ -547,8 +584,18 @@ describe("the housekeeping card", () => {
     state.weekly = {
       data: {
         weeks: [
-          { week_start: "2026-11-30", count: 4, estimated_monthly_usd: "12.5" },
-          { week_start: "2026-12-07", count: 3, estimated_monthly_usd: null },
+          {
+            week_start: "2026-11-30",
+            count: 4,
+            estimated_monthly_usd: "12.5",
+            estimated_monthly_reported: "12.50",
+          },
+          {
+            week_start: "2026-12-07",
+            count: 3,
+            estimated_monthly_usd: null,
+            estimated_monthly_reported: null,
+          },
         ],
         money_visible: true,
       },

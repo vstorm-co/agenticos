@@ -19,6 +19,7 @@ function item(
     resource_type,
     count,
     estimated_monthly_usd: amount,
+    estimated_monthly_reported: amount,
     oldest_since: "2026-10-01T00:00:00Z",
     newest_since: "2026-12-01T00:00:00Z",
   };

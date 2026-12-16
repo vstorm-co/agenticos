@@ -3,8 +3,11 @@
 import uuid
 from decimal import Decimal
 
+from app.core.currency import ReportingQuote
 from app.db.models.housekeeping import HousekeepingFinding
-from app.services.housekeeping.service import _largest_saving_each
+from app.services.housekeeping.service import _largest_saving_each, _reported_saving_each
+
+EUR = ReportingQuote(currency="EUR", units_per_usd=Decimal("0.92"))
 
 
 def _finding(resource_id: uuid.UUID, amount: str | None) -> HousekeepingFinding:
@@ -45,3 +48,17 @@ def test_a_half_cent_rounds_to_the_even_cent_as_the_console_prints_it() -> None:
     assert _largest_saving_each(
         [_finding(uuid.uuid4(), "0.125"), _finding(uuid.uuid4(), "0.135")]
     ) == Decimal("0.26")
+
+
+def test_a_total_in_another_currency_adds_each_part_converted_and_rounded() -> None:
+    findings = [_finding(uuid.uuid4(), "10.104") for _ in range(3)]
+
+    assert _reported_saving_each(findings, EUR) == Decimal("27.90")
+
+
+def test_a_reported_total_needs_an_amount_a_quote_and_a_rate() -> None:
+    priced = [_finding(uuid.uuid4(), "1")]
+
+    assert _reported_saving_each([_finding(uuid.uuid4(), None)], EUR) is None
+    assert _reported_saving_each(priced, None) is None
+    assert _reported_saving_each(priced, ReportingQuote(currency="EUR", units_per_usd=None)) is None

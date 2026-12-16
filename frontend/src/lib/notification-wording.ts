@@ -150,6 +150,7 @@ export function wordedSummary(
   params: Record<string, string>,
   t: Translate,
   amount: (value: string) => string = usd,
+  reported: (value: string) => string = usd,
 ): string | null {
   const v: Values = (key) => params[key] ?? "";
   switch (params.wording) {
@@ -359,7 +360,12 @@ export function wordedSummary(
           count: Number(v("count")),
           org: v("org_name"),
           priced: named(v("saving")),
-          saving: v("saving") ? amount(v("saving")) : "",
+          // A digest stored before its total was kept in the reporting currency converts its dollars.
+          saving: v("saving_reported")
+            ? reported(v("saving_reported"))
+            : v("saving")
+              ? amount(v("saving"))
+              : "",
           dated: named(v("as_of")),
           asOf: v("as_of").slice(0, 10),
         },

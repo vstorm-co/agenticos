@@ -2024,6 +2024,7 @@ describe("the servers to review", () => {
           oldest_since: "2026-11-01T00:00:00Z",
           newest_since: "2026-11-01T00:00:00Z",
           estimated_monthly_usd: null,
+          estimated_monthly_reported: null,
         },
       ],
       as_of: "2026-12-01T00:00:00Z",

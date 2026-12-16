@@ -2517,9 +2517,11 @@ class NotificationService:
         personal = digest.count > 0 or digest.organization is None
         if personal:
             count, saving = digest.count, digest.estimated_monthly_usd
+            reported = digest.estimated_monthly_reported
         else:
             count = organization.count + organization.keeps_expiring
             saving = organization.estimated_monthly_usd
+            reported = organization.estimated_monthly_reported
         quote = await CurrencyService(self.db).reporting_quote(organization_id)
 
         def url(path: str) -> str:
@@ -2527,6 +2529,9 @@ class NotificationService:
 
         def amount(usd: Decimal | None) -> str:
             return CurrencyService.amount(quote, usd) if usd is not None else ""
+
+        def total(reported: Decimal | None) -> str:
+            return CurrencyService.reported(quote, reported) if reported is not None else ""
 
         def things_to(number: int) -> str:
             return f"{number} {'thing' if number == 1 else 'things'}" if number else ""
@@ -2551,6 +2556,7 @@ class NotificationService:
                 "as_of": digest.as_of.isoformat(),
                 "count": count,
                 **({"saving": f"{saving:.2f}"} if saving is not None else {}),
+                **({"saving_reported": f"{reported:.2f}"} if reported is not None else {}),
                 "personal_phrase": things_to(digest.count),
                 "amounts": digest.estimated_monthly_usd is not None
                 or any(item.estimated_monthly_usd is not None for item in digest.items),
@@ -2585,9 +2591,9 @@ class NotificationService:
                     locale,
                     org=digest.organization_name,
                     count=digest.count,
-                    saving=amount(digest.estimated_monthly_usd),
+                    saving=total(digest.estimated_monthly_reported),
                     org_count=organization.count,
-                    org_saving=amount(organization.estimated_monthly_usd),
+                    org_saving=total(organization.estimated_monthly_reported),
                     keeps_expiring=organization.keeps_expiring,
                     app=settings.PROJECT_NAME,
                     as_of=digest.as_of.date().isoformat(),

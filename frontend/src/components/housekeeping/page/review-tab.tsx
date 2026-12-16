@@ -23,7 +23,6 @@ import { useAllFindings } from "@/hooks/use-housekeeping-findings";
 import { useTenantId } from "@/hooks/use-organizations";
 import { useUrlState } from "@/hooks/use-url-state";
 import type { HousekeepingResourceType } from "@/lib/housekeeping-api";
-import { sumOfCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { FindingCard } from "./finding-card";
@@ -300,7 +299,7 @@ function Heading({
   const t = useTranslations("housekeeping.page");
   const locale = useLocale();
   const money = useMoney();
-  const saving = sumOfCents(rows.map((row) => row.saving));
+  const saving = money.total(rows.map((row) => row.saving));
   const title = useListTitle()(leading, type);
   const caption = leading
     ? t(yours ? "review.biggestWinsYoursCount" : "review.biggestWinsCount", {
@@ -310,7 +309,7 @@ function Heading({
     : moneyVisible
       ? t("review.countSaving", {
           count: rows.length,
-          amount: money.format(saving, locale),
+          amount: money.reported(saving, locale),
         })
       : rows.length.toLocaleString(locale);
   return (

@@ -4,7 +4,9 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { CurrencyProvider } from "@/components/providers/currency-provider";
 import { apiClient } from "@/lib/api-client";
+import type { CurrencyContext } from "@/lib/currency-api";
 import { TooltipProvider } from "@/components/ui";
 import type { HousekeepingFinding, HousekeepingResourceType } from "@/lib/housekeeping-api";
 import { useAuthStore } from "@/stores/auth-store";
@@ -16,6 +18,9 @@ vi.mock("@/lib/api-client", async () => {
   return { ...actual, apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } };
 });
 const url = vi.hoisted(() => ({ params: new URLSearchParams() }));
+const currency = vi.hoisted(() => ({ context: null as CurrencyContext | null }));
+vi.mock("@/hooks/use-currencies", () => ({ useCurrencies: () => ({ data: currency.context }) }));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => url.params,
@@ -197,6 +202,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  currency.context = null;
   cleanup();
   vi.mocked(apiClient.get).mockReset();
   opened.mockReset();
@@ -394,6 +400,28 @@ describe("the To review tab", () => {
     expect(screen.getAllByText("$3.34")).toHaveLength(3);
     expect(screen.getByRole("heading", { name: /All suggestions/ })).toHaveTextContent(
       "All suggestions3 · could save $10.02 a month",
+    );
+  });
+
+  it("totals the list in the reporting currency as the sum of the converted amounts shown", async () => {
+    currency.context = {
+      currency: "EUR",
+      default_currency: "EUR",
+      inherited: false,
+      reporting_units_per_usd: "0.92",
+      rates: { USD: "1", EUR: "0.92" },
+    };
+    findings = ["a", "b", "c"].map((id) =>
+      finding({ id, resource_id: id, resource_name: id, estimated_monthly_usd: "10.104" }),
+    );
+    render(<Tab moneyVisible otherTypes={[]} />, {
+      wrapper: ({ children }) =>
+        wrapper({ children: <CurrencyProvider>{children}</CurrencyProvider> }),
+    });
+    await screen.findByText("a");
+    expect(screen.getAllByText("EUR 9.30")).toHaveLength(3);
+    expect(screen.getByRole("heading", { name: /All suggestions/ })).toHaveTextContent(
+      "All suggestions3 · could save EUR 27.90 a month",
     );
   });
 

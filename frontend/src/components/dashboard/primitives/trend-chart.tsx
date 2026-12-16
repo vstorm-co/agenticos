@@ -25,8 +25,11 @@ export function TrendChart({
    * and which of the two a daily count *is* depends on the reader.
    */
   variant?: "area" | "bars";
-  /** Values are dollars: the axis and the tooltip say so, with cents. */
-  money?: boolean;
+  /**
+   * Values are money, with cents: US dollars the console converts, or with `"reported"`
+   * amounts already in the reporting currency.
+   */
+  money?: boolean | "reported";
   /** What the tooltip calls the series; a run count or its cost when left out. */
   seriesName?: string;
   /** Label every point, for a short series whose every bucket is named, such as eight weeks. */

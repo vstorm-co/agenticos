@@ -383,6 +383,10 @@ class HousekeepingSummaryItem(BaseModel):
     """When the most recent of these findings was first raised; moves only with a new one."""
     estimated_monthly_usd: Decimal | None
     """Null for a caller who may not see spending, and when no finding of the type names one."""
+    estimated_monthly_reported: Decimal | None = None
+    """The same saving in the organization's reporting currency, each resource's part
+    converted and rounded to the cent before they are added, as the console shows them.
+    Null where `estimated_monthly_usd` is, and when the reporting quote has no rate."""
 
 
 class HousekeepingSummary(BaseModel):
@@ -402,6 +406,8 @@ class HousekeepingWeek(BaseModel):
     """Resources with an open finding at the end of the week; for this week, now."""
     estimated_monthly_usd: Decimal | None
     """Null for a caller who may not see spending, and when no finding then names one."""
+    estimated_monthly_reported: Decimal | None = None
+    """The same saving in the reporting currency, added up as `HousekeepingSummaryItem` does."""
 
 
 class HousekeepingWeeklySeries(BaseModel):
@@ -776,6 +782,8 @@ class HousekeepingDigestOrganization(BaseModel):
 
     count: int
     estimated_monthly_usd: Decimal | None
+    estimated_monthly_reported: Decimal | None = None
+    """The saving in the reporting currency, each part converted and rounded before adding."""
     types: list[HousekeepingDigestType]
     keeps_expiring: int
 
@@ -793,6 +801,8 @@ class HousekeepingDigest(BaseModel):
     path: str
     count: int
     estimated_monthly_usd: Decimal | None
+    estimated_monthly_reported: Decimal | None = None
+    """The saving in the reporting currency, each part converted and rounded before adding."""
     items: list[HousekeepingDigestItem]
     types: list[HousekeepingDigestType]
     organization: HousekeepingDigestOrganization | None

@@ -15,6 +15,7 @@ from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
+from app.core.currency import ReportingQuote
 from app.core.exceptions import AlreadyExistsError, AppException, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm, assignable_roles
@@ -97,6 +98,7 @@ from app.schemas.workflow import StoredWorkflowSettings
 from app.services.access import AGENT, TABLE, WORKFLOW, accessible_ids
 from app.services.agent_archive import AgentArchiveService
 from app.services.background_jobs import enqueue
+from app.services.currency import CurrencyService
 from app.services.housekeeping.activity import (
     ACTIVITY_WEEKS,
     MONTH_RETENTION,
@@ -269,22 +271,34 @@ def _pause_returning(
 
 
 def sum_of_cents(amounts: Iterable[Decimal]) -> Decimal:
-    """Amounts added up as the console shows them: each rounded to the cent first, so a
-    total always equals the sum of the parts printed beside it."""
+    """US dollar amounts added up as the console shows them in dollars: each rounded to
+    the cent first. Another reporting currency adds up with `CurrencyService.reported_sum`."""
     return sum((amount.quantize(CENT, rounding=ROUND_HALF_EVEN) for amount in amounts), Decimal(0))
 
 
-def _largest_saving_each(findings: list[HousekeepingFinding]) -> Decimal | None:
-    """The largest saving per resource, added up to the cent; `None` when none names an amount."""
+def _largest_each(findings: list[HousekeepingFinding]) -> list[Decimal]:
+    """The largest saving of each resource that names one."""
     largest: dict[UUID, Decimal] = {}
     for finding in findings:
         if finding.estimated_monthly_usd is None:
             continue
         saving = finding.estimated_monthly_usd
         largest[finding.resource_id] = max(largest.get(finding.resource_id, saving), saving)
-    if not largest:
-        return None
-    return sum_of_cents(largest.values())
+    return list(largest.values())
+
+
+def _largest_saving_each(findings: list[HousekeepingFinding]) -> Decimal | None:
+    """The largest saving per resource, added up to the cent; `None` when none names an amount."""
+    largest = _largest_each(findings)
+    return sum_of_cents(largest) if largest else None
+
+
+def _reported_saving_each(
+    findings: list[HousekeepingFinding], quote: ReportingQuote | None
+) -> Decimal | None:
+    """The same total in the reporting currency, each part converted and rounded first."""
+    largest = _largest_each(findings)
+    return CurrencyService.reported_sum(quote, largest) if largest and quote else None
 
 
 HISTORY_WEEKS = 8
@@ -329,11 +343,14 @@ def week_starts(now: datetime, zone: tzinfo, *, weeks: int = HISTORY_WEEKS) -> l
     return [monday - timedelta(weeks=back) for back in range(weeks - 1, -1, -1)]
 
 
-def _week(start: datetime, findings: list[HousekeepingFinding], *, money: bool) -> HousekeepingWeek:
+def _week(
+    start: datetime, findings: list[HousekeepingFinding], *, quote: ReportingQuote | None
+) -> HousekeepingWeek:
     return HousekeepingWeek(
         week_start=start.date(),
         count=len({finding.resource_id for finding in findings}),
-        estimated_monthly_usd=_largest_saving_each(findings) if money else None,
+        estimated_monthly_usd=_largest_saving_each(findings) if quote else None,
+        estimated_monthly_reported=_reported_saving_each(findings, quote),
     )
 
 
@@ -1045,6 +1062,7 @@ class HousekeepingService:
             return HousekeepingWeeklySeries(weeks=[], money_visible=money)
         user = None if ctx.user_id is None else await user_repo.get_by_id(self.db, ctx.user_id)
         starts = week_starts(now, zone_of(user.time_zone if user else None))
+        quote = await self._quote(ctx) if money else None
         history = await self._visible_in_history(
             ctx,
             await housekeeping_repo.findings_open_since(
@@ -1060,12 +1078,16 @@ class HousekeepingService:
                     if finding.first_seen_at < end
                     and (finding.closed_at is None or finding.closed_at >= end)
                 ],
-                money=money,
+                quote=quote,
             )
             for start, end in pairwise(starts)
         ]
-        weeks.append(_week(starts[-1], await self.actionable(ctx, now=now), money=money))
+        weeks.append(_week(starts[-1], await self.actionable(ctx, now=now), quote=quote))
         return HousekeepingWeeklySeries(weeks=weeks, money_visible=money)
+
+    async def _quote(self, ctx: AuthContext) -> ReportingQuote:
+        """The organization's persisted reporting quote, which the console converts with."""
+        return await CurrencyService(self.db).reporting_quote(ctx.organization_id)
 
     async def summary(self, ctx: AuthContext) -> HousekeepingSummary:
         """Per resource type, how many resources the caller has to review and since when.
@@ -1078,6 +1100,7 @@ class HousekeepingService:
         grouped: dict[str, list[HousekeepingFinding]] = defaultdict(list)
         for finding in await self.actionable(ctx, now=datetime.now(UTC)):
             grouped[finding.resource_type].append(finding)
+        quote = await self._quote(ctx) if money else None
         items = [
             HousekeepingSummaryItem(
                 resource_type=resource_type,
@@ -1085,6 +1108,7 @@ class HousekeepingService:
                 oldest_since=min(finding.first_seen_at for finding in findings),
                 newest_since=max(finding.first_seen_at for finding in findings),
                 estimated_monthly_usd=_largest_saving_each(findings) if money else None,
+                estimated_monthly_reported=_reported_saving_each(findings, quote),
             )
             for resource_type, findings in sorted(grouped.items())
         ]

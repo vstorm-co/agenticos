@@ -278,7 +278,14 @@ async def test_the_weekly_series_is_returned_as_the_service_built_it() -> None:
 
     assert response.status_code == 200
     assert response.json() == {
-        "weeks": [{"week_start": "2026-12-02", "count": 2, "estimated_monthly_usd": None}],
+        "weeks": [
+            {
+                "week_start": "2026-12-02",
+                "count": 2,
+                "estimated_monthly_usd": None,
+                "estimated_monthly_reported": None,
+            }
+        ],
         "money_visible": False,
     }
 

@@ -7,8 +7,10 @@ from uuid import uuid4
 import pytest
 from pydantic import JsonValue
 
+from app.core.currency import ReportingQuote
 from app.db.models.housekeeping import HousekeepingFinding
 from app.repositories import housekeeping_repo
+from app.services.currency import CurrencyService
 from app.services.housekeeping import digest
 from app.services.housekeeping.digest import TYPE_PATHS, due_week, landing, type_path
 from app.services.housekeeping.digest_i18n import REASONS, TYPES, reason
@@ -127,12 +129,23 @@ def test_type_lines_read_in_the_readers_language() -> None:
     assert [kind.label for kind in counted] == ["Agenci 2"]
 
 
-def test_the_digest_total_is_the_sum_of_the_amounts_it_prints() -> None:
+def test_the_digest_total_adds_each_resource_rounded_to_the_cent() -> None:
     findings = [_finding("never_used", {}) for _ in range(3)]
     for finding in findings:
         finding.estimated_monthly_usd = Decimal("10.104")
 
     assert digest._total(findings) == Decimal("30.30")
+
+
+def test_the_digest_total_in_another_currency_adds_each_part_converted_and_rounded() -> None:
+    findings = [_finding("never_used", {}) for _ in range(3)]
+    for finding in findings:
+        finding.estimated_monthly_usd = Decimal("10.104")
+    quote = ReportingQuote(currency="EUR", units_per_usd=Decimal("0.92"))
+
+    assert digest._reported(findings, quote) == Decimal("27.90")
+    assert CurrencyService.amount(quote, Decimal("10.104")) == "EUR 9.30"
+    assert CurrencyService.amount(quote, digest._total(findings)) == "EUR 27.88"
 
 
 def test_a_digest_whose_amounts_round_to_nothing_names_no_total() -> None:

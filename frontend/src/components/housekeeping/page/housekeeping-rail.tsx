@@ -22,6 +22,7 @@ import {
   SECTION_OF,
   TYPE_ICONS,
   dueThisWeek,
+  reportedTotal,
   resourceRows,
   sectionItems,
 } from "./sections";
@@ -134,7 +135,7 @@ function CouldSave({
   const findings = useAllFindings();
   const items = summary.items;
   const count = items.reduce((total, item) => total + item.count, 0);
-  const saving = items.reduce((total, item) => total + Number(item.estimated_monthly_usd ?? 0), 0);
+  const saving = reportedTotal(items) ?? "0";
   const priced = new Set(
     (findings.data ?? [])
       .filter((finding) => finding.snoozed_until === null && finding.estimated_monthly_usd !== null)
@@ -156,7 +157,7 @@ function CouldSave({
       <div>
         <p className="flex items-baseline gap-1.5">
           <span className="text-[28px] leading-none font-semibold tabular-nums">
-            {moneyVisible ? money.format(String(saving), locale) : count.toLocaleString(locale)}
+            {moneyVisible ? money.reported(saving, locale) : count.toLocaleString(locale)}
           </span>
           {moneyVisible && (
             <span className="text-muted-foreground text-sm">{t("rail.aMonth")}</span>

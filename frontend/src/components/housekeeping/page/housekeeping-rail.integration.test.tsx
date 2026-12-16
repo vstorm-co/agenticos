@@ -40,6 +40,7 @@ function item(
     resource_type,
     count,
     estimated_monthly_usd: amount,
+    estimated_monthly_reported: amount,
     oldest_since: SINCE,
     newest_since: SINCE,
   };

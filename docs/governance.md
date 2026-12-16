@@ -3256,8 +3256,9 @@ Three tabs sit beside a rail of three cards, which becomes a strip above the
 tabs on a narrow window:
 
 - **Could save** totals what acting on the suggestions would save a month when
-  amounts are shown to you, adding each amount rounded to the cent, as it
-  is shown in US dollars, or counts them when not, with a bar per type: the
+  amounts are shown to you, adding each amount as it is shown: converted to
+  the organization's currency and rounded to the cent. The weekly digest adds
+  them up the same way. When amounts are not shown, it counts the suggestions, with a bar per type: the
   seven largest, then **Other**. A bar filters **To review** to its type.
 - **This week** lists, by day, the pauses and key revocations housekeeping has
   planned on whatever you manage, a member's keys included for whoever manages

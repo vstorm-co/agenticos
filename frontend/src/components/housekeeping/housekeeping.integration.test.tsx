@@ -880,6 +880,7 @@ describe("the review banner", () => {
           oldest_since: "2026-11-12T00:00:00Z",
           newest_since: newest,
           estimated_monthly_usd: "10" as string | null,
+          estimated_monthly_reported: "10.00" as string | null,
         },
         {
           resource_type: "watch",
@@ -887,6 +888,7 @@ describe("the review banner", () => {
           oldest_since: "2026-11-20T00:00:00Z",
           newest_since: "2026-11-25T00:00:00Z",
           estimated_monthly_usd: null,
+          estimated_monthly_reported: null,
         },
         {
           resource_type: "agent",
@@ -894,6 +896,7 @@ describe("the review banner", () => {
           oldest_since: "2026-10-01T00:00:00Z",
           newest_since: "2026-12-01T00:00:00Z",
           estimated_monthly_usd: "99",
+          estimated_monthly_reported: "99.00",
         },
       ],
     };
@@ -1261,6 +1264,7 @@ describe("the review banner", () => {
   it("leaves the amount out when no suggestion carries one", async () => {
     const withoutMoney = summary();
     withoutMoney.items[0]!.estimated_monthly_usd = null;
+    withoutMoney.items[0]!.estimated_monthly_reported = null;
     routes[SUMMARY] = withoutMoney;
     banner();
 
