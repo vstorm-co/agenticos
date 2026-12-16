@@ -463,7 +463,7 @@ class TestTheChannelContinuesOnlyWhatItWasTold:
         first = await channel(self._asking("call-1"))
         again = await channel(self._asking("call-1"))
 
-        assert first == ApprovalGranted(self._asking("call-1").tool_args)
+        assert first == ApprovalGranted(self._asking("call-1").tool_args, on_card=True)
         # A second call under the same id is a new act and parks like any other.
         assert isinstance(again, ApprovalPending)
         assert [parked.tool_call_id for parked in channel.requested] == ["call-1"]
@@ -569,7 +569,7 @@ class TestAContinuedDelegationIsGrantedOnlyToItsOwnReplayedTask:
             first = await channel(asking)
             again = await channel(asking)
 
-        assert first == ApprovalGranted(asking.tool_args)
+        assert first == ApprovalGranted(asking.tool_args, on_card=True)
         assert isinstance(again, ApprovalPending)
         assert channel.continuing == {}
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "e12b8c14454e"
+source_sha: "3a72288a6d5e"
 ---
 
 # Governance { #governance }
@@ -1783,7 +1783,7 @@ Die Regel gilt überall, wo eine Person einen Aufruf liest: am Chat-Socket, in g
 
 Was gespeichert ist, wird nicht gefiltert. Das Modell liest jedes Ergebnis beim erneuten Abspielen und beim Fortsetzen, und das Run-Manifest behält den ganzen Datensatz für ein Auskunftsersuchen oder ein Audit.
 
-Ein privater Aufruf, der auf eine Freigabe wartet, erscheint als `redacted`, sobald seine Freigabekarte ihn nennt: live, in einem Kanal und gespeichert. Ein privater Aufruf, der ohne Karte läuft, weil eine Freigabe gespeichert war oder ein freigegebener Plan ihn abdeckte, bleibt privat. Eine Unterhaltung, die bei jedem Tool fragt, fragt auch bei privaten Tools, deshalb sieht, wer sie einschaltet, Name und Argumente jedes privaten Aufrufs.
+Ein privater Aufruf, der auf eine Freigabe wartet, erscheint als `redacted`, sobald seine Freigabekarte ihn nennt: live, in einem Kanal, gespeichert und wenn er nach der Entscheidung läuft. Ein privater Aufruf, der ohne Karte läuft, bleibt privat, weil eine Freigabe gespeichert war, die Unterhaltung alles freigibt oder ein freigegebener Plan ihn abdeckte. Eine Unterhaltung, die bei jedem Tool fragt, fragt auch bei privaten Tools, deshalb sieht, wer sie einschaltet, Name und Argumente jedes privaten Aufrufs ab dem Moment, in dem er beginnt.
 
 Einige Fälle sind fest. Ein privater Aufruf, der auf eine Antwort wartet, fehlt im Live-Chat und erscheint nach der Antwort oder einem Neuladen des Chats als `redacted`. Ausgabe-Tools und externe Tools werden immer gezeigt. Code Mode faltet ein verborgenes Tool nie in ein Skript, weil die Aufrufe eines Skripts als ein Schritt gezeigt werden. Ein Tool eines MCP-Servers hat diese Einstellung noch nicht.
 

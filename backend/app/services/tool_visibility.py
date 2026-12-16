@@ -47,6 +47,10 @@ TOOL_FRAMES: Final = frozenset(
 HIDDEN_CALL_FRAMES: Final = TOOL_FRAMES | {"run_answer_result"}
 """Every frame :func:`view_frame` may narrow."""
 
+NAMED_ON_A_CARD: Final = "named_on_a_card"
+"""Marks a `tool_call` frame sent again for a private call once its approval card
+named it: news only to a reader the first frame was kept from."""
+
 _RESULT_DERIVED: Final = ("mcp_app", "sources")
 """What a `tool_result` frame carries that was read out of the result."""
 
@@ -94,9 +98,15 @@ def view_frame(kind: str, payload: object, *, may_see_hidden: bool) -> object | 
     `run_answer_result` carries a continuation's steps, filtered like a run
     result's. A frame of any other kind passes unchanged.
     """
-    if may_see_hidden or not isinstance(payload, dict):
+    if not isinstance(payload, dict):
         return payload
     data = cast(dict[str, Any], payload)
+    if data.get(NAMED_ON_A_CARD) is True:
+        if may_see_hidden:
+            return None
+        return {key: value for key, value in data.items() if key != NAMED_ON_A_CARD}
+    if may_see_hidden:
+        return payload
     if kind == "run_answer_result":
         result = data.get("result")
         if not isinstance(result, dict):

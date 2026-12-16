@@ -601,7 +601,9 @@ def build_agent(
         CountedRepair(tally=repairs),
         ToolErrors(),
         ToolRecovery(),
-        CaptureToolIdentity.for_spec(spec),
+        CaptureToolIdentity.for_spec(
+            spec, asked_every_call=gate.gates if gate_every_tool else None
+        ),
         RecordRunStep(),
         # Long conversations drift away from their instructions; re-stating the
         # system prompt is cheap insurance for an agent whose behaviour *is* its

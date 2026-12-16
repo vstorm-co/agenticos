@@ -32,10 +32,10 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - A hidden tool call waiting for an approval now shows as redacted in the
-  live chat and in a channel's progress once its approval card names it, as
-  the stored transcript already showed it. Before, the call was missing live
-  while its approval card named it. A call that runs without a card stays
-  hidden. (#4165)
+  live chat and in a channel's progress once its approval card names it, and
+  stays redacted when it runs after the decision, as the stored transcript
+  already showed it. Before, the call was missing live while its approval card
+  named it. A call that runs without a card stays hidden. (#4165)
 
 ### Upgrading
 

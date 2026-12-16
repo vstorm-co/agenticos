@@ -1652,7 +1652,7 @@ class ApprovalChannel:
             # The replayed call's own arguments: the history it is replayed from
             # holds the call exactly as it was approved and ran. Not compared with
             # the request's: repair may legitimately change them on replay.
-            return ApprovalGranted(request.tool_args)
+            return ApprovalGranted(request.tool_args, on_card=True)
         if self.nobody_waits and (request.always_asks or request.routine_consented_by is None):
             self.hold_back()
             return ApprovalRejected(NOBODY_WAITS)
@@ -10547,10 +10547,12 @@ class AgentRunnerService:
                 )
             decided[tool_call_id] = (
                 ApprovalGranted(
-                    tool_args=approval.tool_args, decided_by=approval.decided_by_user_id
+                    tool_args=approval.tool_args,
+                    decided_by=approval.decided_by_user_id,
+                    on_card=True,
                 )
                 if approval.status == ApprovalStatus.APPROVED.value
-                else ApprovalRejected(note=approval.note)
+                else ApprovalRejected(note=approval.note, on_card=True)
             )
             # "Approved" here means "let this call reach the tool pipeline", not
             # "do it": the gate is the only place allowed to decide that, and it
