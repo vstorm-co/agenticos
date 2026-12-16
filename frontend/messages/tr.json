@@ -9471,7 +9471,9 @@
       "skillNotice": "»{name}« skill’i arşivlendi — agent onu kullanmıyor",
       "publishSkillNote": "{count, plural, =1 {Arşivlenmiş {names} skill’i bağlı kalır ve agent onu yüklemez.} other {Arşivlenmiş {names} skill’leri bağlı kalır ve agent onları yüklemez.}}",
       "connectionNotice": "»{name}« MCP bağlantısı arşivlendi — agent araçlarını kullanmıyor",
-      "publishConnectionNote": "{count, plural, =1 {Arşivlenmiş {names} MCP bağlantısı bağlı kalır ve agent araçlarını kullanmaz.} other {Arşivlenmiş {names} MCP bağlantıları bağlı kalır ve agent araçlarını kullanmaz.}}"
+      "publishConnectionNote": "{count, plural, =1 {Arşivlenmiş {names} MCP bağlantısı bağlı kalır ve agent araçlarını kullanmaz.} other {Arşivlenmiş {names} MCP bağlantıları bağlı kalır ve agent araçlarını kullanmaz.}}",
+      "title": "Arşivlenmiş öğeler",
+      "summary": "{count, plural, other {Kullanımda # arşivlenmiş öğe}} · {names}"
     },
     "onePerLine": "Satır başına bir tane",
     "enableIntegrationTool": "{tool} etkinleştir",
@@ -29390,7 +29392,9 @@
       "neverCalledEver": "Hiçbir agent araçlarını çağırmadı · {since} tarihinde oluşturuldu",
       "neverMessagedEver": "Kimse yazmadı · {since} tarihinde oluşturuldu",
       "neverCheckedEver": "Hiç çalışmadı · {since} tarihinde oluşturuldu",
-      "evalCost": "30 günde değerlendirmelere {amount}"
+      "evalCost": "30 günde değerlendirmelere {amount}",
+      "summary": "{use}{spend, select, none {} other { · {spend}}}",
+      "summaryCost": "{amount} / 30 gün"
     },
     "banner": {
       "toReview": "{since} tarihinden beri incelenecek {count, plural, other {# rutin}}",
@@ -29425,7 +29429,10 @@
       "switched": "{model} taslakta ayarlandı. Yayına almak için yayımlayın.",
       "askToAdd": "{model} henüz kuruluşunuza eklenmedi. Modelleri yöneten birinden eklemesini isteyin, ardından buradan ona geçin.",
       "compare": "Bir eval ile karşılaştır",
-      "noDataset": "İki modeli bir eval ile karşılaştırmak için bu agent'ın önce bir dataset'e ihtiyacı var. <link>Dataset oluştur</link>."
+      "noDataset": "İki modeli bir eval ile karşılaştırmak için bu agent'ın önce bir dataset'e ihtiyacı var. <link>Dataset oluştur</link>.",
+      "title": "Pahalı model",
+      "summary": "Harcama {spent} · Olası tasarruf {saving}/ay",
+      "summaryNames": "{profile} · {cheaper} daha ucuz"
     },
     "filter": {
       "toReview": "İncelenecek",
@@ -29819,6 +29826,10 @@
         }
       },
       "yours": "Sizin"
+    },
+    "strip": {
+      "show": "Ayrıntılar",
+      "hide": "Ayrıntıları gizle"
     }
   },
   "accountActivity": {

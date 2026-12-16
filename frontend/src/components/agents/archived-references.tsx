@@ -3,7 +3,12 @@
 import { Archive } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { HousekeepingNotice, HousekeepingNoticeRow } from "@/components/housekeeping";
+import {
+  HousekeepingNotice,
+  HousekeepingNoticeRow,
+  StripCell,
+  StripLine,
+} from "@/components/housekeeping";
 import { Button } from "@/components/ui";
 import { specialistsOf, withoutArchived, type WithSpecialists } from "@/lib/agent-unbind";
 import type { AgentSpec } from "@/types/agents";
@@ -85,50 +90,65 @@ export function ArchivedReferences({
   onUnbind: (changes: Partial<AgentSpec>) => void;
   canUnbind: boolean;
 }) {
+  const t = useTranslations("agents.archivedBinding");
+  const locale = useLocale();
   const bases = archivedBindings(spec, collections);
   const archivedSkillRows = archivedSkills(spec, skills);
   const archivedConnectionRows = archivedConnections(spec, connections);
-  if (bases.length + archivedSkillRows.length + archivedConnectionRows.length === 0) return null;
+  const names = [...bases, ...archivedSkillRows, ...archivedConnectionRows].map((row) => row.name);
+  if (names.length === 0) return null;
+  const summary = (
+    <StripLine
+      icon={Archive}
+      label={t("title")}
+      text={t("summary", {
+        count: names.length,
+        names: new Intl.ListFormat(locale, { style: "short", type: "unit" }).format(names),
+      })}
+    />
+  );
   return (
-    <HousekeepingNotice role="status" icon={Archive}>
-      <div className="space-y-2">
-        {bases.map((kb) => (
-          <ArchivedBinding
-            key={kb.id}
-            kb={kb}
-            onUnbind={
-              canUnbind
-                ? () => onUnbind(withoutArchived(spec, { type: "knowledge_base", id: kb.id }))
-                : undefined
-            }
-          />
-        ))}
-        {archivedSkillRows.map((skill) => (
-          <ArchivedSkill
-            key={skill.id}
-            skill={skill}
-            onUnbind={
-              canUnbind
-                ? () => onUnbind(withoutArchived(spec, { type: "skill", id: skill.id }))
-                : undefined
-            }
-          />
-        ))}
-        {archivedConnectionRows.map((connection) => (
-          <ArchivedConnection
-            key={connection.id}
-            connection={connection}
-            canRestore={canRestoreConnections}
-            onUnbind={
-              canUnbind
-                ? () =>
-                    onUnbind(withoutArchived(spec, { type: "mcp_connection", id: connection.id }))
-                : undefined
-            }
-          />
-        ))}
-      </div>
-    </HousekeepingNotice>
+    <StripCell summary={summary}>
+      <HousekeepingNotice role="status" icon={Archive}>
+        <div className="space-y-2">
+          {bases.map((kb) => (
+            <ArchivedBinding
+              key={kb.id}
+              kb={kb}
+              onUnbind={
+                canUnbind
+                  ? () => onUnbind(withoutArchived(spec, { type: "knowledge_base", id: kb.id }))
+                  : undefined
+              }
+            />
+          ))}
+          {archivedSkillRows.map((skill) => (
+            <ArchivedSkill
+              key={skill.id}
+              skill={skill}
+              onUnbind={
+                canUnbind
+                  ? () => onUnbind(withoutArchived(spec, { type: "skill", id: skill.id }))
+                  : undefined
+              }
+            />
+          ))}
+          {archivedConnectionRows.map((connection) => (
+            <ArchivedConnection
+              key={connection.id}
+              connection={connection}
+              canRestore={canRestoreConnections}
+              onUnbind={
+                canUnbind
+                  ? () =>
+                      onUnbind(withoutArchived(spec, { type: "mcp_connection", id: connection.id }))
+                  : undefined
+              }
+            />
+          ))}
+        </div>
+      </HousekeepingNotice>
+    </StripCell>
   );
 }
 

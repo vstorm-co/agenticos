@@ -3,7 +3,7 @@
 import { AgentAccessPage } from "@/components/agents/agent-access-page";
 import { ArchiveImpactLine } from "@/components/agents/archive-impact";
 import { ArchiveStopsCard } from "@/components/agents/archive-stops-card";
-import { UsageCard } from "@/components/housekeeping";
+import { HousekeepingStrip, UsageCard } from "@/components/housekeeping";
 import { AgentReview, useAgentFinding } from "@/components/agents/agent-review";
 import { ExpensiveModelNotice } from "@/components/agents/expensive-model-notice";
 import { useUnusedModels } from "@/components/agents/model-review";
@@ -1870,15 +1870,6 @@ function AgentBuilderPage({ params }: PageProps) {
           onRemove={update}
           disabled={!canEdit}
         />
-        <ArchivedReferences
-          spec={spec}
-          collections={collections}
-          skills={archivedSkills}
-          connections={archivedBoundConnections}
-          canRestoreConnections={can(Perm.mcpManage)}
-          onUnbind={update}
-          canUnbind={canEdit}
-        />
 
         {firstPublished && (
           <div className="border-border bg-muted/40 mb-6 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3">
@@ -1910,27 +1901,38 @@ function AgentBuilderPage({ params }: PageProps) {
           </span>
         )}
         <ArchiveStopsCard agentId={id} enabled={canEdit && agent.status !== "archived"} />
-        {canEdit && (
-          <ExpensiveModelNotice
-            agentId={id}
-            draftProfileId={spec.model_profile_id ?? null}
-            servedProfileId={served?.spec.model_profile_id ?? null}
-            profiles={profiles}
-            canAddModel={can(Perm.connectionsManage)}
-            canCompare={canViewRuns && couldStartEvals}
-            hasDataset={runsADataset}
-            onSwitch={(model_profile_id) => update({ model_profile_id })}
+        <HousekeepingStrip storageId={id}>
+          <ArchivedReferences
+            spec={spec}
+            collections={collections}
+            skills={archivedSkills}
+            connections={archivedBoundConnections}
+            canRestoreConnections={can(Perm.mcpManage)}
+            onUnbind={update}
+            canUnbind={canEdit}
           />
-        )}
-        {finding && (
-          <AgentReview
-            agent={agent}
-            finding={finding}
-            onArchive={() => setConfirming("archive")}
-            onDelete={() => setConfirming("delete")}
-            onRemove={(resource) => update(withoutArchived(spec, resource))}
-          />
-        )}
+          {canEdit && (
+            <ExpensiveModelNotice
+              agentId={id}
+              draftProfileId={spec.model_profile_id ?? null}
+              servedProfileId={served?.spec.model_profile_id ?? null}
+              profiles={profiles}
+              canAddModel={can(Perm.connectionsManage)}
+              canCompare={canViewRuns && couldStartEvals}
+              hasDataset={runsADataset}
+              onSwitch={(model_profile_id) => update({ model_profile_id })}
+            />
+          )}
+          {finding && (
+            <AgentReview
+              agent={agent}
+              finding={finding}
+              onArchive={() => setConfirming("archive")}
+              onDelete={() => setConfirming("delete")}
+              onRemove={(resource) => update(withoutArchived(spec, resource))}
+            />
+          )}
+        </HousekeepingStrip>
         <Tabs value={tab} onValueChange={setTab} className="flex flex-1 flex-col">
           {phone && (
             <SectionPicker

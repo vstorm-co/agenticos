@@ -1298,7 +1298,9 @@
       "skillNotice": "Le skill »{name}« est archivé — l’agent ne l’utilise pas",
       "publishSkillNote": "{count, plural, =1 {Le skill archivé {names} reste lié, et l’agent ne le chargera pas.} other {Les skills archivés {names} restent liés, et l’agent ne les chargera pas.}}",
       "connectionNotice": "La connexion MCP »{name}« est archivée — l’agent n’utilise pas ses outils",
-      "publishConnectionNote": "{count, plural, =1 {La connexion MCP archivée {names} reste liée, et l’agent n’utilisera pas ses outils.} other {Les connexions MCP archivées {names} restent liées, et l’agent n’utilisera pas leurs outils.}}"
+      "publishConnectionNote": "{count, plural, =1 {La connexion MCP archivée {names} reste liée, et l’agent n’utilisera pas ses outils.} other {Les connexions MCP archivées {names} restent liées, et l’agent n’utilisera pas leurs outils.}}",
+      "title": "Éléments archivés",
+      "summary": "{count, plural, one {# élément archivé utilisé} other {# éléments archivés utilisés}} · {names}"
     },
     "profileSettings": "Paramètres du profil"
   },
@@ -30653,7 +30655,9 @@
       "neverCalledEver": "Aucun agent n’a jamais appelé ses outils · créé le {since}",
       "neverMessagedEver": "Personne ne lui a jamais écrit · créé le {since}",
       "neverCheckedEver": "Jamais lancée · créée le {since}",
-      "evalCost": "{amount} en évals en 30 jours"
+      "evalCost": "{amount} en évals en 30 jours",
+      "summary": "{use}{spend, select, none {} other { · {spend}}}",
+      "summaryCost": "{amount} / 30 jours"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} à examiner depuis le {since}",
@@ -30688,7 +30692,10 @@
       "switched": "{model} est défini dans le brouillon. Publiez pour le mettre en service.",
       "askToAdd": "{model} n’est pas encore ajouté à votre organisation. Demandez à une personne qui gère les modèles de l’ajouter, puis passez-y ici.",
       "compare": "Comparer dans un eval",
-      "noDataset": "Pour comparer les deux modèles dans un eval, cet agent a d’abord besoin d’un dataset. <link>Créer un dataset</link>."
+      "noDataset": "Pour comparer les deux modèles dans un eval, cet agent a d’abord besoin d’un dataset. <link>Créer un dataset</link>.",
+      "title": "Modèle coûteux",
+      "summary": "Dépenses {spent} · Économie possible {saving}/mois",
+      "summaryNames": "{profile} · {cheaper} coûte moins cher"
     },
     "filter": {
       "toReview": "À examiner",
@@ -31082,6 +31089,10 @@
         }
       },
       "yours": "À vous"
+    },
+    "strip": {
+      "show": "Détails",
+      "hide": "Masquer les détails"
     }
   },
   "accountActivity": {

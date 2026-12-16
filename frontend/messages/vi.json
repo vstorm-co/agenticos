@@ -1257,7 +1257,9 @@
       "skillNotice": "Skill »{name}« đã được lưu trữ — agent không dùng nó",
       "publishSkillNote": "{count, plural, =1 {Skill đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tải nó.} other {Các skill đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tải chúng.}}",
       "connectionNotice": "Kết nối MCP »{name}« đã được lưu trữ — agent không dùng công cụ của nó",
-      "publishConnectionNote": "{count, plural, =1 {Kết nối MCP đã lưu trữ {names} vẫn được liên kết, và agent sẽ không dùng công cụ của nó.} other {Các kết nối MCP đã lưu trữ {names} vẫn được liên kết, và agent sẽ không dùng công cụ của chúng.}}"
+      "publishConnectionNote": "{count, plural, =1 {Kết nối MCP đã lưu trữ {names} vẫn được liên kết, và agent sẽ không dùng công cụ của nó.} other {Các kết nối MCP đã lưu trữ {names} vẫn được liên kết, và agent sẽ không dùng công cụ của chúng.}}",
+      "title": "Mục đã lưu trữ",
+      "summary": "{count, plural, other {# mục đã lưu trữ đang dùng}} · {names}"
     },
     "enableIntegrationTool": "Bật {tool}",
     "noteForAdministratorPlaceholder": "Vì sao {bot} nên dùng agent này để trả lời khách hàng",
@@ -32612,7 +32614,9 @@
       "neverCalledEver": "Chưa agent nào gọi công cụ · tạo ngày {since}",
       "neverMessagedEver": "Chưa ai nhắn · tạo ngày {since}",
       "neverCheckedEver": "Chưa từng chạy · tạo ngày {since}",
-      "evalCost": "{amount} cho đánh giá trong 30 ngày"
+      "evalCost": "{amount} cho đánh giá trong 30 ngày",
+      "summary": "{use}{spend, select, none {} other { · {spend}}}",
+      "summaryCost": "{amount} / 30 ngày"
     },
     "banner": {
       "toReview": "{count, plural, other {# tác vụ định kỳ}} cần xem lại từ {since}",
@@ -32647,7 +32651,10 @@
       "switched": "{model} đã được đặt trong bản nháp. Hãy xuất bản để áp dụng.",
       "askToAdd": "{model} chưa được thêm vào tổ chức của bạn. Hãy nhờ người quản lý mô hình thêm nó, sau đó chuyển sang nó tại đây.",
       "compare": "So sánh bằng một eval",
-      "noDataset": "Để so sánh hai mô hình bằng một eval, agent này cần có dataset trước. <link>Tạo dataset</link>."
+      "noDataset": "Để so sánh hai mô hình bằng một eval, agent này cần có dataset trước. <link>Tạo dataset</link>.",
+      "title": "Mô hình tốn kém",
+      "summary": "Chi tiêu {spent} · Có thể tiết kiệm {saving}/tháng",
+      "summaryNames": "{profile} · {cheaper} rẻ hơn"
     },
     "filter": {
       "toReview": "Cần xem lại",
@@ -33041,6 +33048,10 @@
         }
       },
       "yours": "Của bạn"
+    },
+    "strip": {
+      "show": "Chi tiết",
+      "hide": "Ẩn chi tiết"
     }
   },
   "accountActivity": {

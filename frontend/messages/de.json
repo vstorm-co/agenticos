@@ -1283,7 +1283,9 @@
       "skillNotice": "Skill »{name}« ist archiviert — der Agent nutzt ihn nicht",
       "publishSkillNote": "{count, plural, =1 {Der archivierte Skill {names} bleibt gebunden, und der Agent lädt ihn nicht.} other {Die archivierten Skills {names} bleiben gebunden, und der Agent lädt sie nicht.}}",
       "connectionNotice": "Die MCP-Verbindung »{name}« ist archiviert — der Agent nutzt ihre Tools nicht",
-      "publishConnectionNote": "{count, plural, =1 {Die archivierte MCP-Verbindung {names} bleibt gebunden, und der Agent nutzt ihre Tools nicht.} other {Die archivierten MCP-Verbindungen {names} bleiben gebunden, und der Agent nutzt ihre Tools nicht.}}"
+      "publishConnectionNote": "{count, plural, =1 {Die archivierte MCP-Verbindung {names} bleibt gebunden, und der Agent nutzt ihre Tools nicht.} other {Die archivierten MCP-Verbindungen {names} bleiben gebunden, und der Agent nutzt ihre Tools nicht.}}",
+      "title": "Archivierte Elemente",
+      "summary": "{count, plural, one {# archiviertes Element in Verwendung} other {# archivierte Elemente in Verwendung}} · {names}"
     },
     "onePerLine": "Eine pro Zeile",
     "enableIntegrationTool": "{tool} aktivieren",
@@ -31926,7 +31928,9 @@
       "neverCalledEver": "Kein Agent hat je seine Tools aufgerufen · erstellt am {since}",
       "neverMessagedEver": "Nie angeschrieben · erstellt am {since}",
       "neverCheckedEver": "Nie ausgeführt · erstellt am {since}",
-      "evalCost": "{amount} für Evals in 30 Tagen"
+      "evalCost": "{amount} für Evals in 30 Tagen",
+      "summary": "{use}{spend, select, none {} other { · {spend}}}",
+      "summaryCost": "{amount} / 30 Tage"
     },
     "banner": {
       "toReview": "{count, plural, one {# Routine} other {# Routinen}} zu prüfen seit {since}",
@@ -31961,7 +31965,10 @@
       "switched": "{model} ist im Entwurf eingestellt. Veröffentliche ihn, damit er live geht.",
       "askToAdd": "{model} ist in eurer Organisation noch nicht hinzugefügt. Bitte jemanden, der Modelle verwaltet, es hinzuzufügen, und wechsle dann hier dorthin.",
       "compare": "In einem Eval vergleichen",
-      "noDataset": "Um beide Modelle in einem Eval zu vergleichen, braucht dieser Agent zuerst ein Dataset. <link>Dataset erstellen</link>."
+      "noDataset": "Um beide Modelle in einem Eval zu vergleichen, braucht dieser Agent zuerst ein Dataset. <link>Dataset erstellen</link>.",
+      "title": "Teures Modell",
+      "summary": "Ausgaben {spent} · Mögliche Ersparnis {saving}/Monat",
+      "summaryNames": "{profile} · {cheaper} kostet weniger"
     },
     "filter": {
       "toReview": "Zu prüfen",
@@ -32031,7 +32038,7 @@
         },
         "moreReasonsNamed": "{count, plural, one {# weiterer Vorschlag: {list}} other {# weitere Vorschläge: {list}}}",
         "groups": {
-          "yours": "Ihre",
+          "yours": "Deine",
           "others": "Andere"
         }
       },
@@ -32354,7 +32361,11 @@
           "page_edit_consents": "{count, plural, one {Bearbeiter von # ihrer Seiten können sie nicht mehr neu veröffentlichen} other {Bearbeiter von # ihrer Seiten können sie nicht mehr neu veröffentlichen}}"
         }
       },
-      "yours": "Ihres"
+      "yours": "Deins"
+    },
+    "strip": {
+      "show": "Details",
+      "hide": "Details ausblenden"
     }
   },
   "accountActivity": {

@@ -1284,7 +1284,9 @@
       "skillNotice": "Skill »{name}« is archived — the agent doesn't use it",
       "publishSkillNote": "{count, plural, =1 {The archived skill {names} stays bound, and the agent will not load it.} other {The archived skills {names} stay bound, and the agent will not load them.}}",
       "connectionNotice": "MCP connection »{name}« is archived — the agent doesn't use its tools",
-      "publishConnectionNote": "{count, plural, =1 {The archived MCP connection {names} stays bound, and the agent will not use its tools.} other {The archived MCP connections {names} stay bound, and the agent will not use their tools.}}"
+      "publishConnectionNote": "{count, plural, =1 {The archived MCP connection {names} stays bound, and the agent will not use its tools.} other {The archived MCP connections {names} stay bound, and the agent will not use their tools.}}",
+      "title": "Archived items",
+      "summary": "{count, plural, one {# archived item in use} other {# archived items in use}} · {names}"
     },
     "onePerLine": "One per line",
     "enableIntegrationTool": "Enable {tool}",
@@ -32612,7 +32614,9 @@
       "neverCalledEver": "No agent has ever called its tools · created {since}",
       "neverMessagedEver": "Never messaged · created {since}",
       "neverCheckedEver": "Never run · created {since}",
-      "evalCost": "{amount} on evals in 30 days"
+      "evalCost": "{amount} on evals in 30 days",
+      "summary": "{use}{spend, select, none {} other { · {spend}}}",
+      "summaryCost": "{amount} / 30 days"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} to review since {since}",
@@ -32647,7 +32651,10 @@
       "switched": "{model} is set in the draft. Publish to make it live.",
       "askToAdd": "{model} is not added to your organization yet. Ask someone who manages models to add it, then switch to it here.",
       "compare": "Compare on an eval",
-      "noDataset": "To compare the two models on an eval, this agent needs a dataset first. <link>Create a dataset</link>."
+      "noDataset": "To compare the two models on an eval, this agent needs a dataset first. <link>Create a dataset</link>.",
+      "title": "Costly model",
+      "summary": "Spending {spent} · Could save {saving}/mo",
+      "summaryNames": "{profile} · {cheaper} costs less"
     },
     "filter": {
       "toReview": "To review",
@@ -33041,6 +33048,10 @@
         }
       },
       "yours": "Yours"
+    },
+    "strip": {
+      "show": "Details",
+      "hide": "Hide details"
     }
   },
   "accountActivity": {

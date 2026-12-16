@@ -1284,7 +1284,9 @@
       "skillNotice": "Skill »{name}« is gearchiveerd — de agent gebruikt hem niet",
       "publishSkillNote": "{count, plural, =1 {De gearchiveerde skill {names} blijft gekoppeld, en de agent laadt hem niet.} other {De gearchiveerde skills {names} blijven gekoppeld, en de agent laadt ze niet.}}",
       "connectionNotice": "MCP-verbinding »{name}« is gearchiveerd — de agent gebruikt haar tools niet",
-      "publishConnectionNote": "{count, plural, =1 {De gearchiveerde MCP-verbinding {names} blijft gekoppeld, en de agent gebruikt haar tools niet.} other {De gearchiveerde MCP-verbindingen {names} blijven gekoppeld, en de agent gebruikt hun tools niet.}}"
+      "publishConnectionNote": "{count, plural, =1 {De gearchiveerde MCP-verbinding {names} blijft gekoppeld, en de agent gebruikt haar tools niet.} other {De gearchiveerde MCP-verbindingen {names} blijven gekoppeld, en de agent gebruikt hun tools niet.}}",
+      "title": "Gearchiveerde items",
+      "summary": "{count, plural, one {# gearchiveerd item in gebruik} other {# gearchiveerde items in gebruik}} · {names}"
     },
     "onePerLine": "Eén per regel",
     "askAnAdministrator": "Vraag het aan een beheerder",
@@ -32496,7 +32498,9 @@
       "neverCalledEver": "Geen agent heeft ooit zijn tools aangeroepen · gemaakt op {since}",
       "neverMessagedEver": "Nooit een bericht gestuurd · gemaakt op {since}",
       "neverCheckedEver": "Nooit uitgevoerd · gemaakt op {since}",
-      "evalCost": "{amount} aan evals in 30 dagen"
+      "evalCost": "{amount} aan evals in 30 dagen",
+      "summary": "{use}{spend, select, none {} other { · {spend}}}",
+      "summaryCost": "{amount} / 30 dagen"
     },
     "banner": {
       "toReview": "{count, plural, one {# routine} other {# routines}} te bekijken sinds {since}",
@@ -32531,7 +32535,10 @@
       "switched": "{model} staat in het concept. Publiceer om het live te zetten.",
       "askToAdd": "{model} is nog niet aan je organisatie toegevoegd. Vraag iemand die modellen beheert om het toe te voegen en schakel er dan hier naar over.",
       "compare": "Vergelijken in een eval",
-      "noDataset": "Om beide modellen in een eval te vergelijken, heeft deze agent eerst een dataset nodig. <link>Een dataset maken</link>."
+      "noDataset": "Om beide modellen in een eval te vergelijken, heeft deze agent eerst een dataset nodig. <link>Een dataset maken</link>.",
+      "title": "Duur model",
+      "summary": "Uitgaven {spent} · Mogelijke besparing {saving}/maand",
+      "summaryNames": "{profile} · {cheaper} kost minder"
     },
     "filter": {
       "toReview": "Te bekijken",
@@ -32925,6 +32932,10 @@
         }
       },
       "yours": "Van jou"
+    },
+    "strip": {
+      "show": "Details",
+      "hide": "Details verbergen"
     }
   },
   "accountActivity": {

@@ -1,8 +1,9 @@
 import type { AgentDraftUpdate } from "@/types/agents";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Suspense, type ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AgentBuilderPage from "./page";
 import type { AgentDetail } from "@/types/agents";
@@ -480,7 +481,10 @@ describe("an archived organization connection the agent binds", () => {
   const OLD = { id: "c-old", name: "Old ledger", archived_at: "2026-11-30T00:00:00Z" };
   const NOTICE = "MCP connection »Old ledger« is archived — the agent doesn't use its tools";
 
+  afterEach(() => localStorage.clear());
+
   beforeEach(() => {
+    localStorage.setItem("housekeeping-strip:a1", "open");
     page.agent = {
       ...AGENT,
       can_edit: true,
@@ -492,6 +496,19 @@ describe("an archived organization connection the agent binds", () => {
     };
     archive.bound.mockResolvedValue([OLD]);
     archive.all.mockResolvedValue([{ ...OLD, url: "https://ledger.example.com/mcp" }]);
+  });
+
+  it("sits in one line above the tabs until Details opens it", async () => {
+    localStorage.clear();
+    allowed = new Set([Perm.mcpManage]);
+    await mount();
+
+    expect(await screen.findByRole("note", { name: "Archived items" })).toHaveTextContent(
+      "1 archived item in use · Old ledger",
+    );
+    expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Details" }));
+    expect(screen.getByRole("button", { name: "Restore" })).toBeVisible();
   });
 
   it("is named to a member without mcp:manage, read from the agent, with no Restore", async () => {
