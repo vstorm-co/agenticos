@@ -122,7 +122,14 @@ class AgentExpensiveModel:
     """
 
     key = "agent_expensive_model"
-    money_params: tuple[str, ...] = ("spent_usd", "cheaper_spent_usd", "recorded_usd")
+    # Findings and History entries recorded before the totals still hold per-run amounts.
+    money_params: tuple[str, ...] = (
+        "spent_usd",
+        "cheaper_spent_usd",
+        "recorded_usd",
+        "per_run_usd",
+        "cheaper_per_run_usd",
+    )
 
     async def candidates(self, rule_input: RuleInput) -> list[Candidate]:
         if not rule_input.settings.agent_expensive_model.enabled:
