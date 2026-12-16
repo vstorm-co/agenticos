@@ -275,6 +275,21 @@ export default function WorkflowRunPage({ params }: PageProps) {
   }
   const reusedCount = [...summaries.values()].filter((step) => step.standIn === "reused").length;
   const stepsRun = listed.filter((node) => node.status === "succeeded").length;
+  const drainingSteps = new Set(
+    run.status === "cancelled"
+      ? nodes
+          .filter((node) => node.last_attempt_status === "in_flight")
+          .map((node) => node.node_instance_id)
+      : [],
+  );
+  const cancelledSandbox =
+    run.status === "cancelled" &&
+    graph?.nodes.some(
+      (node) =>
+        node.definition_id === "code.python.sandbox" ||
+        node.definition_id === "code.javascript.sandbox",
+    );
+
   const resolvingNode = nodes.find((node) => node.id === resolving) ?? null;
   const resolvingInstance = graph?.nodes.find(
     (entry) => entry.id === resolvingNode?.node_instance_id,
@@ -452,6 +467,24 @@ export default function WorkflowRunPage({ params }: PageProps) {
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>{problem.code}</AlertTitle>
           <AlertDescription>{problem.message}</AlertDescription>
+        </Alert>
+      )}
+
+      {(drainingSteps.size > 0 || cancelledSandbox) && (
+        <Alert role="status">
+          {drainingSteps.size > 0 && (
+            <>
+              <AlertTitle>{t("runAttemptsDraining")}</AlertTitle>
+              <ul className="list-inside list-disc text-sm">
+                {[...drainingSteps].map((id) => (
+                  <li key={id}>{nameOf(id)}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {cancelledSandbox && (
+            <AlertDescription>{t("runExternalWorkMayContinue")}</AlertDescription>
+          )}
         </Alert>
       )}
 

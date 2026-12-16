@@ -100,15 +100,24 @@ export function useWorkflowRuns(
 }
 
 /** A filtered page of runs, one workflow's or every workflow's, read again while any is live. */
-export function useRunHistory(query: RunHistoryQuery) {
-  const { data, isLoading, error, refetch } = useQuery({
+export function useRunHistory(query: RunHistoryQuery, { pollWhenEmpty = false } = {}) {
+  const { data, isLoading, isPlaceholderData, error, refetch } = useQuery({
     queryKey: qk.workflows.runHistory(query),
     queryFn: () => listRunHistory(query),
     placeholderData: (previous) => previous,
     refetchInterval: (current) =>
-      current.state.data?.items.some((run) => !isRunTerminal(run.status)) ? LIVE_POLL_MS : false,
+      pollWhenEmpty || current.state.data?.items.some((run) => !isRunTerminal(run.status))
+        ? LIVE_POLL_MS
+        : false,
   });
-  return { runs: data?.items ?? [], total: data?.total ?? 0, isLoading, error, refetch };
+  return {
+    runs: data?.items ?? [],
+    total: data?.total ?? 0,
+    isLoading,
+    isPlaceholderData,
+    error,
+    refetch,
+  };
 }
 
 /**
@@ -125,6 +134,34 @@ export function useCausingRun(runId: string | null) {
     retry: false,
   });
   return { causing: data ?? null, refused: isError };
+}
+
+/** Cancel by ID from any run surface without subscribing to its detail. */
+export function useCancelWorkflowRun(runId: string) {
+  const t = useTranslations("pages.workflows");
+  const tErrors = useTranslations("errors");
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => cancelWorkflowRun(runId),
+    onSuccess: async (cancelled) => {
+      const runKey = qk.workflows.run(runId);
+      // A detail read started before cancellation can still return a live status.
+      await queryClient.cancelQueries({ queryKey: runKey, exact: true });
+      queryClient.setQueryData(runKey, cancelled);
+      void queryClient.invalidateQueries({ queryKey: qk.workflows.runNodes(runId) });
+      void queryClient.invalidateQueries({ queryKey: qk.workflows.waitingQuestions() });
+      toast.success(t("runCancelled"), {
+        description: t("runExternalWorkMayContinue"),
+        position: "bottom-center",
+        duration: 6000,
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: qk.workflows.runs(cancelled.workflow_id) }),
+        queryClient.invalidateQueries({ queryKey: qk.workflows.allRuns() }),
+      ]);
+    },
+    onError: (error) => toast.error(getErrorMessage(error, tErrors)),
+  });
 }
 
 /** One run - its state, its steps and its graph, read again while it is live. */
@@ -144,7 +181,12 @@ export function useWorkflowRun(runId: string) {
     enabled: runId !== "",
     queryKey: qk.workflows.runNodes(runId),
     queryFn: () => listWorkflowRunNodes(runId),
-    refetchInterval: live(run.data) ? LIVE_POLL_MS : false,
+    refetchInterval: (query) =>
+      live(run.data) ||
+      (run.data?.status === "cancelled" &&
+        query.state.data?.items.some((node) => node.last_attempt_status === "in_flight"))
+        ? LIVE_POLL_MS
+        : false,
   });
   const files = useQuery({
     enabled: runId !== "",
@@ -186,16 +228,7 @@ export function useWorkflowRun(runId: string) {
     queryFn: () => getWorkflowRunGraph(runId),
     staleTime: Infinity,
   });
-  const cancel = useMutation({
-    mutationFn: () => cancelWorkflowRun(runId),
-    onSuccess: (cancelled) => {
-      queryClient.setQueryData(qk.workflows.run(runId), cancelled);
-      void queryClient.invalidateQueries({ queryKey: qk.workflows.runNodes(runId) });
-      void queryClient.invalidateQueries({ queryKey: qk.workflows.waitingQuestions() });
-      toastDone(t("runCancelled"));
-    },
-    onError: (error) => toast.error(getErrorMessage(error, tErrors)),
-  });
+  const cancel = useCancelWorkflowRun(runId);
   const retry = useMutation({
     mutationFn: () => retryWorkflowRun(runId),
     onSuccess: (started) => {

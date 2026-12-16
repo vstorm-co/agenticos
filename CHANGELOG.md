@@ -21,6 +21,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Workflow editors and authorized starters can cancel active runs from history
+  or the editor. Cancelled run details show step attempts still awaiting a
+  result and warn that already-started sandbox work may continue.
+
 - A browse step traces to the agent's own Logfire project and keeps its
   `content: none` setting. It was sent to the deployment's project with the
   browse goal and the page it read.

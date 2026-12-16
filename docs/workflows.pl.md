@@ -1,5 +1,5 @@
 ---
-source_sha: "e73de8c4d62c"
+source_sha: "58e817dbef9d"
 ---
 
 # Workflows { #workflows }
@@ -67,6 +67,8 @@ dopasowania, pauzy, korekty, anulowania i terminu.
 Historia uruchomień domyślnie wypełnia dostępną przestrzeń strony, bez przycisku rozszerzania. Katalog wypełnia dostępną wysokość strony. Paginacja pojawia się dopiero przy kolejnej stronie. Import ma opisany obszar wyboru pliku, który przyjmuje też upuszczony plik JSON.
 
 Paginacja historii uruchomień jest na dole panelu. Szczegóły runu mają zwarty pasek podsumowania, canvas wypełniającą obszar pracy oraz jeden panel boczny z krokami, wynikiem i dostępnymi plikami. Kliknięcie kroku otwiera jego zapisane dane. Import pliku i wklejanie JSON mają osobne zakładki; JSON ma pole kodu i formatowanie, które zgłasza błąd bez usuwania treści.
+
+W obu widokach historii wybierz **Anuluj run** w wierszu aktywnego runu. Edytor workflow może anulować każdy jego run. Osoba, która uruchomiła run, może go anulować, dopóki ma uprawnienie do uruchamiania workflow. Jeśli można anulować jeden run, edytor pokazuje przycisk **Anuluj run**. Przycisk **Aktywne runy** pozwala wybrać run według identyfikatora i źródła. Działa to także dla runów rozpoczętych poza edytorem i po zamknięciu nakładki na canvasie.
 
 **Eksportuj workflow** w menu **Więcej** otwiera pakiet z wyborem zasobów. Wybierz powiązane definicje, a w ZIP także oryginały dokumentów bazy wiedzy lub przetworzony tekst. **Importuj** na liście workflow pokazuje zależności przed utworzeniem prywatnych szkiców. Pomijane powiązania są widoczne przed importem i w jego wyniku; opublikowaną wersję delegata wybiera się dla agenta docelowego.
 
@@ -984,7 +986,11 @@ krok, iteracja po iteracji, są obok.
 Lista zawiera kroki, które się zaczęły, w kolejności startu. Błędy pozostają
 widoczne, nawet jeśli krok zawiódł przed startem. Pozostałe kroki, które się nie
 zaczęły, widać tylko na kanwie; pominięte są wyszarzone. Kliknięcie wiersza kroku
-w pętli pokazuje jego wejście i wyjście w tej iteracji. Trwający run odświeża się co kilka sekund, a **Cancel run** go zatrzymuje i wycofuje liczniki, które ustawiły jego czekające kroki. Jego **Files** wymieniają to, co zapisały jego kroki - pobrany plik, wyrenderowaną stronę, wynik skryptu - każde do pobrania.
+w pętli pokazuje jego wejście i wyjście w tej iteracji.
+
+Trwający run odświeża się co kilka sekund. **Anuluj run** blokuje uruchamianie kolejnych kroków i wycofuje pracę z kolejki, w tym liczniki czasu. Rozpoczęta już praca zewnętrzna może trwać dalej, także w sandboxie. Jeśli próba wykonania kroku nadal czeka na końcowy wynik, szczegóły anulowanego runu pokazują ten krok i odświeżają jego stan do zakończenia próby.
+
+W sekcji **Pliki** pobierzesz to, co zapisał run, na przykład wyrenderowaną stronę albo wynik skryptu.
 
 Gdy agent w workflow zada Ci pytanie, wybierz **Odpowiedz** w
 [Inbox](console.md#the-inbox) w widoku **Wszystkie** lub **Pilne**. Link otwiera

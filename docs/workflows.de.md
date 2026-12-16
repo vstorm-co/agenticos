@@ -1,5 +1,5 @@
 ---
-source_sha: "e73de8c4d62c"
+source_sha: "58e817dbef9d"
 ---
 
 # Workflows { #workflows }
@@ -72,6 +72,8 @@ Pause, Korrektur, Abbruch und Fristregeln bei.
 Die Run-Historie füllt den verfügbaren Seitenbereich automatisch, ohne zusätzlichen Vergrößerungsknopf. Der Katalog füllt den verfügbaren Seitenbereich. Seitennavigation erscheint nur bei weiteren Seiten. Der Dateiimport bietet einen beschrifteten Bereich zum Auswählen oder Ablegen einer JSON-Datei.
 
 Die Seitennavigation der Run-Historie steht am unteren Panelrand. Run-Details bieten eine kompakte Zusammenfassung, eine Canvas über den Arbeitsbereich und ein Seitenpanel für Steps, Output und verfügbare Dateien. Ein Klick auf einen Schritt öffnet seine gespeicherten Daten. Dateiimport und eingefügtes JSON haben eigene Tabs; das JSON-Codefeld bietet Formatierung und behält ungültige Eingaben bei einer Fehlermeldung.
+
+Wählen Sie in beiden Verlaufsansichten **Run abbrechen** in der Zeile eines aktiven Runs. Wer den Workflow bearbeiten darf, kann jeden seiner Runs abbrechen. Wer den Run gestartet hat, kann ihn abbrechen, solange die Berechtigung zum Ausführen des Workflows besteht. Ist genau ein Run abbrechbar, zeigt der Editor **Run abbrechen**. Unter **Aktive Runs** wählen Sie sonst anhand der Run-ID und der Quelle. Das gilt auch für extern gestartete Runs und nach dem Schließen der Einblendung auf der Canvas.
 
 **Workflow exportieren** unter **Mehr** öffnet ein auswählbares Ressourcenpaket. Verknüpfte Definitionen auswählen und mit ZIP zusätzlich Originaldokumente oder verarbeiteten Text der Wissensbasis einschließen. **Importieren** in der Workflow-Liste prüft diese Abhängigkeiten vor dem Erstellen privater Entwürfe. Ausgelassene Bindungen erscheinen vor dem Import und im Ergebnis; veröffentlichte Delegiertenversionen werden unter ihrem Zielagenten gewählt.
 
@@ -1072,9 +1074,11 @@ Die Liste enthält die Schritte, die begonnen haben, in der Reihenfolge ihres
 Starts. Fehler bleiben sichtbar, auch wenn ein Schritt vor dem Start fehlschlug.
 Andere Schritte, die noch nicht begonnen haben, erscheinen nur auf der Canvas;
 übersprungene Schritte erscheinen verblasst. Ein Klick auf die Zeile eines
-Schleifenschritts zeigt seine Eingabe und Ausgabe in dieser Iteration. Ein laufender Run aktualisiert sich alle paar Sekunden, und **Cancel
-run** stoppt ihn. Seine **Files** listen, was seine Schritte gespeichert haben - einen Download, eine
-gerenderte Seite, die Ausgabe eines Skripts -, jeweils zum Herunterladen.
+Schleifenschritts zeigt seine Eingabe und Ausgabe in dieser Iteration.
+
+Ein laufender Run aktualisiert sich alle paar Sekunden. **Run abbrechen** verhindert den Start weiterer Schritte und entfernt vorgemerkte Arbeit wie Timer aus der Warteschlange. Bereits gestartete externe Arbeit kann weiterlaufen, auch Aufträge in der Sandbox. Steht das endgültige Ergebnis eines Schrittversuchs noch aus, zeigen die Details des abgebrochenen Runs den Schritt an und aktualisieren ihn, bis der Versuch abgeschlossen ist.
+
+Unter **Dateien** laden Sie herunter, was der Run gespeichert hat, etwa eine gerenderte Seite oder die Ausgabe eines Skripts.
 
 Wenn ein Agent in einem Workflow Ihnen eine Frage stellt, wählen Sie unter
 **Alle** oder **Dringend** im [Posteingang](console.md#the-inbox) **Antworten**.

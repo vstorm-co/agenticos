@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
+import { RUN_HISTORY_PAGE } from "@/lib/workflows/runs-api";
 import type { WorkflowDetail } from "@/lib/workflows/types";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
 import type { ResourceSharing, Visibility } from "@/types/sharing";
@@ -50,7 +51,8 @@ const actions = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => "/workflows/w1",
   useParams: () => ({ id: "w1" }),
@@ -97,7 +99,7 @@ const SHARING: ResourceSharing = {
   grants: [],
 };
 
-vi.mock("@/lib/api-client", () => ({ apiClient: { get: vi.fn(), patch: vi.fn() } }));
+vi.mock("@/lib/api-client", () => ({ apiClient: { get: vi.fn(), patch: vi.fn(), post: vi.fn() } }));
 
 vi.mock("@/hooks", async () => ({
   useSharing: (await import("@/hooks/use-sharing")).useSharing,
@@ -140,6 +142,7 @@ vi.mock("@/components/workflows/canvas", () => ({
   WorkflowCanvas: ({ readOnly = false }: { readOnly?: boolean }) => (
     <div data-testid="canvas" data-readonly={String(readOnly)} />
   ),
+  LiveRunStop: () => null,
   LiveRun: ({
     runId,
     onClose,
@@ -164,9 +167,6 @@ vi.mock("@/components/workflows/canvas", () => ({
         {children}
       </div>
     ),
-  LiveRunStop: ({ runId }: { runId: string }) => (
-    <div data-testid="live-run-stop" data-run={runId} />
-  ),
 }));
 vi.mock("@/components/workflows/node-editor", () => ({
   NodeEditorDialog: ({ readOnly = false }: { readOnly?: boolean }) => (
@@ -239,6 +239,11 @@ beforeEach(() => {
   state.catalogError = null;
   state.noWorkflow = false;
   vi.clearAllMocks();
+  vi.mocked(apiClient.get)
+    .mockReset()
+    .mockImplementation(async (path) =>
+      path === "/workflow-runs" ? { items: [], total: 0 } : SHARING,
+    );
 });
 
 afterEach(() => {
@@ -307,17 +312,75 @@ describe("the workflow editor page permission gate", () => {
     expect(editor?.firstElementChild).toContainElement(screen.getByTestId("canvas"));
   });
 
+  it("lets a starter choose an external run after an initially empty page", async () => {
+    state.canEdit = false;
+    const first = {
+      id: "first-external",
+      workflow_id: "w1",
+      status: "running",
+      can_cancel: true,
+      triggered_by: "webhook",
+      retry_of_run_id: null,
+    };
+    const second = { ...first, id: "second-external", triggered_by: "schedule" };
+    vi.mocked(apiClient.get)
+      .mockResolvedValueOnce({ items: [], total: 0 })
+      .mockResolvedValue({ items: [first, second], total: 2 });
+    vi.mocked(apiClient.post).mockResolvedValue({ ...second, status: "cancelled" });
+    await renderPage();
+
+    expect(screen.queryByTestId("live-run")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Active runs" })).not.toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Active runs" }, { timeout: 3000 }),
+    );
+    const scheduled = screen.getByRole("link", { name: "second-e" }).closest("li")!;
+    expect(within(scheduled).getByText("Schedule")).toBeInTheDocument();
+    await userEvent.click(within(scheduled).getByRole("button", { name: "Cancel run" }));
+    expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/workflow-runs/second-external/cancel");
+    expect(screen.queryByTestId("live-run")).not.toBeInTheDocument();
+  });
+
+  it("finds a cancellable run beyond the first page of active runs", async () => {
+    const starterRun = {
+      id: "starter-run",
+      workflow_id: "w1",
+      status: "waiting_approval",
+      triggered_by: "api",
+      retry_of_run_id: null,
+      can_cancel: true,
+    };
+    const firstPage = Array.from({ length: RUN_HISTORY_PAGE }, (_, index) => ({
+      ...starterRun,
+      id: `other-${index}`,
+      can_cancel: false,
+    }));
+    vi.mocked(apiClient.get).mockImplementation(async (path, options) => {
+      if (path !== "/workflow-runs") return SHARING;
+      const skip = new URLSearchParams(options?.params).get("skip");
+      return { items: skip === "0" ? firstPage : [starterRun], total: RUN_HISTORY_PAGE + 1 };
+    });
+    vi.mocked(apiClient.post).mockResolvedValue({ ...starterRun, status: "cancelled" });
+    await renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Active runs" }));
+    expect(screen.queryByRole("button", { name: "Cancel run" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Cancel run" }));
+    expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/workflow-runs/starter-run/cancel");
+  });
+
   it("shows a run started from Run on the canvas until it is hidden", async () => {
-    state.canEdit = true;
+    const live = { id: "run-1", workflow_id: "w1", status: "running", can_cancel: true };
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [live], total: 1 });
+    vi.mocked(apiClient.post).mockResolvedValue({ ...live, status: "cancelled" });
     await renderPage();
     await userEvent.click(await screen.findByTestId("run-button"));
     expect(screen.getByTestId("live-run")).toHaveAttribute("data-run", "run-1");
-    // A way to stop it, beside Run.
-    expect(screen.getByTestId("live-run-stop")).toHaveAttribute("data-run", "run-1");
     expect(screen.getByTestId("canvas")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "hide" }));
     expect(screen.queryByTestId("live-run")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("live-run-stop")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel run" }));
+    expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/workflow-runs/run-1/cancel");
   });
 
   it("shows the run a Continue started in place of the one it continued", async () => {
@@ -327,7 +390,6 @@ describe("the workflow editor page permission gate", () => {
     await userEvent.click(screen.getByRole("button", { name: "continue" }));
 
     expect(screen.getByTestId("live-run")).toHaveAttribute("data-run", "run-2");
-    expect(screen.getByTestId("live-run-stop")).toHaveAttribute("data-run", "run-2");
   });
 
   it("lets an editor switch to the read-only editor and back", async () => {
@@ -541,7 +603,9 @@ describe("a workflow's settings", () => {
   }
 
   beforeEach(() => {
-    vi.mocked(apiClient.get).mockResolvedValue(SHARING);
+    vi.mocked(apiClient.get).mockImplementation(async (path) =>
+      path === "/workflow-runs" ? { items: [], total: 0 } : SHARING,
+    );
   });
 
   it("opens from the header and saves what the form hands over, then closes", async () => {
@@ -566,14 +630,16 @@ describe("a workflow's settings", () => {
     client.setQueryData(catalog, ["unrelated node catalog"]);
 
     let sharing = SHARING;
-    vi.mocked(apiClient.get).mockImplementation(async () => sharing);
+    vi.mocked(apiClient.get).mockImplementation(async (path) =>
+      path === "/workflow-runs" ? { items: [], total: 0 } : sharing,
+    );
     vi.mocked(apiClient.patch).mockImplementation(async (_path, body) => {
       sharing = { ...sharing, visibility: (body as { visibility: Visibility }).visibility };
       return sharing;
     });
 
     await renderPage(client);
-    expect(apiClient.get).not.toHaveBeenCalled();
+    expect(apiClient.get).not.toHaveBeenCalledWith("/workflows/w1/sharing");
     await openSettings();
     expect(screen.getByRole("region", { name: "Access" })).toBeInTheDocument();
 

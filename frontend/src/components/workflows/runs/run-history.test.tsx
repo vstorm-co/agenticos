@@ -1,3 +1,5 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import type { ReactNode } from "react";
 import { fireEvent, render as renderRaw, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -8,11 +10,14 @@ import type { WorkflowRunRead } from "@/lib/workflows/types";
 import { RunHistory } from "./run-history";
 
 function render(ui: ReactNode) {
-  const result = renderRaw(ui);
+  const client = new QueryClient();
+  const result = renderRaw(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
   const filters = screen.queryByRole("button", { name: /^Filters/ });
   if (filters?.getAttribute("aria-expanded") === "false") fireEvent.click(filters);
   return result;
 }
+
+vi.mock("@/lib/api-client", () => ({ apiClient: { post: vi.fn() } }));
 
 const push = vi.fn();
 vi.mock("next/navigation", async (original) => ({
@@ -96,6 +101,35 @@ describe("RunHistory", () => {
     await userEvent.click(screen.getAllByText("Lead intake")[0] as HTMLElement);
     expect(push).toHaveBeenCalledWith("/workflows/wf/runs/r1");
   });
+
+  it.each([undefined, "wf"])(
+    "cancels the chosen live row without opening it (%s)",
+    async (workflowId) => {
+      const selected = run({ id: "selected", status: "waiting_for_user", can_cancel: true });
+      history.runs = [
+        run({ id: "other", status: "running", can_cancel: true }),
+        selected,
+        run({ id: "denied", status: "running" }),
+        run({ id: "ended", can_cancel: true }),
+      ];
+      history.total = 4;
+      vi.mocked(apiClient.post)
+        .mockClear()
+        .mockResolvedValue({ ...selected, status: "cancelled" });
+      render(<RunHistory workflowId={workflowId} />);
+      const actions = screen.getAllByRole("button", { name: "Cancel run" });
+      expect(actions).toHaveLength(2);
+
+      const user = userEvent.setup();
+      actions[1].focus();
+      await user.keyboard(workflowId === undefined ? "{Enter}" : " ");
+      expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/workflow-runs/selected/cancel");
+      expect(push).not.toHaveBeenCalled();
+      await user.click(actions[0]);
+      expect(apiClient.post).toHaveBeenLastCalledWith("/workflow-runs/other/cancel");
+      expect(push).not.toHaveBeenCalled();
+    },
+  );
 
   it("shows an eight-character run ID and copies the full UUID without activating the row", async () => {
     const id = "12345678-1234-4321-afed-123456789abc";

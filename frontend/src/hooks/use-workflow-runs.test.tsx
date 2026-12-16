@@ -283,6 +283,19 @@ describe("useRunHistory", () => {
     expect(api.listRunHistory).toHaveBeenCalledWith(query);
   });
 
+  it("keeps discovering active runs after an empty page", async () => {
+    vi.mocked(api.listRunHistory)
+      .mockResolvedValueOnce({ items: [], total: 0 })
+      .mockResolvedValue({ items: [run("running")], total: 1 });
+    const { result } = renderHook(
+      () => useRunHistory({ workflowId: "wf", page: 0 }, { pollWhenEmpty: true }),
+      { wrapper },
+    );
+    await waitFor(() => expect(api.listRunHistory).toHaveBeenCalledTimes(1));
+    expect(result.current.runs).toEqual([]);
+    await waitFor(() => expect(result.current.runs).toHaveLength(1), { timeout: 2700 });
+  });
+
   it("reads a live page again, and answers nothing before the first read", async () => {
     vi.mocked(api.listRunHistory).mockResolvedValue({ items: [run("running")], total: 1 });
     const { result } = renderHook(() => useRunHistory({ workflowId: "wf", page: 0 }), {
@@ -381,19 +394,58 @@ describe("useWorkflowRun", () => {
       bindings: [],
       scopes: [],
     });
-    vi.mocked(api.cancelWorkflowRun).mockResolvedValue(run("cancelled"));
+    vi.mocked(api.cancelWorkflowRun).mockResolvedValue({ ...run("cancelled"), workflow_id: "wf" });
     vi.mocked(api.listWorkflowRunFiles).mockResolvedValue({
       items: [{ id: "f1" } as never],
     });
     vi.mocked(logsApi.listRunLogs).mockResolvedValue({ items: [{ id: "l1" } as never], total: 1 });
-    const { result } = renderHook(() => useWorkflowRun("r"), { wrapper });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const scopedHistory = qk.workflows.runHistory({ workflowId: "wf", page: 0 });
+    const globalHistory = qk.workflows.runHistory({ page: 0 });
+    client.setQueryData(scopedHistory, { items: [run("running")], total: 1 });
+    client.setQueryData(globalHistory, { items: [run("running")], total: 1 });
+    const { result } = renderHook(() => useWorkflowRun("r"), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
     await waitFor(() => expect(result.current.graph).not.toBeNull());
     await waitFor(() => expect(result.current.files).toHaveLength(1));
     await waitFor(() => expect(result.current.logs).toHaveLength(1));
     expect(result.current.run?.status).toBe("running");
     await act(() => result.current.cancel.mutateAsync());
     await waitFor(() => expect(result.current.run?.status).toBe("cancelled"));
-    expect(toast.success).toHaveBeenCalledWith("Run cancelled", routine);
+    expect(toast.success).toHaveBeenCalledWith(
+      "Run cancelled",
+      expect.objectContaining({
+        description: "Already-started external work may continue.",
+        position: "bottom-center",
+      }),
+    );
+    expect(client.getQueryState(scopedHistory)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(globalHistory)?.isInvalidated).toBe(true);
+  });
+
+  it("polls only the steps of a cancelled run until its attempt settles", async () => {
+    vi.mocked(api.getWorkflowRun).mockResolvedValue(run("cancelled"));
+    const step = (last_attempt_status: string) => ({
+      items: [{ id: "n", status: "cancelled", last_attempt_status } as never],
+      total: 1,
+    });
+    vi.mocked(api.listWorkflowRunNodes)
+      .mockResolvedValueOnce(step("in_flight"))
+      .mockResolvedValue(step("completed"));
+    vi.mocked(api.getWorkflowRunGraph).mockResolvedValue(null as never);
+    vi.mocked(api.listWorkflowRunFiles).mockResolvedValue({ items: [] });
+    const { result } = renderHook(() => useWorkflowRun("r"), { wrapper });
+    await waitFor(() => expect(result.current.nodes[0]?.last_attempt_status).toBe("in_flight"));
+    await waitFor(() => expect(result.current.nodes[0]?.last_attempt_status).toBe("completed"), {
+      timeout: 2700,
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 2100)));
+    expect(api.listWorkflowRunNodes).toHaveBeenCalledTimes(2);
+    expect(api.getWorkflowRun).toHaveBeenCalledTimes(1);
+    expect(api.listWorkflowRunFiles).toHaveBeenCalledTimes(1);
   });
 
   it("reads its steps once more when the run ends after they were last read", async () => {

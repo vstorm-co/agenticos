@@ -25,6 +25,7 @@ import { formatDateTime, formatRunDuration } from "@/lib/utils";
 import { RUN_HISTORY_PAGE } from "@/lib/workflows/runs-api";
 import type { WorkflowRunRead, WorkflowRunStatus } from "@/lib/workflows/types";
 
+import { CancelRunButton } from "./cancel-run-button";
 import { RunIdentity, RunSource } from "./run-reference";
 import { WorkflowRunStatusBadge, RUN_DOT } from "./run-status";
 
@@ -187,6 +188,12 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
       align: "right",
       cell: (run) => money.runCost(run.spent_cost, run.cost_is_partial, locale),
       hideBelow: "md",
+    },
+    {
+      key: "actions",
+      header: null,
+      align: "right",
+      cell: (run) => <CancelRunButton run={run} />,
     },
   ];
 

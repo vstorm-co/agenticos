@@ -161,6 +161,55 @@ describe("who sees Resolve and Cancel", () => {
   });
 });
 
+describe("work remaining after cancellation", () => {
+  it("names an in-flight step until its attempt settles", async () => {
+    seed({ status: "cancelled" }, "cancelled");
+    vi.mocked(runsApi.listWorkflowRunNodes)
+      .mockResolvedValueOnce({
+        items: [{ ...step("cancelled"), last_attempt_status: "in_flight" }],
+        total: 1,
+      })
+      .mockResolvedValue({
+        items: [{ ...step("cancelled"), last_attempt_status: "completed" }],
+        total: 1,
+      });
+    await renderPage();
+
+    const message = "Run cancelled. These step attempts are still awaiting a final result.";
+    const notice = (await screen.findByText(message)).closest('[role="status"]');
+    expect(notice).toHaveTextContent("act");
+    await waitFor(() => expect(screen.queryByText(message)).not.toBeInTheDocument(), {
+      timeout: 2700,
+    });
+    expect(screen.getAllByText("Cancelled").length).toBeGreaterThan(0);
+  });
+
+  it("explains that a parked sandbox job may continue without an in-flight attempt", async () => {
+    seed({ status: "cancelled" }, "cancelled");
+    vi.mocked(runsApi.getWorkflowRunGraph).mockResolvedValue({
+      entry_node_id: "a",
+      nodes: [
+        {
+          id: "a",
+          definition_id: "code.python.sandbox",
+          definition_version: 1,
+          config: {},
+          layout: { x: 0, y: 0 },
+        },
+      ],
+      edges: [],
+      bindings: [],
+      scopes: [],
+    });
+    await renderPage();
+
+    expect(
+      await screen.findByText("Already-started external work may continue."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/still awaiting a final result/)).not.toBeInTheDocument();
+  });
+});
+
 describe("who sees Retry", () => {
   it("hides Retry on a test run from someone who cannot edit, and shows it to an editor", async () => {
     seed({ status: "failed", mode: "test" }, "failed");
