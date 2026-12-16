@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.models.conversation import Message, ToolCall
 from app.db.models.visual import Visual
 
 
@@ -41,15 +42,25 @@ async def record(
 
 async def recent(
     db: AsyncSession, *, organization_id: UUID, user_id: UUID, limit: int
-) -> list[Visual]:
-    """A person's latest drawings in one organization, newest first."""
+) -> list[tuple[Visual, str | None]]:
+    """A person's latest drawings in one organization, newest first, with each call's visibility."""
+    visibility = (
+        select(ToolCall.ui_visibility)
+        .join(Message, Message.id == ToolCall.message_id)
+        .where(
+            Message.conversation_id == Visual.conversation_id,
+            ToolCall.tool_call_id == Visual.tool_call_id,
+        )
+        .limit(1)
+        .scalar_subquery()
+    )
     result = await db.execute(
-        select(Visual)
+        select(Visual, visibility)
         .where(Visual.organization_id == organization_id, Visual.user_id == user_id)
         .order_by(Visual.created_at.desc())
         .limit(limit)
     )
-    return list(result.scalars().all())
+    return [(row[0], row[1]) for row in result.all()]
 
 
 async def get(db: AsyncSession, visual_id: UUID, *, organization_id: UUID) -> Visual | None:

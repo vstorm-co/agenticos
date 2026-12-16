@@ -1689,6 +1689,7 @@ async def fork_conversation(
                     tool_name=call.tool_name,
                     tool_id=call.tool_id,
                     presentation_kind=call.presentation_kind,
+                    ui_visibility=call.ui_visibility,
                     args=call.args,
                     result=call.result,
                     status=call.status,
@@ -1916,13 +1917,14 @@ async def recent_tool_calls(
 
 
 class ToolCallArgs(NamedTuple):
-    """A recorded call's name and arguments, and the agent and run whose turn made it."""
+    """A recorded call's name, arguments and visibility, and the agent and run that made it."""
 
     tool_call_id: str
     tool_name: str
     args: dict[str, Any]
     agent_id: UUID | None = None
     run_id: UUID | None = None
+    ui_visibility: str | None = None
 
 
 def _tool_named(names: Collection[str]) -> ColumnElement[bool]:
@@ -2016,6 +2018,7 @@ async def tool_call_in_conversation(
             ToolCall.args,
             Message.agent_id,
             Message.run_id,
+            ToolCall.ui_visibility,
         )
         .join(Message, Message.id == ToolCall.message_id)
         .where(

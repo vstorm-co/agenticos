@@ -73,6 +73,7 @@ from app.schemas.conversation import (
     ConversationCost,
     ConversationCreate,
     ConversationForkOrigin,
+    ConversationReadWithMessages,
     ConversationUpdate,
     HistoryCheckpoint,
     HistoryCheckpointFrontier,
@@ -2713,6 +2714,21 @@ class ConversationService:
                 enriched.append(msg_schema)
             return await self.shown_calls(enriched, ctx), total, cost
         return await self.shown_calls(list(items), ctx), total, cost
+
+    async def as_read(
+        self, conversation: Conversation, ctx: AuthContext | None
+    ) -> ConversationReadWithMessages:
+        """A conversation loaded with its messages, each call as this reader may see it."""
+        read = ConversationReadWithMessages.model_validate(conversation)
+        shown = await self.shown_calls(read.messages, ctx)
+        return read.model_copy(
+            update={
+                "messages": [
+                    item if isinstance(item, MessageRead) else MessageRead.model_validate(item)
+                    for item in shown
+                ]
+            }
+        )
 
     async def shown_calls(
         self, items: Sequence[Message | MessageRead], ctx: AuthContext | None

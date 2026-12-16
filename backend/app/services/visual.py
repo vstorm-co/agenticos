@@ -633,6 +633,41 @@ class VisualService:
 
     def __init__(self, db: AsyncSession):
         self.db = db
+        self._sees: dict[UUID | None, bool] = {}
+
+    async def _withheld(self, ctx: AuthContext, agent_id: UUID | None, visibility: object) -> bool:
+        """Whether a drawing's call is one its author hid from this reader entirely.
+
+        A redacted drawing is shown: its arguments are the drawing, and those are
+        what a redacted call shows.
+        """
+        if shown_as(visibility) != "private":
+            return False
+        if agent_id not in self._sees:
+            # The registry reaches this module through the agent factory.
+            from app.services.agent_registry import AgentRegistryService
+
+            self._sees[agent_id] = await AgentRegistryService(self.db).may_see_hidden_calls(
+                ctx, agent_id
+            )
+        return not self._sees[agent_id]
+
+    def _lookup(self, ctx: AuthContext, conversation_id: UUID) -> Lookup:
+        """The drawings of one conversation this reader may see, by call id."""
+
+        async def lookup(call_id: str) -> ToolCallArgs | None:
+            call = await conversation_repo.tool_call_in_conversation(
+                self.db,
+                conversation_id=conversation_id,
+                tool_call_id=call_id,
+                names=VISUAL_TOOLS,
+                result_prefixes=DREW,
+            )
+            if call is None or await self._withheld(ctx, call.agent_id, call.ui_visibility):
+                return None
+            return call
+
+        return lookup
 
     async def publish(
         self, ctx: AuthContext, conversation_id: UUID, visual_id: str, data: VisualPublish
@@ -661,15 +696,7 @@ class VisualService:
             include_favourite=False,
         )
 
-        async def lookup(call_id: str) -> ToolCallArgs | None:
-            return await conversation_repo.tool_call_in_conversation(
-                self.db,
-                conversation_id=conversation_id,
-                tool_call_id=call_id,
-                names=VISUAL_TOOLS,
-                result_prefixes=DREW,
-            )
-
+        lookup = self._lookup(ctx, conversation_id)
         try:
             visual = await rebuild(visual_id, lookup)
         except VisualError as broken:
@@ -763,13 +790,7 @@ class VisualService:
             ctx=ctx,
             include_favourite=False,
         )
-        call = await conversation_repo.tool_call_in_conversation(
-            self.db,
-            conversation_id=conversation_id,
-            tool_call_id=visual_id,
-            names=VISUAL_TOOLS,
-            result_prefixes=DREW,
-        )
+        call = await self._lookup(ctx, conversation_id)(visual_id)
         if call is None or name not in image_names(call.args):
             raise missing
         kept = await load_image(ctx.organization_id, conversation_id, visual_id, name)
@@ -781,9 +802,13 @@ class VisualService:
         """The caller's latest drawings in this organization, newest first."""
         if ctx.user_id is None:
             return VisualList(items=[])
-        rows = await visual_repo.recent(
-            self.db, organization_id=ctx.organization_id, user_id=ctx.user_id, limit=limit
-        )
+        rows = [
+            row
+            for row, visibility in await visual_repo.recent(
+                self.db, organization_id=ctx.organization_id, user_id=ctx.user_id, limit=limit
+            )
+            if not await self._withheld(ctx, row.agent_id, visibility)
+        ]
         return VisualList(
             items=[
                 VisualListItem(
@@ -813,15 +838,7 @@ class VisualService:
         if row is None or row.user_id is None or row.user_id != ctx.user_id:
             raise missing
 
-        async def lookup(call_id: str) -> ToolCallArgs | None:
-            return await conversation_repo.tool_call_in_conversation(
-                self.db,
-                conversation_id=row.conversation_id,
-                tool_call_id=call_id,
-                names=VISUAL_TOOLS,
-                result_prefixes=DREW,
-            )
-
+        lookup = self._lookup(ctx, row.conversation_id)
         try:
             visual = await rebuild(row.tool_call_id, lookup)
         except VisualError as error:
@@ -849,6 +866,9 @@ class VisualService:
         row = await visual_repo.get(self.db, visual_id, organization_id=ctx.organization_id)
         if row is None or row.user_id is None or row.user_id != ctx.user_id:
             raise missing
+        lookup = self._lookup(ctx, row.conversation_id)
+        if await lookup(row.tool_call_id) is None:
+            raise missing
         if row.thumbnail_path:
             return await get_file_storage().load(row.thumbnail_path)
         # Imported here: the renderer reaches the browser capability's endpoint
@@ -857,16 +877,6 @@ class VisualService:
 
         if not visual_render.available():
             raise missing
-
-        async def lookup(call_id: str) -> ToolCallArgs | None:
-            return await conversation_repo.tool_call_in_conversation(
-                self.db,
-                conversation_id=row.conversation_id,
-                tool_call_id=call_id,
-                names=VISUAL_TOOLS,
-                result_prefixes=DREW,
-            )
-
         try:
             visual = await rebuild(row.tool_call_id, lookup)
             content = await inlined(visual, row.organization_id, row.conversation_id)
