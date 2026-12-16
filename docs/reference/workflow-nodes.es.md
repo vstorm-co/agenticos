@@ -1,5 +1,5 @@
 ---
-source_sha: "dd01a06bd4ad"
+source_sha: "324971de10e6"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -1132,7 +1132,8 @@ estado que las personas ven en Outlook y por el que pueden filtrar. Añade
 nombre conocido o una ruta de nombres para mostrar.
 
 Activa `mark_read` o `mark_unread`. Desactiva ambas opciones para conservar el
-estado de lectura. La validación falla si activas ambas.
+estado de lectura. Si activas ambas, la validación falla al ejecutar el paso,
+antes de contactar con Outlook.
 
 El paso lee primero las categorías del mensaje y añade solo las que faltan, sin
 distinguir mayúsculas. Una categoría que alguien puso a mano se mantiene, y un

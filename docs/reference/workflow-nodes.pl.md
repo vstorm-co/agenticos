@@ -1,5 +1,5 @@
 ---
-source_sha: "dd01a06bd4ad"
+source_sha: "324971de10e6"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -1116,7 +1116,8 @@ Powiąż `message_id` i `mailbox` z wyjściem [trigger.outlook](#trigger-outlook
 Folder zapisuje się jak folder triggera: znaną nazwą albo ścieżką nazw wyświetlanych.
 
 Włącz `mark_read` lub `mark_unread`. Jeśli obie opcje są wyłączone, stan
-przeczytania pozostaje bez zmian. Włączenie obu powoduje błąd walidacji.
+przeczytania pozostaje bez zmian. Jeśli obie opcje są włączone, walidacja kończy
+się błędem podczas wykonywania kroku, przed połączeniem z Outlookiem.
 
 Krok najpierw czyta kategorie wiadomości i dodaje tylko brakujące, bez rozróżniania
 wielkości liter. Kategoria ustawiona ręcznie zostaje, a ponowienie niczego nie dodaje

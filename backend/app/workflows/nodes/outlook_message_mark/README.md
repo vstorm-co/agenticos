@@ -21,7 +21,8 @@ stays and a second attempt adds nothing twice.
 | `mark_unread` | Marks the message as unread, even if somebody opened it during processing |
 | `move_to_folder` | Where to move it, written as the trigger's folder: a well-known name (`archive`, `deleteditems`) or a path of display names (`Inbox/Done`), case ignored; empty leaves it where it is |
 
-Leave both switches off to preserve the read state. Enabling both fails validation.
+Leave both switches off to preserve the read state. If both are on,
+the step fails validation at run time before contacting Outlook.
 
 The folder is looked up before anything changes, so a missing folder changes nothing.
 The categories and the read state change next, merged into the version of the message

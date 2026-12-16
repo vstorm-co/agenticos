@@ -1081,7 +1081,8 @@ message as read or unread, and optionally moves it into `move_to_folder`. Bind `
 as the trigger's folder: a well-known name or a path of display names.
 
 Enable either `mark_read` or `mark_unread`. Leave both off to preserve the current
-read state. Enabling both fails validation.
+read state. If both are on, the step fails validation at run time before
+contacting Outlook.
 
 The step reads the message's categories first and adds only the missing ones, case
 ignored. A category that somebody set by hand stays, and a retry adds nothing twice.

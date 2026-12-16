@@ -1,5 +1,5 @@
 ---
-source_sha: "dd01a06bd4ad"
+source_sha: "324971de10e6"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -1164,7 +1164,8 @@ von [trigger.outlook](#trigger-outlook). Der Ordner wird wie der Ordner des Trig
 geschrieben: ein bekannter Name oder ein Pfad aus Anzeigenamen.
 
 Aktivieren Sie entweder `mark_read` oder `mark_unread`. Sind beide Optionen aus,
-bleibt der Lesestatus erhalten. Sind beide aktiv, schlägt die Validierung fehl.
+bleibt der Lesestatus erhalten. Sind beide aktiv, schlägt die Validierung bei der
+Ausführung fehl, bevor der Schritt Outlook kontaktiert.
 
 Der Schritt liest zuerst die Kategorien der Nachricht und fügt nur die fehlenden
 hinzu, ohne Groß- und Kleinschreibung zu unterscheiden. Eine Kategorie, die jemand von
