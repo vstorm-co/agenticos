@@ -102,3 +102,27 @@ async def test_discovery_only_names_a_members_own_departments() -> None:
             db, guest, resource_type=AGENT, resource_ids=[resource], member_only=True
         ) == {resource: []}
         memberships.assert_awaited_once()
+
+
+async def test_discovery_does_not_inherit_the_publishers_departments() -> None:
+    from app.services.access import AGENT
+    from app.services.resource_usage import groups_sharing
+
+    resource = uuid.uuid4()
+    ctx = AuthContext(
+        user_id=uuid.uuid4(), organization_id=ORG, role="owner", subject_is_publisher_fallback=True
+    )
+    with (
+        patch(
+            "app.services.resource_usage.resource_grant_repo.group_grants_for_resources",
+            AsyncMock(return_value=[(resource, uuid.uuid4())]),
+        ),
+        patch("app.services.resource_usage.group_repo.member_group_ids") as memberships,
+        patch("app.services.resource_usage.group_repo.get_names") as names,
+    ):
+        result = await groups_sharing(
+            MagicMock(), ctx, resource_type=AGENT, resource_ids=[resource], member_only=True
+        )
+    assert result == {resource: []}
+    memberships.assert_not_called()
+    names.assert_not_called()
