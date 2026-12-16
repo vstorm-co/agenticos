@@ -35,6 +35,7 @@ async def test_each_kind_is_loaded_inside_the_organization(
         found = await GroupSharingService(MagicMock())._load(CTX, kind, [row_id])
 
     assert found == {row_id: row}
+    assert load.await_args is not None
     assert ORG in load.await_args.kwargs.values()
 
 
@@ -68,3 +69,60 @@ def test_a_notice_names_an_app_by_title_and_anything_nameless_by_its_id() -> Non
     )
     assert _shown_name(SimpleNamespace(id=row_id, name="ledger")) == "ledger"
     assert _shown_name(SimpleNamespace(id=row_id)) == str(row_id)
+
+
+async def test_discovery_only_names_a_members_own_departments() -> None:
+    from app.services.access import AGENT
+    from app.services.resource_usage import groups_sharing
+
+    resource, mine, other = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    db = MagicMock()
+    with (
+        patch(
+            "app.services.resource_usage.resource_grant_repo.group_grants_for_resources",
+            AsyncMock(return_value=[(resource, mine), (resource, other)]),
+        ),
+        patch(
+            "app.services.resource_usage.group_repo.member_group_ids",
+            AsyncMock(return_value={mine}),
+        ) as memberships,
+        patch(
+            "app.services.resource_usage.group_repo.get_names",
+            AsyncMock(return_value={mine: "Support"}),
+        ) as names,
+    ):
+        result = await groups_sharing(
+            db, CTX, resource_type=AGENT, resource_ids=[resource], member_only=True
+        )
+        assert result == {resource: ["Support"]}
+        memberships.assert_awaited_once_with(db, organization_id=ORG, user_id=CTX.user_id)
+        names.assert_awaited_once_with(db, organization_id=ORG, group_ids=[mine])
+        guest = AuthContext(user_id=None, organization_id=ORG, role="owner")
+        assert await groups_sharing(
+            db, guest, resource_type=AGENT, resource_ids=[resource], member_only=True
+        ) == {resource: []}
+        memberships.assert_awaited_once()
+
+
+async def test_discovery_does_not_inherit_the_publishers_departments() -> None:
+    from app.services.access import AGENT
+    from app.services.resource_usage import groups_sharing
+
+    resource = uuid.uuid4()
+    ctx = AuthContext(
+        user_id=uuid.uuid4(), organization_id=ORG, role="owner", subject_is_publisher_fallback=True
+    )
+    with (
+        patch(
+            "app.services.resource_usage.resource_grant_repo.group_grants_for_resources",
+            AsyncMock(return_value=[(resource, uuid.uuid4())]),
+        ),
+        patch("app.services.resource_usage.group_repo.member_group_ids") as memberships,
+        patch("app.services.resource_usage.group_repo.get_names") as names,
+    ):
+        result = await groups_sharing(
+            MagicMock(), ctx, resource_type=AGENT, resource_ids=[resource], member_only=True
+        )
+    assert result == {resource: []}
+    memberships.assert_not_called()
+    names.assert_not_called()

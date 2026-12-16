@@ -1,5 +1,5 @@
 ---
-source_sha: "e5782159e860"
+source_sha: "cf93ebfee205"
 ---
 
 # Apps { #artifacts }
@@ -711,6 +711,30 @@ ersetzt und eine ältere ihre eigene behält. Einen Workflow später vom Agent z
 jedes Betrachters werden bei jedem Öffnen der Seite und erneut beim Start eines Runs
 geprüft.
 
+### Gastzugriff { #visitor-access }
+
+Öffentliche Links und eingebettete Seiten erlauben zunächst nur die Ansicht. Bei einem
+Link ohne Passwort kann der App-Eigentümer unter **Gastzugriff** einen deklarierten
+Workflow auswählen, den er bearbeiten und ausführen darf. Prüfe vor der Freigabe die
+Verbindungen, Kosten und endgültige Antwort. Jeder mit dem Link kann den Workflow mit
+den Rechten des Eigentümers starten und die endgültige Antwort als Text und strukturierte
+Daten sehen. Besucher erhalten weder ein Konto noch Zugriff auf Ausführungsprotokolle.
+
+Lege für die App 1–30 Starts pro Minute und eine Aufbewahrung von 1–168 Stunden nach
+Abschluss fest. Uploads und das Herunterladen von Ergebnissen sind zunächst deaktiviert.
+Gib die erlaubten Dateiendungen und die Grenzen pro Lauf an (bis zu 10 Dateien und
+insgesamt 25 MB).
+
+Verwende `agenticos.chooseFiles`, `run`, `onRun` und `openFile` wie in der
+App eines Mitglieds. Die Vorschau zeigt Text und gängige Rasterbilder. HTML erscheint
+als Quelltext. Nur die von diesem Lauf zurückgegebenen Dateien sind verfügbar. Lade sie
+herunter, bevor du den Tab schließt oder neu lädst. Dabei geht der private Zugriffsschlüssel
+verloren. Die nächste Bereinigung entfernt abgelaufene Läufe und Dateien.
+
+Änderungen an den Linkeinstellungen, ein neuer Link oder das Abschalten der Ausführung
+machen vorhandene Schlüssel ungültig. Eine andere App- oder Workflow-Version erfordert
+eine erneute Prüfung. Der Entzug des Zugriffs stoppt bereits gestartete Arbeit nicht.
+
 ### Wer welche Aktionen sieht { #who-sees-which-actions }
 
 Wenn die Konsole eine Seite öffnet, listet sie die Aktionen, die die **ausgelieferte
@@ -724,8 +748,7 @@ Agenten.
 Eine Seite bekommt keine Aktionen, und ihr `run`-Aufruf wird sofort abgewiesen, wenn sie
 gezeigt wird:
 
-- auf einem öffentlichen Link, in einem Embed, in einer Vorschau oder im Thumbnail einer
-  Karte;
+- über einen öffentlichen Link oder ein Embed ohne [Gastzugriff](#visitor-access), in einer Vorschau oder einem Thumbnail;
 - als ältere Version aus dem Verlauf oder als eine Version, die nicht die ist, die diesem
   Betrachter ausgeliefert wird (ein Publikum wartet noch auf die Einwilligung für die
   neuere);
@@ -786,7 +809,7 @@ die Seite ihren eigenen Text formuliert:
 | `unknown_action` | Keine deklarierte Aktion passt, die der Betrachter ausführen darf |
 | `invalid_input` | Ein Wert fehlt, ist unbekannt oder hat den falschen Typ; `error.problems` listet `{field, kind}` nur, wenn die Konsole das Problem gefunden hat, und fehlt, wenn der Server mit 422 geantwortet hat |
 | `rate_limited` | Zu viele Runs von dieser Person, oder die Admission-Quote des Aufrufers oder der Organisation |
-| `not_found`, `unavailable` | Die Aktion ist weg, nicht mehr von Hand startbar oder archiviert, oder die Seite kann hier gar keine Aktionen ausführen (ein öffentlicher Link, ein Embed, eine Vorschau, der Verlauf, ein Betrachter ohne ausführbare Aktion) |
+| `not_found`, `unavailable` | Die Aktion ist weg, nicht mehr von Hand startbar oder archiviert, oder die Seite kann hier gar keine Aktionen ausführen (ein schreibgeschützter Link oder ein solches Embed, eine Vorschau, der Verlauf, ein Betrachter ohne ausführbare Aktion) |
 | `failed` | Der Run konnte nicht gestartet oder verfolgt werden |
 | `page_changed` | Die Seite wurde ersetzt, während die Frage offen war |
 | `no_task` | Die Eingabe nennt eine Datei, und keine [Aufgabe](#app-tasks), die die Person fortsetzen darf, ist offen |
@@ -857,6 +880,10 @@ und `results` (die ID jeder gezeigten Datei innerhalb des Runs, ihren Namen und 
 Größe), nie den Ort, an dem eine Datei liegt.
 
 ### In einer Aufgabe arbeiten { #app-tasks }
+
+Über einer internen App können Bearbeiter **Projektziel** auswählen. Wählen Sie einen Workflow mit Dateieingabe, das Projekt, den Stammordner und die Dateiablage. Optional geben Sie den Namen eines Textfelds auf der obersten Ebene der Workflow-Ausgabe ein. Die Konsole verwendet den Wert als einzelnen Ordnernamen. Falls der Ordner existiert, können Sie den Vorgang abbrechen oder einen Unterordner mit UTC-Zeitstempel erstellen. Gleichzeitige Eingaben erhalten unterschiedliche Namen.
+
+Wählen Sie ohne offene Aufgabe eine Datei im Formular und prüfen Sie das Ziel. Wenn das Feld einen konfigurierten Workflow eindeutig bezeichnet, startet das Hinzufügen eine Aufgabe. Die übliche Bestätigung bleibt erforderlich. Prüfen Sie unter **Ergebnisse** die Ablage getrennt von der Verarbeitung. Korrigieren Sie dort einen fehlenden oder ungültigen Namen und wiederholen Sie die Ablage, solange die Dateien verfügbar sind. Die Dateien stammen aus demselben Lauf. Manuelle Aufgaben, öffentliche Links und eingebettete Ansichten bleiben unverändert.
 
 Ein Run, der von einer Seite gestartet wurde, endet, und der nächste erinnert sich an
 nichts. Wenn die Arbeit Dateien oder mehr als eine Sitzung braucht - ein Vertrag zur
@@ -1550,9 +1577,8 @@ nichts, was sie tut, die Konsole oder die Person erreichen kann, die sie ansieht
   [Live-Daten auf einem öffentlichen Link](#live-data-on-a-public-link) und
   [die Sicherheitsseite](security.md#a-pages-data-and-its-address).
 - Eine Seite kann über dieselbe Brücke mit `agenticos.run` darum bitten, einen
-  [Workflow](#actions) zu starten, und nur der Seitenbetrachter der Konsole bietet das an:
-  Die Adresse trägt das Recht zu fragen, und ein öffentlicher Link, ein Embed, eine
-  Vorschau und ein Thumbnail weisen den Aufruf sofort ab. Die Anfrage ist wieder **nur
+  [Workflow](#actions) zu starten. Öffentliche Links und Embeds benötigen
+  [Gastzugriff](#visitor-access). In der Konsole ist die Anfrage **nur
   eine Anfrage**. Die Konsole nimmt sie von ihrem eigenen Frame unter der Nonce dieses
   Ladens an, ordnet sie einer Aktion zu, die der Server für diesen Betrachter und die
   ausgelieferte Version aufgeführt hat, und fragt die Person in einem Dialog, bevor

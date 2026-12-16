@@ -98,6 +98,14 @@ async def test_a_task_is_created_and_listed_under_the_app_it_opened(
 ):
     tasks, apps = services
     artifact_id = uuid.uuid4()
+    apps.automatic_task = AsyncMock(return_value=_task())
+    request = {
+        "request_id": str(uuid.uuid4()),
+        "workflow_id": str(uuid.uuid4()),
+        "destination": {"project_id": str(uuid.uuid4()), "root": "Mailings"},
+    }
+    assert (await _call("POST", f"/apps/{artifact_id}/tasks", json=request)).status_code == 201
+    apps.automatic_task.assert_awaited_once()
     tasks.create = AsyncMock(return_value=_task())
     tasks.list_for_app = AsyncMock(return_value=AppTaskList(items=[], total=0))
 
@@ -160,6 +168,11 @@ async def test_one_tasks_routes_delegate_with_the_path_and_body(
     redelivered = await _call("POST", f"/app-tasks/{task_id}/runs/{run_id}/deliver")
     assert redelivered.status_code == 200
     tasks.redeliver.assert_awaited_once_with(_CTX, task_id, run_id)
+    corrected = await _call(
+        "POST", f"/app-tasks/{task_id}/runs/{run_id}/deliver", json={"group_name": "Product A"}
+    )
+    assert corrected.status_code == 200
+    tasks.redeliver.assert_awaited_with(_CTX, task_id, run_id, group_name="Product A")
     saved = await _call(
         "PUT",
         f"/app-tasks/{task_id}/state",

@@ -167,13 +167,8 @@ class AgentRunRead(BaseSchema):
     logfire_url: str | None = Field(
         default=None,
         description=(
-            "Where this run's trace can be read. Sent on the single-run read only: "
-            "resolving it needs the version's stored spec, because an agent may "
-            "redirect its traces to a client's own project, and a list of fifty "
-            "runs has no use for fifty trace links. Null when no organization and "
-            "project slug are configured - a `LOGFIRE_TOKEN` is a write credential "
-            "and carries neither, so the absence is a configuration fact rather "
-            "than a promise this schema is failing to keep"
+            "Link to this run's Logfire project, on the single-run read only. Null "
+            "when the project or trace ID is unknown."
         ),
     )
     prev_run_id: UUID | None = Field(

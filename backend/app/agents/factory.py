@@ -128,6 +128,7 @@ from app.agents.voice import (
     voice_configured,
     voice_instructions,
 )
+from app.core.config import settings
 from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
 from app.services.integrations.catalog import PRODUCTS
@@ -232,6 +233,7 @@ class BuiltAgent:
     # How many of the run's tool calls arrived malformed and were repaired, read
     # by whoever persists the run - see `app/agents/tool_repair.py`.
     repairs: RepairTally = field(default_factory=RepairTally)
+    logfire_project_url: str | None = None
 
 
 def _after_compaction(capability: AbstractCapability[AgentDeps]) -> tuple[bool, bool, bool]:
@@ -751,6 +753,7 @@ def build_agent(
         )
 
     agent = PydanticAgent[AgentDeps, AgentOutput](
+        name=spec.name,
         model=chain.primary.model,
         model_settings=chain.model_settings,
         # Instructions are resolved on every run, including one continuing a
@@ -772,7 +775,7 @@ def build_agent(
         ),
     )
 
-    _instrument(agent, spec, secrets or {}, agent_id=agent_id)
+    project_url = _instrument(agent, spec, secrets or {}, agent_id=agent_id)
 
     return BuiltAgent(
         agent=agent,
@@ -792,6 +795,7 @@ def build_agent(
             else None,
         ),
         repairs=repairs,
+        logfire_project_url=project_url,
     )
 
 
@@ -1101,8 +1105,10 @@ def _instrument(
     secrets: Mapping[UUID, StorableSecret],
     *,
     agent_id: UUID | None,
-) -> None:
-    """Send this agent's traces to its own Logfire project, if it asked for one.
+) -> str | None:
+    """Return the project URL for the exporter selected at build time.
+
+    Send this agent's traces to its own Logfire project, if it asked for one.
 
     Silent when the spec says nothing, which is every agent by default: the
     deployment's own Logfire configuration already receives the run.
@@ -1120,12 +1126,9 @@ def _instrument(
     a content-free instrumentation instead.
     """
     observability = spec.observability
-    if observability is None:
-        return
-
-    want_content = observability.content != "none"
+    want_content = spec.trace_content != "none"
     attached = False
-    if observability.token_secret_id is not None:
+    if observability is not None and observability.token_secret_id is not None:
         secret = secrets.get(observability.token_secret_id)
         if isinstance(secret, ApiKeySecret):
             attached = instrument_agent(
@@ -1141,5 +1144,12 @@ def _instrument(
                 extra={"agent_id": str(agent_id) if agent_id else None},
             )
 
-    if not attached and not want_content:
-        suppress_content(agent)
+    if attached and observability is not None:
+        organization, project = observability.organization, observability.project
+    else:
+        if not want_content:
+            suppress_content(agent)
+        organization, project = settings.LOGFIRE_ORGANIZATION, settings.LOGFIRE_PROJECT
+    if not organization or not project:
+        return None
+    return f"{settings.LOGFIRE_BASE_URL.rstrip('/')}/{organization}/{project}"

@@ -1,7 +1,7 @@
 """Record how an agent's author hid each tool call from the people using the agent.
 
 Revision ID: 0491_tool_call_ui_visibility
-Revises: 0467_pending_embed_files
+Revises: 0470_app_project_filing
 """
 
 from collections.abc import Sequence
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0491_tool_call_ui_visibility"
-down_revision: str | None = "0467_pending_embed_files"
+down_revision: str | None = "0470_app_project_filing"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

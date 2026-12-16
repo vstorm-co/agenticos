@@ -345,8 +345,8 @@ def create_artifact_view_token(
     (`uid`, `org`) and `inj` - whether the page is served with its data written
     in, which the route decides afresh for that viewer on every load, and `acts` - the
     address is the page viewer's, whose frame may start the page's declared actions (not
-    the impersonation `act`). A public
-    token carries `pk`, a hash of the link's key - which the route requires to still be
+    the impersonation `act`). A public token sets `visitor` for the interactive host,
+    which requires a separate current grant for each task. Every public token carries `pk`, a hash of the link's key - which the route requires to still be
     the link's - and, when the link's data gate held at mint time, `inj`, with `pw`,
     a digest of the link's password hash (`None` with no password); the route serves data only while both
     hold, and decides the rest afresh on every load. `n` is the
@@ -368,7 +368,10 @@ def create_artifact_view_token(
         to_encode.update(uid=str(user_id), org=str(organization_id), inj=inject, acts=actions)
     elif public_key is not None:
         to_encode.update(
-            pk=public_key_digest(public_key), inj=inject, pw=password_digest(password_hash)
+            visitor=actions,
+            pk=public_key_digest(public_key),
+            inj=inject,
+            pw=password_digest(password_hash),
         )
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 

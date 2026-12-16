@@ -1,5 +1,5 @@
 ---
-source_sha: "a0c29ad9a396"
+source_sha: "4bb01a1a4e8d"
 ---
 
 # Datenschutz { #data-protection }
@@ -413,6 +413,8 @@ Issue ist, ist eine Lücke und steht als solche da.
 | Rechtliche Hinweise | Die eigenen AGB- und Datenschutz-URLs des Deployments ersetzen die eingebauten Seiten | [Das Deployment](deployment.md#identity) |
 
 ### Traces { #traces }
+
+Die Spans eines Agenten enthalten seinen Namen. Bei vollständigen Traces enthält `user.id` die UUID des Mitglieds, das den Lauf gestartet hat, auch bei delegierten Aufrufen. Bei anonymen Besuchern, Läufen im Namen des Agenten und bei `content: none` entfällt das Attribut. AgenticOS ignoriert eingehenden Trace-Kontext und sendet kein Baggage in ausgehenden HTTP-Headern.
 
 `instrument_pydantic_ai()` läuft mit dem Standard der Bibliothek, ein Span hält
 also die Nachricht des Benutzers, die Antwort des Models und jedes Tool-Argument
