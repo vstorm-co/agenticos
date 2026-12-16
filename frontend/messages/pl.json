@@ -72,7 +72,37 @@
     "settings": "Ustawienia",
     "logout": "Wyloguj"
   },
+  "explore": {
+    "title": "Odkrywaj",
+    "description": "Znajdź dostępnych agentów i aplikacje.",
+    "all": "Dostępne",
+    "pinned": "Przypięte",
+    "recent": "Ostatnio używane",
+    "mine": "Moje działy",
+    "organization": "Cała organizacja",
+    "search": "Szukaj agentów i aplikacji",
+    "types": "Wszystkie typy",
+    "agents": "Agenci",
+    "apps": "Aplikacje",
+    "department": "Wszystkie działy",
+    "category": "Wszystkie kategorie",
+    "tag": "Wszystkie tagi",
+    "clear": "Wyczyść filtry",
+    "failed": "Nie udało się wczytać katalogu.",
+    "noPins": "Przypnij agenta lub aplikację, aby zobaczyć je tutaj i na pasku bocznym.",
+    "empty": "Brak wyników",
+    "agent": "Agent",
+    "app": "Aplikacja",
+    "pin": "Przypnij {name}",
+    "unpin": "Odepnij {name}",
+    "appFallback": "Opublikowana aplikacja",
+    "chat": "Rozpocznij czat",
+    "open": "Otwórz",
+    "direct": "Dostęp osobisty",
+    "searchAgents": "Szukaj agentów"
+  },
   "nav": {
+    "explore": "Odkrywaj",
     "accountActivity": "Aktywność kont",
     "members": "Członkowie",
     "roles": "Role",
@@ -8640,6 +8670,10 @@
       "knowledge-service-connections": {
         "title": "Połączenia usług",
         "body": "Połączenia usług: punkty końcowe embeddingów i OCR – Ollama, brama zgodna z OpenAI z kluczem z sejfu, serwer OCR – rejestrowane raz i wybierane dla kolekcji."
+      },
+      "explore": {
+        "title": "Odkrywaj",
+        "body": "Szukaj według nazwy lub działu. Przypnij agentów i aplikacje do paska bocznego na tym urządzeniu."
       },
       "artifacts-list": {
         "title": "Opublikowane strony",

@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Find agents and apps in Explore, filter by department and pin shortcuts to
+  the sidebar. Search agents by name or description in chat (#4152).
+
 ## [1.125.0] - 2026-12-16
 
 ### Added

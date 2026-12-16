@@ -673,6 +673,10 @@ class ArtifactRead(BaseSchema):
     )
     created_at: datetime
     updated_at: datetime | None = None
+    my_departments: list[str] = Field(
+        default_factory=list,
+        description="Departments the current member belongs to that have a grant on this resource.",
+    )
     shared_groups: list[str] = Field(
         default_factory=list,
         description="The groups this is shared with, by name - only the listing carries it.",

@@ -1,5 +1,5 @@
 ---
-source_sha: "b0bc63da30ec"
+source_sha: "b08d037afc9a"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -383,6 +383,14 @@ statt still den Snapshot zu überschreiben, den Sie behalten wollten.
     eigenen gespeicherten Anordnung stammt.
 
 ## Ihre Agents in der Seitenleiste { #agents-sidebar }
+
+Unter **Entdecken** finden Sie die Agents für den Chat und die veröffentlichten
+Apps, die Sie in dieser Organisation öffnen können. Suchen Sie nach Namen oder
+filtern Sie nach Abteilung, Typ, Kategorie oder Tag. **Meine Abteilungen**
+berücksichtigt Ihre aktuellen Gruppen. Heften Sie Karten an die Seitenleiste
+an. Die Auswahl und die zuletzt verwendeten Einträge gelten für dieses Konto,
+diese Organisation und diesen Browser. Die Agent-Auswahl im Chat zeigt diese
+Agents zuerst und durchsucht Namen und Beschreibungen.
 
 Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten, die fünf, die Sie in dieser Zeit angelegt und bearbeitet haben (auch Entwürfe), und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig. Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
 

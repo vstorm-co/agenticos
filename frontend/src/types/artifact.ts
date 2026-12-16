@@ -56,6 +56,7 @@ export interface Artifact {
   live: boolean;
   /** The groups it is shared with, by name (#2124). Only the listing carries it. */
   shared_groups?: string[];
+  my_departments?: string[];
   published_at: string;
   current_version: ArtifactVersion | null;
   /**

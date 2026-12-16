@@ -1,5 +1,5 @@
 ---
-source_sha: "b0bc63da30ec"
+source_sha: "b08d037afc9a"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -394,6 +394,13 @@ instantánea que querías conservar.
     la de serie o de una que tú guardaste.
 
 ## Tus agents en la barra lateral { #agents-sidebar }
+
+**Explore** muestra los agentes con los que puedes conversar y las aplicaciones
+publicadas que puedes abrir en esta organización. Busca por nombre o filtra
+por departamento, tipo, categoría o etiqueta. **My departments** usa tus grupos
+actuales. Fija una tarjeta en la barra lateral. Los elementos fijados y los
+recientes se guardan por cuenta, organización y navegador. El selector del
+chat muestra esos agentes primero y busca por nombre y descripción.
 
 La sección **Agents** de la barra lateral del chat muestra los agents que trabajan para ti: los que fijaste, los cinco que usaste más recientemente en las últimas dos semanas, los cinco que creaste y editaste en ese tiempo (también borradores) y cualquier agent con una ejecución en tu nombre. Primero el que más te necesita: esperándote, después detenido, trabajando, pensando, con una respuesta sin abrir y, al final, inactivo. Solo cuentan tus propias ejecuciones: los chats que empezaste, las rutinas que creaste y el trabajo que un agent delegó por ti. La ejecución de otra persona con un agent compartido aparece en la página del agent, no aquí.
 

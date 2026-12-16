@@ -5641,7 +5641,37 @@
     "title": "Thành viên",
     "you": "(bạn)"
   },
+  "explore": {
+    "title": "Khám phá",
+    "description": "Tìm tác nhân và ứng dụng có sẵn.",
+    "all": "Tất cả",
+    "pinned": "Đã ghim",
+    "recent": "Dùng gần đây",
+    "mine": "Phòng ban của tôi",
+    "organization": "Toàn tổ chức",
+    "search": "Tìm tác nhân và ứng dụng",
+    "types": "Tất cả loại",
+    "agents": "Tác nhân",
+    "apps": "Ứng dụng",
+    "department": "Tất cả phòng ban",
+    "category": "Tất cả danh mục",
+    "tag": "Tất cả thẻ",
+    "clear": "Xóa bộ lọc",
+    "failed": "Không tải được danh mục.",
+    "noPins": "Ghim tác nhân hoặc ứng dụng tại đây và trên thanh bên.",
+    "empty": "Không có kết quả",
+    "agent": "Tác nhân",
+    "app": "Ứng dụng",
+    "pin": "Ghim {name}",
+    "unpin": "Bỏ ghim {name}",
+    "appFallback": "Ứng dụng đã xuất bản",
+    "chat": "Bắt đầu trò chuyện",
+    "open": "Mở",
+    "direct": "Quyền truy cập cá nhân",
+    "searchAgents": "Tìm tác nhân"
+  },
   "nav": {
+    "explore": "Khám phá",
     "accountActivity": "Hoạt động tài khoản",
     "members": "Thành viên",
     "roles": "Vai trò",
@@ -6341,6 +6371,10 @@
       "agents-templates": {
         "title": "Bắt đầu từ mẫu",
         "body": "Hai mươi tám agent dựng sẵn theo ngành. Cài một agent sẽ tạo bản nháp với các skill đã được gắn sẵn."
+      },
+      "explore": {
+        "title": "Khám phá",
+        "body": "Tìm theo tên hoặc phòng ban. Ghim tác nhân và ứng dụng vào thanh bên trên thiết bị này."
       },
       "artifacts-list": {
         "title": "Trang đã xuất bản",

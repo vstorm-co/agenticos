@@ -5564,7 +5564,37 @@
     "title": "Leden",
     "you": "(jij)"
   },
+  "explore": {
+    "title": "Ontdekken",
+    "description": "Vind beschikbare agents en apps.",
+    "all": "Alles",
+    "pinned": "Vastgemaakt",
+    "recent": "Recent gebruikt",
+    "mine": "Mijn afdelingen",
+    "organization": "Hele organisatie",
+    "search": "Agents en apps zoeken",
+    "types": "Alle typen",
+    "agents": "Agents",
+    "apps": "Apps",
+    "department": "Alle afdelingen",
+    "category": "Alle categorieën",
+    "tag": "Alle tags",
+    "clear": "Filters wissen",
+    "failed": "Catalogus laden mislukt.",
+    "noPins": "Maak een agent of app vast voor snelle toegang via de zijbalk.",
+    "empty": "Geen resultaten",
+    "agent": "Agent",
+    "app": "App",
+    "pin": "{name} vastmaken",
+    "unpin": "{name} losmaken",
+    "appFallback": "Gepubliceerde app",
+    "chat": "Chat starten",
+    "open": "Openen",
+    "direct": "Persoonlijke toegang",
+    "searchAgents": "Agents zoeken"
+  },
   "nav": {
+    "explore": "Ontdekken",
     "accountActivity": "Accountactiviteit",
     "members": "Leden",
     "roles": "Rollen",
@@ -6272,6 +6302,10 @@
       "knowledge-service-connections": {
         "title": "Dienstverbindingen",
         "body": "Dienstverbindingen: embedding- en OCR-eindpunten – een Ollama, een OpenAI-compatibele gateway met zijn Vault-sleutel, een OCR-server – eenmaal geregistreerd en per collectie gekozen."
+      },
+      "explore": {
+        "title": "Ontdekken",
+        "body": "Zoek op naam of afdeling. Maak agents en apps vast in de zijbalk op dit apparaat."
       },
       "artifacts-list": {
         "title": "Gepubliceerde pagina's",
