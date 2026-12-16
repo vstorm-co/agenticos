@@ -14,7 +14,8 @@ from datetime import timedelta
 import pytest
 from pydantic import JsonValue
 from sqlalchemy import delete, func, select, update
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import event as sa_event
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
@@ -522,6 +523,36 @@ class TestCalledOffAtOnce:
         await service.record_keep(tenant.owner, _keeping(routine))
         notes = await _warnings(db, tenant.owner.user_id, "housekeeping_pause_called_off")
         assert [note.dismissed_at is None for note in notes] == [False, True]
+
+    async def test_listing_keeps_costs_the_same_queries_however_many_bring_a_pause_back(
+        self, db: AsyncSession, tenant: Tenant, engine: AsyncEngine
+    ) -> None:
+        routines = [await _unread(tenant) for _ in range(4)]
+        await _switch(tenant)
+        await _pass(tenant)
+        service = HousekeepingService(db)
+        statements: list[str] = []
+
+        def record(*event: object) -> None:
+            statements.append(str(event[2]))
+
+        async def listed() -> tuple[int, list[bool]]:
+            statements.clear()
+            sa_event.listen(engine.sync_engine, "before_cursor_execute", record)
+            try:
+                keeps = (await service.keeps(tenant.owner, resource_type="routine")).items
+            finally:
+                sa_event.remove(engine.sync_engine, "before_cursor_execute", record)
+            return len(statements), [each.pause_returns_on is not None for each in keeps]
+
+        await service.record_keep(tenant.owner, _keeping(routines[0]))
+        few, _ = await listed()
+        for routine in routines[1:]:
+            await service.record_keep(tenant.owner, _keeping(routine))
+        many, returning = await listed()
+
+        assert returning == [True] * 4
+        assert many == few
 
     @pytest.mark.parametrize(
         "switched_off", [{"auto_pause": {"enabled": False}}, {"enabled": False}]
