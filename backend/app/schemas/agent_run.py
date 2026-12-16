@@ -7,6 +7,7 @@ from uuid import UUID
 
 from pydantic import AliasPath, Field, model_validator
 
+from app.agents.failures import recorded_failure, still_waiting_reason
 from app.db.models.agent_run import PartialReason
 from app.schemas.base import BaseSchema
 from app.schemas.conversation import MessageRead
@@ -234,7 +235,17 @@ class AgentRunRead(BaseSchema):
             "and a client should not resume it itself. Never true for an API key"
         ),
     )
-    error: str | None = None
+    error: str | None = Field(
+        default=None, description="Why the run failed or ended early. Null for a run still waiting"
+    )
+    waiting_reason: str | None = Field(
+        default=None,
+        description=(
+            "Why a run waiting for approval did not continue once its calls were decided, "
+            "as a code: `ask_all_owner_lost_configuration`. A plain string, so a value "
+            "added later never breaks an older reader"
+        ),
+    )
     undelivered_reason: str | None = Field(
         default=None,
         description=(
@@ -297,6 +308,13 @@ class AgentRunRead(BaseSchema):
             "delegation left to reach is worse than no handle."
         ),
     )
+
+    @model_validator(mode="after")
+    def _a_waiting_reason_is_not_a_failure(self) -> AgentRunRead:
+        """Move the code a parked run keeps in `agent_runs.error` out of `error`."""
+        self.waiting_reason = still_waiting_reason(self.status, self.error)
+        self.error = recorded_failure(self.status, self.error)
+        return self
 
     @model_validator(mode="after")
     def _no_delegation_handle_without_a_delegation(self) -> AgentRunRead:

@@ -2318,7 +2318,7 @@ it.each([
       endsTurn={endsTurn}
       message={message({
         runWaitingFor: "approval",
-        runWaitingReason: "ASK_ALL_NEEDS_CONFIGURATION",
+        runWaitingReason: "ask_all_owner_lost_configuration",
       })}
     />,
   );

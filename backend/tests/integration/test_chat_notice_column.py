@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.tool_identity import ASK_ALL_OWNER_LOST_ACCESS
+from app.agents.failures import ASK_ALL_OWNER_LOST_CONFIGURATION
 from app.db.models.agent import Agent
 from app.db.models.agent_run import RunStatus
 from app.db.models.organization import Organization
@@ -70,8 +70,11 @@ async def test_taking_the_run_out_of_the_queue_clears_the_stamp(db: AsyncSession
 async def test_a_refused_continuation_says_why_until_the_run_resumes(db: AsyncSession) -> None:
     run = await _parked_run(db)
 
-    await agent_run_repo.note_still_waiting(db, run=run, reason=ASK_ALL_OWNER_LOST_ACCESS)
-    assert (run.status, run.error) == (RunStatus.AWAITING_APPROVAL.value, ASK_ALL_OWNER_LOST_ACCESS)
+    await agent_run_repo.note_still_waiting(db, run=run, reason=ASK_ALL_OWNER_LOST_CONFIGURATION)
+    assert (run.status, run.error) == (
+        RunStatus.AWAITING_APPROVAL.value,
+        ASK_ALL_OWNER_LOST_CONFIGURATION,
+    )
 
     await agent_run_repo.mark_running(db, run=run)
     assert run.error is None

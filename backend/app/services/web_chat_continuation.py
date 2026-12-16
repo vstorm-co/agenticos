@@ -22,7 +22,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.tool_identity import ASK_ALL_NEEDS_CONFIGURATION, ASK_ALL_OWNER_LOST_ACCESS
+from app.agents.failures import ASK_ALL_OWNER_LOST_CONFIGURATION
+from app.agents.tool_identity import ASK_ALL_NEEDS_CONFIGURATION
 from app.core.audit import set_impersonator
 from app.core.exceptions import AuthorizationError, RunExecutionError
 from app.core.permissions import Perm
@@ -150,7 +151,9 @@ async def _attempt(
         if (refused.details or {}).get("code") != ASK_ALL_NEEDS_CONFIGURATION:
             raise
         assert claimed is not None
-        await agent_run_repo.note_still_waiting(db, run=claimed, reason=ASK_ALL_OWNER_LOST_ACCESS)
+        await agent_run_repo.note_still_waiting(
+            db, run=claimed, reason=ASK_ALL_OWNER_LOST_CONFIGURATION
+        )
         logger.info("web_chat_continuation_refused run_id=%s", run_id)
 
 

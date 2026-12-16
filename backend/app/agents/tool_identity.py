@@ -41,12 +41,6 @@ def binding_visibilities(bindings: Iterable[CapabilityBindingSpec]) -> dict[str,
 ASK_ALL_NEEDS_CONFIGURATION: Final = "ASK_ALL_NEEDS_CONFIGURATION"
 """The `code` of the refusal :func:`ask_all_refused` raises."""
 
-ASK_ALL_OWNER_LOST_ACCESS: Final = (
-    "Still waiting: the person who turned on asking about every tool may no longer "
-    "view this agent's configuration, so the decided calls cannot continue."
-)
-"""What a parked run's `error` holds once its continuation was refused that way."""
-
 
 def hides_tools(bindings: Iterable[CapabilityBindingSpec]) -> bool:
     """Whether these bindings make any enabled tool private to the people using the agent.

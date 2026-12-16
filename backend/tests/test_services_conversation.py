@@ -12,7 +12,7 @@ from uuid import uuid4
 import pytest
 from pydantic_ai.messages import ModelMessagesTypeAdapter, ModelRequest, SystemPromptPart
 
-from app.agents.tool_identity import ASK_ALL_NEEDS_CONFIGURATION, ASK_ALL_OWNER_LOST_ACCESS
+from app.agents.failures import ASK_ALL_OWNER_LOST_CONFIGURATION
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.conversation import ToolCall
@@ -2319,9 +2319,13 @@ class TestSayingATurnWasStopped:
     @pytest.mark.parametrize(
         ("status", "stored", "reason"),
         [
-            ("awaiting_approval", ASK_ALL_OWNER_LOST_ACCESS, ASK_ALL_NEEDS_CONFIGURATION),
+            (
+                "awaiting_approval",
+                ASK_ALL_OWNER_LOST_CONFIGURATION,
+                ASK_ALL_OWNER_LOST_CONFIGURATION,
+            ),
             ("awaiting_approval", None, None),
-            ("failed", ASK_ALL_OWNER_LOST_ACCESS, None),
+            ("failed", ASK_ALL_OWNER_LOST_CONFIGURATION, None),
         ],
     )
     async def test_a_turn_says_why_its_decided_run_still_waits(

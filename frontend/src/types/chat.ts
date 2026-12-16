@@ -92,7 +92,7 @@ export interface ChatMessage {
   runStepNames?: string[];
   /** Safe run failure explanation, shown separately from the assistant's words. */
   runError?: string;
-  /** Refusal code for a run that did not continue once its calls were decided. */
+  /** Code for why a run did not continue once its calls were decided. */
   runWaitingReason?: string;
   /** Group ID for related messages in a multi-agent chain. */
   groupId?: string;

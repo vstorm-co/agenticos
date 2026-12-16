@@ -541,8 +541,9 @@ class MessageRead(MessageBase, TimestampSchema):
         default=None,
         description=(
             "Why a run waiting for approval did not continue once its calls were decided, "
-            "as a refusal code: `ASK_ALL_NEEDS_CONFIGURATION` when the person who turned "
-            "on asking about every tool may no longer view the agent's configuration"
+            "as a code: `ask_all_owner_lost_configuration` when the person who turned on "
+            "asking about every tool may no longer view the agent's configuration. A plain "
+            "string, so a value added later never breaks an older reader"
         ),
     )
     run_started_at: datetime | None = Field(

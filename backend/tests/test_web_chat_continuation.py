@@ -15,13 +15,16 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.agents.tool_identity import ASK_ALL_OWNER_LOST_ACCESS, ask_all_refused
+from app.agents.failures import ASK_ALL_OWNER_LOST_CONFIGURATION
+from app.agents.tool_identity import ask_all_refused
 from app.core.audit import current_impersonator, set_impersonator
 from app.core.exceptions import AuthorizationError, BadRequestError, RunExecutionError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus
 from app.repositories import agent_run_repo
+from app.schemas.agent_run import AgentRunRead
 from app.services.web_chat_continuation import continue_in_web_chat, tell_chat_starter
+from tests.test_partial_reason import _run as _partial_run
 
 pytestmark = pytest.mark.anyio
 
@@ -250,7 +253,10 @@ async def test_an_owner_who_may_no_longer_ask_about_every_tool_leaves_the_run_pa
         await _continue()
     assert "web_chat_continuation_refused" in caplog.text
     p.noted.assert_awaited_once()
-    assert p.noted.await_args.kwargs == {"run": p.claimed, "reason": ASK_ALL_OWNER_LOST_ACCESS}
+    assert p.noted.await_args.kwargs == {
+        "run": p.claimed,
+        "reason": ASK_ALL_OWNER_LOST_CONFIGURATION,
+    }
 
 
 async def test_another_refusal_while_continuing_is_raised() -> None:
@@ -355,8 +361,32 @@ async def test_the_reason_a_run_still_waits_is_recorded_on_it_and_cleared_on_res
     db = MagicMock(flush=AsyncMock(), refresh=AsyncMock())
     run = AgentRun(status=RunStatus.AWAITING_APPROVAL.value)
 
-    await agent_run_repo.note_still_waiting(db, run=run, reason=ASK_ALL_OWNER_LOST_ACCESS)
-    assert (run.status, run.error) == (RunStatus.AWAITING_APPROVAL.value, ASK_ALL_OWNER_LOST_ACCESS)
+    await agent_run_repo.note_still_waiting(db, run=run, reason=ASK_ALL_OWNER_LOST_CONFIGURATION)
+    assert (run.status, run.error) == (
+        RunStatus.AWAITING_APPROVAL.value,
+        ASK_ALL_OWNER_LOST_CONFIGURATION,
+    )
 
     await agent_run_repo.mark_running(db, run=run)
     assert run.error is None
+
+
+@pytest.mark.parametrize(
+    ("status", "error", "failure", "waiting"),
+    [
+        (
+            "awaiting_approval",
+            ASK_ALL_OWNER_LOST_CONFIGURATION,
+            None,
+            ASK_ALL_OWNER_LOST_CONFIGURATION,
+        ),
+        ("failed", "The model failed", "The model failed", None),
+        ("cancelled", ASK_ALL_OWNER_LOST_CONFIGURATION, ASK_ALL_OWNER_LOST_CONFIGURATION, None),
+    ],
+)
+def test_run_history_lists_a_waiting_reason_apart_from_failures(
+    status: str, error: str, failure: str | None, waiting: str | None
+) -> None:
+    read = AgentRunRead.model_validate(_partial_run(status=status, error=error))
+
+    assert (read.error, read.waiting_reason) == (failure, waiting)

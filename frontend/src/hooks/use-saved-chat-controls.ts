@@ -13,6 +13,8 @@ import {
 
 /** The `code` of the error frame the server refuses a locked `ask_all` with. */
 export const ASK_ALL_NEEDS_CONFIGURATION = "ASK_ALL_NEEDS_CONFIGURATION";
+/** The run waiting reason the backend stores when an ask-all owner lost configuration access. */
+export const ASK_ALL_OWNER_LOST_CONFIGURATION = "ask_all_owner_lost_configuration";
 
 /**
  * Whether asking about every tool is closed to this person on this agent: it hides
