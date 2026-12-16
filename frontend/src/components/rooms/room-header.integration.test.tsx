@@ -98,5 +98,11 @@ describe("a room's header (#3902)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
     expect(await screen.findByRole("menuitem", { name: "Members" })).toBeVisible();
     expect(screen.queryByRole("menuitem", { name: "Settings" })).toBeNull();
+
+    // A member still reaches who is in the room, and closes it again.
+    await userEvent.click(screen.getByRole("menuitem", { name: "Members" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Grace Hopper");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });
