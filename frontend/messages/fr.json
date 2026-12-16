@@ -30685,7 +30685,9 @@
       "pauseNow": "Mettre en pause maintenant",
       "pausedBy": "Mis en pause par le rangement le {date}",
       "revokePlanned": "Le rangement révoquera cette clé le {date}. Conserver l'empêche ; Me le rappeler plus tard, non.",
-      "revokeBadge": "Révocation le {date}"
+      "revokeBadge": "Révocation le {date}",
+      "syncsPlanned": "Le rangement mettra en pause les synchronisations planifiées de cette base le {date}. Conserver l'empêche ; Me le rappeler plus tard, non.",
+      "syncsBadge": "Synchros en pause le {date}"
     },
     "modelSwitch": {
       "switchTo": "Passer à {model}",
@@ -30909,12 +30911,13 @@
       "stepNext": "Suggestion suivante",
       "next": {
         "title": "Ce qui va se passer",
-        "planned": "{kind, select, revoke {Révocation} other {Mise en pause}} par le rangement le <b>{date}</b> · {days, plural, =0 {aujourd'hui} one {dans # jour} other {dans # jours}}",
+        "planned": "{kind, select, revoke {Révocation} syncs {Mise en pause des synchronisations planifiées} other {Mise en pause}} par le rangement le <b>{date}</b> · {days, plural, =0 {aujourd'hui} one {dans # jour} other {dans # jours}}",
         "undoable": "Peut être annulé",
         "notUndoable": "Ne peut pas être annulé",
         "consequence": {
           "pause": "La ressource s'arrête jusqu'à ce que quelqu'un la reprenne ; rien n'est supprimé.",
-          "revoke": "Tout ce qui envoie encore cette clé est refusé et a besoin d'une nouvelle clé."
+          "revoke": "Tout ce qui envoie encore cette clé est refusé et a besoin d'une nouvelle clé.",
+          "syncs": "La recherche continue de fonctionner sur ce qui est déjà là ; les synchronisations planifiées s'arrêtent jusqu'à ce que quelqu'un les réactive."
         },
         "nothing": "Rien n'est prévu",
         "member": "Le rangement ne prévoit rien sur ce qui vous concerne.",

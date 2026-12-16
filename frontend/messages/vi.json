@@ -32644,7 +32644,9 @@
       "pauseNow": "Tạm dừng ngay",
       "pausedBy": "Đã bị dọn dẹp tạm dừng vào {date}",
       "revokePlanned": "Dọn dẹp sẽ thu hồi khóa này vào {date}. Chọn Giữ lại để ngăn việc này; Nhắc tôi sau thì không.",
-      "revokeBadge": "Thu hồi vào {date}"
+      "revokeBadge": "Thu hồi vào {date}",
+      "syncsPlanned": "Dọn dẹp sẽ tạm dừng các lần đồng bộ theo lịch của cơ sở này vào {date}. Chọn Giữ lại để ngăn việc này; Nhắc tôi sau thì không.",
+      "syncsBadge": "Đồng bộ tạm dừng vào {date}"
     },
     "modelSwitch": {
       "switchTo": "Chuyển sang {model}",
@@ -32868,12 +32870,13 @@
       "stepNext": "Đề xuất tiếp theo",
       "next": {
         "title": "Điều gì sẽ diễn ra tiếp theo",
-        "planned": "Dọn dẹp sẽ {kind, select, revoke {thu hồi} other {tạm dừng}} mục này vào <b>{date}</b> · {days, plural, =0 {hôm nay} one {sau # ngày} other {sau # ngày}}",
+        "planned": "Dọn dẹp sẽ {kind, select, revoke {thu hồi mục này} syncs {tạm dừng các lần đồng bộ theo lịch} other {tạm dừng mục này}} vào <b>{date}</b> · {days, plural, =0 {hôm nay} one {sau # ngày} other {sau # ngày}}",
         "undoable": "Có thể hoàn tác",
         "notUndoable": "Không thể hoàn tác",
         "consequence": {
           "pause": "Mục này dừng cho đến khi có người tiếp tục nó; không có gì bị xóa.",
-          "revoke": "Mọi thứ vẫn gửi khóa này sẽ bị từ chối và cần một khóa mới."
+          "revoke": "Mọi thứ vẫn gửi khóa này sẽ bị từ chối và cần một khóa mới.",
+          "syncs": "Tìm kiếm vẫn hoạt động trên những gì đã có; các lần đồng bộ theo lịch dừng cho đến khi có người bật lại."
         },
         "nothing": "Không có kế hoạch nào",
         "member": "Dọn dẹp không lên lịch gì với những gì của bạn.",

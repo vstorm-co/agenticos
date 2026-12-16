@@ -135,7 +135,7 @@ export function UsageCard({ resourceType, resourceId, review: reviewing }: Usage
   const badges = finding && (
     <div className="flex flex-wrap items-center gap-2">
       <FindingBadge finding={finding} />
-      {planned && <PlannedActionBadge planned={planned} />}
+      {planned && <PlannedActionBadge planned={planned} resourceType={resourceType} />}
     </div>
   );
   const badge = finding && <FindingBadge finding={finding} />;

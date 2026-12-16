@@ -32528,7 +32528,9 @@
       "pauseNow": "Nu pauzeren",
       "pausedBy": "Gepauzeerd door opruimen op {date}",
       "revokePlanned": "Opruimen trekt deze sleutel in op {date}. Behouden voorkomt dit; Herinner me later niet.",
-      "revokeBadge": "Wordt ingetrokken op {date}"
+      "revokeBadge": "Wordt ingetrokken op {date}",
+      "syncsPlanned": "Opruimen pauzeert op {date} de geplande synchronisaties van deze kennisbank. Behouden voorkomt dit; Herinner me later niet.",
+      "syncsBadge": "Syncs pauzeren op {date}"
     },
     "modelSwitch": {
       "switchTo": "Overschakelen naar {model}",
@@ -32752,12 +32754,13 @@
       "stepNext": "Volgende suggestie",
       "next": {
         "title": "Wat er hierna gebeurt",
-        "planned": "Opruimen {kind, select, revoke {trekt het in} other {pauzeert het}} op <b>{date}</b> · {days, plural, =0 {vandaag} one {over # dag} other {over # dagen}}",
+        "planned": "Opruimen {kind, select, revoke {trekt het in} syncs {pauzeert de geplande synchronisaties} other {pauzeert het}} op <b>{date}</b> · {days, plural, =0 {vandaag} one {over # dag} other {over # dagen}}",
         "undoable": "Kan ongedaan worden gemaakt",
         "notUndoable": "Kan niet ongedaan worden gemaakt",
         "consequence": {
           "pause": "Het staat stil tot iemand het hervat; er wordt niets verwijderd.",
-          "revoke": "Alles wat deze sleutel nog meestuurt, wordt geweigerd en heeft een nieuwe sleutel nodig."
+          "revoke": "Alles wat deze sleutel nog meestuurt, wordt geweigerd en heeft een nieuwe sleutel nodig.",
+          "syncs": "Zoeken blijft werken op wat er al staat; de geplande synchronisaties staan stil tot iemand ze weer aanzet."
         },
         "nothing": "Er is niets gepland",
         "member": "Opruimen plant niets voor wat van jou is.",

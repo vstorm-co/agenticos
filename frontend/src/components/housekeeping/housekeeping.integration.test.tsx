@@ -229,7 +229,7 @@ describe("the review menu", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
     await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await userEvent.click(screen.getByRole("button", { name: "Pauses Dec 8" }));
+    await userEvent.click(screen.getByRole("button", { name: "Syncs pause Dec 8" }));
     await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("button", { name: "Review" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
@@ -1574,10 +1574,10 @@ describe("the planned pause menu", () => {
     vi.mocked(apiClient.post).mockResolvedValueOnce({});
     render(<PlannedActionMenu planned={pause} />, { wrapper });
 
-    await userEvent.click(screen.getByRole("button", { name: "Pauses Dec 8" }));
+    await userEvent.click(screen.getByRole("button", { name: "Syncs pause Dec 8" }));
     expect(
       await screen.findByText(
-        "Housekeeping will pause this on Dec 8, 2026. Keep it to stop this; Remind me later doesn't.",
+        "Housekeeping will pause this base's scheduled syncs on Dec 8, 2026. Keep it to stop this; Remind me later doesn't.",
       ),
     ).toBeVisible();
     expect(screen.queryByRole("menuitem", { name: "Pause now" })).toBeNull();

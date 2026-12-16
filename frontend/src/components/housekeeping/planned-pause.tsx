@@ -36,8 +36,18 @@ type Planned = Pick<HousekeepingPlanned, "due_at"> & { kind?: HousekeepingPlanne
 
 const COPY = {
   pause: { badge: "badge", sentence: "planned" },
+  syncs: { badge: "syncsBadge", sentence: "syncsPlanned" },
   revoke: { badge: "revokeBadge", sentence: "revokePlanned" },
 } as const;
+
+/** A knowledge base's pause stops only its scheduled syncs; search keeps working. */
+export function plannedKind(
+  planned: Planned,
+  resourceType: string | undefined,
+): keyof typeof COPY {
+  if (planned.kind === "revoke") return "revoke";
+  return resourceType === "knowledge_base" ? "syncs" : "pause";
+}
 
 /**
  * What housekeeping will do to a suggestion's resource. A page that reads the planned
@@ -52,25 +62,39 @@ export function announced(
 }
 
 /** The day housekeeping will pause or revoke the resource, beside the suggestion's badge. */
-export function PlannedActionBadge({ planned }: { planned: Planned }) {
+export function PlannedActionBadge({
+  planned,
+  resourceType,
+}: {
+  planned: Planned;
+  resourceType: string;
+}) {
   const t = useTranslations("housekeeping.autoPause");
   const day = useDay(SHORT_DAY);
   return (
     <Badge variant="warning" className="gap-1" data-testid="planned-pause">
       <CalendarClock aria-hidden className="h-3 w-3" />
-      {t(COPY[planned.kind ?? "pause"].badge, { date: day(planned.due_at) })}
+      {t(COPY[plannedKind(planned, resourceType)].badge, { date: day(planned.due_at) })}
     </Badge>
   );
 }
 
 /** The whole planned-action sentence, as the first line of a review menu. */
-export function PlannedActionLabel({ planned }: { planned: Planned }) {
+export function PlannedActionLabel({
+  planned,
+  resourceType,
+}: {
+  planned: Planned;
+  resourceType: string;
+}) {
   const t = useTranslations("housekeeping.autoPause");
   const day = useDay();
   return (
     <DropdownMenuLabel className="text-muted-foreground flex max-w-xs gap-2 text-xs font-normal">
       <CalendarClock aria-hidden className="text-warning mt-0.5 h-3.5 w-3.5 shrink-0" />
-      <span>{t(COPY[planned.kind ?? "pause"].sentence, { date: day(planned.due_at) })}</span>
+      <span>
+        {t(COPY[plannedKind(planned, resourceType)].sentence, { date: day(planned.due_at) })}
+      </span>
     </DropdownMenuLabel>
   );
 }
@@ -107,11 +131,12 @@ export function PlannedActionMenu({
             data-testid="planned-pause"
           >
             <CalendarClock aria-hidden className="h-3 w-3" />
-            {label ?? t(COPY[pause.kind ?? "pause"].badge, { date: day(pause.due_at) })}
+            {label ??
+              t(COPY[plannedKind(pause, pause.resource_type)].badge, { date: day(pause.due_at) })}
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          <PlannedActionLabel planned={pause} />
+          <PlannedActionLabel planned={pause} resourceType={pause.resource_type} />
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => setKeeping(true)}>
             {th("actions.keep")}

@@ -109,7 +109,7 @@ export function ApiKeysManager() {
                 {key.name}
               </p>
               {finding && <FindingBadge finding={finding} />}
-              {finding?.planned_action && <PlannedActionBadge planned={finding.planned_action} />}
+              {finding?.planned_action && <PlannedActionBadge planned={finding.planned_action} resourceType="api_key" />}
               {planned && (
                 <PlannedActionMenu planned={planned.revocation} personal={planned.mine} />
               )}

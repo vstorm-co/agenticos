@@ -31958,7 +31958,9 @@
       "pauseNow": "Jetzt pausieren",
       "pausedBy": "Vom Aufräumen pausiert am {date}",
       "revokePlanned": "Das Aufräumen widerruft diesen Schlüssel am {date}. Behalten verhindert das; Später erinnern nicht.",
-      "revokeBadge": "Widerruf am {date}"
+      "revokeBadge": "Widerruf am {date}",
+      "syncsPlanned": "Das Aufräumen pausiert am {date} die geplanten Synchronisierungen dieser Datenbank. Behalten verhindert das; Später erinnern nicht.",
+      "syncsBadge": "Syncs pausieren am {date}"
     },
     "modelSwitch": {
       "switchTo": "Zu {model} wechseln",
@@ -32182,12 +32184,13 @@
       "stepNext": "Nächster Vorschlag",
       "next": {
         "title": "Was als Nächstes passiert",
-        "planned": "Aufräumen {kind, select, revoke {widerruft} other {pausiert}} es am <b>{date}</b> · {days, plural, =0 {heute} one {in # Tag} other {in # Tagen}}",
+        "planned": "Aufräumen {kind, select, revoke {widerruft es} syncs {pausiert die geplanten Synchronisierungen} other {pausiert es}} am <b>{date}</b> · {days, plural, =0 {heute} one {in # Tag} other {in # Tagen}}",
         "undoable": "Lässt sich rückgängig machen",
         "notUndoable": "Lässt sich nicht rückgängig machen",
         "consequence": {
           "pause": "Es steht still, bis jemand es fortsetzt; nichts wird gelöscht.",
-          "revoke": "Alles, was diesen Schlüssel noch sendet, wird abgewiesen und braucht einen neuen Schlüssel."
+          "revoke": "Alles, was diesen Schlüssel noch sendet, wird abgewiesen und braucht einen neuen Schlüssel.",
+          "syncs": "Die Suche funktioniert weiter mit dem, was schon da ist; die geplanten Synchronisierungen stehen still, bis jemand sie wieder einschaltet."
         },
         "nothing": "Nichts ist geplant",
         "member": "Aufräumen plant nichts für das, was dir gehört.",

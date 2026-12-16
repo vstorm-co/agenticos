@@ -32528,7 +32528,9 @@
       "pauseNow": "Pausar agora",
       "pausedBy": "Pausado pela arrumação em {date}",
       "revokePlanned": "A arrumação vai revogar esta chave em {date}. Manter impede isto; Lembrar mais tarde não.",
-      "revokeBadge": "Revogação em {date}"
+      "revokeBadge": "Revogação em {date}",
+      "syncsPlanned": "A arrumação vai pausar as sincronizações agendadas desta base em {date}. Manter impede isto; Lembrar mais tarde não.",
+      "syncsBadge": "Sincronizações pausam em {date}"
     },
     "modelSwitch": {
       "switchTo": "Trocar para {model}",
@@ -32752,12 +32754,13 @@
       "stepNext": "Próxima sugestão",
       "next": {
         "title": "O que acontece a seguir",
-        "planned": "{kind, select, revoke {Revogação} other {Pausa}} pela arrumação em <b>{date}</b> · {days, plural, =0 {hoje} one {em # dia} other {em # dias}}",
+        "planned": "{kind, select, revoke {Revogação} syncs {Pausa das sincronizações agendadas} other {Pausa}} pela arrumação em <b>{date}</b> · {days, plural, =0 {hoje} one {em # dia} other {em # dias}}",
         "undoable": "Pode ser desfeito",
         "notUndoable": "Não pode ser desfeito",
         "consequence": {
           "pause": "O recurso para até alguém retomá-lo; nada é excluído.",
-          "revoke": "Tudo o que ainda envia esta chave é recusado e precisa de uma chave nova."
+          "revoke": "Tudo o que ainda envia esta chave é recusado e precisa de uma chave nova.",
+          "syncs": "A busca continua funcionando no que já existe; as sincronizações agendadas param até alguém reativá-las."
         },
         "nothing": "Nada está planejado",
         "member": "A arrumação não planeja nada no que é seu.",

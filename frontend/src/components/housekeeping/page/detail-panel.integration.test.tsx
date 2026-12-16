@@ -699,6 +699,26 @@ describe("the Housekeeping detail panel", () => {
     expect(tip).toHaveTextContent(/Last used Oct 22/);
   });
 
+  it("says a knowledge base's planned pause stops only its scheduled syncs", async () => {
+    const base = finding({
+      id: "f7",
+      resource_type: "knowledge_base",
+      resource_id: B1,
+      resource_name: "Policies",
+      rule: "kb_unsearched",
+      reason_key: "not_searched",
+      estimated_monthly_usd: null,
+    });
+    items[`knowledge_base:${B1}`] = item(base, {
+      planned_action: PLANNED,
+      usage: usage("knowledge_base", B1, null),
+    });
+    show(`item=knowledge_base:${B1}`);
+    await heading("Policies");
+    expect(panel().getByText(/Housekeeping pauses its scheduled syncs on/)).toBeVisible();
+    expect(panel().getByText(/Search keeps working on what is already there/)).toBeVisible();
+  });
+
   it("says when a resource did nothing in the window, and counts what only it records", async () => {
     const base = finding({
       id: "f6",

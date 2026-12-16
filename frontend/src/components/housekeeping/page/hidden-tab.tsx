@@ -200,7 +200,12 @@ function HiddenCard({
       reason={{ icon, ...useReason(item) }}
       badge={
         item.state === "snoozed" &&
-        item.finding.planned_action && <PlannedActionBadge planned={item.finding.planned_action} />
+        item.finding.planned_action && (
+          <PlannedActionBadge
+            planned={item.finding.planned_action}
+            resourceType={item.finding.resource_type}
+          />
+        )
       }
       action={<UndoButton item={item} />}
     />

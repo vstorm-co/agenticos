@@ -32411,7 +32411,9 @@
       "pauseNow": "Wstrzymaj teraz",
       "pausedBy": "Wstrzymane przez porządki {date}",
       "revokePlanned": "Porządki unieważnią ten klucz {date}. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.",
-      "revokeBadge": "Unieważnienie {date}"
+      "revokeBadge": "Unieważnienie {date}",
+      "syncsPlanned": "Porządki wstrzymają zaplanowane synchronizacje tej bazy {date}. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.",
+      "syncsBadge": "Wstrzymanie synchronizacji {date}"
     },
     "modelSwitch": {
       "switchTo": "Przełącz na {model}",
@@ -32635,12 +32637,13 @@
       "stepNext": "Następna sugestia",
       "next": {
         "title": "Co stanie się dalej",
-        "planned": "Porządki {kind, select, revoke {unieważnią} other {wstrzymają}} to <b>{date}</b> · {days, plural, =0 {dzisiaj} one {za # dzień} few {za # dni} many {za # dni} other {za # dnia}}",
+        "planned": "Porządki {kind, select, revoke {unieważnią to} syncs {wstrzymają zaplanowane synchronizacje} other {wstrzymają to}} <b>{date}</b> · {days, plural, =0 {dzisiaj} one {za # dzień} few {za # dni} many {za # dni} other {za # dnia}}",
         "undoable": "Można cofnąć",
         "notUndoable": "Nie można cofnąć",
         "consequence": {
           "pause": "Przestaje działać, dopóki ktoś tego nie wznowi; nic nie jest usuwane.",
-          "revoke": "Wszystko, co wciąż wysyła ten klucz, zostanie odrzucone i będzie potrzebować nowego klucza."
+          "revoke": "Wszystko, co wciąż wysyła ten klucz, zostanie odrzucone i będzie potrzebować nowego klucza.",
+          "syncs": "Wyszukiwanie działa dalej na tym, co już jest; zaplanowane synchronizacje stoją, dopóki ktoś ich nie włączy."
         },
         "nothing": "Nic nie jest zaplanowane",
         "member": "Porządki niczego nie planują na tym, co należy do Ciebie.",

@@ -32644,7 +32644,9 @@
       "pauseNow": "Pause now",
       "pausedBy": "Paused by housekeeping on {date}",
       "revokePlanned": "Housekeeping will revoke this key on {date}. Keep it to stop this; Remind me later doesn't.",
-      "revokeBadge": "Revokes {date}"
+      "revokeBadge": "Revokes {date}",
+      "syncsPlanned": "Housekeeping will pause this base's scheduled syncs on {date}. Keep it to stop this; Remind me later doesn't.",
+      "syncsBadge": "Syncs pause {date}"
     },
     "modelSwitch": {
       "switchTo": "Switch to {model}",
@@ -32868,12 +32870,13 @@
       "stepNext": "Next suggestion",
       "next": {
         "title": "What happens next",
-        "planned": "Housekeeping {kind, select, revoke {revokes} other {pauses}} it on <b>{date}</b> · {days, plural, =0 {today} one {in # day} other {in # days}}",
+        "planned": "Housekeeping {kind, select, revoke {revokes it} syncs {pauses its scheduled syncs} other {pauses it}} on <b>{date}</b> · {days, plural, =0 {today} one {in # day} other {in # days}}",
         "undoable": "Can be undone",
         "notUndoable": "Can't be undone",
         "consequence": {
           "pause": "It stops until somebody resumes it; nothing is deleted.",
-          "revoke": "Anything still sending this key is refused and needs a new key."
+          "revoke": "Anything still sending this key is refused and needs a new key.",
+          "syncs": "Search keeps working on what is already there; its scheduled syncs stop until somebody turns them back on."
         },
         "nothing": "Nothing is planned",
         "member": "Housekeeping plans nothing on what is yours.",

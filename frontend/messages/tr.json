@@ -29422,7 +29422,9 @@
       "pauseNow": "Şimdi duraklat",
       "pausedBy": "{date} tarihinde temizlik tarafından duraklatıldı",
       "revokePlanned": "Temizlik bu anahtarı {date} tarihinde iptal edecek. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.",
-      "revokeBadge": "{date} tarihinde iptal"
+      "revokeBadge": "{date} tarihinde iptal",
+      "syncsPlanned": "Temizlik bu tabanın zamanlanmış eşitlemelerini {date} tarihinde duraklatacak. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.",
+      "syncsBadge": "Eşitlemeler {date} tarihinde duraklar"
     },
     "modelSwitch": {
       "switchTo": "{model} modeline geç",
@@ -29646,12 +29648,13 @@
       "stepNext": "Sonraki öneri",
       "next": {
         "title": "Sırada ne var",
-        "planned": "Temizlik bunu <b>{date}</b> tarihinde {kind, select, revoke {iptal ediyor} other {duraklatıyor}} · {days, plural, =0 {bugün} one {# gün sonra} other {# gün sonra}}",
+        "planned": "Temizlik <b>{date}</b> tarihinde {kind, select, revoke {bunu iptal ediyor} syncs {zamanlanmış eşitlemeleri duraklatıyor} other {bunu duraklatıyor}} · {days, plural, =0 {bugün} one {# gün sonra} other {# gün sonra}}",
         "undoable": "Geri alınabilir",
         "notUndoable": "Geri alınamaz",
         "consequence": {
           "pause": "Biri sürdürene kadar durur; hiçbir şey silinmez.",
-          "revoke": "Bu anahtarı hâlâ gönderen her şey reddedilir ve yeni bir anahtar gerekir."
+          "revoke": "Bu anahtarı hâlâ gönderen her şey reddedilir ve yeni bir anahtar gerekir.",
+          "syncs": "Arama, zaten var olanlar üzerinde çalışmaya devam eder; zamanlanmış eşitlemeler biri yeniden açana kadar durur."
         },
         "nothing": "Planlanan bir şey yok",
         "member": "Temizlik, sizin olan hiçbir şey için bir şey planlamıyor.",
