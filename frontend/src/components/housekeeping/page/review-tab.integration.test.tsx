@@ -409,6 +409,15 @@ describe("the To review tab", () => {
     expect(cards()).toEqual(order);
   });
 
+  it("waits longest first and offers no saving order to somebody who may not see spending", async () => {
+    show(false);
+    await screen.findByText("Ticket triage");
+    expect(cards()).toEqual(["Quarterly writer", "Ticket triage", "KPI pull", "OLD_TOKEN"]);
+    expect(screen.getByRole("combobox", { name: "Sort" })).toHaveTextContent("Waiting longest");
+    await userEvent.click(screen.getByRole("combobox", { name: "Sort" }));
+    expect(screen.queryByRole("option", { name: "Saving" })).toBeNull();
+  });
+
   it("changes the sort", async () => {
     show();
     await screen.findByText("Ticket triage");
