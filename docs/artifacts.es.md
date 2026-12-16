@@ -1,5 +1,5 @@
 ---
-source_sha: "a2ac4a951d7f"
+source_sha: "9f78be6876a3"
 ---
 
 # Aplicaciones { #artifacts }
@@ -612,6 +612,10 @@ revisa también los nombres de las opciones. Una aplicación sin agente de publi
 con una consulta sobre una ejecución anterior concreta solo se puede vincular a otra
 existente. Las consultas que requieren otra tabla vinculada se configuran a mano.
 Los identificadores escritos en el código se conservan.
+
+Si omites una dependencia, se omiten las acciones y consultas que la utilizan.
+Si una consulta usa una columna u opción archivada, solo puedes vincular la aplicación.
+El filtro de un paso del flujo conserva el identificador de ese paso.
 
 ## Acciones { #actions }
 

@@ -16,7 +16,7 @@ from app.schemas.resource_bundle import BundleContentLayer, BundleResource, Reso
 from app.schemas.resource_bundle import BundleResourceKind as Kind
 from app.schemas.virtual_table import ColumnDef, OptionDef, RecordFilter, RecordSort
 from app.services.portability import apps
-from app.services.portability.contracts import references_for, verify_references
+from app.services.portability.contracts import binding_omissions, references_for, verify_references
 from app.services.portability.facade import PortabilityService
 from app.services.portability.file_bundle import externalize_text, hydrate_text
 from app.services.portability.mapping import rebind_definition
@@ -65,6 +65,7 @@ async def test_selected_app_stages_raw_content_and_imports_only_a_private_static
         public_key="never-archive-this",
     )
     workflow = uuid4()
+    step = uuid4()
     source = table()
     version = ArtifactVersion(
         number=4,
@@ -73,7 +74,13 @@ async def test_selected_app_stages_raw_content_and_imports_only_a_private_static
         actions=[{"workflow_id": str(workflow), "label": "Generate"}],
         bindings=[
             query(source).model_dump(mode="json"),
-            {"kind": "workflow_log", "name": "lines", "workflow_id": str(workflow), "lines": 5},
+            {
+                "kind": "workflow_log",
+                "name": "lines",
+                "workflow_id": str(workflow),
+                "lines": 5,
+                "node_instance_id": str(step),
+            },
         ],
     )
     read = AsyncMock(return_value=app)
@@ -117,6 +124,18 @@ async def test_selected_app_stages_raw_content_and_imports_only_a_private_static
     target = table()
     table_source.return_value = target
     author, flow = uuid4(), uuid4()
+    omitted = rebind_definition(
+        loaded,
+        {
+            f"workflow/{workflow}": None,
+            f"agent/{app.agent_id}": author,
+            f"table/{source.id}": None,
+        },
+        omit=binding_omissions(loaded),
+    )
+    skipped = apps.AppContent.model_validate(omitted.definition)
+    assert skipped.actions == skipped.tables == skipped.logs == []
+    assert skipped.agent_id == author
     mapped = rebind_definition(
         loaded,
         {
@@ -145,6 +164,7 @@ async def test_selected_app_stages_raw_content_and_imports_only_a_private_static
     assert old["actions"][0]["workflow_id"] == str(flow)
     bound, log = old["bindings"]
     assert log["workflow_id"] == str(flow)
+    assert log["node_instance_id"] == str(step)
     assert bound["fields"]["status"] == str(target.columns[0].id) == bound["sort"]["by"]
     assert bound["filters"][0]["value"] == str(target.columns[0].options[0].id)
     assert current["actions"] == current["bindings"] == []
@@ -175,6 +195,15 @@ async def test_selected_app_stages_raw_content_and_imports_only_a_private_static
     )
     write.assert_awaited_once()
     table_source.return_value = source
+    source.columns[0].archived = True
+    stale = await service.read(ctx, resource)
+    assert not stale.copyable and stale.definition is None
+    source.columns[0].archived = False
+    source.columns[0].options[0].archived = True
+    source.columns[0].options.append(OptionDef(id=uuid4(), label="Sent"))
+    assert await apps.export_app(db, ctx, app) is None
+    source.columns[0].options.pop()
+    source.columns[0].options[0].archived = False
     version.bindings[1]["run"] = "abcd"
     assert await apps.export_app(db, ctx, app) is None
     get_version.return_value = None
@@ -186,6 +215,9 @@ async def test_refuse_missing_mismatched_and_unreadable_columns(
 ) -> None:
     t = table()
     binding = query(t)
+    empty = RecordFilter(column_id=t.columns[0].id, op="is_null", value=True)
+    by_empty = binding.model_copy(update={"filters": [empty]})
+    assert apps.TableQuery.from_query(by_empty, t).filters[0].value is True
     portable = apps.TableQuery.from_query(binding, t)
     binding.sort = RecordSort()
     assert apps.TableQuery.from_query(binding, t).sort.by == "created_at"

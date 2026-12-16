@@ -1,5 +1,5 @@
 ---
-source_sha: "a2ac4a951d7f"
+source_sha: "9f78be6876a3"
 ---
 
 # Aplikacje { #artifacts }
@@ -611,6 +611,10 @@ też nazwy opcji. Aplikację bez agenta publikującego lub z zapytaniem o konkre
 historyczne uruchomienie możesz tylko powiązać z istniejącą aplikacją. Zapytania
 wymagające dodatkowej tabeli trzeba skonfigurować ręcznie. Identyfikatory wpisane
 bezpośrednio w kodzie strony pozostają bez zmian.
+
+Pominięcie zależności pomija też akcje i zapytania, które jej używają.
+Aplikację z zapytaniem do archiwalnej kolumny lub opcji można tylko powiązać.
+Filtr kroku workflow zachowuje identyfikator kroku.
 
 ## Akcje { #actions }
 
