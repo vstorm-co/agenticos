@@ -1,5 +1,5 @@
 ---
-source_sha: "12041c2bdf82"
+source_sha: "8c19de238b5e"
 ---
 
 # Governance { #governance }
@@ -3135,6 +3135,15 @@ Hoy se generan estas sugerencias:
   como un solo total, así que se deja fuera un agent cuya versión nombra
   también otro modelo, para un revisor, un especialista o una capability.
 
+Sobre las pestañas de un agent, los elementos archivados que aún vincula, la
+sugerencia del modelo costoso y la tarjeta Usage con su otra sugerencia se
+muestran en una fila, una línea cada una y una columna por cada tarjeta que
+aplica, apiladas en una pantalla estrecha: cuántos elementos archivados usa,
+cuánto gasta y podría ahorrar, y cuándo se ejecutó por última vez y cuánto
+costó en 30 días. **Details** abre las tarjetas completas con **Restore**,
+**Unbind**, **Review** y las cifras tras **?**; la página recuerda para cada
+agent si están abiertas, y empiezan cerradas.
+
 Los demás umbrales se guardan para las sugerencias que los leen. Cómo aparece
 una sugerencia en la página Rutinas se describe en
 [Limpieza de rutinas](triggers.md#housekeeping).
@@ -3480,11 +3489,15 @@ Las pestañas:
   primero las mayores ganancias, lo que ahorra algo o vence esta semana, y
   **Show the other N** muestra el resto. Los filtros la acotan por tipo,
   propietario y motivo, una búsqueda por nombre, y se ordena por ahorro, por
-  cuánto lleva esperando o por cuándo vence su acción.
+  cuánto lleva esperando o por cuándo vence su acción. Cuando eres
+  propietario de algún recurso de la lista, los tuyos van primero bajo
+  **Yours**, luego **Others**, cada grupo en ese orden, y la vista de las
+  mayores ganancias nunca oculta los tuyos; el panel de detalle marca los
+  tuyos con una insignia **Yours**.
 - **Hidden and kept** muestra una tarjeta por cada cosa que pospusiste, con el
   día en que vuelve y **Remind me now**; por cada una para la que elegiste
   **Never**, con **Undo**; y por cada conservación de aquello sobre lo que
-  puedes actuar, con el motivo o la nota, hasta cuándo, quién lo conservó y
+  puedes actuar, con el motivo y la nota, si la hay, hasta cuándo, quién lo conservó y
   **Dejar de conservar**. Un filtro con recuentos elige una de las tres, y una
   búsqueda acota por nombre. Cada nombre abre la página del recurso, o su lista
   completa donde no la tiene.

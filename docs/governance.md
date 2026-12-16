@@ -2939,6 +2939,14 @@ These suggestions are raised today:
   A run records its tokens as one total, so an agent whose version also names
   another model, for a reviewer, a specialist or a capability, is left out.
 
+Above an agent's tabs, the archived items it still binds, the costly-model
+suggestion and the Usage card with its other suggestion sit in one row, one
+line each and one column per card that applies, stacked on a narrow screen:
+how many archived items it uses, what it spends and could save, and when it
+last ran and what it cost in 30 days. **Details** opens the full cards with
+**Restore**, **Unbind**, **Review** and the **?** figures; the page remembers
+for each agent whether they are open, and they start closed.
+
 The other thresholds are kept for the suggestions that read them. See
 [Housekeeping for routines](triggers.md#housekeeping) for how a suggestion
 appears on the Routines page.
@@ -3259,10 +3267,13 @@ The tabs:
   no filter, it shows the biggest wins first, those that save something or are
   due this week, and **Show the other N** lists the rest. Filters narrow it by
   type, owner and reason, a search by name, and it sorts by saving, by how long
-  a resource has waited or by when its action is due.
+  a resource has waited or by when its action is due. When you own any listed
+  resource, yours come first under **Yours**, then **Others**, each in that
+  order, and the biggest-wins view never folds yours away; the detail panel
+  marks your own with a **Yours** badge.
 - **Hidden and kept** shows a card for each thing you snoozed, with the day it
   returns and **Remind me now**; each you chose **Never** for, with **Undo**;
-  and each keep on what you may act on, with the reason or note, until when,
+  and each keep on what you may act on, with the reason and any note, until when,
   who kept it and **Stop keeping**. A filter with counts picks one of the three,
   and a search narrows by name. Each name opens the resource's page, or its
   whole list where it has none.

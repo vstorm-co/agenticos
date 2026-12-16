@@ -1,5 +1,5 @@
 ---
-source_sha: "12041c2bdf82"
+source_sha: "8c19de238b5e"
 ---
 
 # Governance { #governance }
@@ -3104,6 +3104,15 @@ Dziś pojawiają się te podpowiedzi:
   jako jedną sumę, więc agent, którego wersja wskazuje też inny model, dla
   recenzenta, specjalisty lub capability, jest pomijany.
 
+Nad zakładkami agenta zarchiwizowane elementy, które wciąż wiąże, podpowiedź o
+kosztownym modelu i karta Użycie z jego inną podpowiedzią stoją w jednym
+rzędzie, po jednej linii i jednej kolumnie na każdą kartę, która ma
+zastosowanie, a na wąskim ekranie jedna pod drugą: ile zarchiwizowanych
+elementów używa, ile wydaje i ile mógłby zaoszczędzić oraz kiedy ostatnio
+działał i ile kosztował w 30 dniach. **Szczegóły** otwierają pełne karty z
+**Przywróć**, **Odepnij**, **Przejrzyj** i liczbami pod **?**; strona pamięta
+dla każdego agenta, czy są otwarte, a na początku są zamknięte.
+
 Pozostałe progi czekają na podpowiedzi, które z nich korzystają. Jak podpowiedź
 wygląda na stronie Rutyny, opisuje
 [Porządki w rutynach](triggers.md#housekeeping).
@@ -3442,11 +3451,14 @@ Zakładki:
   pokazuje najpierw największe zyski, czyli to, co coś oszczędza albo przypada
   na ten tydzień, a **Pokaż pozostałe N** wyświetla resztę. Filtry zawężają ją
   według typu, właściciela i powodu, wyszukiwarka według nazwy, a sortuje się
-  według oszczędności, czasu oczekiwania albo terminu działania.
+  według oszczędności, czasu oczekiwania albo terminu działania. Gdy jesteś
+  właścicielem któregoś zasobu z listy, Twoje są pierwsze pod **Twoje**, potem
+  **Pozostałe**, każde w tej kolejności, a widok największych zysków nigdy ich
+  nie zwija; panel szczegółów oznacza Twoje plakietką **Twoje**.
 - **Ukryte i zachowane** pokazuje kartę dla każdej rzeczy, którą odłożyłeś, z
   dniem powrotu i **Przypomnij teraz**; dla każdej, dla której wybrałeś
   **Nigdy**, z **Cofnij**; i dla każdego zachowania tego, z czym możesz coś
-  zrobić, z powodem albo notatką, terminem, osobą, która zachowała, i
+  zrobić, z powodem i ewentualną notatką, terminem, osobą, która zachowała, i
   **Przestań zachowywać**. Filtr z licznikami wybiera jedną z trzech, a
   wyszukiwarka zawęża według nazwy. Każda nazwa otwiera stronę zasobu, a gdy jej
   nie ma, całą jego listę.

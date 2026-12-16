@@ -1,5 +1,5 @@
 ---
-source_sha: "12041c2bdf82"
+source_sha: "8c19de238b5e"
 ---
 
 # Governance { #governance }
@@ -3318,6 +3318,16 @@ Heute entstehen diese Vorschläge:
   vor, dessen Version noch ein anderes Modell nennt, für einen Reviewer, einen
   Spezialisten oder eine Capability.
 
+Über den Tabs eines Agents stehen die archivierten Elemente, die er noch
+bindet, der Vorschlag zum teuren Modell und die Karte Nutzung mit seinem
+anderen Vorschlag in einer Reihe, je eine Zeile und eine Spalte pro Karte, die
+zutrifft, auf einem schmalen Bildschirm untereinander: wie viele archivierte
+Elemente er nutzt, was er ausgibt und sparen könnte, und wann er zuletzt lief
+und was er in 30 Tagen gekostet hat. **Details** öffnet die vollständigen
+Karten mit **Wiederherstellen**, **Lösen**, **Prüfen** und den Zahlen hinter
+**?**; die Seite merkt sich für jeden Agent, ob sie offen sind, und sie
+beginnen geschlossen.
+
 Die übrigen Schwellen sind für die Vorschläge hinterlegt, die sie lesen. Wie
 ein Vorschlag auf der Seite Routinen erscheint, beschreibt
 [Aufräumen bei Routinen](triggers.md#housekeeping).
@@ -3684,10 +3694,14 @@ Die Tabs:
   etwas spart oder diese Woche fällig ist, und **Die anderen N zeigen** listet
   den Rest. Filter grenzen sie nach Typ, Eigentümer und Grund ein, eine Suche
   nach Name, und sortiert wird nach Ersparnis, Wartezeit oder Fälligkeit.
+  Gehört dir eine der gelisteten Ressourcen, stehen deine zuerst unter
+  **Deine**, dann **Andere**, jeweils in dieser Reihenfolge, und die Ansicht
+  der größten Gewinne klappt deine nie weg; das Detailfenster markiert deine
+  mit dem Abzeichen **Deins**.
 - **Ausgeblendet und behalten** zeigt eine Karte für alles, was du
   zurückgestellt hast, mit dem Tag seiner Rückkehr und **Jetzt erinnern**; für
   alles, wofür du **Nie** gewählt hast, mit **Rückgängig**; und für jedes
-  Behalten von etwas, worum du dich kümmern darfst, mit Grund oder Notiz, bis
+  Behalten von etwas, worum du dich kümmern darfst, mit Grund und einer etwaigen Notiz, bis
   wann, wer es behalten hat und **Nicht mehr behalten**. Ein Filter mit Zahlen
   wählt eines der drei, eine Suche grenzt nach Name ein. Jeder Name öffnet die
   Seite der Ressource oder, wo sie keine hat, ihre ganze Liste.
