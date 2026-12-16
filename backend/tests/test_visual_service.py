@@ -1029,20 +1029,32 @@ class TestThumbnailDrawnOnDemand:
         ):
             await VisualService(MagicMock()).thumbnail(ctx, uuid.uuid4())
 
-    async def test_a_drawing_that_will_not_render_has_no_thumbnail(self) -> None:
+    @pytest.mark.parametrize("failure", ["unavailable", "timeout"])
+    async def test_a_drawing_that_will_not_render_has_no_thumbnail(self, failure: str) -> None:
+        from app.services import visual_render
+
         ctx = _ctx()
+        call = ToolCallArgs("d", "draw", {"title": "P", "kind": "svg", "content": SVG})
+        refused = (
+            visual_render.RenderUnavailableError("no browser")
+            if failure == "unavailable"
+            else TimeoutError()
+        )
         with (
             patch(
                 "app.services.visual.visual_repo.get", new=AsyncMock(return_value=self._row(ctx))
             ),
             patch(
                 "app.services.visual.conversation_repo.tool_call_in_conversation",
-                new=AsyncMock(return_value=None),
+                new=AsyncMock(return_value=call),
             ),
             patch("app.services.visual_render.available", return_value=True),
+            patch("app.services.visual_render.render_png", new=AsyncMock(side_effect=refused)),
+            patch("app.services.visual.visual_repo.update", new=AsyncMock()) as update,
             pytest.raises(NotFoundError),
         ):
             await VisualService(MagicMock()).thumbnail(ctx, uuid.uuid4())
+        update.assert_not_awaited()
 
     def test_svg_aspect_reads_the_view_box(self) -> None:
         assert visuals.svg_aspect('<svg viewBox="0 0 200 100">') == 0.5
