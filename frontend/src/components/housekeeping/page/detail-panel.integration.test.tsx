@@ -468,10 +468,41 @@ describe("the Housekeeping detail panel", () => {
     expect(panel().getByTitle(/Ada Lovelace/)).toBeVisible();
     expect(panel().getByText("could save a month")).toBeVisible();
     expect(panel().getAllByRole("listitem", { name: /^Week of / })).toHaveLength(13);
+    expect(panel().getByText("The suggestion uses the last 30 days.")).toBeVisible();
     expect(panel().getByText("Cost by month")).toBeVisible();
     expect(panel().getByText(/Acting on the suggestion would save about/)).toBeVisible();
     expect(panel().getByText("Failed")).toBeVisible();
   });
+
+  it.each([
+    [
+      true,
+      "About $6.00 a month at the current schedule, about $0.21 at the suggested one: $5.79 less.",
+    ],
+    [false, null],
+  ])(
+    "says which schedule a cadence suggestion proposes and how it saves (amounts %s)",
+    async (money, calculation) => {
+      moneyVisible = money;
+      const cadence = finding({
+        id: "f-cadence",
+        rule: "routine_cadence",
+        reason_key: "fires_more_than_read",
+        params: money
+          ? { proposed_interval_seconds: 7 * 86400, monthly_cost: "6.000000", cost_30d: "6.000000" }
+          : { proposed_interval_seconds: 7 * 86400 },
+        estimated_monthly_usd: money ? "5.785714" : null,
+      });
+      items[`routine:${R1}`] = item(cadence, { suggestions: [cadence] });
+      show(`item=routine:${R1}`);
+      await heading("Daily digest");
+
+      expect(panel().getByText("Suggested schedule: Every 7 days.")).toBeVisible();
+      if (calculation === null)
+        expect(panel().queryByText(/at the current schedule/)).not.toBeInTheDocument();
+      else expect(panel().getByText(calculation)).toBeVisible();
+    },
+  );
 
   it("shows a member no amounts and no owner, and plans nothing on what is theirs", async () => {
     caller.permissions = new Set();
@@ -699,6 +730,39 @@ describe("the Housekeeping detail panel", () => {
     expect(tip).toHaveTextContent(/Last used Oct 22/);
   });
 
+  it("names the window a scheduled-run suggestion was judged on under the chart", async () => {
+    const triage = finding({
+      id: "f8",
+      rule: "eval_schedule_unchanged",
+      reason_key: "schedule_unchanged",
+      params: { unchanged: 20, runs: 24, days: 30 },
+    });
+    items[`routine:${R1}`] = item(triage);
+    show(`item=routine:${R1}`);
+    await heading("Daily digest");
+    expect(panel().getByText("The suggestion uses the last 30 days.")).toBeVisible();
+  });
+
+  it("says a knowledge base's planned pause stops only its scheduled syncs", async () => {
+    const base = finding({
+      id: "f7",
+      resource_type: "knowledge_base",
+      resource_id: B1,
+      resource_name: "Policies",
+      rule: "kb_unsearched",
+      reason_key: "not_searched",
+      estimated_monthly_usd: null,
+    });
+    items[`knowledge_base:${B1}`] = item(base, {
+      planned_action: PLANNED,
+      usage: usage("knowledge_base", B1, null),
+    });
+    show(`item=knowledge_base:${B1}`);
+    await heading("Policies");
+    expect(panel().getByText(/Housekeeping pauses its scheduled syncs on/)).toBeVisible();
+    expect(panel().getByText(/Search keeps working on what is already there/)).toBeVisible();
+  });
+
   it("says when a resource did nothing in the window, and counts what only it records", async () => {
     const base = finding({
       id: "f6",
@@ -732,6 +796,7 @@ describe("the Housekeeping detail panel", () => {
     show(`item=knowledge_base:${B1}`);
     expect(await heading("Unnamed resource")).toBeVisible();
     expect(panel().getByText("It wasn't synced or searched in these 90 days")).toBeVisible();
+    expect(panel().queryByText(/The suggestion uses the last/)).not.toBeInTheDocument();
     expect(panel().getByText("Agents calling")).toBeVisible();
     expect(panel().getByText("Agents using it").nextElementSibling).toHaveTextContent("4");
     expect(panel().getByText("Not on record")).toBeVisible();

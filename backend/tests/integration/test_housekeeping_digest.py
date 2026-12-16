@@ -232,6 +232,23 @@ class TestWhatAMemberIsTold:
         [row] = await _digests(db, tenant.owner)
         assert row.summary == "Housekeeping: 7 things to review in Acme"
 
+    async def test_a_total_in_another_currency_is_the_sum_of_the_converted_amounts_printed(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        tenant.org.reporting_quote = {"currency": "EUR", "units_per_usd": "0.92"}
+        for _ in range(3):
+            await _unused(tenant, saving="10.104")
+        await db.flush()
+
+        await _send(tenant)
+
+        context = await _context(db, tenant.owner)
+        items = context["items"]
+        assert isinstance(items, list)
+        assert [item["item_saving"] for item in items] == ["EUR 9.30"] * 3
+        assert context["saving_reported"] == "27.90"
+        assert "EUR 27.90" in str(context["t_intro"])
+
     async def test_links_name_the_organization(self, db: AsyncSession, tenant: Tenant) -> None:
         await _unused(tenant)
 

@@ -301,7 +301,9 @@ export function TriggerRow({
                 </p>
               )}
               {finding && <FindingBadge finding={finding} />}
-              {finding && pending && <PlannedActionBadge planned={pending} />}
+              {finding && pending && (
+                <PlannedActionBadge planned={pending} resourceType="routine" />
+              )}
             </div>
           )}
           {/* Running text, not a wrapping flex row: a row broke after the dot and

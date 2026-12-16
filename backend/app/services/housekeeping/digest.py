@@ -13,6 +13,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.currency import ReportingQuote
 from app.core.permissions import AuthContext, OrgRoleName, Perm, role_has
 from app.db.models.housekeeping import HousekeepingFinding
 from app.db.models.notification import NotificationEventType
@@ -24,9 +25,10 @@ from app.schemas.housekeeping import (
     HousekeepingDigestOrganization,
     HousekeepingDigestType,
 )
+from app.services.currency import CurrencyService
 from app.services.housekeeping.describe import Description, describe
 from app.services.housekeeping.digest_i18n import locale_of, phrase, reason, type_line
-from app.services.housekeeping.service import HousekeepingService, zone_of
+from app.services.housekeeping.service import HousekeepingService, sum_of_cents, zone_of
 from app.services.housekeeping.visibility import may_see_money
 from app.services.notifications import NotificationService
 
@@ -189,8 +191,13 @@ def _in_language(
 
 
 def _total(findings: list[HousekeepingFinding]) -> Decimal | None:
-    total = sum((_saving(finding) for finding in findings), Decimal(0))
+    total = sum_of_cents(_saving(finding) for finding in findings)
     return total or None
+
+
+def _reported(findings: list[HousekeepingFinding], quote: ReportingQuote) -> Decimal | None:
+    """The total in the reporting currency, each part converted and rounded before adding."""
+    return CurrencyService.reported_sum(quote, (_saving(finding) for finding in findings)) or None
 
 
 class Digest:
@@ -205,6 +212,7 @@ class Digest:
         self.organization_id = organization_id
         self.now = now
         self._service = HousekeepingService(db)
+        self._quote = ReportingQuote()
 
     async def send(self) -> int:
         """Write the digest to every member due it who has something to review.
@@ -216,6 +224,7 @@ class Digest:
         """
         if not await self._service.enabled(self.organization_id):
             return 0
+        self._quote = await CurrencyService(self.db).reporting_quote(self.organization_id)
         due = await due_members(self.db, now=self.now, organization_id=self.organization_id)
         organization = (
             await self._organization()
@@ -270,6 +279,7 @@ class Digest:
             path=landing(member.role, top, self.organization_id),
             count=len(resources),
             estimated_monthly_usd=_total(resources) if money else None,
+            estimated_monthly_reported=_reported(resources, self._quote) if money else None,
             items=[
                 HousekeepingDigestItem(
                     resource_type=finding.resource_type,
@@ -315,6 +325,7 @@ class Digest:
         return HousekeepingDigestOrganization(
             count=len(resources),
             estimated_monthly_usd=_total(resources),
+            estimated_monthly_reported=_reported(resources, self._quote),
             types=_types(resources, "en", self.organization_id),
             keeps_expiring=expiring,
         )

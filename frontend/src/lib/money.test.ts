@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  sumOfCents,
   averageUsd,
   canonicalUsd,
   compareUsd,
@@ -160,4 +161,35 @@ it("normalizes API amounts and compares exact monetary bounds", () => {
   expect(compareUsd("25", "25.0000")).toBe(0);
   expect(compareUsd("invalid", "25")).toBeNull();
   expect(compareUsd("25", "invalid")).toBeNull();
+});
+
+describe("adding amounts as they are read", () => {
+  it("rounds each part to the cent before adding, so the total matches the parts shown", () => {
+    expect(sumOfCents(["10.104", "10.104", "10.104"])).toBe("30.30");
+  });
+
+  it("counts a missing amount as zero", () => {
+    expect(sumOfCents([null, "1.005", undefined])).toBe("1.00");
+    expect(sumOfCents([])).toBe("0.00");
+  });
+
+  it("converts and rounds each dollar part before adding, never the dollar total", () => {
+    const money = moneyFor({ ...context, currency: "EUR", reporting_units_per_usd: "0.92" });
+    const parts = ["10.104", "10.104", "10.104"];
+    const read = (text: string) => text.replace(/\s/g, " ");
+    expect(parts.map((part) => read(money.format(part, "en")))).toEqual([
+      "EUR 9.30",
+      "EUR 9.30",
+      "EUR 9.30",
+    ]);
+    expect(money.total(parts)).toBe("27.90");
+    expect(read(money.reported(money.total(parts), "en"))).toBe("EUR 27.90");
+    expect(read(money.format("30.312", "en"))).toBe("EUR 27.89");
+  });
+
+  it("totals nothing without a rate, and shows a missing reported amount as a dash", () => {
+    const money = moneyFor({ ...context, reporting_units_per_usd: null });
+    expect(money.total(["1"])).toBeNull();
+    expect(moneyFor(context).reported(null, "en")).toBe("—");
+  });
 });

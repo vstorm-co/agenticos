@@ -9,6 +9,7 @@ import { useHousekeepingDecisions } from "@/hooks/use-housekeeping-findings";
 import { getErrorMessage } from "@/lib/api-error";
 import type { HousekeepingKeep } from "@/lib/housekeeping-api";
 import { useAuthStore } from "@/stores";
+import { useStopKeeping } from "./stop-keeping";
 
 /**
  * A list row's sign that somebody kept the resource: until when and by whom, with
@@ -27,6 +28,8 @@ export function KeptBadge({ keep }: { keep: HousekeepingKeep }) {
       : new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(keep.expires_at));
   let who = keep.decided_by_name ? "named" : "nobody";
   if (keep.decided_by_user_id !== null && keep.decided_by_user_id === me) who = "you";
+
+  const stopKeeping = useStopKeeping(stop);
 
   async function stop() {
     try {
@@ -50,11 +53,12 @@ export function KeptBadge({ keep }: { keep: HousekeepingKeep }) {
         disabled={revoke.isPending}
         onClick={(event) => {
           event.stopPropagation();
-          void stop();
+          stopKeeping.request(keep);
         }}
       >
         {t("stop")}
       </Button>
+      {stopKeeping.confirm}
     </span>
   );
 }

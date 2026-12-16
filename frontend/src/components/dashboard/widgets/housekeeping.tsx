@@ -20,6 +20,7 @@ import { ROUTES } from "@/lib/constants";
 import { Perm } from "@/types/permissions";
 import { WidgetFrame } from "../widget-frame";
 import { WidgetErrorBody, WidgetSkeleton } from "../widget-states";
+import { reportedTotal, sectionItems } from "@/components/housekeeping/page/sections";
 import { MeasureSwitch, TypeBars, WeeklyTrend, type Measure } from "./housekeeping-charts";
 import { TYPES, resourceHref, topFindings } from "./housekeeping-links";
 import { HousekeepingRowActions } from "./housekeeping-row-actions";
@@ -60,13 +61,8 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
       summary.data !== undefined &&
       (off ? personal : count === 0 && !(personal && history.recent)));
   const moneyVisible = summary.data?.money_visible === true;
-  const amounts = items.flatMap((item) =>
-    item.estimated_monthly_usd === null ? [] : [Number(item.estimated_monthly_usd)],
-  );
-  const amount =
-    moneyVisible && amounts.length > 0
-      ? money.format(String(amounts.reduce((total, value) => total + value, 0)), locale)
-      : null;
+  const total = reportedTotal(items);
+  const amount = moneyVisible && total !== null ? money.reported(total, locale) : null;
   const shown: Measure = moneyVisible ? measure : "count";
 
   return (
@@ -107,7 +103,7 @@ export function HousekeepingWidget({ title, hint, options }: DashboardWidgetProp
             </div>
             <HousekeepingHint />
             <div className="grid gap-6 @2xl/widget:flex-1 @2xl/widget:grid-cols-2">
-              <TypeBars items={items} measure={shown} />
+              <TypeBars items={sectionItems(items)} measure={shown} />
               {weekly.error ? (
                 <WidgetErrorBody onRetry={() => void weekly.refetch()} />
               ) : (

@@ -342,7 +342,7 @@ function KBCard({ kb, finding }: { kb: KnowledgeBase; finding?: HousekeepingFind
           <h3 className="text-foreground line-clamp-2 font-semibold break-words">{kb.name}</h3>
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <AudienceChip visibility={kb.visibility ?? "private"} groups={kb.shared_groups} />
-            {pausing && <PlannedActionBadge planned={pausing} />}
+            {pausing && <PlannedActionBadge planned={pausing} resourceType="knowledge_base" />}
           </div>
           {finding && <FindingSlot finding={finding} />}
         </div>

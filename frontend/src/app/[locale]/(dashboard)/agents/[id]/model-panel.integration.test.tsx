@@ -972,7 +972,7 @@ describe("the housekeeping row above the tabs", () => {
     await screen.findByRole("note", { name: "Costly model" });
     expect(strip()).toHaveAttribute("data-columns", "3");
     expect(screen.getByRole("note", { name: "Archived items" })).toHaveTextContent(
-      "1 archived item in use · Refunds",
+      "1 archived item still linked · Refunds",
     );
     expect(screen.getByRole("note", { name: "Costly model" })).toHaveTextContent(
       "Spending $5.54 · Could save $3.56/mo",

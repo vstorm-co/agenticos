@@ -13,6 +13,7 @@ import { ROUTES } from "@/lib/constants";
 import type { HousekeepingResourceType } from "@/lib/housekeeping-api";
 import { HousekeepingHint, useHousekeepingHint } from "./housekeeping-hint";
 import { HousekeepingNotice, ReviewButton } from "./housekeeping-notice";
+import { reportedTotal } from "./page/sections";
 
 /**
  * Dismissals live in this browser, keyed by organization and list, and hold when
@@ -161,13 +162,8 @@ export function HousekeepingBanner({
   const since = items
     .map((item) => item.oldest_since)
     .reduce((earliest, value) => (value < earliest ? value : earliest));
-  const amounts = items.flatMap((item) =>
-    item.estimated_monthly_usd === null ? [] : [Number(item.estimated_monthly_usd)],
-  );
-  const amount =
-    summary.money_visible && amounts.length > 0
-      ? money.format(String(amounts.reduce((total, value) => total + value, 0)), locale)
-      : null;
+  const total = reportedTotal(items);
+  const amount = summary.money_visible && total !== null ? money.reported(total, locale) : null;
 
   return (
     <HousekeepingNotice

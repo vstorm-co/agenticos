@@ -24,6 +24,7 @@ import { FindingActions, type FindingAction } from "./finding-actions";
 import { FindingBadge } from "./finding-badge";
 import { HousekeepingNotice } from "./housekeeping-notice";
 import { announced, PlannedActionBadge, PlannedActionMenu } from "./planned-pause";
+import { useStopKeeping } from "./stop-keeping";
 import { StripCell, StripLine } from "./strip";
 
 /** How the card words a use, by what using the resource means. */
@@ -124,6 +125,14 @@ export function UsageCard({ resourceType, resourceId, review: reviewing }: Usage
   const readerId = usage?.last_used_by_user_id ?? null;
   const { members } = useMembers(readerId !== null && readerId !== me ? (orgId ?? "") : "");
   const { revoke, unmute } = useHousekeepingDecisions();
+  const confirmStop = useStopKeeping(async (kept) => {
+    try {
+      await revoke.mutateAsync(kept.id);
+      toast.success(t("revoked"));
+    } catch (error) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  });
   const finding = reviewing?.finding;
   const pausing = reviewing?.plannedPause;
   const planned = announced(finding, pausing);
@@ -135,7 +144,7 @@ export function UsageCard({ resourceType, resourceId, review: reviewing }: Usage
   const badges = finding && (
     <div className="flex flex-wrap items-center gap-2">
       <FindingBadge finding={finding} />
-      {planned && <PlannedActionBadge planned={planned} />}
+      {planned && <PlannedActionBadge planned={planned} resourceType={resourceType} />}
     </div>
   );
   const badge = finding && <FindingBadge finding={finding} />;
@@ -180,15 +189,6 @@ export function UsageCard({ resourceType, resourceId, review: reviewing }: Usage
     try {
       await unmute.mutateAsync({ resourceType, resourceId });
       toast.success(tHousekeeping("unmuted"));
-    } catch (error) {
-      toast.error(getErrorMessage(error, tErrors));
-    }
-  }
-
-  async function stopKeeping(keepId: string) {
-    try {
-      await revoke.mutateAsync(keepId);
-      toast.success(t("revoked"));
     } catch (error) {
       toast.error(getErrorMessage(error, tErrors));
     }
@@ -239,11 +239,12 @@ export function UsageCard({ resourceType, resourceId, review: reviewing }: Usage
                   size="sm"
                   className="h-8"
                   disabled={revoke.isPending}
-                  onClick={() => void stopKeeping(keep.id)}
+                  onClick={() => confirmStop.request(keep)}
                 >
                   {t("revoke")}
                 </Button>
               )}
+              {confirmStop.confirm}
             </>
           ) : undefined
         }

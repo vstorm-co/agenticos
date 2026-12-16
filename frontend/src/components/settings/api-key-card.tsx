@@ -51,7 +51,9 @@ export function KeyReviewNote({
     <div className="mt-1.5 space-y-1">
       <div className="flex flex-wrap items-center gap-2">
         <FindingBadge finding={finding} />
-        {finding.planned_action && <PlannedActionBadge planned={finding.planned_action} />}
+        {finding.planned_action && (
+          <PlannedActionBadge planned={finding.planned_action} resourceType="api_key" />
+        )}
       </div>
       <KeyUsage apiKey={key} />
     </div>

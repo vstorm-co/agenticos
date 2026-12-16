@@ -305,6 +305,7 @@ class TestCadence:
         assert finding.params["read_every_days"] == 30
         assert finding.params["proposed_interval_seconds"] == 30 * 86400
         assert finding.params["cost_30d"] == "12.000000"
+        assert finding.params["monthly_cost"] == "12.000000"
         # Thirty fires at 0.40 each, one a month instead: 12 * (1 - 1/30).
         assert finding.estimated_monthly_usd == Decimal("11.600000")
 
@@ -478,6 +479,9 @@ class TestUnchanged:
         finding = await _finding(db, routine.id, "routine_unchanged")
         assert finding.params["fires_every_days"] == 7.0
         assert finding.params["proposed_interval_seconds"] == 14 * 86400
+        # A month at the weekly schedule, not at the daily fires it was retimed from.
+        assert finding.params["monthly_cost"] == "0.857143"
+        assert finding.estimated_monthly_usd == Decimal("0.428571")
 
     async def test_same_answers_older_than_the_fire_window_propose_no_cadence(
         self, db: AsyncSession, tenant: Tenant

@@ -199,6 +199,11 @@ export interface HousekeepingSummaryItem {
   oldest_since: string;
   newest_since: string;
   estimated_monthly_usd: string | null;
+  /**
+   * The same saving in the reporting currency, each resource's part converted and
+   * rounded to the cent before they are added; what the console shows for the type.
+   */
+  estimated_monthly_reported: string | null;
 }
 
 export interface HousekeepingSummary {
@@ -214,6 +219,8 @@ export interface HousekeepingWeek {
   week_start: string;
   count: number;
   estimated_monthly_usd: string | null;
+  /** The same saving in the reporting currency, added up as a summary item's is. */
+  estimated_monthly_reported: string | null;
 }
 
 /** What the caller had to review at the end of each of the last eight weeks, oldest first. */
@@ -238,6 +245,8 @@ export interface HousekeepingKeep {
   parent_id?: string | null;
   owner?: HousekeepingOwner | null;
   identity?: HousekeepingIdentity | null;
+  /** When the pause this keep called off comes back if it is withdrawn; null when none would. */
+  pause_returns_on?: string | null;
 }
 
 /** The query naming one resource type, or none for every type. */
@@ -383,6 +392,7 @@ export type HousekeepingHistoryKind =
   | "restored"
   | "resumed"
   | "pause_planned"
+  | "pause_replanned"
   | "revocation_planned"
   | "revocation_withdrawn"
   | "pause_failed"

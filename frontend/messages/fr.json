@@ -1291,16 +1291,16 @@
       "delegators": "{named, plural, =0 {{hidden, plural, one {# agent que vous ne voyez pas lui délègue des tâches} other {# agents que vous ne voyez pas lui délèguent des tâches}}} other {Agents qui lui délèguent des tâches : <names></names>{hidden, plural, =0 {} other { et # autres que vous ne voyez pas}}}}. Leurs runs échouent tant qu'il est archivé."
     },
     "archivedBinding": {
-      "notice": "La base de connaissances »{name}« est archivée — l’agent ne l’utilise pas",
+      "notice": "La base de connaissances »{name}« est archivée et ignorée quand l’agent s’exécute",
       "restore": "Restaurer",
       "unbind": "Délier",
       "publishNote": "{count, plural, =1 {La base de connaissances archivée {names} reste liée, et l’agent ne la consultera pas.} other {Les bases de connaissances archivées {names} restent liées, et l’agent ne les consultera pas.}}",
-      "skillNotice": "Le skill »{name}« est archivé — l’agent ne l’utilise pas",
+      "skillNotice": "Le skill »{name}« est archivé et ignoré quand l’agent s’exécute",
       "publishSkillNote": "{count, plural, =1 {Le skill archivé {names} reste lié, et l’agent ne le chargera pas.} other {Les skills archivés {names} restent liés, et l’agent ne les chargera pas.}}",
-      "connectionNotice": "La connexion MCP »{name}« est archivée — l’agent n’utilise pas ses outils",
+      "connectionNotice": "La connexion MCP »{name}« est archivée ; ses outils sont ignorés quand l’agent s’exécute",
       "publishConnectionNote": "{count, plural, =1 {La connexion MCP archivée {names} reste liée, et l’agent n’utilisera pas ses outils.} other {Les connexions MCP archivées {names} restent liées, et l’agent n’utilisera pas leurs outils.}}",
       "title": "Éléments archivés",
-      "summary": "{count, plural, one {# élément archivé utilisé} other {# éléments archivés utilisés}} · {names}"
+      "summary": "{count, plural, one {# élément archivé encore lié} other {# éléments archivés encore liés}} · {names}"
     },
     "profileSettings": "Paramètres du profil"
   },
@@ -4389,7 +4389,7 @@
         "review": "{count, plural, =1 {1 réponse à revoir} other {# réponses à revoir}}",
         "suites": "{count, plural, =1 {1 suite en échec} other {# suites en échec}}",
         "suggestions": "{count, plural, one {# suggestion dans la boîte de réception} other {# suggestions dans la boîte de réception}}",
-        "deadlines": "{count, plural, one {# mise en pause ou révocation prévue cette semaine} other {# mises en pause ou révocations prévues cette semaine}}"
+        "deadlines": "{count, plural, one {# pause ou révocation prévue que vous pouvez traiter cette semaine} other {# pauses ou révocations prévues que vous pouvez traiter cette semaine}}"
       },
       "summary": "Vos agents se sont exécutés <b>{runs, plural, =0 {aucune fois} =1 {une fois} other {# fois}}</b> sur cette période. {waiting, plural, =0 {Rien ne vous attend.} =1 {<b>Un appel</b> vous attend.} other {<b># appels</b> vous attendent.}}",
       "help": "Votre journée en un coup d'œil : ce qu'ont fait vos agents, ce qui vous attend et ce qui reste à configurer. Les onglets passent de votre travail à l'organisation et au déploiement."
@@ -8961,7 +8961,8 @@
       "backgroundServices": "Services en arrière-plan",
       "deploymentAdminHint": "Dispose de toutes les autorisations dans cette organisation, quel que soit le rôle attribué.",
       "removeFromOrganization": "Retirer de l'organisation",
-      "removeMemberHint": "{name} perd immédiatement l'accès à cette organisation. Son compte et ses autres organisations restent."
+      "removeMemberHint": "{name} perd immédiatement l'accès à cette organisation. Son compte et ses autres organisations restent.",
+      "tabUnavailable": "Cet onglet ne vous est pas accessible dans cette organisation ; les membres sont affichés à la place."
     },
     "rag": {
       "active": "Actif",
@@ -12361,7 +12362,8 @@
       "trustsAgent": "Fait confiance à l’agent",
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Fichiers de contexte} knowledge {Bases de connaissances} table {Tables} delegate {Agents délégués} remote_agent {Agents distants} platform {Plateforme} mcp_account {Comptes MCP} chat_connection {Connexions de chat} phone {Téléphone} terminal_account {Comptes terminal} terminal_credential {Identifiants terminal} event_source {Source d’événements} other {Autre}}",
       "unnamed": "N’est plus disponible"
-    }
+    },
+    "runsNotYours": "Vous ne pouvez pas voir les runs de cette routine."
   },
   "portals": {
     "backToServices": "Retour aux services",
@@ -30485,7 +30487,7 @@
       "no_run": "Aucun run depuis {days, plural, one {# jour} other {# jours}}",
       "model_never_used": "Jamais utilisé",
       "expensive_model": "Modèle coûteux, {runs, plural, one {# run} other {# runs}} en 30 jours",
-      "archived_bindings": "Utilise {count, plural, one {# élément archivé} other {# éléments archivés}}",
+      "archived_bindings": "{count, plural, one {# élément archivé encore lié} other {# éléments archivés encore liés}}",
       "member_inactive": "Inactif depuis {days, plural, one {# jour} other {# jours}}"
     },
     "details": {
@@ -30511,7 +30513,7 @@
       "schedule_unchanged": "{unchanged} sur {runs, plural, one {# run planifié} other {# runs planifiés}} en {days} jours n'ont suivi aucun changement de l'agent ni de ce qu'il lit. Lancer seulement après un changement vérifie chaque changement une fois.",
       "no_run": "Rien ne l'a démarré depuis {days, plural, one {# jour} other {# jours}}. Les runs de test depuis l'éditeur ne comptent pas. L'archiver met ses déclencheurs en pause.",
       "model_never_used": "Rien n'a utilisé ce modèle depuis son ajout il y a {days, plural, one {# jour} other {# jours}} : aucun agent, workflow, base de connaissances ni run ne le nomme.",
-      "archived_bindings": "Utilise encore {count, plural, one {# skill, base de connaissances ou serveur MCP archivé} other {# skills, bases de connaissances ou serveurs MCP archivés}}. Retirez-les de l’agent et publiez.",
+      "archived_bindings": "Il reste lié à {count, plural, one {# skill, base de connaissances ou serveur MCP archivé, ignoré quand il s’exécute} other {# skills, bases de connaissances ou serveurs MCP archivés, ignorés quand il s’exécute}}. Retirez-les de l’agent et publiez.",
       "member_inactive": "N'a rien fait dans cette organisation depuis {days, plural, one {# jour} other {# jours}}{owned, plural, =0 {.} one { et possède # élément ici.} other { et possède # éléments ici.}}"
     },
     "expensiveModel": {
@@ -30575,7 +30577,8 @@
       "notePlaceholderPersonal": "Ce que vous voulez en retenir",
       "durationsPersonal": {
         "never": "Jusqu’à ce que vous l’arrêtiez"
-      }
+      },
+      "reasonPlaceholder": "Choisissez une raison"
     },
     "delete": {
       "title": "Supprimer {name} ?",
@@ -30676,7 +30679,8 @@
       "secretsToReview": "{count, plural, one {# clé} other {# clés}} à examiner depuis le {since}",
       "suitesToReview": "{count, plural, one {# suite d'évaluation} other {# suites d'évaluation}} à examiner depuis le {since}",
       "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} à examiner depuis le {since}",
-      "modelsToReview": "{count, plural, one {# modèle} other {# modèles}} à examiner depuis le {since}"
+      "modelsToReview": "{count, plural, one {# modèle} other {# modèles}} à examiner depuis le {since}",
+      "hintAutomatic": "Les suggestions viennent d’un passage nocturne sur ce qui est utilisé et lu. Les pauses et révocations de clés prévues ont lieu à leur date, sauf si vous conservez l’élément ; tout le reste vous attend."
     },
     "autoPause": {
       "planned": "Le rangement mettra ceci en pause le {date}. Conserver l'empêche ; Me le rappeler plus tard, non.",
@@ -30684,7 +30688,9 @@
       "pauseNow": "Mettre en pause maintenant",
       "pausedBy": "Mis en pause par le rangement le {date}",
       "revokePlanned": "Le rangement révoquera cette clé le {date}. Conserver l'empêche ; Me le rappeler plus tard, non.",
-      "revokeBadge": "Révocation le {date}"
+      "revokeBadge": "Révocation le {date}",
+      "syncsPlanned": "Le rangement mettra en pause les synchronisations planifiées de cette base le {date}. Conserver l'empêche ; Me le rappeler plus tard, non.",
+      "syncsBadge": "Synchros en pause le {date}"
     },
     "modelSwitch": {
       "switchTo": "Passer à {model}",
@@ -30705,7 +30711,9 @@
     "kept": {
       "label": "{until, select, never {Conservé} other {Conservé jusqu’au {until}}}{who, select, you { par vous} nobody {} other { par {name}}}",
       "stop": "Ne plus conserver",
-      "stopped": "N’est plus conservé"
+      "stopped": "N’est plus conservé",
+      "confirmTitle": "Ne plus le conserver ?",
+      "confirmPause": "La pause annulée par la conservation revient : le rangement le met en pause le {date}. Ses suggestions reviennent aussi."
     },
     "undo": "Annuler",
     "removedFromDraft": "Retiré du brouillon. Publiez l’agent pour que ses runs cessent de l’utiliser.",
@@ -30849,7 +30857,10 @@
         "keepToCallOff": "Conservez une ressource pour annuler son action.",
         "setAside": "Mis de côté",
         "open": "Ouvrir",
-        "nothingSetAside": "Vous n'avez rien reporté, ignoré ni conservé."
+        "nothingSetAside": "Vous n'avez rien reporté, ignoré ni conservé.",
+        "plannedListed": "Cette semaine · {count} prévues · {listed} dans votre liste",
+        "othersKey": "Clé de {name} · absente de votre liste",
+        "notListed": "Absent de votre liste"
       },
       "header": {
         "rules": "Règles et réglages"
@@ -30884,7 +30895,8 @@
           "switchedOn": "<actor>{actor}</actor> · Rangement activé",
           "switchedOff": "<actor>{actor}</actor> · Rangement désactivé",
           "wound_down": "<actor>{actor}</actor> a mis en sommeil ce qui appartenait à <resource></resource>",
-          "member_removed": "<actor>{actor}</actor> a retiré <resource></resource> de l'organisation"
+          "member_removed": "<actor>{actor}</actor> a retiré <resource></resource> de l'organisation",
+          "pause_replanned": "<actor>{actor}</actor> · Pause de nouveau planifiée <resource></resource>"
         },
         "actor": "{who, select, you {Vous} policy {Le rangement} system {Le système} former {Un ancien membre} other {{name}}}",
         "caption": "qui a décidé quoi, et ce qu'a fait le rangement",
@@ -30905,12 +30917,13 @@
       "stepNext": "Suggestion suivante",
       "next": {
         "title": "Ce qui va se passer",
-        "planned": "{kind, select, revoke {Révocation} other {Mise en pause}} par le rangement le <b>{date}</b> · {days, plural, =0 {aujourd'hui} one {dans # jour} other {dans # jours}}",
+        "planned": "{kind, select, revoke {Révocation} syncs {Mise en pause des synchronisations planifiées} other {Mise en pause}} par le rangement le <b>{date}</b> · {days, plural, =0 {aujourd'hui} one {dans # jour} other {dans # jours}}",
         "undoable": "Peut être annulé",
         "notUndoable": "Ne peut pas être annulé",
         "consequence": {
           "pause": "La ressource s'arrête jusqu'à ce que quelqu'un la reprenne ; rien n'est supprimé.",
-          "revoke": "Tout ce qui envoie encore cette clé est refusé et a besoin d'une nouvelle clé."
+          "revoke": "Tout ce qui envoie encore cette clé est refusé et a besoin d'une nouvelle clé.",
+          "syncs": "La recherche continue de fonctionner sur ce qui est déjà là ; les synchronisations planifiées s'arrêtent jusqu'à ce que quelqu'un les réactive."
         },
         "nothing": "Rien n'est prévu",
         "member": "Le rangement ne prévoit rien sur ce qui vous concerne.",
@@ -30988,7 +31001,8 @@
           "agents": "Agents qui l'utilisent",
           "lastUsed": "Dernière utilisation",
           "notUsed": "Aucune trace"
-        }
+        },
+        "judgedOn": "La suggestion s'appuie sur {days, plural, one {le dernier # jour} other {les # derniers jours}}."
       },
       "months": {
         "title": "Coût par mois",
@@ -31039,7 +31053,11 @@
         "neverEffect": "Arrête ces suggestions pour cette ressource ; vous pouvez l'annuler dans Masqués et conservés.",
         "remindNowEffect": "Remet la suggestion dans À examiner dès maintenant.",
         "unmuteEffect": "Ses suggestions réapparaissent dès le prochain passage.",
-        "stopKeepingEffect": "Met fin à la conservation ; la ressource peut de nouveau être suggérée dès le prochain passage."
+        "stopKeepingEffect": "Met fin à la conservation ; la ressource peut de nouveau être suggérée dès le prochain passage.",
+        "cadence": {
+          "proposed": "Planification suggérée : {schedule}.",
+          "saving": "Environ {now} par mois avec la planification actuelle, environ {after} avec celle suggérée : {saving} de moins."
+        }
       },
       "history": {
         "title": "Historique",

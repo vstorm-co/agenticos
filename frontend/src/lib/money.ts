@@ -33,6 +33,14 @@ interface MoneyDisplay {
   /** The same reading, with a missing cost as "—" rather than zero. */
   cost(value: Amount, locale: string): string;
   formatAmount(value: number | null, locale: string, digits?: number): string;
+  /**
+   * US dollar amounts added up in this currency as they are shown: each converted and
+   * rounded to the cent first, so the total equals the sum of the parts printed beside
+   * it. Null without a rate.
+   */
+  total(values: readonly Amount[]): string | null;
+  /** An amount already in this currency, such as a `total`, in the one money reading. */
+  reported(value: Amount, locale: string): string;
 }
 
 function decimal(value: Amount): Decimal | null {
@@ -67,6 +75,20 @@ function localized(value: Decimal, currency: string, locale: string, digits: num
     .map((part) => (part.type === "fraction" ? renderedFraction : part.value))
     .join("");
   return currency === "USD" ? `$${rendered}` : rendered;
+}
+
+/**
+ * Amounts in one currency added up the way they are read: each rounded to the cent
+ * first, so a total equals the sum of the parts shown beside it. A missing amount
+ * counts as zero. Dollar amounts shown in another currency add up with `total`.
+ */
+export function sumOfCents(amounts: readonly Amount[]): string {
+  return amounts
+    .reduce<Decimal>(
+      (total, value) => total.plus((decimal(value) ?? new Money(0)).toDecimalPlaces(2)),
+      new Money(0),
+    )
+    .toFixed(2);
 }
 
 const CENT = new Money("0.01");
@@ -143,6 +165,21 @@ export function moneyFor(context: CurrencyContext | null): MoneyDisplay {
       ? shown(result, currency, locale)
       : localized(result, currency, locale, digits);
   };
+  const total = (values: readonly Amount[]): string | null =>
+    rate === null
+      ? null
+      : values
+          .reduce<Decimal>(
+            (sum, value) => sum.plus((converted(value) ?? new Money(0)).toDecimalPlaces(2)),
+            new Money(0),
+          )
+          .toFixed(2);
+  const reported = (value: Amount, locale: string): string => {
+    const parsed = value == null ? null : decimal(value);
+    return parsed === null || currency === null || !available
+      ? "—"
+      : shown(parsed, currency, locale);
+  };
   const cost = (value: Amount, locale: string): string => {
     const result = value == null ? null : converted(value);
     return result === null || currency === null ? "—" : shown(result, currency, locale);
@@ -156,6 +193,8 @@ export function moneyFor(context: CurrencyContext | null): MoneyDisplay {
     plan,
     format,
     formatAmount,
+    total,
+    reported,
     cost,
     runCost(value, partial, locale) {
       const shown = cost(value, locale);

@@ -26,6 +26,7 @@ import { formatDate } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { FindingEvidence } from "../finding-badge";
 import { PlannedActionBadge } from "../planned-pause";
+import { useStopKeeping } from "../stop-keeping";
 import { type CardOpening, ResourceCard } from "./finding-card";
 import { ReportOrder } from "./report-order";
 import type { IdentifiedResource } from "./resource-identity";
@@ -200,7 +201,12 @@ function HiddenCard({
       reason={{ icon, ...useReason(item) }}
       badge={
         item.state === "snoozed" &&
-        item.finding.planned_action && <PlannedActionBadge planned={item.finding.planned_action} />
+        item.finding.planned_action && (
+          <PlannedActionBadge
+            planned={item.finding.planned_action}
+            resourceType={item.finding.resource_type}
+          />
+        )
       }
       action={<UndoButton item={item} />}
     />
@@ -212,14 +218,29 @@ function useReason(item: Item): { title: ReactNode; detail: ReactNode } {
   const t = useTranslations("housekeeping.page.hidden");
   const tKeep = useTranslations("housekeeping.keep.reasons");
   const tUsage = useTranslations("housekeeping.usage");
+  const tActions = useTranslations("housekeeping.detail.actions");
   const locale = useLocale();
   const me = useAuthStore((state) => state.user?.id);
   switch (item.state) {
-    case "snoozed":
+    case "snoozed": {
+      const planned = item.finding.planned_action;
       return {
         title: t("comesBack", { date: formatDate(item.finding.snoozed_until, locale) }),
-        detail: <FindingEvidence finding={item.finding} />,
+        detail: (
+          <>
+            <FindingEvidence finding={item.finding} />
+            {planned && (
+              <span className="block">
+                {tActions("stillHappens", {
+                  kind: planned.kind,
+                  date: formatDate(planned.due_at, locale),
+                })}
+              </span>
+            )}
+          </>
+        ),
       };
+    }
     case "muted":
       return {
         title: t("since", { date: formatDate(item.mute.muted_at, locale) }),
@@ -262,6 +283,9 @@ function UndoButton({ item }: { item: Item }) {
       toast.error(getErrorMessage(failure, tErrors));
     }
   }
+  const stopKeeping = useStopKeeping((keep) =>
+    run(revoke.mutateAsync(keep.id), th("kept.stopped")),
+  );
 
   const [label, pending, undo] =
     item.state === "snoozed"
@@ -283,15 +307,14 @@ function UndoButton({ item }: { item: Item }) {
                 th("unmuted"),
               ),
           ]
-        : [
-            th("kept.stop"),
-            revoke.isPending,
-            () => run(revoke.mutateAsync(item.keep.id), th("kept.stopped")),
-          ];
+        : [th("kept.stop"), revoke.isPending, () => stopKeeping.request(item.keep)];
   return (
-    <Button variant="outline" size="sm" disabled={pending} onClick={() => void undo()}>
-      {label}
-    </Button>
+    <>
+      <Button variant="outline" size="sm" disabled={pending} onClick={() => void undo()}>
+        {label}
+      </Button>
+      {stopKeeping.confirm}
+    </>
   );
 }
 
@@ -319,9 +342,9 @@ export function hiddenHref(resource: HiddenResource, orgId: string | null): stri
     case "knowledge_base":
       return ROUTES.RAG_DETAIL(resource.resource_id);
     case "skill":
-      return `${ROUTES.SKILLS}?skill=${resource.resource_id}`;
+      return ROUTES.SKILL_DETAIL(resource.resource_id);
     case "skill_fork":
-      return resource.parent_id ? `${ROUTES.SKILLS}?skill=${resource.parent_id}` : ROUTES.SKILLS;
+      return resource.parent_id ? ROUTES.SKILL_DETAIL(resource.parent_id) : ROUTES.SKILLS;
     case "eval_suite":
       return resource.parent_id
         ? `${ROUTES.AGENT_DETAIL(resource.parent_id)}?tab=evals`

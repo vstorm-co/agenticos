@@ -15,9 +15,12 @@ import {
 } from "@/components/ui";
 import { useHousekeepingDecisions } from "@/hooks/use-housekeeping-findings";
 import { getErrorMessage } from "@/lib/api-error";
+import { negateUsd, sumUsd } from "@/lib/money";
+import { scheduleText } from "@/lib/trigger-format";
 import type { HousekeepingFinding, HousekeepingItem } from "@/lib/housekeeping-api";
 import { cn } from "@/lib/utils";
 import { type FindingAction, useFindingDecisions } from "../finding-actions";
+import { useStopKeeping } from "../stop-keeping";
 import { SectionTitle } from "./detail-activity";
 
 /**
@@ -54,6 +57,7 @@ export function DetailActions({
         ) : (
           <ActionRow action={open} effect={t("effect.open")} />
         )}
+        {reviewing && <CadenceProposal lead={lead} />}
         <hr className="border-border my-3" />
         {reviewing && <Decisions item={item} lead={lead} />}
         <SetAside item={item} lead={lead} />
@@ -88,6 +92,43 @@ function Rows({
         .join(" ")}
     />
   ));
+}
+
+/**
+ * The schedule a cadence suggestion proposes and how its saving is worked out: a
+ * month at the current pace less a month at the proposed one. The amounts are absent
+ * for a reader who may not see spending.
+ */
+function CadenceProposal({ lead }: { lead: HousekeepingFinding }) {
+  const t = useTranslations("housekeeping.detail.actions.cadence");
+  const tTriggers = useTranslations("triggers");
+  const locale = useLocale();
+  const money = useMoney();
+  const proposed = lead.params.proposed_interval_seconds;
+  if (typeof proposed !== "number") return null;
+  const schedule = scheduleText(
+    { schedule_kind: "interval", interval_seconds: proposed, cron_expression: null },
+    tTriggers,
+  );
+  const monthly = lead.params.monthly_cost;
+  const saving = lead.estimated_monthly_usd;
+  const lessSaving = saving === null ? null : negateUsd(saving);
+  const after =
+    typeof monthly === "string" && lessSaving !== null ? sumUsd(monthly, lessSaving) : null;
+  return (
+    <div className="text-muted-foreground space-y-1 text-xs">
+      <p>{t("proposed", { schedule })}</p>
+      {typeof monthly === "string" && saving !== null && after !== null && (
+        <p>
+          {t("saving", {
+            now: money.format(monthly, locale),
+            after: money.format(after, locale),
+            saving: money.format(saving, locale),
+          })}
+        </p>
+      )}
+    </div>
+  );
 }
 
 /** One action as a full button and the sentence saying what it changes and how to undo it. */
@@ -202,6 +243,9 @@ function SetAside({ item, lead }: { item: HousekeepingItem; lead: HousekeepingFi
       toast.error(getErrorMessage(failure, tErrors));
     }
   };
+  const stopKeeping = useStopKeeping((kept) =>
+    run(revoke.mutateAsync(kept.id), th("kept.stopped")),
+  );
   const snoozed = lead !== null && lead.snoozed_until !== null ? lead : null;
   const keep = item.keep;
   return (
@@ -238,11 +282,12 @@ function SetAside({ item, lead }: { item: HousekeepingItem; lead: HousekeepingFi
           action={{
             key: "stopKeeping",
             label: th("kept.stop"),
-            onSelect: () => void run(revoke.mutateAsync(keep.id), th("kept.stopped")),
+            onSelect: () => stopKeeping.request(keep),
           }}
           effect={t("stopKeepingEffect")}
         />
       )}
+      {stopKeeping.confirm}
     </>
   );
 }

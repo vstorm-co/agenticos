@@ -22,6 +22,7 @@ import type {
   HousekeepingResourceType,
   HousekeepingSummaryItem,
 } from "@/lib/housekeeping-api";
+import { sumOfCents } from "@/lib/money";
 
 /** One card of the To review tab when it groups by type. */
 export interface Section {
@@ -61,6 +62,19 @@ export const TYPE_ICONS = Object.fromEntries(
 export const RAIL_TYPES = 7;
 
 /**
+ * What types save between them in the reporting currency, as the sum of the amounts
+ * shown for each; null when none names one.
+ */
+export function reportedTotal(
+  items: readonly Pick<HousekeepingSummaryItem, "estimated_monthly_reported">[],
+): string | null {
+  const amounts = items.flatMap((item) =>
+    item.estimated_monthly_reported === null ? [] : [item.estimated_monthly_reported],
+  );
+  return amounts.length === 0 ? null : sumOfCents(amounts);
+}
+
+/**
  * The summary's counts and savings per section rather than per type - a routine and a
  * watch are both Routines - keyed by each section's first type, most suggestions first.
  */
@@ -80,10 +94,8 @@ export function sectionItems(items: readonly HousekeepingSummaryItem[]): Houseke
     merged.set(type, {
       ...seen,
       count: seen.count + item.count,
-      estimated_monthly_usd:
-        amounts.length === 0
-          ? null
-          : String(amounts.reduce((total, amount) => total + Number(amount), 0)),
+      estimated_monthly_usd: amounts.length === 0 ? null : sumOfCents(amounts),
+      estimated_monthly_reported: reportedTotal([seen, item]),
       oldest_since: seen.oldest_since < item.oldest_since ? seen.oldest_since : item.oldest_since,
       newest_since: seen.newest_since > item.newest_since ? seen.newest_since : item.newest_since,
     });

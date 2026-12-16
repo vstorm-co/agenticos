@@ -7,7 +7,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../messages/en.json";
 import { toast } from "sonner";
 
+import { CurrencyProvider } from "@/components/providers/currency-provider";
 import { TooltipProvider } from "@/components/ui";
+import type { CurrencyContext } from "@/lib/currency-api";
 import { apiClient } from "@/lib/api-client";
 import type {
   HousekeepingFinding,
@@ -36,7 +38,9 @@ const state = vi.hoisted(() => ({
   maySetUp: true,
   recentHistory: false,
   recentArgs: [] as unknown[],
+  currency: null as CurrencyContext | null,
 }));
+vi.mock("@/hooks/use-currencies", () => ({ useCurrencies: () => ({ data: state.currency }) }));
 vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({ can: (perm: string) => perm === "org:settings" && state.maySetUp }),
 }));
@@ -84,7 +88,11 @@ vi.mock("../primitives/trend-chart", () => ({
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/api-client", () => ({
   apiClient: {
-    get: vi.fn(async () => ({ items: [], total: 0 })),
+    get: vi.fn(async (path: string) =>
+      path === "/housekeeping/settings"
+        ? { auto_pause: { enabled: false }, key_auto_revoke_policy: { enabled: false, days: 90 } }
+        : { items: [], total: 0 },
+    ),
     post: vi.fn(async () => ({ id: "x", name: "x", is_active: false })),
     patch: vi.fn(async () => ({ id: "x", name: "x", is_active: false })),
   },
@@ -126,12 +134,15 @@ vi.mock("@/components/agents/archive-agent-dialog", () => ({
 }));
 
 function item(overrides: Partial<HousekeepingSummaryItem> = {}): HousekeepingSummaryItem {
+  const amount =
+    overrides.estimated_monthly_usd === undefined ? "30" : overrides.estimated_monthly_usd;
   return {
     resource_type: "routine",
     count: 3,
     oldest_since: "2026-11-01T00:00:00Z",
     newest_since: "2026-11-20T00:00:00Z",
-    estimated_monthly_usd: "30",
+    estimated_monthly_usd: amount,
+    estimated_monthly_reported: amount,
     ...overrides,
   };
 }
@@ -168,12 +179,14 @@ function show(personal = false) {
     <QueryClientProvider client={queryClient}>
       <NextIntlClientProvider locale="en" messages={messages}>
         <TooltipProvider>
-          <HousekeepingWidget
-            title="Housekeeping"
-            hint=""
-            period={{ preset: "30d", from: "", to: "" }}
-            options={personal ? { personal: true } : undefined}
-          />
+          <CurrencyProvider>
+            <HousekeepingWidget
+              title="Housekeeping"
+              hint=""
+              period={{ preset: "30d", from: "", to: "" }}
+              options={personal ? { personal: true } : undefined}
+            />
+          </CurrencyProvider>
         </TooltipProvider>
       </NextIntlClientProvider>
     </QueryClientProvider>,
@@ -202,6 +215,13 @@ beforeEach(() => {
   state.refetchFindings.mockReset();
   state.maySetUp = true;
   state.recentHistory = false;
+  state.currency = {
+    currency: "USD",
+    default_currency: "USD",
+    inherited: true,
+    reporting_units_per_usd: "1",
+    rates: { USD: "1" },
+  };
   summarize([]);
 });
 
@@ -300,6 +320,27 @@ describe("the housekeeping card", () => {
     expect(screen.getByRole("button", { name: /retry/i })).toBeVisible();
   });
 
+  it("totals the saving in the reporting currency as the sum of the type amounts shown", async () => {
+    state.currency = {
+      currency: "EUR",
+      default_currency: "EUR",
+      inherited: false,
+      reporting_units_per_usd: "0.92",
+      rates: { USD: "1", EUR: "0.92" },
+    };
+    const priced = { estimated_monthly_usd: "10.10", estimated_monthly_reported: "9.30" };
+    summarize([
+      item({ resource_type: "routine", ...priced }),
+      item({ resource_type: "agent", ...priced }),
+      item({ resource_type: "skill", ...priced }),
+    ]);
+    show();
+
+    expect(screen.getByText(/· could save about EUR\s27\.90 a month/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Saving" }));
+    expect(screen.getAllByText(/^EUR\s9\.30$/)).toHaveLength(3);
+  });
+
   it("counts what waits and what it saves, and reads every type", () => {
     summarize([item(), item({ resource_type: "agent", count: 2, estimated_monthly_usd: "16" })]);
     const { container } = show();
@@ -327,11 +368,11 @@ describe("the housekeeping card", () => {
 
   it.each([
     ["routine", "Routines", "/routines?show=review"],
-    ["watch", "Watches", "/routines?show=review"],
+    ["watch", "Routines", "/routines?show=review"],
     ["knowledge_base", "Knowledge bases", "/rag?show=review"],
     ["agent", "Agents", "/agents?show=review"],
     ["skill", "Skills", "/skills?show=review"],
-    ["skill_fork", "Skill forks", "/skills?show=review"],
+    ["skill_fork", "Skills", "/skills?show=review"],
     ["mcp_connection", "MCP servers", "/mcp-servers?show=review"],
     ["channel_bot", "Channel bots", "/channels?show=review"],
     ["api_key", "API keys", "/settings/api-keys?show=review"],
@@ -354,7 +395,7 @@ describe("the housekeeping card", () => {
       item({ resource_type: "workflow", count: 4, estimated_monthly_usd: null }),
       item({ resource_type: "secret", count: 2, estimated_monthly_usd: null }),
       item({ resource_type: "api_key", count: 1, estimated_monthly_usd: "4" }),
-      item({ resource_type: "watch", count: 1, estimated_monthly_usd: null }),
+      item({ resource_type: "channel_bot", count: 1, estimated_monthly_usd: null }),
     ]);
     show();
 
@@ -375,7 +416,7 @@ describe("the housekeeping card", () => {
       item({ resource_type: "workflow", count: 4 }),
       item({ resource_type: "secret", count: 2 }),
       item({ resource_type: "api_key", count: 1, estimated_monthly_usd: "0.5" }),
-      item({ resource_type: "watch", count: 1, estimated_monthly_usd: "0.25" }),
+      item({ resource_type: "channel_bot", count: 1, estimated_monthly_usd: "0.25" }),
     ]);
     show();
 
@@ -452,10 +493,10 @@ describe("the housekeeping card", () => {
     [finding({ resource_type: "watch", resource_id: "w9" }), "/routines?watch=w9"],
     [finding({ resource_type: "workflow", resource_id: "wf9" }), "/workflows/wf9"],
     [finding({ resource_type: "knowledge_base", resource_id: "kb9" }), "/rag/kb9"],
-    [finding({ resource_type: "skill", resource_id: "s9" }), "/skills?skill=s9"],
+    [finding({ resource_type: "skill", resource_id: "s9" }), "/skills/s9"],
     [
       finding({ resource_type: "skill_fork", resource_id: "f9", params: { skill_id: "s9" } }),
-      "/skills?skill=s9",
+      "/skills/s9",
     ],
     [finding({ resource_type: "api_key", resource_id: "k9" }), "/settings/api-keys?show=review"],
     [finding({ resource_type: "secret", resource_id: "s9" }), "/vault?show=review"],
@@ -505,11 +546,12 @@ describe("the housekeeping card", () => {
     expect(screen.getByRole("menuitem", { name: "Open" })).toHaveAttribute("href", href);
   });
 
-  it("draws one bar per type, largest first, by count or by saving", async () => {
+  it("draws one bar per section, largest first, by count or by saving", async () => {
     summarize([
       item({ resource_type: "agent", count: 2, estimated_monthly_usd: "16" }),
       item({ resource_type: "routine", count: 3, estimated_monthly_usd: "30" }),
-      item({ resource_type: "watch", count: 1, estimated_monthly_usd: null }),
+      item({ resource_type: "watch", count: 1, estimated_monthly_usd: "2" }),
+      item({ resource_type: "workflow", count: 1, estimated_monthly_usd: null }),
     ]);
     show();
 
@@ -517,16 +559,16 @@ describe("the housekeeping card", () => {
       screen
         .getAllByRole("link")
         .map((link) => link.getAttribute("aria-label"))
-        .filter((label) => ["Agents", "Routines", "Watches"].includes(label ?? ""));
-    expect(names()).toEqual(["Routines", "Agents", "Watches"]);
-    expect(screen.getByRole("link", { name: "Routines" })).toHaveTextContent("3");
+        .filter((label) => ["Agents", "Routines", "Watches", "Workflows"].includes(label ?? ""));
+    expect(names()).toEqual(["Routines", "Agents", "Workflows"]);
+    expect(screen.getByRole("link", { name: "Routines" })).toHaveTextContent("4");
 
     await userEvent.click(screen.getByRole("button", { name: "Saving" }));
 
     expect(screen.getByRole("button", { name: "Saving" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("link", { name: "Routines" })).toHaveTextContent("$30.00");
-    expect(screen.getByRole("link", { name: "Watches" })).toHaveTextContent("no amount");
-    expect(names()).toEqual(["Routines", "Agents", "Watches"]);
+    expect(screen.getByRole("link", { name: "Routines" })).toHaveTextContent("$32.00");
+    expect(screen.getByRole("link", { name: "Workflows" })).toHaveTextContent("no amount");
+    expect(names()).toEqual(["Routines", "Agents", "Workflows"]);
   });
 
   it("offers no saving to somebody who may not see spending", () => {
@@ -542,8 +584,18 @@ describe("the housekeeping card", () => {
     state.weekly = {
       data: {
         weeks: [
-          { week_start: "2026-11-30", count: 4, estimated_monthly_usd: "12.5" },
-          { week_start: "2026-12-07", count: 3, estimated_monthly_usd: null },
+          {
+            week_start: "2026-11-30",
+            count: 4,
+            estimated_monthly_usd: "12.5",
+            estimated_monthly_reported: "12.50",
+          },
+          {
+            week_start: "2026-12-07",
+            count: 3,
+            estimated_monthly_usd: null,
+            estimated_monthly_reported: null,
+          },
         ],
         money_visible: true,
       },
@@ -576,6 +628,41 @@ describe("the housekeeping card", () => {
     expect(
       screen.getByText("Possible monthly saving at the end of each week", { selector: "p" }),
     ).toBeInTheDocument();
+  });
+
+  it("reads the weekly saving in the reporting currency as the server added it up", async () => {
+    state.currency = {
+      currency: "EUR",
+      default_currency: "EUR",
+      inherited: false,
+      reporting_units_per_usd: "0.92",
+      rates: { USD: "1", EUR: "0.92" },
+    };
+    summarize([item()]);
+    state.weekly = {
+      data: {
+        weeks: [
+          {
+            week_start: "2026-11-30",
+            count: 3,
+            estimated_monthly_usd: "30.31",
+            estimated_monthly_reported: "27.90",
+          },
+        ],
+        money_visible: true,
+      },
+      error: null,
+      refetch: vi.fn(),
+    };
+    show();
+
+    await userEvent.click(screen.getByRole("button", { name: "Saving" }));
+
+    const dollars = screen.getByRole("list", { name: "Saving trend in dollars" });
+    expect(within(dollars).getByRole("listitem")).toHaveTextContent("Nov 30: 27.9");
+    expect(
+      screen.getByRole("table", { name: "Possible monthly saving at the end of each week" }),
+    ).toHaveTextContent(/Nov 30EUR\s27\.90/);
   });
 
   it("shows a failed trend read in its place and retries it", async () => {

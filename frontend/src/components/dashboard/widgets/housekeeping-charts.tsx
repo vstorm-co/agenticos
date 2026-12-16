@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useMoney } from "@/components/providers/currency-provider";
+import { reportedTotal } from "@/components/housekeeping/page/sections";
 import { useTenantId } from "@/hooks/use-organizations";
 import type { HousekeepingSummaryItem, HousekeepingWeek } from "@/lib/housekeeping-api";
 import { BarList, type BarListItem } from "../primitives/bar-list";
@@ -113,7 +114,7 @@ export function TypeBars({
       ? undefined
       : amount === null
         ? t("noAmount")
-        : money.format(amount, locale);
+        : money.reported(amount, locale);
   const nameOf =
     labelOf ?? ((item: HousekeepingSummaryItem) => t(`typeNames.${item.resource_type}`));
   const label = (name: string, count: number) =>
@@ -121,8 +122,8 @@ export function TypeBars({
   const fold = foldTypes(items, measure, named);
   const rows: BarListItem[] = fold.named.map((item) => ({
     label: label(nameOf(item), item.count),
-    value: measure === "count" ? item.count : amountOf(item.estimated_monthly_usd),
-    display: display(item.estimated_monthly_usd),
+    value: measure === "count" ? item.count : amountOf(item.estimated_monthly_reported),
+    display: display(item.estimated_monthly_reported),
     icon: iconOf?.(item),
     ...(onSelect
       ? {
@@ -132,11 +133,7 @@ export function TypeBars({
       : { href: typeHref(item.resource_type, orgId) }),
   }));
   if (fold.rest.length > 0) {
-    const amounts = fold.rest.flatMap((item) =>
-      item.estimated_monthly_usd === null ? [] : [Number(item.estimated_monthly_usd)],
-    );
-    const restAmount =
-      amounts.length > 0 ? String(amounts.reduce((total, value) => total + value, 0)) : null;
+    const restAmount = reportedTotal(fold.rest);
     const restCount = fold.rest.reduce((total, item) => total + item.count, 0);
     rows.push({
       label: onSelect
@@ -179,7 +176,7 @@ export function WeeklyTrend({ weeks, measure }: { weeks: HousekeepingWeek[]; mea
   const day = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone: "UTC" });
   const points = weeks.map((week) => ({
     label: day.format(new Date(`${week.week_start}T12:00:00Z`)),
-    value: measure === "count" ? week.count : amountOf(week.estimated_monthly_usd),
+    value: measure === "count" ? week.count : amountOf(week.estimated_monthly_reported),
   }));
   const caption = t(measure === "count" ? "trendCaption" : "trendCaptionAmount");
   return (
@@ -187,7 +184,7 @@ export function WeeklyTrend({ weeks, measure }: { weeks: HousekeepingWeek[]; mea
       <h4 className="text-muted-foreground text-xs font-medium">{t("trend")}</h4>
       <TrendChart
         data={points}
-        money={measure === "amount"}
+        money={measure === "amount" ? "reported" : false}
         seriesName={t(`measure.${measure}`)}
         everyLabel
         className="h-36 @2xl/widget:h-auto @2xl/widget:min-h-28 @2xl/widget:flex-1"
@@ -201,7 +198,7 @@ export function WeeklyTrend({ weeks, measure }: { weeks: HousekeepingWeek[]; mea
               <td>
                 {measure === "count"
                   ? point.value.toLocaleString(locale)
-                  : money.format(String(point.value), locale)}
+                  : money.reported(point.value, locale)}
               </td>
             </tr>
           ))}

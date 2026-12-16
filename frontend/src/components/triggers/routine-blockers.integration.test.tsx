@@ -22,6 +22,15 @@ vi.mock("@/lib/api-client", async () => {
   };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+const access = vi.hoisted(() => ({ granted: new Set<string>(["runs:view"]) }));
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({
+    can: (permission: string) => access.granted.has(permission),
+    canAll: (...permissions: string[]) => permissions.every((each) => access.granted.has(each)),
+    scopeOf: (permission: string) => (access.granted.has(permission) ? "all" : "none"),
+    isLoaded: true,
+  }),
+}));
 vi.mock("./routine-access-dialog", () => ({
   RoutineAccessDialog: ({ initialTab }: { initialTab: string }) => (
     <div role="dialog" aria-label="Access review" data-tab={initialTab} />

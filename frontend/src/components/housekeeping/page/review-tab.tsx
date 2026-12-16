@@ -112,7 +112,8 @@ export function ReviewTab({
   const t = useTranslations("housekeeping.page.review");
   const tc = useTranslations("common");
   const findings = useAllFindings();
-  const { type, setType, owner, setOwner, reason, setReason, due, setDue, sort, setSort } = filters;
+  const { type, setType, owner, setOwner, reason, setReason, due, setDue, setSort } = filters;
+  const sort = !moneyVisible && filters.sort === "saving" ? "waiting" : filters.sort;
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
   const listTitle = useListTitle();
@@ -228,7 +229,7 @@ export function ReviewTab({
               <ReasonFilter rows={all} value={reason} onChange={setReason} />
             </div>
           </ListFilters>
-          <SortSelect value={sort} onChange={setSort} />
+          <SortSelect value={sort} onChange={setSort} moneyVisible={moneyVisible} />
         </div>
       </div>
       {(type !== null || due !== null) && (
@@ -298,7 +299,7 @@ function Heading({
   const t = useTranslations("housekeeping.page");
   const locale = useLocale();
   const money = useMoney();
-  const saving = rows.reduce((sum, row) => sum + Number(row.saving ?? 0), 0);
+  const saving = money.total(rows.map((row) => row.saving));
   const title = useListTitle()(leading, type);
   const caption = leading
     ? t(yours ? "review.biggestWinsYoursCount" : "review.biggestWinsCount", {
@@ -308,7 +309,7 @@ function Heading({
     : moneyVisible
       ? t("review.countSaving", {
           count: rows.length,
-          amount: money.format(String(saving), locale),
+          amount: money.reported(saving, locale),
         })
       : rows.length.toLocaleString(locale);
   return (
@@ -507,7 +508,16 @@ function ReasonFilter({
   );
 }
 
-function SortSelect({ value, onChange }: { value: Sort; onChange: (value: Sort) => void }) {
+/** The orders on offer; ordering by saving needs amounts the reader may see. */
+function SortSelect({
+  value,
+  onChange,
+  moneyVisible,
+}: {
+  value: Sort;
+  onChange: (value: Sort) => void;
+  moneyVisible: boolean;
+}) {
   const t = useTranslations("housekeeping.page.review");
   return (
     <Select value={value} onValueChange={(next) => onChange(next as Sort)}>
@@ -519,7 +529,7 @@ function SortSelect({ value, onChange }: { value: Sort; onChange: (value: Sort) 
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {SORTS.map((sort) => (
+        {SORTS.filter((sort) => moneyVisible || sort !== "saving").map((sort) => (
           <SelectItem key={sort} value={sort}>
             {t(`sort.${sort}`)}
           </SelectItem>

@@ -11,6 +11,7 @@ import type { HousekeepingFinding, HousekeepingItem } from "@/lib/housekeeping-a
 import { useAuthStore } from "@/stores/auth-store";
 import { FindingDetail, useReasonLabel } from "../finding-badge";
 import { HistoryFeed } from "../history-list";
+import { plannedKind } from "../planned-pause";
 import { SectionTitle } from "./detail-activity";
 import { OwnerLine, RuleIcon } from "./marks";
 import { useResourceIdentity } from "./resource-identity";
@@ -179,7 +180,7 @@ export function DetailNext({ item, member }: { item: HousekeepingItem; member: b
             <CalendarClock aria-hidden className="text-warning mt-0.5 size-4 shrink-0" />
             <span>
               {t.rich("planned", {
-                kind: planned.kind ?? "pause",
+                kind: plannedKind(planned, item.resource_type),
                 date: date(planned.due_at),
                 days: Math.max(
                   0,
@@ -193,7 +194,7 @@ export function DetailNext({ item, member }: { item: HousekeepingItem; member: b
             {planned.kind === "revoke" ? t("notUndoable") : t("undoable")}
           </Badge>
           <p className="text-muted-foreground text-xs">
-            {t(`consequence.${planned.kind ?? "pause"}`)}
+            {t(`consequence.${plannedKind(planned, item.resource_type)}`)}
           </p>
         </div>
       ) : (

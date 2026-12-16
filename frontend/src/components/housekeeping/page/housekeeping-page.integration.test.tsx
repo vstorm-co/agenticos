@@ -85,6 +85,7 @@ function summary(overrides: Partial<HousekeepingSummary> = {}): HousekeepingSumm
         oldest_since: "2026-11-12T00:00:00Z",
         newest_since: "2026-11-12T00:00:00Z",
         estimated_monthly_usd: "12.5",
+        estimated_monthly_reported: "12.5",
       },
       {
         resource_type: "agent",
@@ -92,6 +93,7 @@ function summary(overrides: Partial<HousekeepingSummary> = {}): HousekeepingSumm
         oldest_since: "2026-11-12T00:00:00Z",
         newest_since: "2026-11-12T00:00:00Z",
         estimated_monthly_usd: "3",
+        estimated_monthly_reported: "3",
       },
     ],
     as_of: "2026-12-10T22:30:00Z",
@@ -211,7 +213,11 @@ describe("the Housekeeping page", () => {
     show();
     await screen.findByRole("tab", { name: /^To review/ });
     const rules = screen.queryByRole("link", { name: "Rules and switches" });
-    if (shown) expect(rules).toHaveAttribute("href", "/orgs/org-1/members?tab=governance");
+    if (shown)
+      expect(rules).toHaveAttribute(
+        "href",
+        "/orgs/org-1/members?tab=governance#housekeeping-rules",
+      );
     else expect(rules).not.toBeInTheDocument();
   });
 
@@ -252,6 +258,7 @@ describe("the Housekeeping page", () => {
       oldest_since: "2026-11-12T00:00:00Z",
       newest_since: "2026-11-12T00:00:00Z",
       estimated_monthly_usd: null,
+      estimated_monthly_reported: null,
     });
     reads.summary = summary({
       items: [

@@ -1277,16 +1277,16 @@
       "delegators": "{named, plural, =0 {{hidden, plural, one {# agent die je niet ziet delegeert aan deze agent} other {# agents die je niet ziet delegeren aan deze agent}}} other {Agents die aan deze agent delegeren: <names></names>{hidden, plural, =0 {} other { en # andere die je niet ziet}}}}. Hun runs mislukken zolang deze gearchiveerd is."
     },
     "archivedBinding": {
-      "notice": "Kennisbank »{name}« is gearchiveerd — de agent gebruikt haar niet",
+      "notice": "Kennisbank »{name}« is gearchiveerd en wordt overgeslagen als de agent draait",
       "restore": "Herstellen",
       "unbind": "Ontkoppelen",
       "publishNote": "{count, plural, =1 {De gearchiveerde kennisbank {names} blijft gekoppeld, en de agent doorzoekt haar niet.} other {De gearchiveerde kennisbanken {names} blijven gekoppeld, en de agent doorzoekt ze niet.}}",
-      "skillNotice": "Skill »{name}« is gearchiveerd — de agent gebruikt hem niet",
+      "skillNotice": "Skill »{name}« is gearchiveerd en wordt overgeslagen als de agent draait",
       "publishSkillNote": "{count, plural, =1 {De gearchiveerde skill {names} blijft gekoppeld, en de agent laadt hem niet.} other {De gearchiveerde skills {names} blijven gekoppeld, en de agent laadt ze niet.}}",
-      "connectionNotice": "MCP-verbinding »{name}« is gearchiveerd — de agent gebruikt haar tools niet",
+      "connectionNotice": "MCP-verbinding »{name}« is gearchiveerd; de tools ervan worden overgeslagen als de agent draait",
       "publishConnectionNote": "{count, plural, =1 {De gearchiveerde MCP-verbinding {names} blijft gekoppeld, en de agent gebruikt haar tools niet.} other {De gearchiveerde MCP-verbindingen {names} blijven gekoppeld, en de agent gebruikt hun tools niet.}}",
       "title": "Gearchiveerde items",
-      "summary": "{count, plural, one {# gearchiveerd item in gebruik} other {# gearchiveerde items in gebruik}} · {names}"
+      "summary": "{count, plural, one {# gearchiveerd item nog gekoppeld} other {# gearchiveerde items nog gekoppeld}} · {names}"
     },
     "onePerLine": "Eén per regel",
     "askAnAdministrator": "Vraag het aan een beheerder",
@@ -4496,7 +4496,7 @@
         "review": "{count, plural, =1 {1 antwoord om te reviewen} other {# antwoorden om te reviewen}}",
         "suites": "{count, plural, =1 {1 falende suite} other {# falende suites}}",
         "suggestions": "{count, plural, one {# suggestie in Inbox} other {# suggesties in Inbox}}",
-        "deadlines": "{count, plural, one {# geplande pauze of intrekking deze week} other {# geplande pauzes of intrekkingen deze week}}"
+        "deadlines": "{count, plural, one {# geplande pauze of intrekking waar je deze week iets mee kunt} other {# geplande pauzes of intrekkingen waar je deze week iets mee kunt}}"
       },
       "summary": "Je agents draaiden <b>{runs, plural, =0 {geen enkele keer} =1 {één keer} other {# keer}}</b> in deze periode. {waiting, plural, =0 {Er wacht niets op jou.} =1 {<b>Eén beslissing</b> wacht op jou.} other {<b># beslissingen</b> wachten op jou.}}",
       "help": "Je dag in één oogopslag: wat je agents deden, wat op je wacht en wat nog ingesteld moet worden. De tabbladen wisselen tussen je eigen werk, de organisatie en de deployment."
@@ -9297,7 +9297,8 @@
       "backgroundServices": "Achtergrondservices",
       "deploymentAdminHint": "Heeft alle rechten in deze organisatie, ongeacht de toegewezen rol.",
       "removeFromOrganization": "Uit organisatie verwijderen",
-      "removeMemberHint": "{name} verliest direct toegang tot deze organisatie. Het account en andere organisaties blijven."
+      "removeMemberHint": "{name} verliest direct toegang tot deze organisatie. Het account en andere organisaties blijven.",
+      "tabUnavailable": "Dat tabblad is in deze organisatie niet voor jou beschikbaar, dus Leden wordt getoond."
     },
     "rag": {
       "active": "Actief",
@@ -12855,7 +12856,8 @@
       "trustsAgent": "Vertrouwt agent",
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Contextbestanden} knowledge {Kennisbanken} table {Tabellen} delegate {Gedelegeerde agents} remote_agent {Externe agents} platform {Platform} mcp_account {MCP-accounts} chat_connection {Chatkoppelingen} phone {Telefoon} terminal_account {Terminalaccounts} terminal_credential {Inloggegevens voor de terminal} event_source {Gebeurtenisbron} other {Overig}}",
       "unnamed": "Niet meer beschikbaar"
-    }
+    },
+    "runsNotYours": "Je kunt de runs van deze routine niet zien."
   },
   "portals": {
     "backToServices": "Terug naar services",
@@ -32328,7 +32330,7 @@
       "no_run": "Geen run in {days, plural, one {# dag} other {# dagen}}",
       "model_never_used": "Nooit gebruikt",
       "expensive_model": "Duur model, {runs, plural, one {# run} other {# runs}} in 30 dagen",
-      "archived_bindings": "Gebruikt {count, plural, one {# gearchiveerd item} other {# gearchiveerde items}}",
+      "archived_bindings": "{count, plural, one {# gearchiveerd item nog gekoppeld} other {# gearchiveerde items nog gekoppeld}}",
       "member_inactive": "Al {days, plural, one {# dag} other {# dagen}} inactief"
     },
     "details": {
@@ -32354,7 +32356,7 @@
       "schedule_unchanged": "{unchanged} van {runs, plural, one {# geplande run} other {# geplande runs}} in {days} dagen volgden op geen wijziging aan de agent of wat die leest. Alleen bij wijziging controleert elke wijziging één keer.",
       "no_run": "Niets heeft hem gestart in {days, plural, one {# dag} other {# dagen}}. Testruns uit de editor tellen niet. Archiveren pauzeert zijn triggers.",
       "model_never_used": "Niets heeft dit model gebruikt in de {days, plural, one {# dag} other {# dagen}} sinds het werd toegevoegd: geen agent, workflow, kennisbank of run noemt het.",
-      "archived_bindings": "Gebruikt nog {count, plural, one {# gearchiveerde skill, kennisbank of MCP-server} other {# gearchiveerde skills, kennisbanken of MCP-servers}}. Haal ze uit de agent en publiceer.",
+      "archived_bindings": "Hij is nog gekoppeld aan {count, plural, one {# gearchiveerde skill, kennisbank of MCP-server, die wordt overgeslagen als hij draait} other {# gearchiveerde skills, kennisbanken of MCP-servers, die worden overgeslagen als hij draait}}. Verwijder ze uit de agent en publiceer.",
       "member_inactive": "Heeft al {days, plural, one {# dag} other {# dagen}} niets gedaan in deze organisatie{owned, plural, =0 {.} one { en heeft hier # item.} other { en heeft hier # items.}}"
     },
     "expensiveModel": {
@@ -32418,7 +32420,8 @@
       "notePlaceholderPersonal": "Wat je erover wilt onthouden",
       "durationsPersonal": {
         "never": "Tot jij het stopt"
-      }
+      },
+      "reasonPlaceholder": "Kies een reden"
     },
     "delete": {
       "title": "{name} verwijderen?",
@@ -32519,7 +32522,8 @@
       "secretsToReview": "{count, plural, one {# sleutel} other {# sleutels}} te bekijken sinds {since}",
       "suitesToReview": "{count, plural, one {# eval-suite} other {# eval-suites}} te bekijken sinds {since}",
       "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} te bekijken sinds {since}",
-      "modelsToReview": "{count, plural, one {# model} other {# modellen}} te bekijken sinds {since}"
+      "modelsToReview": "{count, plural, one {# model} other {# modellen}} te bekijken sinds {since}",
+      "hintAutomatic": "Suggesties komen uit een nachtelijke blik op wat gebruikt en gelezen wordt. Geplande pauzes en intrekkingen van sleutels gebeuren op hun datum, tenzij je het item behoudt; al het andere wacht op jou."
     },
     "autoPause": {
       "planned": "Opruimen pauzeert dit op {date}. Behouden voorkomt dit; Herinner me later niet.",
@@ -32527,7 +32531,9 @@
       "pauseNow": "Nu pauzeren",
       "pausedBy": "Gepauzeerd door opruimen op {date}",
       "revokePlanned": "Opruimen trekt deze sleutel in op {date}. Behouden voorkomt dit; Herinner me later niet.",
-      "revokeBadge": "Wordt ingetrokken op {date}"
+      "revokeBadge": "Wordt ingetrokken op {date}",
+      "syncsPlanned": "Opruimen pauzeert op {date} de geplande synchronisaties van deze kennisbank. Behouden voorkomt dit; Herinner me later niet.",
+      "syncsBadge": "Syncs pauzeren op {date}"
     },
     "modelSwitch": {
       "switchTo": "Overschakelen naar {model}",
@@ -32548,7 +32554,9 @@
     "kept": {
       "label": "{until, select, never {Behouden} other {Behouden tot {until}}}{who, select, you { door jou} nobody {} other { door {name}}}",
       "stop": "Niet meer behouden",
-      "stopped": "Wordt niet meer behouden"
+      "stopped": "Wordt niet meer behouden",
+      "confirmTitle": "Niet meer behouden?",
+      "confirmPause": "De pauze die het behouden afblies, komt terug: opruimen pauzeert het op {date}. De suggesties komen ook terug."
     },
     "undo": "Ongedaan maken",
     "removedFromDraft": "Uit het concept gehaald. Publiceer de agent zodat zijn runs het niet meer gebruiken.",
@@ -32692,7 +32700,10 @@
         "keepToCallOff": "Behoud een resource om de actie af te blazen.",
         "setAside": "Opzijgezet",
         "open": "Openen",
-        "nothingSetAside": "Je hebt niets uitgesteld, gedempt of behouden."
+        "nothingSetAside": "Je hebt niets uitgesteld, gedempt of behouden.",
+        "plannedListed": "Deze week · {count} gepland · {listed} in je lijst",
+        "othersKey": "Sleutel van {name} · niet in je lijst",
+        "notListed": "Niet in je lijst"
       },
       "header": {
         "rules": "Regels en schakelaars"
@@ -32727,7 +32738,8 @@
           "switchedOn": "<actor>{actor}</actor> · Opruimen ingeschakeld",
           "switchedOff": "<actor>{actor}</actor> · Opruimen uitgeschakeld",
           "wound_down": "<actor>{actor}</actor> heeft afgebouwd wat van <resource></resource> was",
-          "member_removed": "<actor>{actor}</actor> heeft <resource></resource> uit de organisatie verwijderd"
+          "member_removed": "<actor>{actor}</actor> heeft <resource></resource> uit de organisatie verwijderd",
+          "pause_replanned": "<actor>{actor}</actor> · Pauze opnieuw gepland <resource></resource>"
         },
         "actor": "{who, select, you {Jij} policy {Opruimen} system {Het systeem} former {Een voormalig lid} other {{name}}}",
         "caption": "wie wat besliste en wat opruimen deed",
@@ -32748,12 +32760,13 @@
       "stepNext": "Volgende suggestie",
       "next": {
         "title": "Wat er hierna gebeurt",
-        "planned": "Opruimen {kind, select, revoke {trekt het in} other {pauzeert het}} op <b>{date}</b> · {days, plural, =0 {vandaag} one {over # dag} other {over # dagen}}",
+        "planned": "Opruimen {kind, select, revoke {trekt het in} syncs {pauzeert de geplande synchronisaties} other {pauzeert het}} op <b>{date}</b> · {days, plural, =0 {vandaag} one {over # dag} other {over # dagen}}",
         "undoable": "Kan ongedaan worden gemaakt",
         "notUndoable": "Kan niet ongedaan worden gemaakt",
         "consequence": {
           "pause": "Het staat stil tot iemand het hervat; er wordt niets verwijderd.",
-          "revoke": "Alles wat deze sleutel nog meestuurt, wordt geweigerd en heeft een nieuwe sleutel nodig."
+          "revoke": "Alles wat deze sleutel nog meestuurt, wordt geweigerd en heeft een nieuwe sleutel nodig.",
+          "syncs": "Zoeken blijft werken op wat er al staat; de geplande synchronisaties staan stil tot iemand ze weer aanzet."
         },
         "nothing": "Er is niets gepland",
         "member": "Opruimen plant niets voor wat van jou is.",
@@ -32831,7 +32844,8 @@
           "agents": "Agents die het gebruiken",
           "lastUsed": "Laatst gebruikt",
           "notUsed": "Niet geregistreerd"
-        }
+        },
+        "judgedOn": "De suggestie gaat uit van {days, plural, one {de laatste # dag} other {de laatste # dagen}}."
       },
       "months": {
         "title": "Kosten per maand",
@@ -32882,7 +32896,11 @@
         "neverEffect": "Stopt deze suggesties ervoor; je kunt dit ongedaan maken onder Verborgen en behouden.",
         "remindNowEffect": "Zet de suggestie nu terug in Te beoordelen.",
         "unmuteEffect": "Suggesties ervoor verschijnen weer vanaf de volgende ronde.",
-        "stopKeepingEffect": "Beëindigt het behouden; vanaf de volgende ronde kan het weer worden voorgesteld."
+        "stopKeepingEffect": "Beëindigt het behouden; vanaf de volgende ronde kan het weer worden voorgesteld.",
+        "cadence": {
+          "proposed": "Voorgesteld schema: {schedule}.",
+          "saving": "Ongeveer {now} per maand met het huidige schema, ongeveer {after} met het voorgestelde: {saving} minder."
+        }
       },
       "history": {
         "title": "Geschiedenis",

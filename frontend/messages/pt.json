@@ -1277,16 +1277,16 @@
       "delegators": "{named, plural, =0 {{hidden, plural, one {# agent que você não vê delega a ele} other {# agents que você não vê delegam a ele}}} other {Agents que delegam a ele: <names></names>{hidden, plural, =0 {} other { e mais # que você não vê}}}}. As runs deles falham enquanto ele estiver arquivado."
     },
     "archivedBinding": {
-      "notice": "A base de conhecimento »{name}« está arquivada — o agent não a usa",
+      "notice": "A base de conhecimento »{name}« está arquivada e é ignorada quando o agent é executado",
       "restore": "Restaurar",
       "unbind": "Desvincular",
       "publishNote": "{count, plural, =1 {A base de conhecimento arquivada {names} continua vinculada, e o agent não a pesquisará.} other {As bases de conhecimento arquivadas {names} continuam vinculadas, e o agent não as pesquisará.}}",
-      "skillNotice": "O skill »{name}« está arquivado — o agent não o usa",
+      "skillNotice": "O skill »{name}« está arquivado e é ignorado quando o agent é executado",
       "publishSkillNote": "{count, plural, =1 {O skill arquivado {names} continua vinculado, e o agent não o carregará.} other {Os skills arquivados {names} continuam vinculados, e o agent não os carregará.}}",
-      "connectionNotice": "A conexão MCP »{name}« está arquivada — o agent não usa as suas ferramentas",
+      "connectionNotice": "A conexão MCP »{name}« está arquivada; as ferramentas dela são ignoradas quando o agent é executado",
       "publishConnectionNote": "{count, plural, =1 {A conexão MCP arquivada {names} continua vinculada, e o agent não usará as suas ferramentas.} other {As conexões MCP arquivadas {names} continuam vinculadas, e o agent não usará as suas ferramentas.}}",
       "title": "Itens arquivados",
-      "summary": "{count, plural, one {# item arquivado em uso} other {# itens arquivados em uso}} · {names}"
+      "summary": "{count, plural, one {# item arquivado ainda vinculado} other {# itens arquivados ainda vinculados}} · {names}"
     },
     "onePerLine": "Um por linha",
     "askAnAdministrator": "Peça a um administrador",
@@ -4496,7 +4496,7 @@
         "review": "{count, plural, =1 {1 resposta para revisar} other {# respostas para revisar}}",
         "suites": "{count, plural, =1 {1 suíte com falha} other {# suítes com falha}}",
         "suggestions": "{count, plural, one {# sugestão no Inbox} other {# sugestões no Inbox}}",
-        "deadlines": "{count, plural, one {# pausa ou revogação planeada esta semana} other {# pausas ou revogações planeadas esta semana}}"
+        "deadlines": "{count, plural, one {# pausa ou revogação planejada que você pode resolver esta semana} other {# pausas ou revogações planejadas que você pode resolver esta semana}}"
       },
       "summary": "Seus agentes executaram <b>{runs, plural, =0 {nenhuma vez} =1 {uma vez} other {# vezes}}</b> neste período. {waiting, plural, =0 {Nada está esperando por você.} =1 {<b>Uma chamada</b> está esperando por você.} other {<b># chamadas</b> estão esperando por você.}}",
       "help": "O seu dia num relance: o que os seus agentes fizeram, o que espera por si e o que falta configurar. Os separadores alternam entre o seu trabalho, a organização e a implantação."
@@ -9297,7 +9297,8 @@
       "backgroundServices": "Serviços em segundo plano",
       "deploymentAdminHint": "Tem todas as permissões nesta organização, independentemente da função atribuída.",
       "removeFromOrganization": "Remover da organização",
-      "removeMemberHint": "{name} perde de imediato o acesso a esta organização. A conta e as outras organizações mantêm-se."
+      "removeMemberHint": "{name} perde de imediato o acesso a esta organização. A conta e as outras organizações mantêm-se.",
+      "tabUnavailable": "Essa aba não está disponível para você nesta organização, então Membros é exibido no lugar."
     },
     "rag": {
       "active": "Ativo",
@@ -12855,7 +12856,8 @@
       "trustsAgent": "Confia no agente",
       "kind": "{kind, select, capability {Capacidades} skill {Skills} context {Arquivos de contexto} knowledge {Bases de conhecimento} table {Tabelas} delegate {Agentes delegados} remote_agent {Agentes remotos} platform {Plataforma} mcp_account {Contas MCP} chat_connection {Conexões de chat} phone {Telefone} terminal_account {Contas de terminal} terminal_credential {Credenciais de terminal} event_source {Fonte de eventos} other {Outros}}",
       "unnamed": "Não está mais disponível"
-    }
+    },
+    "runsNotYours": "Você não pode ver as execuções desta rotina."
   },
   "portals": {
     "backToServices": "Voltar para os serviços",
@@ -32328,7 +32330,7 @@
       "no_run": "Sem execução há {days, plural, one {# dia} other {# dias}}",
       "model_never_used": "Nunca usado",
       "expensive_model": "Modelo caro, {runs, plural, one {# run} other {# runs}} em 30 dias",
-      "archived_bindings": "Usa {count, plural, one {# item arquivado} other {# itens arquivados}}",
+      "archived_bindings": "{count, plural, one {# item arquivado ainda vinculado} other {# itens arquivados ainda vinculados}}",
       "member_inactive": "Inativo há {days, plural, one {# dia} other {# dias}}"
     },
     "details": {
@@ -32354,7 +32356,7 @@
       "schedule_unchanged": "{unchanged} de {runs, plural, one {# execução agendada} other {# execuções agendadas}} em {days} dias não seguiram nenhuma mudança no agente nem no que ele lê. Executar só após mudanças verifica cada mudança uma vez.",
       "no_run": "Nada o iniciou há {days, plural, one {# dia} other {# dias}}. As execuções de teste no editor não contam. Arquivá-lo pausa seus gatilhos.",
       "model_never_used": "Nada usou este modelo nos {days, plural, one {# dia} other {# dias}} desde que foi adicionado: nenhum agent, workflow, base de conhecimento ou run o menciona.",
-      "archived_bindings": "Ainda usa {count, plural, one {# skill, base de conhecimento ou servidor MCP arquivado} other {# skills, bases de conhecimento ou servidores MCP arquivados}}. Remova-os do agente e publique.",
+      "archived_bindings": "Ele ainda tem vinculado {count, plural, one {# skill, base de conhecimento ou servidor MCP arquivado, ignorado quando ele é executado} other {# skills, bases de conhecimento ou servidores MCP arquivados, ignorados quando ele é executado}}. Remova-os do agent e publique.",
       "member_inactive": "Não age nesta organização há {days, plural, one {# dia} other {# dias}}{owned, plural, =0 {.} one { e tem aqui # item.} other { e tem aqui # itens.}}"
     },
     "expensiveModel": {
@@ -32418,7 +32420,8 @@
       "notePlaceholderPersonal": "O que você quer lembrar sobre isso",
       "durationsPersonal": {
         "never": "Até você interromper"
-      }
+      },
+      "reasonPlaceholder": "Escolha um motivo"
     },
     "delete": {
       "title": "Excluir {name}?",
@@ -32519,7 +32522,8 @@
       "secretsToReview": "{count, plural, one {# chave} other {# chaves}} para revisar desde {since}",
       "suitesToReview": "{count, plural, one {# suíte de avaliação} other {# suítes de avaliação}} para revisar desde {since}",
       "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} para revisar desde {since}",
-      "modelsToReview": "{count, plural, one {# modelo} other {# modelos}} para revisar desde {since}"
+      "modelsToReview": "{count, plural, one {# modelo} other {# modelos}} para revisar desde {since}",
+      "hintAutomatic": "As sugestões vêm de uma análise noturna do que é usado e lido. Pausas e revogações de chaves planejadas acontecem na data marcada, a menos que você mantenha o item; todo o resto espera por você."
     },
     "autoPause": {
       "planned": "A arrumação vai pausar isto em {date}. Manter impede isto; Lembrar mais tarde não.",
@@ -32527,7 +32531,9 @@
       "pauseNow": "Pausar agora",
       "pausedBy": "Pausado pela arrumação em {date}",
       "revokePlanned": "A arrumação vai revogar esta chave em {date}. Manter impede isto; Lembrar mais tarde não.",
-      "revokeBadge": "Revogação em {date}"
+      "revokeBadge": "Revogação em {date}",
+      "syncsPlanned": "A arrumação vai pausar as sincronizações agendadas desta base em {date}. Manter impede isto; Lembrar mais tarde não.",
+      "syncsBadge": "Sincronizações pausam em {date}"
     },
     "modelSwitch": {
       "switchTo": "Trocar para {model}",
@@ -32548,7 +32554,9 @@
     "kept": {
       "label": "{until, select, never {Mantido} other {Mantido até {until}}}{who, select, you { por você} nobody {} other { por {name}}}",
       "stop": "Parar de manter",
-      "stopped": "Não é mais mantido"
+      "stopped": "Não é mais mantido",
+      "confirmTitle": "Deixar de manter?",
+      "confirmPause": "A pausa que manter cancelou volta: a arrumação o pausa em {date}. As sugestões também voltam."
     },
     "undo": "Desfazer",
     "removedFromDraft": "Removido do rascunho. Publique o agente para que os runs deixem de o usar.",
@@ -32692,7 +32700,10 @@
         "keepToCallOff": "Mantenha um recurso para cancelar a ação.",
         "setAside": "Deixados de lado",
         "open": "Abrir",
-        "nothingSetAside": "Você não adiou, silenciou nem manteve nada."
+        "nothingSetAside": "Você não adiou, silenciou nem manteve nada.",
+        "plannedListed": "Esta semana · {count} planejadas · {listed} na sua lista",
+        "othersKey": "Chave de {name} · fora da sua lista",
+        "notListed": "Fora da sua lista"
       },
       "header": {
         "rules": "Regras e opções"
@@ -32727,7 +32738,8 @@
           "switchedOn": "<actor>{actor}</actor> · Arrumação ativada",
           "switchedOff": "<actor>{actor}</actor> · Arrumação desativada",
           "wound_down": "<actor>{actor}</actor> desativou o que pertencia a <resource></resource>",
-          "member_removed": "<actor>{actor}</actor> removeu <resource></resource> da organização"
+          "member_removed": "<actor>{actor}</actor> removeu <resource></resource> da organização",
+          "pause_replanned": "<actor>{actor}</actor> · Pausa planejada de novo <resource></resource>"
         },
         "actor": "{who, select, you {Você} policy {A arrumação} system {O sistema} former {Um ex-membro} other {{name}}}",
         "caption": "quem decidiu o quê e o que a arrumação fez",
@@ -32748,12 +32760,13 @@
       "stepNext": "Próxima sugestão",
       "next": {
         "title": "O que acontece a seguir",
-        "planned": "{kind, select, revoke {Revogação} other {Pausa}} pela arrumação em <b>{date}</b> · {days, plural, =0 {hoje} one {em # dia} other {em # dias}}",
+        "planned": "{kind, select, revoke {Revogação} syncs {Pausa das sincronizações agendadas} other {Pausa}} pela arrumação em <b>{date}</b> · {days, plural, =0 {hoje} one {em # dia} other {em # dias}}",
         "undoable": "Pode ser desfeito",
         "notUndoable": "Não pode ser desfeito",
         "consequence": {
           "pause": "O recurso para até alguém retomá-lo; nada é excluído.",
-          "revoke": "Tudo o que ainda envia esta chave é recusado e precisa de uma chave nova."
+          "revoke": "Tudo o que ainda envia esta chave é recusado e precisa de uma chave nova.",
+          "syncs": "A busca continua funcionando no que já existe; as sincronizações agendadas param até alguém reativá-las."
         },
         "nothing": "Nada está planejado",
         "member": "A arrumação não planeja nada no que é seu.",
@@ -32831,7 +32844,8 @@
           "agents": "Agentes que o usam",
           "lastUsed": "Último uso",
           "notUsed": "Sem registro"
-        }
+        },
+        "judgedOn": "A sugestão usa {days, plural, one {o último # dia} other {os últimos # dias}}."
       },
       "months": {
         "title": "Custo por mês",
@@ -32882,7 +32896,11 @@
         "neverEffect": "Deixa de sugerir isto para este recurso; você pode desfazer em Ocultos e mantidos.",
         "remindNowEffect": "Traz a sugestão de volta para Para revisar agora.",
         "unmuteEffect": "As sugestões voltam a aparecer a partir da próxima análise.",
-        "stopKeepingEffect": "Encerra a manutenção; o recurso pode voltar a ser sugerido a partir da próxima análise."
+        "stopKeepingEffect": "Encerra a manutenção; o recurso pode voltar a ser sugerido a partir da próxima análise.",
+        "cadence": {
+          "proposed": "Agendamento sugerido: {schedule}.",
+          "saving": "Cerca de {now} por mês com o agendamento atual, cerca de {after} com o sugerido: {saving} a menos."
+        }
       },
       "history": {
         "title": "Histórico",

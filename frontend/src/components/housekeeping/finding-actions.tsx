@@ -63,7 +63,7 @@ export function FindingActions({ finding, actions, plannedPause }: FindingAction
           <DropdownMenuLabel>
             <FindingDetail finding={finding} />
           </DropdownMenuLabel>
-          {planned && <PlannedActionLabel planned={planned} />}
+          {planned && <PlannedActionLabel planned={planned} resourceType={finding.resource_type} />}
           <DropdownMenuSeparator />
           {actions.map((action) =>
             action.href !== undefined ? (

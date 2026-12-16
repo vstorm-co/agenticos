@@ -23,7 +23,9 @@ import {
   useRowFindings,
   useRowKeeps,
 } from "@/hooks/use-housekeeping-findings";
+import { CurrencyProvider } from "@/components/providers/currency-provider";
 import { apiClient } from "@/lib/api-client";
+import type { CurrencyContext } from "@/lib/currency-api";
 import type { HousekeepingFinding, PlannedPause, ResourceUsage } from "@/lib/housekeeping-api";
 
 vi.mock("@/lib/api-client", async () => {
@@ -32,6 +34,8 @@ vi.mock("@/lib/api-client", async () => {
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const tenant = vi.hoisted(() => ({ id: "org-1" as string | null }));
+const currency = vi.hoisted(() => ({ context: null as CurrencyContext | null }));
+vi.mock("@/hooks/use-currencies", () => ({ useCurrencies: () => ({ data: currency.context }) }));
 vi.mock("@/hooks/use-organizations", () => ({ useTenantId: () => tenant.id }));
 vi.mock("@/stores", () => ({
   useAuthStore: (select: (state: { user: { id: string } }) => unknown) =>
@@ -96,6 +100,12 @@ function usage(overrides: Partial<ResourceUsage> = {}): ResourceUsage {
     hidden_dependants: 0,
     ...overrides,
   };
+}
+
+/** Picks the keep's reason, which the dialog leaves for the reader to choose. */
+async function chooseReason(name = "It is needed at certain times") {
+  await userEvent.click(await screen.findByRole("combobox", { name: "Why" }));
+  await userEvent.click(await screen.findByRole("option", { name }));
 }
 
 const routes: Record<string, unknown> = {};
@@ -227,9 +237,10 @@ describe("the review menu", () => {
     await userEvent.click(screen.getByRole("button", { name: "Review" }));
     expect(screen.getByRole("menu")).toHaveAttribute("data-align", "start");
     await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
+    await chooseReason();
+    await userEvent.click(screen.getByRole("button", { name: "Keep" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await userEvent.click(screen.getByRole("button", { name: "Pauses Dec 8" }));
+    await userEvent.click(screen.getByRole("button", { name: "Syncs pause Dec 8" }));
     await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("button", { name: "Review" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
@@ -450,7 +461,8 @@ describe("the review menu", () => {
     vi.mocked(apiClient.delete).mockRejectedValueOnce(new Error("nope"));
     await open();
     await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
+    await chooseReason();
+    await userEvent.click(screen.getByRole("button", { name: "Keep" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
 
     undoLastToast();
@@ -478,7 +490,10 @@ describe("the review menu", () => {
     vi.mocked(apiClient.post).mockRejectedValueOnce(new Error("nope"));
     await open();
     await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
+    expect(await screen.findByRole("button", { name: "Keep" })).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: "Why" })).toHaveTextContent("Choose a reason");
+    await chooseReason();
+    await userEvent.click(screen.getByRole("button", { name: "Keep" }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(apiClient.post).toHaveBeenCalledWith(
@@ -869,6 +884,7 @@ describe("the review banner", () => {
           oldest_since: "2026-11-12T00:00:00Z",
           newest_since: newest,
           estimated_monthly_usd: "10" as string | null,
+          estimated_monthly_reported: "10.00" as string | null,
         },
         {
           resource_type: "watch",
@@ -876,6 +892,7 @@ describe("the review banner", () => {
           oldest_since: "2026-11-20T00:00:00Z",
           newest_since: "2026-11-25T00:00:00Z",
           estimated_monthly_usd: null,
+          estimated_monthly_reported: null,
         },
         {
           resource_type: "agent",
@@ -883,6 +900,7 @@ describe("the review banner", () => {
           oldest_since: "2026-10-01T00:00:00Z",
           newest_since: "2026-12-01T00:00:00Z",
           estimated_monthly_usd: "99",
+          estimated_monthly_reported: "99.00",
         },
       ],
     };
@@ -908,6 +926,35 @@ describe("the review banner", () => {
     expect(screen.getByText(/· could save about \$10\.00 a month/)).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Review" }));
     expect(onReview).toHaveBeenCalledOnce();
+  });
+
+  it("totals the saving in the reporting currency as the sum of the type amounts shown", async () => {
+    currency.context = {
+      currency: "EUR",
+      default_currency: "EUR",
+      inherited: false,
+      reporting_units_per_usd: "0.92",
+      rates: { USD: "1", EUR: "0.92" },
+    };
+    const priced = summary();
+    priced.items[0]!.estimated_monthly_reported = "9.30";
+    priced.items[1]!.estimated_monthly_usd = "10.10";
+    priced.items[1]!.estimated_monthly_reported = "9.30";
+    routes[SUMMARY] = priced;
+    render(
+      <HousekeepingBanner
+        list="routines"
+        resourceTypes={["routine", "watch"]}
+        onReview={vi.fn()}
+      />,
+      {
+        wrapper: ({ children }) =>
+          wrapper({ children: <CurrencyProvider>{children}</CurrencyProvider> }),
+      },
+    );
+
+    expect(await screen.findByText(/· could save about EUR\s18\.60 a month/)).toBeVisible();
+    currency.context = null;
   });
 
   it("counts the knowledge bases on the Knowledge list, under its own tour anchor", async () => {
@@ -1166,6 +1213,24 @@ describe("the review banner", () => {
     expect(screen.queryByText(/nightly look/)).toBeNull();
   });
 
+  it.each([
+    [false, false, /Nothing changes until you act/],
+    [true, false, /Planned pauses and key revocations happen on their date/],
+    [false, true, /Planned pauses and key revocations happen on their date/],
+  ])(
+    "promises nothing changes on its own only while both automatic actions are off (pause %s, revoke %s)",
+    async (pause, revoke, sentence) => {
+      routes[SUMMARY] = summary();
+      routes["/housekeeping/settings"] = {
+        auto_pause: { enabled: pause },
+        key_auto_revoke_policy: { enabled: revoke, days: 90 },
+      };
+      banner();
+
+      expect(await screen.findByText(sentence)).toBeVisible();
+    },
+  );
+
   it("links the banner to every suggestion on the Housekeeping page", async () => {
     routes[SUMMARY] = summary();
     banner();
@@ -1232,6 +1297,7 @@ describe("the review banner", () => {
   it("leaves the amount out when no suggestion carries one", async () => {
     const withoutMoney = summary();
     withoutMoney.items[0]!.estimated_monthly_usd = null;
+    withoutMoney.items[0]!.estimated_monthly_reported = null;
     routes[SUMMARY] = withoutMoney;
     banner();
 
@@ -1556,15 +1622,16 @@ describe("the planned pause menu", () => {
     vi.mocked(apiClient.post).mockResolvedValueOnce({});
     render(<PlannedActionMenu planned={pause} />, { wrapper });
 
-    await userEvent.click(screen.getByRole("button", { name: "Pauses Dec 8" }));
+    await userEvent.click(screen.getByRole("button", { name: "Syncs pause Dec 8" }));
     expect(
       await screen.findByText(
-        "Housekeeping will pause this on Dec 8, 2026. Keep it to stop this; Remind me later doesn't.",
+        "Housekeeping will pause this base's scheduled syncs on Dec 8, 2026. Keep it to stop this; Remind me later doesn't.",
       ),
     ).toBeVisible();
     expect(screen.queryByRole("menuitem", { name: "Pause now" })).toBeNull();
     await userEvent.click(screen.getByRole("menuitem", { name: "Keep it…" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Keep" }));
+    await chooseReason();
+    await userEvent.click(screen.getByRole("button", { name: "Keep" }));
 
     await waitFor(() =>
       expect(apiClient.post).toHaveBeenCalledWith(

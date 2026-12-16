@@ -190,7 +190,8 @@ The run sheet of each routine has a
 **Usage** card: when its results were last read and by whom, how often they were read in 60 days,
 how many times it ran and what that cost in 30 days, the keep that holds back its suggestions, and
 the routine's suggestion with its **Review** menu. A watch's settings dialog has the same card for
-the watch.
+the watch. The sheet's run list needs `runs:view`: without it, the sheet keeps the card and says the routine's runs
+are not yours to see, as it does when the server refuses the read.
 
 When the organization has switched on [the automatic pause](governance.md#housekeeping-auto-pause),
 a routine whose results nobody reads shows the day housekeeping will pause it, with **Keep it** and

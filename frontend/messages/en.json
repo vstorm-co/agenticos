@@ -1277,16 +1277,16 @@
       "delegators": "{named, plural, =0 {{hidden, plural, one {# agent you cannot see delegates to it} other {# agents you cannot see delegate to it}}} other {Agents that delegate to it: <names></names>{hidden, plural, =0 {} other { and # more you cannot see}}}}. Their runs fail while it is archived."
     },
     "archivedBinding": {
-      "notice": "Knowledge base »{name}« is archived — the agent doesn't use it",
+      "notice": "Knowledge base »{name}« is archived and is skipped when the agent runs",
       "restore": "Restore",
       "unbind": "Unbind",
       "publishNote": "{count, plural, =1 {The archived knowledge base {names} stays bound, and the agent will not search it.} other {The archived knowledge bases {names} stay bound, and the agent will not search them.}}",
-      "skillNotice": "Skill »{name}« is archived — the agent doesn't use it",
+      "skillNotice": "Skill »{name}« is archived and is skipped when the agent runs",
       "publishSkillNote": "{count, plural, =1 {The archived skill {names} stays bound, and the agent will not load it.} other {The archived skills {names} stay bound, and the agent will not load them.}}",
-      "connectionNotice": "MCP connection »{name}« is archived — the agent doesn't use its tools",
+      "connectionNotice": "MCP connection »{name}« is archived; its tools are skipped when the agent runs",
       "publishConnectionNote": "{count, plural, =1 {The archived MCP connection {names} stays bound, and the agent will not use its tools.} other {The archived MCP connections {names} stay bound, and the agent will not use their tools.}}",
       "title": "Archived items",
-      "summary": "{count, plural, one {# archived item in use} other {# archived items in use}} · {names}"
+      "summary": "{count, plural, one {# archived item still linked} other {# archived items still linked}} · {names}"
     },
     "onePerLine": "One per line",
     "enableIntegrationTool": "Enable {tool}",
@@ -4496,7 +4496,7 @@
         "review": "{count, plural, =1 {1 answer to review} other {# answers to review}}",
         "suites": "{count, plural, =1 {1 failing suite} other {# failing suites}}",
         "suggestions": "{count, plural, one {# suggestion in Inbox} other {# suggestions in Inbox}}",
-        "deadlines": "{count, plural, one {# planned pause or revocation this week} other {# planned pauses or revocations this week}}"
+        "deadlines": "{count, plural, one {# planned pause or revocation you can act on this week} other {# planned pauses or revocations you can act on this week}}"
       },
       "summary": "Your agents ran <b>{runs, plural, =0 {nothing} =1 {once} other {# times}}</b> in this period. {waiting, plural, =0 {Nothing is waiting on you.} =1 {<b>One call</b> is waiting on you.} other {<b># calls</b> are waiting on you.}}",
       "help": "Your day at a glance: what your agents did, what is waiting on you and what is left to set up. The tabs switch between your own work, the organization and the deployment."
@@ -9413,7 +9413,8 @@
       "backgroundServices": "Background services",
       "deploymentAdminHint": "Has all organization permissions here, regardless of the assigned role.",
       "removeFromOrganization": "Remove from organization",
-      "removeMemberHint": "{name} loses access to this organization at once. Their account and other organizations stay."
+      "removeMemberHint": "{name} loses access to this organization at once. Their account and other organizations stay.",
+      "tabUnavailable": "That tab isn't available to you in this organization, so Members is shown instead."
     },
     "rag": {
       "active": "Active",
@@ -12971,7 +12972,8 @@
       "trustsAgent": "Trusts agent",
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Context files} knowledge {Knowledge bases} table {Tables} delegate {Delegate agents} remote_agent {Remote agents} platform {Platform} mcp_account {MCP accounts} chat_connection {Chat connections} phone {Telephone} terminal_account {Terminal accounts} terminal_credential {Terminal credentials} event_source {Event source} other {Other}}",
       "unnamed": "No longer available"
-    }
+    },
+    "runsNotYours": "You can't see this routine's runs."
   },
   "portals": {
     "backToServices": "Back to services",
@@ -32444,7 +32446,7 @@
       "no_run": "No run in {days, plural, one {# day} other {# days}}",
       "model_never_used": "Never used",
       "expensive_model": "Costly model, {runs, plural, one {# run} other {# runs}} in 30 days",
-      "archived_bindings": "Uses {count, plural, one {# archived item} other {# archived items}}",
+      "archived_bindings": "{count, plural, one {# archived item still linked} other {# archived items still linked}}",
       "member_inactive": "Inactive for {days, plural, one {# day} other {# days}}"
     },
     "details": {
@@ -32470,7 +32472,7 @@
       "schedule_unchanged": "{unchanged} of {runs, plural, one {# scheduled run} other {# scheduled runs}} in {days} days followed no change to the agent or what it reads. Run on change only checks each change once.",
       "no_run": "Nothing has started it for {days, plural, one {# day} other {# days}}. Test runs from the editor do not count. Archiving it pauses its triggers.",
       "model_never_used": "Nothing has used this model in the {days, plural, one {# day} other {# days}} since it was added: no agent, workflow, knowledge base or run names it.",
-      "archived_bindings": "It still uses {count, plural, one {# archived skill, knowledge base or MCP server} other {# archived skills, knowledge bases or MCP servers}}. Remove them from the agent and publish.",
+      "archived_bindings": "It still links {count, plural, one {# archived skill, knowledge base or MCP server, which is skipped when it runs} other {# archived skills, knowledge bases or MCP servers, which are skipped when it runs}}. Remove them from the agent and publish.",
       "member_inactive": "Hasn't acted in this organization for {days, plural, one {# day} other {# days}}{owned, plural, =0 {.} one { and owns # item here.} other { and owns # items here.}}"
     },
     "expensiveModel": {
@@ -32534,7 +32536,8 @@
       "notePlaceholderPersonal": "What you want to remember about it",
       "durationsPersonal": {
         "never": "Until you stop it"
-      }
+      },
+      "reasonPlaceholder": "Choose a reason"
     },
     "delete": {
       "title": "Delete {name}?",
@@ -32635,7 +32638,8 @@
       "secretsToReview": "{count, plural, one {# key} other {# keys}} to review since {since}",
       "suitesToReview": "{count, plural, one {# eval suite} other {# eval suites}} to review since {since}",
       "workflowsToReview": "{count, plural, one {# workflow} other {# workflows}} to review since {since}",
-      "modelsToReview": "{count, plural, one {# model} other {# models}} to review since {since}"
+      "modelsToReview": "{count, plural, one {# model} other {# models}} to review since {since}",
+      "hintAutomatic": "Suggestions come from a nightly look at what is used and read. Planned pauses and key revocations happen on their date unless you keep the item; everything else waits for you."
     },
     "autoPause": {
       "planned": "Housekeeping will pause this on {date}. Keep it to stop this; Remind me later doesn't.",
@@ -32643,7 +32647,9 @@
       "pauseNow": "Pause now",
       "pausedBy": "Paused by housekeeping on {date}",
       "revokePlanned": "Housekeeping will revoke this key on {date}. Keep it to stop this; Remind me later doesn't.",
-      "revokeBadge": "Revokes {date}"
+      "revokeBadge": "Revokes {date}",
+      "syncsPlanned": "Housekeeping will pause this base's scheduled syncs on {date}. Keep it to stop this; Remind me later doesn't.",
+      "syncsBadge": "Syncs pause {date}"
     },
     "modelSwitch": {
       "switchTo": "Switch to {model}",
@@ -32664,7 +32670,9 @@
     "kept": {
       "label": "{until, select, never {Kept} other {Kept until {until}}}{who, select, you { by you} nobody {} other { by {name}}}",
       "stop": "Stop keeping",
-      "stopped": "No longer kept"
+      "stopped": "No longer kept",
+      "confirmTitle": "Stop keeping it?",
+      "confirmPause": "The pause the keep called off comes back: housekeeping pauses it on {date}. Its suggestions return too."
     },
     "undo": "Undo",
     "removedFromDraft": "Removed from the draft. Publish the agent for its runs to stop using it.",
@@ -32808,7 +32816,10 @@
         "keepToCallOff": "Keep a resource to call its action off.",
         "setAside": "Set aside",
         "open": "Open",
-        "nothingSetAside": "You have snoozed, muted or kept nothing."
+        "nothingSetAside": "You have snoozed, muted or kept nothing.",
+        "plannedListed": "This week · {count} planned · {listed} in your list",
+        "othersKey": "{name}'s key · not in your list",
+        "notListed": "Not in your list"
       },
       "header": {
         "rules": "Rules and switches"
@@ -32843,7 +32854,8 @@
           "switchedOn": "<actor>{actor}</actor> turned housekeeping on",
           "switchedOff": "<actor>{actor}</actor> turned housekeeping off",
           "wound_down": "<actor>{actor}</actor> wound down items <resource></resource> owned",
-          "member_removed": "<actor>{actor}</actor> removed <resource></resource> from the organization"
+          "member_removed": "<actor>{actor}</actor> removed <resource></resource> from the organization",
+          "pause_replanned": "<actor>{actor}</actor> planned to pause <resource></resource> again"
         },
         "actor": "{who, select, you {You} policy {Housekeeping} system {The system} former {A former member} other {{name}}}",
         "caption": "who decided what, and what housekeeping did",
@@ -32864,12 +32876,13 @@
       "stepNext": "Next suggestion",
       "next": {
         "title": "What happens next",
-        "planned": "Housekeeping {kind, select, revoke {revokes} other {pauses}} it on <b>{date}</b> · {days, plural, =0 {today} one {in # day} other {in # days}}",
+        "planned": "Housekeeping {kind, select, revoke {revokes it} syncs {pauses its scheduled syncs} other {pauses it}} on <b>{date}</b> · {days, plural, =0 {today} one {in # day} other {in # days}}",
         "undoable": "Can be undone",
         "notUndoable": "Can't be undone",
         "consequence": {
           "pause": "It stops until somebody resumes it; nothing is deleted.",
-          "revoke": "Anything still sending this key is refused and needs a new key."
+          "revoke": "Anything still sending this key is refused and needs a new key.",
+          "syncs": "Search keeps working on what is already there; its scheduled syncs stop until somebody turns them back on."
         },
         "nothing": "Nothing is planned",
         "member": "Housekeeping plans nothing on what is yours.",
@@ -32947,7 +32960,8 @@
           "agents": "Agents using it",
           "lastUsed": "Last used",
           "notUsed": "Not on record"
-        }
+        },
+        "judgedOn": "The suggestion uses the last {days, plural, one {# day} other {# days}}."
       },
       "months": {
         "title": "Cost by month",
@@ -32998,7 +33012,11 @@
         "neverEffect": "Stops these suggestions for it; you can undo this in Hidden and kept.",
         "remindNowEffect": "Brings the suggestion back to To review now.",
         "unmuteEffect": "Its suggestions show again from the next pass.",
-        "stopKeepingEffect": "Ends the keep; it can be suggested again from the next pass."
+        "stopKeepingEffect": "Ends the keep; it can be suggested again from the next pass.",
+        "cadence": {
+          "proposed": "Suggested schedule: {schedule}.",
+          "saving": "About {now} a month at the current schedule, about {after} at the suggested one: {saving} less."
+        }
       },
       "history": {
         "title": "History",

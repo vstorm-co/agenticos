@@ -139,11 +139,11 @@ describe("the knowledge base review", () => {
       found: [finding({ reason_key: "not_searched", params: { days: 75 } })],
     });
 
-    expect(await screen.findByText("Pauses Dec 8")).toBeVisible();
+    expect(await screen.findByText("Syncs pause Dec 8")).toBeVisible();
     await openMenu();
     expect(
       await screen.findByText(
-        "Housekeeping will pause this on Dec 8, 2026. Keep it to stop this; Remind me later doesn't.",
+        "Housekeeping will pause this base's scheduled syncs on Dec 8, 2026. Keep it to stop this; Remind me later doesn't.",
       ),
     ).toBeVisible();
     await userEvent.click(screen.getByRole("menuitem", { name: "Pause scheduled syncs" }));
@@ -188,7 +188,7 @@ describe("the knowledge base review", () => {
     };
     const { onUpdateSource } = review({ found: [] });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Pauses Dec 8" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Syncs pause Dec 8" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Pause now" }));
     await userEvent.click(screen.getByRole("button", { name: "Pause syncs" }));
 

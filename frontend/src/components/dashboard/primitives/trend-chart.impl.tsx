@@ -52,12 +52,13 @@ export function TrendChartImpl({
 }: {
   data: TrendPoint[];
   variant?: "area" | "bars";
-  money?: boolean;
+  money?: boolean | "reported";
   seriesName?: string;
   everyLabel?: boolean;
 }) {
   const locale = useLocale();
-  const { format: formatMoney } = useMoney();
+  const display = useMoney();
+  const formatMoney = money === "reported" ? display.reported : display.format;
   // One axis configuration, two marks. Recharts wants a different chart element
   // for each, and duplicating the axes to switch between them is how the two
   // drift into disagreeing about their own scale.
@@ -102,7 +103,7 @@ export function TrendChartImpl({
           domain={baseline?.domain}
           ticks={baseline?.ticks}
           // Counts are whole; dollars are not, and a run costs cents.
-          allowDecimals={money}
+          allowDecimals={money !== false}
           tickFormatter={money ? (value: number) => formatMoney(value, locale) : undefined}
           tick={{
             fontFamily: "var(--font-mono)",

@@ -518,15 +518,15 @@ REASONS: dict[str, dict[ConsoleLocale, str]] = {
         "vi": "Mô hình đắt, {runs, plural, other {# run}} trong 30 ngày",
     },
     "archived_bindings": {
-        "en": "Uses {count, plural, one {# archived item} other {# archived items}}",
-        "pl": "Używa {count, plural, one {# zarchiwizowanego elementu} other {# zarchiwizowanych elementów}}",
-        "de": "Nutzt {count, plural, one {# archiviertes Element} other {# archivierte Elemente}}",
-        "tr": "{count, plural, other {# arşivlenmiş öğe}} kullanıyor",
-        "fr": "Utilise {count, plural, one {# élément archivé} other {# éléments archivés}}",
-        "nl": "Gebruikt {count, plural, one {# gearchiveerd item} other {# gearchiveerde items}}",
-        "pt": "Usa {count, plural, one {# item arquivado} other {# itens arquivados}}",
-        "uk": "Використовує {count, plural, one {# архівний елемент} few {# архівні елементи} many {# архівних елементів} other {# архівного елемента}}",
-        "vi": "Dùng {count, plural, other {# mục đã lưu trữ}}",
+        "en": "{count, plural, one {# archived item still linked} other {# archived items still linked}}",
+        "pl": "{count, plural, one {# zarchiwizowany element nadal podpięty} few {# zarchiwizowane elementy nadal podpięte} many {# zarchiwizowanych elementów nadal podpiętych} other {# zarchiwizowanego elementu nadal podpiętego}}",
+        "de": "{count, plural, one {# archiviertes Element noch verknüpft} other {# archivierte Elemente noch verknüpft}}",
+        "tr": "{count, plural, one {# arşivlenmiş öğe hâlâ bağlı} other {# arşivlenmiş öğe hâlâ bağlı}}",
+        "fr": "{count, plural, one {# élément archivé encore lié} other {# éléments archivés encore liés}}",
+        "nl": "{count, plural, one {# gearchiveerd item nog gekoppeld} other {# gearchiveerde items nog gekoppeld}}",
+        "pt": "{count, plural, one {# item arquivado ainda vinculado} other {# itens arquivados ainda vinculados}}",
+        "uk": "{count, plural, one {# заархівований елемент досі під’єднано} few {# заархівовані елементи досі під’єднано} many {# заархівованих елементів досі під’єднано} other {# заархівованого елемента досі під’єднано}}",  # noqa: RUF001 - Ukrainian apostrophe
+        "vi": "{count, plural, other {# mục đã lưu trữ vẫn được liên kết}}",
     },
 }
 """Why a resource is suggested, as the console's `housekeeping.reasons` words it."""

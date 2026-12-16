@@ -14,7 +14,8 @@ from datetime import timedelta
 import pytest
 from pydantic import JsonValue
 from sqlalchemy import delete, func, select, update
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import event as sa_event
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
@@ -491,6 +492,13 @@ class TestCalledOffAtOnce:
 
         keep = await service.record_keep(tenant.owner, _keeping(routine))
         assert await _open_findings(db, routine.id) == []
+        other = await _unread(tenant)
+        await service.record_keep(tenant.owner, _keeping(other))
+        returns = {
+            each.resource_id: each.pause_returns_on
+            for each in (await service.keeps(tenant.owner, resource_type="routine")).items
+        }
+        assert returns == {routine.id: due, other.id: None}
         await service.revoke_keep(tenant.owner, keep.id)
 
         [back] = await _open_findings(db, routine.id)
@@ -500,6 +508,13 @@ class TestCalledOffAtOnce:
         assert [
             item.resource_id for item in (await service.planned_actions(tenant.owner)).items
         ] == [routine.id]
+        history = await service.history(
+            tenant.owner, resource_type="routine", resource_id=routine.id
+        )
+        replanned = [item for item in history.items if item.kind == "pause_replanned"]
+        assert [(item.reason, item.params) for item in replanned] == [
+            ("pause_planned", {"due_at": due.isoformat()})
+        ]
         [warning] = await _warnings(db, tenant.owner.user_id)
         assert "resolved" not in (warning.render_context or {})
         [note] = await _warnings(db, tenant.owner.user_id, "housekeeping_pause_called_off")
@@ -508,6 +523,36 @@ class TestCalledOffAtOnce:
         await service.record_keep(tenant.owner, _keeping(routine))
         notes = await _warnings(db, tenant.owner.user_id, "housekeeping_pause_called_off")
         assert [note.dismissed_at is None for note in notes] == [False, True]
+
+    async def test_listing_keeps_costs_the_same_queries_however_many_bring_a_pause_back(
+        self, db: AsyncSession, tenant: Tenant, engine: AsyncEngine
+    ) -> None:
+        routines = [await _unread(tenant) for _ in range(4)]
+        await _switch(tenant)
+        await _pass(tenant)
+        service = HousekeepingService(db)
+        statements: list[str] = []
+
+        def record(*event: object) -> None:
+            statements.append(str(event[2]))
+
+        async def listed() -> tuple[int, list[bool]]:
+            statements.clear()
+            sa_event.listen(engine.sync_engine, "before_cursor_execute", record)
+            try:
+                keeps = (await service.keeps(tenant.owner, resource_type="routine")).items
+            finally:
+                sa_event.remove(engine.sync_engine, "before_cursor_execute", record)
+            return len(statements), [each.pause_returns_on is not None for each in keeps]
+
+        await service.record_keep(tenant.owner, _keeping(routines[0]))
+        few, _ = await listed()
+        for routine in routines[1:]:
+            await service.record_keep(tenant.owner, _keeping(routine))
+        many, returning = await listed()
+
+        assert returning == [True] * 4
+        assert many == few
 
     @pytest.mark.parametrize(
         "switched_off", [{"auto_pause": {"enabled": False}}, {"enabled": False}]
@@ -523,6 +568,9 @@ class TestCalledOffAtOnce:
         await service.update_settings(
             tenant.owner, HousekeepingSettingsUpdate.model_validate(switched_off)
         )
+
+        kept = (await service.keeps(tenant.owner, resource_type="routine")).items
+        assert [each.pause_returns_on for each in kept] == [None] * len(kept)
 
         await service.revoke_keep(tenant.owner, keep.id)
 
