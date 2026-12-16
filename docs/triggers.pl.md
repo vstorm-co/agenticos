@@ -1,5 +1,5 @@
 ---
-source_sha: "f76b7334125f"
+source_sha: "933098590bc0"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -201,9 +201,8 @@ Panel uruchomień każdej rutyny ma
 kartę **Użycie**: kiedy i przez kogo ostatnio przeczytano jej wyniki, ile dni w ciągu 60 je czytano,
 ile razy działała i ile to kosztowało w 30 dni, zachowanie, które wstrzymuje jej podpowiedzi, oraz
 podpowiedź dotyczącą rutyny z jej menu **Przejrzyj**. Okno ustawień obserwacji ma taką samą kartę
-dla obserwacji. Panel wymaga `runs:view`: bez niego wiersz
-zostaje na liście, ale go nie otwiera, a odczyt, którego serwer odmówi, mówi, że runów tej rutyny
-nie możesz zobaczyć.
+dla obserwacji. Lista runów w panelu wymaga `runs:view`: bez niego panel zostawia kartę i mówi, że runów tej rutyny
+nie możesz zobaczyć, tak jak wtedy, gdy serwer odmówi odczytu.
 
 Gdy organizacja włączy [automatyczne wstrzymywanie](governance.md#housekeeping-auto-pause), rutyna,
 której wyników nikt nie czyta, pokazuje dzień, w którym porządki ją wstrzymają, z **Zachowaj** i

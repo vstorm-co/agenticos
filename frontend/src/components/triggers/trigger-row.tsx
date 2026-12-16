@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import {
   Archive,
   ArchiveRestore,
@@ -39,12 +39,10 @@ import { useCanWatch } from "@/components/watches/watches-card";
 import { WatchDialog } from "@/components/watches/watch-dialog";
 import { TransferOwnerButton } from "@/components/sharing/transfer-owner-button";
 import { useAuthStore } from "@/stores";
-import { usePermissions } from "@/hooks/use-permissions";
 import { useTriggers } from "@/hooks/use-triggers";
 import type { HousekeepingFinding, PlannedPause } from "@/lib/housekeeping-api";
 import { listedBlockers, stopsRunNow, type RoutineBlocker } from "@/lib/routine-readiness-api";
 import { cn } from "@/lib/utils";
-import { Perm } from "@/types/permissions";
 import type { Trigger } from "@/types/triggers";
 
 /**
@@ -129,8 +127,6 @@ export function TriggerRow({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deletingByName, setDeletingByName] = useState(false);
   const [viewing, setViewing] = useState(false);
-  const { can } = usePermissions();
-  const mayReadRuns = can(Perm.runsView);
   const blockers = read ?? listedBlockers(trigger);
   const blocked = blockers.some((blocker) => blocker.severity === "blocked");
   const attention = blockers.some((blocker) => blocker.severity === "attention");
@@ -159,7 +155,7 @@ export function TriggerRow({
       onSuccess: (pending) => {
         setActivationId(pending.activation_id);
         setJobId(pending.job_id);
-        setViewing(mayReadRuns);
+        setViewing(true);
       },
     });
   }
@@ -264,10 +260,15 @@ export function TriggerRow({
                 : "border-foreground/8 bg-card hover:border-foreground/20",
       )}
     >
-      <RowOpener
-        onOpen={mayReadRuns ? openRuns : null}
-        label={t("viewRuns")}
-        describedBy={hasTitle ? titleId : undefined}
+      <button
+        type="button"
+        onClick={openRuns}
+        aria-label={t("viewRuns")}
+        // The label replaces the content, so the name and its chips are read as the description.
+        aria-describedby={hasTitle ? titleId : undefined}
+        className={cn(
+          "hover:bg-muted/40 -m-1 flex w-full min-w-0 flex-1 basis-full items-center gap-3 rounded-lg p-1 text-left transition-colors @min-[48rem]/routine:basis-0",
+        )}
       >
         {/* The kind of routine in a tile, with the agent that runs it tucked into
             its corner - one mark to scan down the list rather than two loose icons. */}
@@ -325,7 +326,7 @@ export function TriggerRow({
             {trigger.prompt}
           </p>
         </div>
-      </RowOpener>
+      </button>
       {trigger.last_delivery_status === "pending" && (
         <Badge variant="outline">{t("deliveryPending")}</Badge>
       )}
@@ -506,7 +507,7 @@ export function TriggerRow({
           paused={!trigger.is_active}
           canReview={isOwner}
           onReview={setReviewing}
-          onOpenRuns={mayReadRuns ? openRuns : null}
+          onOpenRuns={openRuns}
         />
       )}
       {reviewing && (
@@ -564,63 +565,29 @@ export function TriggerRow({
         destructive
         onConfirm={() => remove.mutate(trigger.id)}
       />
-      {mayReadRuns && (
-        <TriggerRunsSheet
-          trigger={trigger}
-          activationId={activationId}
-          jobId={jobId}
-          open={viewing}
-          review={
-            finding || pending
-              ? {
-                  finding,
-                  plannedPause: pending ?? null,
-                  actions: reviewActions,
-                  onPauseNow: trigger.can_manage ? pause.onSelect : undefined,
-                }
-              : undefined
+      <TriggerRunsSheet
+        trigger={trigger}
+        activationId={activationId}
+        jobId={jobId}
+        open={viewing}
+        review={
+          finding || pending
+            ? {
+                finding,
+                plannedPause: pending ?? null,
+                actions: reviewActions,
+                onPauseNow: trigger.can_manage ? pause.onSelect : undefined,
+              }
+            : undefined
+        }
+        onOpenChange={(next) => {
+          setViewing(next);
+          if (!next) {
+            setActivationId(null);
+            setJobId(null);
           }
-          onOpenChange={(next) => {
-            setViewing(next);
-            if (!next) {
-              setActivationId(null);
-              setJobId(null);
-            }
-          }}
-        />
-      )}
+        }}
+      />
     </article>
-  );
-}
-
-/**
- * The row's name, chips and cadence: a button opening the runs for whoever may read
- * them, and the same content without one for anyone else.
- */
-function RowOpener({
-  onOpen,
-  label,
-  describedBy,
-  children,
-}: {
-  onOpen: (() => void) | null;
-  label: string;
-  describedBy: string | undefined;
-  children: ReactNode;
-}) {
-  const className =
-    "-m-1 flex w-full min-w-0 flex-1 basis-full items-center gap-3 rounded-lg p-1 text-left @min-[48rem]/routine:basis-0";
-  if (onOpen === null) return <div className={className}>{children}</div>;
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={label}
-      // The label replaces the content, so the name and its chips are read as the description.
-      aria-describedby={describedBy}
-      className={cn(className, "hover:bg-muted/40 transition-colors")}
-    >
-      {children}
-    </button>
   );
 }

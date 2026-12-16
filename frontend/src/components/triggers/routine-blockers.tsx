@@ -44,8 +44,7 @@ export function RoutineBlockers({
   canReview: boolean;
   /** Open the access review on the tab the blocker concerns. */
   onReview: (tab: RoutineAccessTab) => void;
-  /** Open the routine's runs; null for a caller who may not read them. */
-  onOpenRuns: (() => void) | null;
+  onOpenRuns: () => void;
 }) {
   const t = useTranslations("triggers.blockers");
   const common = useTranslations("common");
@@ -95,7 +94,7 @@ export function RoutineBlockers({
               ) : (
                 <span className="text-muted-foreground">{t("ownerOnly")}</span>
               ))}
-            {PARKED_CODES.has(blocker.code) && onOpenRuns !== null && (
+            {PARKED_CODES.has(blocker.code) && (
               <Button variant="outline" size="sm" className="h-7" onClick={onOpenRuns}>
                 {t("openRuns")}
               </Button>

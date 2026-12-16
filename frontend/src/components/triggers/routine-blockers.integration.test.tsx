@@ -105,7 +105,6 @@ const RUN_NOW = { name: "Run now" };
 
 beforeEach(() => {
   vi.clearAllMocks();
-  access.granted = new Set(["runs:view"]);
   useAuthStore.setState({ user: { id: "creator" } as never });
 });
 afterEach(() => useAuthStore.setState({ user: null }));
@@ -188,18 +187,6 @@ it("greys out a paused routine and says what resuming would meet", async () => {
       .getByRole("button", { name: "See what this trigger has done" })
       .querySelector(".opacity-60"),
   ).not.toBeNull();
-});
-
-it("names a run waiting for approval without offering its runs to somebody who may not read them", async () => {
-  access.granted = new Set(["agents:configuration"]);
-  serve([blocker({ code: "awaiting_approval", run_id: "r1" })]);
-  render(<Listed triggers={[trigger()]} />, { wrapper });
-  expect(
-    await screen.findByText(
-      "A previous run is waiting for approval. No new run starts until it is decided.",
-    ),
-  ).toBeVisible();
-  expect(screen.queryByRole("button", { name: "Open runs" })).toBeNull();
 });
 
 it("greys out a paused routine with nothing in its way, without a resume warning", async () => {

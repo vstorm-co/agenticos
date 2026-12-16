@@ -20,13 +20,14 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui";
-import { useRuns } from "@/hooks";
+import { usePermissions, useRuns } from "@/hooks";
 import { useTriggerActivation, useTriggerAttempts } from "@/hooks/use-triggers";
 import { useStopParkedRun } from "@/hooks/use-stop-parked-run";
 import { ApiError } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
+import { Perm } from "@/types/permissions";
 import type { AgentRun } from "@/types/runs";
 import type { Trigger, TriggerAttemptList } from "@/types/triggers";
 
@@ -68,6 +69,7 @@ export function TriggerRunsView({
 }) {
   const t = useTranslations("triggers");
   const locale = useLocale();
+  const { can } = usePermissions();
   const [page, setPage] = useState(0);
   const [lastActivationId, setLastActivationId] = useState(activationId);
   if (lastActivationId !== activationId) {
@@ -112,12 +114,17 @@ export function TriggerRunsView({
       ) : null}
       <FilteredEventDiagnostic trigger={trigger} />
       <div className="min-h-0 flex-1">
-        <RunHistory
-          trigger={trigger}
-          activationId={settled ? null : activationId}
-          onSettled={setSettledActivationId}
-          polling={waiting}
-        />
+        {/* The run list is gated on runs:view alone, which no resource grant widens. */}
+        {can(Perm.runsView) ? (
+          <RunHistory
+            trigger={trigger}
+            activationId={settled ? null : activationId}
+            onSettled={setSettledActivationId}
+            polling={waiting}
+          />
+        ) : (
+          <p className="text-muted-foreground p-5 text-sm">{t("runsNotYours")}</p>
+        )}
       </div>
     </div>
   );

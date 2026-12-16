@@ -431,14 +431,35 @@ describe("TriggerRow run list", () => {
     expect(screen.queryByText(/Could not read attempts/)).toBeNull();
   });
 
-  it("shows the row but no way into its runs to somebody who configures agents but may not see runs", async () => {
-    access.granted = new Set(["agents:configuration"]);
+  it("keeps the sheet's usage and attempts for a member, and asks for no runs they may not read", async () => {
+    access.granted = new Set(["agents:view", "agents:configuration"]);
     serveRuns([run({ status: "completed" })]);
-    render(<TriggerRow trigger={trigger({ name: "Morning digest" })} />, { wrapper });
+    const finding: HousekeepingFinding = {
+      id: "f1",
+      resource_type: "routine",
+      resource_id: "t1",
+      resource_name: "Morning digest",
+      rule: "routine_unchanged",
+      reason_key: "same_answer",
+      params: { runs: 5 },
+      estimated_monthly_usd: null,
+      personal: false,
+      evidence_as_of: "2026-12-06T03:00:00Z",
+      first_seen_at: "2026-12-06T03:00:00Z",
+      snoozed_until: null,
+    };
+    render(<TriggerRow trigger={trigger()} finding={finding} />, { wrapper });
 
-    expect(await screen.findByText("Morning digest")).toBeVisible();
-    expect(screen.queryByRole("button", OPEN)).toBeNull();
-    expect(vi.mocked(apiClient.get).mock.calls.map(([path]) => path)).not.toContain("/runs");
+    await userEvent.click(screen.getByRole("button", OPEN));
+
+    const sheet = await screen.findByRole("dialog");
+    expect(await within(sheet).findByText("You can't see this routine's runs.")).toBeVisible();
+    expect(within(sheet).getByRole("region", { name: "Usage" })).toHaveTextContent(
+      "Same answer 5 times",
+    );
+    const asked = vi.mocked(apiClient.get).mock.calls.map(([path]) => path);
+    expect(asked).not.toContain("/runs");
+    expect(asked.some((path) => path.includes("/attempts?"))).toBe(true);
   });
 });
 
