@@ -220,15 +220,27 @@ async def test_builder_rules_apply_only_to_runnable_file_workflows(
     )
     monkeypatch.setattr(service, "get", AsyncMock(return_value=app))
     monkeypatch.setattr(service, "_detail", AsyncMock())
-    monkeypatch.setattr(
-        service,
-        "_served",
-        AsyncMock(return_value=SimpleNamespace(version=artifact.ArtifactVersion())),
-    )
+    served = AsyncMock(return_value=SimpleNamespace(version=None))
+    monkeypatch.setattr(service, "_served", served)
     offered = AsyncMock(return_value=[])
     monkeypatch.setattr(artifact.artifact_actions, "viewer_actions", offered)
     monkeypatch.setattr(ProjectService, "get", AsyncMock())
     with pytest.raises(BadRequestError, match="current workflow"):
+        await service.automatic_task(ctx, app.id, data)
+    offered.assert_not_awaited()
+
+    served.return_value = SimpleNamespace(version=artifact.ArtifactVersion())
+    with pytest.raises(BadRequestError, match="current workflow"):
+        await service.automatic_task(ctx, app.id, data)
+    offered.return_value = [
+        ArtifactActionView(
+            workflow_id=data.workflow_id,
+            name="Run",
+            label="Generate",
+            fields=[ArtifactActionField(name="brief", type="text", required=True)],
+        )
+    ]
+    with pytest.raises(BadRequestError, match="file input"):
         await service.automatic_task(ctx, app.id, data)
     offered.return_value = [
         ArtifactActionView(
