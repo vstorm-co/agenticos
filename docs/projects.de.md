@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "7bd4c131f31f"
+source_sha: "71b2772b9439"
 ---
 
 # Projekte { #projects }
@@ -107,7 +107,7 @@ nutzen denselben gewählten Executor. Explizite Projektdateiwerkzeuge nutzen imm
 
 | Bereich | Standard und Wirkung |
 |---|---|
-| Projektkontext | Gemeinsame Dateien und Referenzanweisungen; Agenten- und Plattformregeln gelten weiter |
+| Projektkontext | Gemeinsame Dateien und Referenzanweisungen, gesendet auf der Stufe `user` unter den Regeln des Agents und der Plattform ([Autorität von Anweisungen](security.md#instruction-authority)) |
 | Agenten-Workspace | Standard für allgemeine Dateiwerkzeuge und Befehle; behält die konfigurierte Werkzeugumgebung |
 | Projekt-Executor | Zusätzliches Befehlsziel für direkte Arbeit an Dateien eines servicegestützten Projekts |
 | Nur Dateien speichern | Dateiwerkzeuge ohne Shell; kein Projekt-Executor verfügbar |

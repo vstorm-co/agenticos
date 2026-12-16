@@ -101,7 +101,7 @@ selected executor. Explicit project file tools always use the shared project.
 
 | Area | Default and effect |
 |---|---|
-| Project context | Shared project files and reference instructions; existing agent and platform rules still apply |
+| Project context | Shared project files and reference instructions, sent at `user` authority below the agent's and the platform's rules ([instruction authority](https://vstorm-co.github.io/agenticos/security/#instruction-authority)) |
 | Agent workspace | Default for generic file tools and commands; keeps the agent's configured toolchain |
 | Project executor | An additional command target for work directly on service-backed project files |
 | Stored files only | Project file tools work without a shell; no project executor is available |
