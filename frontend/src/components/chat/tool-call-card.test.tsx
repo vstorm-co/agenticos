@@ -574,4 +574,9 @@ describe("a redacted call still running", () => {
     card({ ui_visibility: "redacted", status: "running", result: undefined });
     expect(row()).not.toHaveTextContent(/hidden/i);
   });
+
+  it("says nothing on a stored redacted call that never returned", () => {
+    card({ ui_visibility: "redacted", status: "unfinished", result: null });
+    expect(row()).not.toHaveTextContent(/hidden/i);
+  });
 });

@@ -189,7 +189,7 @@ export const ToolCallCard = memo(function ToolCallCard({
  * What the step says about readers it is hidden from: to a reader who may not
  * see the result, that it is withheld; to one who may, who else cannot.
  *
- * A redacted call says nothing until its result arrives, since only the result
+ * A redacted call with no result says nothing, since only the result
  * tells the two readers apart. Only a reader who may see a private call gets one.
  */
 function hiddenCallNote(
@@ -197,7 +197,7 @@ function hiddenCallNote(
 ): "resultHidden" | "hiddenFromOthers" | "resultHiddenFromOthers" | null {
   if (!toolCall.ui_visibility) return null;
   if (toolCall.result === REDACTED_RESULT) return "resultHidden";
-  if (toolCall.ui_visibility === "redacted" && toolCall.result === undefined) return null;
+  if (toolCall.ui_visibility === "redacted" && toolCall.result == null) return null;
   return toolCall.ui_visibility === "private" ? "hiddenFromOthers" : "resultHiddenFromOthers";
 }
 
