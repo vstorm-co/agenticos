@@ -198,6 +198,8 @@ Every explicit **New chat** action focuses the composer again, including startin
 
 On phones, rest a finger on a message to react to it or open its actions, and pull it sideways to reply; see [Reactions and message actions](#reactions). A desktop shows the same actions when the pointer rests on a message.
 
+HTML previews load relative image paths from the HTML file’s folder using your existing access. If an image is missing, the rest of the page stays visible.
+
 Preview CSS imports, images and fonts resolve relative to their stylesheet through the same authorized file source. Previews limit recursion to four nested levels, 64 assets, 8 MiB of input assets and 16 MiB of expanded output. Turn file links retain their original conversation or local folder, recorded with the saved timeline; changing Work on cannot retarget them. Older turns without a recorded origin have no inferred links. Opening a local file still requires its current native folder grant.
 
 File-link metadata stores only an opaque origin identifier for local turns. The folder mapping stays on the initiating desktop, scoped to its account and organization; other participants and computers cannot resolve those links. Legacy origins containing a local path are omitted when reading stored turns.

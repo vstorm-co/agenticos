@@ -17,7 +17,7 @@ import { Button, Spinner } from "@/components/ui";
 import { ArrowUp, AtSign, Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 
-import { getFileInfo, READ_POLL_MS, uploadFile, type FileUploadResponse } from "@/lib/file-api";
+import { uploadFile, type FileUploadResponse } from "@/lib/file-api";
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
 import { createPortal } from "react-dom";
 
@@ -404,45 +404,24 @@ export function ChatInput({
   const isUploading = pending.length > 0;
   // A document parser connection reads in the background; the turn would only
   // wait for it on the server, so Send waits here, where the chip says why.
-  const readingIds = attachedFiles
-    .filter((attachment) => attachment.file.read_status === "pending")
-    .map((attachment) => attachment.file.id)
-    .join(",");
-  const isReading = readingIds !== "";
-  useEffect(() => {
-    if (readingIds === "") return;
-    let cancelled = false;
-    const ask = () => {
-      for (const id of readingIds.split(",")) {
-        getFileInfo(id)
-          .then((info) => {
-            if (cancelled || info.read_status === "pending") return;
-            setAttachedFiles((prev) =>
-              prev.map((attachment) =>
-                attachment.file.id === id
-                  ? {
-                      ...attachment,
-                      file: {
-                        ...attachment.file,
-                        read_status: info.read_status,
-                        read_error: info.read_error ?? null,
-                        preview: info.preview,
-                      },
-                    }
-                  : attachment,
-              ),
-            );
-          })
-          // A failed look is asked again on the next tick; the chip keeps saying "reading".
-          .catch(() => undefined);
-      }
-    };
-    const timer = setInterval(ask, READ_POLL_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, [readingIds]);
+  const isReading = attachedFiles.some(({ file }) => file.read_status === "pending");
+  function finishReading(id: string, info: FileUploadResponse) {
+    setAttachedFiles((prev) =>
+      prev.map((attachment) =>
+        attachment.file.id === id && attachment.file.read_status === "pending"
+          ? {
+              ...attachment,
+              file: {
+                ...attachment.file,
+                read_status: info.read_status,
+                read_error: info.read_error ?? null,
+                preview: info.preview,
+              },
+            }
+          : attachment,
+      ),
+    );
+  }
   // Slash-command palette state. Open while message starts with "/" and the
   // caller wired a context - without one, commands have nothing to do.
   const [paletteIndex, setPaletteIndex] = useState(0);
@@ -1317,6 +1296,7 @@ export function ChatInput({
                 key={file.id}
                 file={file}
                 pasted={pasted}
+                onRead={finishReading}
                 onRemove={() => removeFile(file.id)}
               />
             ))}
