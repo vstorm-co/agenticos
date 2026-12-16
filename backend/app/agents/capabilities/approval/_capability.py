@@ -243,6 +243,28 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
             )
         )
 
+    def may_ask(self, tool_def: ToolDefinition) -> bool:
+        """Whether a call to this tool could wait for a person's decision.
+
+        Per tool, without the call's arguments: :meth:`gates`, or a tool that
+        asks for some or all of its calls whatever was decided in advance. A
+        routine's own policy is decided per run and is not part of the answer.
+        """
+        if tool_def.name in self.asking_tool_names:
+            return False
+        if self.gates(tool_def):
+            return True
+        if tool_def.capability_id is not None:
+            return (
+                tool_def.name in self.always_asking_tool_names
+                or tool_def.name in self.always_asking_checks
+            )
+        metadata = tool_def.metadata or {}
+        return metadata.get(ALWAYS_ASKS) is True or (
+            metadata.get(PLATFORM_TOOL) is True
+            and isinstance(metadata.get(CONDITIONAL_EXECUTION), str)
+        )
+
     async def _unasked(
         self,
         ctx: RunContext[AgentDeps],

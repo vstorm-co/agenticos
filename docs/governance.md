@@ -1584,7 +1584,9 @@ The rule applies wherever a person reads a call: the chat socket, stored transcr
 
 What is stored is not filtered. The model reads every result on replay and on resume, and the run manifest keeps the whole record for an access request or an audit.
 
-Some cases are fixed. A private call that waits for an approval or an answer is left out of the live chat, and once it is decided or the chat is reloaded it shows as redacted, because the approval card already named it. Output tools and external tools are always shown. Code mode never folds a hidden tool into a script, because a script's calls are shown as one step. A tool from an MCP server has no setting yet.
+A private tool whose calls can wait for an approval, because its binding asks for one or the conversation asks about every tool, shows as redacted from its first call, live and stored, because the approval card names the call. So a person who switches their conversation to ask about every tool sees each private call's name and arguments.
+
+Some cases are fixed. A private call that waits for an answer is left out of the live chat and shows as redacted once it is answered or the chat is reloaded. Output tools and external tools are always shown. Code mode never folds a hidden tool into a script, because a script's calls are shown as one step. A tool from an MCP server has no setting yet.
 
 ## Approvals
 

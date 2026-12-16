@@ -29,6 +29,13 @@ Two things are versioned separately from this file and worth knowing about:
   transcripts, the API, the website widget, channels, voice calls and the
   personal data export. (#3570)
 
+### Fixed
+
+- A hidden tool whose calls can wait for an approval now shows as redacted
+  from its first call, in the live chat and in a channel's progress, as the
+  approval card and the stored transcript already showed it. Before, the call
+  was missing live while its approval card named it. (#4165)
+
 ### Upgrading
 
 - Migration `0491_tool_call_ui_visibility` adds a nullable

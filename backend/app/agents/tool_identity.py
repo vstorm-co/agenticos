@@ -1,5 +1,6 @@
 """Capture trusted tool definitions before names leave the runtime."""
 
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -39,10 +40,15 @@ class CaptureToolIdentity(AbstractCapability[AgentDeps]):
     registered: dict[str, str]
     visibilities: dict[str, ToolUIVisibility] = field(default_factory=dict)
     """Model-facing tool name -> the visibility its binding sets."""
+    may_ask: Callable[[ToolDefinition], bool] | None = None
+    """Whether a call to the tool could wait for a person's approval."""
 
     @classmethod
-    def for_spec(cls, spec: AgentSpec) -> CaptureToolIdentity:
+    def for_spec(
+        cls, spec: AgentSpec, *, may_ask: Callable[[ToolDefinition], bool] | None = None
+    ) -> CaptureToolIdentity:
         return cls(
+            may_ask=may_ask,
             registered={
                 tool.name: tool.id
                 for binding in spec.capabilities
@@ -59,14 +65,16 @@ class CaptureToolIdentity(AbstractCapability[AgentDeps]):
     def visibility(self, tool: ToolDefinition) -> ToolUIVisibility | None:
         """What people see of this tool's calls; `None` is public.
 
-        An output or external tool is always public, and a private tool the model
-        cannot run without an approval is shown redacted, as Pydantic AI's own
-        adapters do: the person asked to decide has to see the call.
+        An output or external tool is always public, and a private tool whose calls
+        could wait for an approval is shown redacted from its first call, as
+        Pydantic AI's own adapters do: the person asked to decide has to see it.
         """
         if tool.kind in ("output", "external"):
             return None
         visibility = self.visibilities.get(tool.name, tool.ui_visibility)
-        if visibility == "private" and tool.kind == "unapproved":
+        if visibility == "private" and (
+            tool.kind == "unapproved" or (self.may_ask is not None and self.may_ask(tool))
+        ):
             return "redacted"
         return None if visibility == "public" else visibility
 
