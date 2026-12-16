@@ -499,6 +499,7 @@ class AgentRun(Base, TimestampMixin):
 
     # The trace lives in Logfire; we keep the id so the UI can deep-link into it
     # instead of duplicating spans into our database.
+    logfire_project_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     logfire_trace_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     # Everything the run needs to pick up where it stopped: the message history

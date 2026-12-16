@@ -198,6 +198,8 @@ Every explicit **New chat** action focuses the composer again, including startin
 
 On phones, rest a finger on a message to react to it or open its actions, and pull it sideways to reply; see [Reactions and message actions](#reactions). A desktop shows the same actions when the pointer rests on a message.
 
+HTML previews load relative image paths from the HTML file’s folder using your existing access. If an image is missing, the rest of the page stays visible.
+
 Preview CSS imports, images and fonts resolve relative to their stylesheet through the same authorized file source. Previews limit recursion to four nested levels, 64 assets, 8 MiB of input assets and 16 MiB of expanded output. Turn file links retain their original conversation or local folder, recorded with the saved timeline; changing Work on cannot retarget them. Older turns without a recorded origin have no inferred links. Opening a local file still requires its current native folder grant.
 
 File-link metadata stores only an opaque origin identifier for local turns. The folder mapping stays on the initiating desktop, scoped to its account and organization; other participants and computers cannot resolve those links. Legacy origins containing a local path are omitted when reading stored turns.
@@ -354,6 +356,13 @@ snapshot you meant to keep.
     the default or from your own saved one.
 
 ## Your agents in the sidebar { #agents-sidebar }
+
+**Explore** lists the agents you can chat with and the published apps you can
+open in this organization. Search by name, or filter by department, type,
+category or tag. **My departments** uses your current group memberships.
+Pin a card to add a sidebar shortcut. Pins and recent choices are specific to
+your account, organization and browser. The agent picker in chat puts pinned
+and recent agents first and searches names and descriptions.
 
 The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, the five you made and edited in that time (drafts too), and any agent with a run on your behalf. The most demanding comes first: waiting on you, then stopped, then working, then thinking, then an answer you have not opened, then idle. Only your own runs count: chats you started, routines you created and work an agent delegated for you. Another person's run of a shared agent shows on the agent's own page, not here.
 

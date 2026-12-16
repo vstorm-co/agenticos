@@ -55,7 +55,8 @@ export class WorkspacePreviewAssets {
   }
 
   private reserve(path: string): void {
-    if (++this.files > MAX_ASSETS) throw new HtmlPreviewAssetError(path);
+    if (this.bytes >= MAX_BYTES || this.output >= MAX_OUTPUT || ++this.files > MAX_ASSETS)
+      throw new HtmlPreviewAssetError(path);
   }
 
   private account(path: string, bytes: number): void {
@@ -95,16 +96,21 @@ export class WorkspacePreviewAssets {
     }
     for (const node of urls) {
       if (imports.includes(node)) continue;
-      const asset = this.resolve(path, node.value);
-      if (asset === null) continue;
-      const fragment = node.value.includes("#") ? node.value.slice(node.value.indexOf("#")) : "";
-      const value = (await this.assetUrl(asset)) + fragment;
-      this.include(value);
-      node.value = value;
+      const value = await this.inlineUrl(path, node.value);
+      if (value !== null) node.value = value;
     }
     const result = generate(ast);
     this.styles.set(path, result);
     return result;
+  }
+
+  async inlineUrl(path: string, reference: string): Promise<string | null> {
+    const asset = this.resolve(path, reference);
+    if (asset === null) return null;
+    const hash = reference.indexOf("#");
+    const value = (await this.assetUrl(asset)) + (hash === -1 ? "" : reference.slice(hash));
+    this.include(value);
+    return value;
   }
 
   private async assetUrl(path: string): Promise<string> {

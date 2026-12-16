@@ -237,6 +237,10 @@ class AgentRead(BaseSchema):
             "endpoints answer with the default rather than paying a count nobody reads."
         ),
     )
+    my_departments: list[str] = Field(
+        default_factory=list,
+        description="Departments the current member belongs to that have a grant on this resource.",
+    )
     shared_groups: list[str] = Field(
         default_factory=list,
         description=(

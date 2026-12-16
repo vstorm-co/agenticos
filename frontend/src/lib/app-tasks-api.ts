@@ -27,6 +27,19 @@ export function listAppTasks(
   return apiClient.get<AppTaskList>(`/apps/${artifactId}/tasks?${query}`);
 }
 
+export function createAutomaticTask(input: {
+  artifactId: string;
+  requestId: string;
+  workflowId: string;
+  destination: import("@/types/artifact").ProjectFiling;
+}): Promise<AppTask> {
+  return apiClient.post<AppTask>(`/apps/${input.artifactId}/tasks`, {
+    request_id: input.requestId,
+    workflow_id: input.workflowId,
+    destination: input.destination,
+  });
+}
+
 export function createAppTask(
   artifactId: string,
   title: string,
@@ -86,7 +99,15 @@ export function deleteAppTaskDeliverable(taskId: string, fileId: string): Promis
 }
 
 /** Save a run's results again, as the caller, after saving them failed. */
-export function redeliverAppTaskRun(taskId: string, runId: string): Promise<AppTask> {
+export function redeliverAppTaskRun(
+  taskId: string,
+  runId: string,
+  groupName?: string,
+): Promise<AppTask> {
+  if (groupName)
+    return apiClient.post<AppTask>(`${ROOT}/${taskId}/runs/${runId}/deliver`, {
+      group_name: groupName,
+    });
   return apiClient.post<AppTask>(`${ROOT}/${taskId}/runs/${runId}/deliver`);
 }
 

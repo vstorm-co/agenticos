@@ -388,6 +388,7 @@ class TestFactory:
             resources={"kb_collection_names": ["kb_1"]},
         )
         assert built.model_label == "GPT-4.1 (prod)"
+        assert built.agent.name == "Support"
         assert [type(c).__name__ for c in built.capabilities] == ["Clock", "Knowledge"]
 
     def test_the_runs_stored_start_reaches_the_deps_and_its_delegates(self):

@@ -1,7 +1,7 @@
 """Organization-owned personal MCP catalog templates.
 
 Revision ID: 0471_mcp_field_templates
-Revises: 0467_pending_embed_files
+Revises: 0470_app_project_filing
 """
 
 from collections.abc import Sequence
@@ -12,7 +12,7 @@ from sqlalchemy.dialects import postgresql
 from alembic import op
 
 revision: str = "0471_mcp_field_templates"
-down_revision: str | None = "0467_pending_embed_files"
+down_revision: str | None = "0470_app_project_filing"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -2628,6 +2628,33 @@ def _idle_journal(*delegates: ResolvedSubagent) -> DelegationJournal:
 class TestLazyDelegate:
     """The stand-in the library compiles in place of a delegate's agent."""
 
+    @pytest.mark.security
+    @pytest.mark.parametrize(("parent", "child"), [(True, False), (False, True), (True, True)])
+    async def test_delegate_trace_must_respect_both_policies(self, parent, child):
+        from app.core.logfire_setup import _trace_person, tracing_person
+
+        person = uuid4()
+        observed = []
+
+        def ping(ctx: RunContext[AgentDeps]) -> str:
+            observed.append(_trace_person.get())
+            return "ok"
+
+        delegate = ResolvedSubagent(
+            name="helper",
+            description="Test",
+            trace_content=child,
+            build=lambda: PydanticAgent(one_tool_call(), deps_type=AgentDeps, tools=[ping]),
+        )
+        proxy = _LazyAgent(delegate, _idle_journal(delegate))
+        with tracing_person(person, include_content=parent):
+            await proxy.run("go", deps=AgentDeps())
+            async with proxy.iter("go", deps=AgentDeps()) as run:
+                async for _node in run:
+                    pass
+            assert _trace_person.get() == (person if parent else None)
+        assert observed == [person if parent and child else None] * 2
+
     async def test_both_entry_points_substitute_the_deps(self):
         """`iter` is the path the library takes with retries on - its default - and
         `run` the one it takes with them off. A substitution on only the path in
