@@ -41,6 +41,9 @@ export function RoomThreadPanel({
     () => ({ replies: () => [], present, approval }),
     [present, approval],
   );
+  // The message heads the thread here, alone: how its run ended is drawn in the
+  // room, under the answer, and alone here it would read as never answered.
+  const heading = useMemo(() => [{ ...root, runFailed: undefined }], [root]);
   return (
     <ChatSidePanel label={t("title")} contained={contained} onClose={onClose} sizing="sources">
       {/* The sidebar's shade, not the card's: the room stays the brightest, the
@@ -54,7 +57,7 @@ export function RoomThreadPanel({
         />
         <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto overscroll-contain px-4 py-3">
           <RoomThreadsContext value={inThread}>
-            <MessageList messages={[root]} />
+            <MessageList messages={heading} />
             <div className="text-muted-foreground flex items-center gap-3 pb-3 text-xs">
               {t("replies", { count: replies.length })}
               <span className="bg-border h-px flex-1" aria-hidden />

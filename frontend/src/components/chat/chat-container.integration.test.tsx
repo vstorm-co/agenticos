@@ -2500,6 +2500,51 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(thread).toBeVisible();
   });
 
+  it("leaves a failed run's outcome in the room, not under the message heading its thread", async () => {
+    const user = userEvent.setup();
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    const anna = { user_id: "u-anna", name: "Anna", has_avatar: false, avatar_color: null };
+    useConversationStore.getState().setCurrentMessages([
+      {
+        id: "m-1",
+        conversation_id: "c-theirs",
+        role: "user",
+        content: "@Scout how much stock is left?",
+        sender: anna,
+        run_id: "r-1",
+        run_status: "failed",
+        created_at: "2026-11-06T10:00:00Z",
+      },
+      {
+        id: "m-2",
+        conversation_id: "c-theirs",
+        role: "assistant",
+        content: "",
+        agent_id: "a-scout",
+        run_id: "r-1",
+        run_status: "failed",
+        created_at: "2026-11-06T10:00:05Z",
+      },
+      {
+        id: "m-3",
+        conversation_id: "c-theirs",
+        role: "user",
+        content: "Same question here.",
+        reply_to: { message_id: "m-1", role: "user", excerpt: "how much stock", sender: anna },
+        created_at: "2026-11-06T10:01:00Z",
+      },
+    ] as never);
+    mount();
+
+    await user.click(await screen.findByRole("button", { name: "1 reply" }, SETTLE));
+
+    // The agent's answer is in the room, under the question: the thread's copy of
+    // the question is not where its run ended, and must not say nobody answered.
+    const thread = await screen.findByRole("complementary", { name: "Thread" });
+    expect(within(thread).getByText("Same question here.")).toBeVisible();
+    expect(within(thread).queryByText("The agent did not answer.")).toBeNull();
+  });
+
   it("asks the agent whose message heads a thread, unnamed, from the thread", async () => {
     const user = userEvent.setup();
     openShared({ user_id: null, kind: "room", is_archived: false });
