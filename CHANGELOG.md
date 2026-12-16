@@ -21,6 +21,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Copy standalone table schemas in resource bundles and optionally include
+  their live records in a ZIP. Imported tables are private. Choose published
+  agent specifications and workflow graphs when exporting a bundle (#4160).
+
 - Copy a project with its instructions, selected files and linked agent and workflow drafts. Review resource mappings before creating a private copy.
 
 ## [1.125.0] - 2026-12-16

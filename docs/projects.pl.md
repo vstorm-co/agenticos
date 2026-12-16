@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "c1caedfb9971"
+source_sha: "d776d7043bc1"
 ---
 
 # Projekty { #projects }
@@ -443,6 +443,16 @@ Projekt domyślnie otwiera kartę **Chaty**; link wskazujący konkretną kartę 
 Otwórz projekt i wybierz **Eksportuj**. Wskaż powiązane definicje. Aby skopiować pliki, wybierz ZIP i zaznacz poszczególne pliki. Najpierw sprawdź ich zawartość, bo mogą zawierać prywatne informacje.
 
 W sekcji **Projekty** wybierz **Importuj** i sprawdź każde powiązanie. Kopia jest prywatna i korzysta z przechowywanych plików. Nowi agenci i przepływy pracy pozostają wersjami roboczymi. Powiąż istniejące aplikacje i tabele w miejscu docelowym lub je pomiń. Uprawnienia, dane uwierzytelniające, ustawienia piaskownicy i historia uruchomień pozostają w źródłowym projekcie.
+
+Aby wyeksportować opublikowane konfiguracje agentów i grafy przepływów pracy, zaznacz **Użyj opublikowanych wersji agentów i przepływów pracy zamiast szkiców**. Projekt zachowa bieżące ustawienia. Jeśli zaczynasz eksport od agenta lub przepływu pracy, najpierw go opublikuj.
+
+Zarządzający tabelą może skopiować samodzielny schemat do nowej prywatnej
+tabeli. W ZIP zaznacz **Rekordy tabeli**, aby dołączyć do 10 000 bieżących
+wierszy w ramach limitu 4 MiB manifestu. Przed udostępnieniem sprawdź dane.
+Automatyczna numeracja pozwala kopiować tylko schemat. Tabele zawierające
+powiązania, osoby, agentów, tekst sformatowany, szablony lub automatyczne
+uzupełnianie przypisz do istniejących tabel. Kopie mają nowe identyfikatory
+kolumn i opcji. Przed publikacją sprawdź powiązania w przepływach pracy.
 
 ## Wspólny skoroszyt z prywatną umiejętnością { #private-skill-workbook }
 

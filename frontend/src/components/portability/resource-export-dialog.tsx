@@ -9,6 +9,7 @@ import { useAuthStore, useOrgStore } from "@/stores";
 import { useTranslations } from "next-intl";
 import {
   Button,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -44,7 +45,8 @@ function ExportResourceContent({
   const t = useTranslations("portability");
   const tErrors = useTranslations("errors");
   const id = useId();
-  const { preview, download } = useResourceExport(rootKind, resourceId, open);
+  const [published, setPublished] = useState(false);
+  const { preview, download } = useResourceExport(rootKind, resourceId, open, published);
   const { agent } = useAgent(rootKind === "agent" && open ? resourceId : null);
   const [layersByKey, setLayersByKey] = useState<Record<string, string[]>>({});
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
@@ -102,6 +104,7 @@ function ExportResourceContent({
               resources,
               requestId,
               projectPaths,
+              published,
             });
           }
         } else download.mutate({ format, resources });
@@ -139,6 +142,20 @@ function ExportResourceContent({
           <div className="bg-muted/40 text-muted-foreground flex gap-3 rounded-xl p-3 text-sm">
             <ShieldCheck className="size-5 shrink-0" aria-hidden="true" />
             <p>{t("secretsHint")}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id={`${id}-published`}
+              checked={published}
+              disabled={busy}
+              onCheckedChange={async (value) => {
+                if (!(await resetZip())) return;
+                setLayersByKey({});
+                setExcluded(new Set());
+                setPublished(value === true);
+              }}
+            />
+            <Label htmlFor={`${id}-published`}>{t("usePublished")}</Label>
           </div>
           {preview.isPending && <p role="status">{t("loading")}</p>}
           <div className="space-y-2">

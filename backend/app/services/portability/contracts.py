@@ -23,9 +23,11 @@ from app.services.portability.content import (
     SkillSnapshotContent,
 )
 from app.services.portability.references import ResourcePin, resource_pins
+from app.services.portability.tables import TableContent
 from app.services.portability.workflows import WorkflowContent, workflow_omissions, workflow_pins
 
 DEFINITION_MODELS: dict[BundleResourceKind, type[BaseModel]] = {
+    BundleResourceKind.TABLE: TableContent,
     BundleResourceKind.PROJECT: ProjectContent,
     BundleResourceKind.AGENT: AgentSpec,
     BundleResourceKind.WORKFLOW: WorkflowContent,
@@ -40,6 +42,7 @@ DEFINITION_MODELS: dict[BundleResourceKind, type[BaseModel]] = {
 }
 
 CREATE_PERMISSIONS = {
+    BundleResourceKind.TABLE: "tables:create",
     BundleResourceKind.PROJECT: "projects:edit",
     BundleResourceKind.AGENT: "agents:edit",
     BundleResourceKind.WORKFLOW: "workflows:create",
@@ -68,7 +71,7 @@ def definition_model(resource: BundleResource) -> BaseModel:
             details={"resource": resource.key},
         )
     try:
-        return model.model_validate(resource.definition)
+        content = model.model_validate(resource.definition)
     except ValidationError as exc:
         raise BadRequestError(
             message="A resource definition does not match its type",
@@ -78,9 +81,18 @@ def definition_model(resource: BundleResource) -> BaseModel:
                 )
             },
         ) from exc
+    if isinstance(content, TableContent) and (content.records is not None) != (
+        BundleContentLayer.TABLE_ROWS in resource.included
+    ):
+        raise BadRequestError(message="Table data must match the declared records layer")
+    return content
 
 
 def references_for(model: BaseModel) -> tuple[tuple[BundleReference, ResourcePin], ...]:
+    if isinstance(model, TableContent):
+        # Column and option IDs are local to the definition. The table importer
+        # translates them together with their cells. External bindings are refused.
+        return ()
     return tuple(
         (
             BundleReference(

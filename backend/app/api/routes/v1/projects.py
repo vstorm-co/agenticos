@@ -93,10 +93,12 @@ async def import_project_bundle(
 
 
 @router.get("/{project_id}/export-preview", response_model=BundlePreview)
-async def preview_project_export(project_id: UUID, service: PortabilitySvc, ctx: Auth) -> Any:
+async def preview_project_export(
+    project_id: UUID, service: PortabilitySvc, ctx: Auth, published: bool = False
+) -> Any:
     """List accessible project dependencies before selecting portable content."""
     return await service.export_resource(
-        ctx, BundleResourceKind.PROJECT, project_id, metadata_only=True
+        ctx, BundleResourceKind.PROJECT, project_id, metadata_only=True, published=published
     )
 
 

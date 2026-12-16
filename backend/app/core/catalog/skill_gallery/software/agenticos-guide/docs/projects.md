@@ -440,6 +440,15 @@ Open a project and select **Export**. Choose the linked definitions to include. 
 
 In **Projects**, select **Import** and review each mapping. The copy is private and uses stored files. New agents and workflows remain drafts. Link existing Apps and tables at the destination or skip them. Sharing, credentials, sandbox settings and run history stay with the original project.
 
+To export current published agent specifications and workflow graphs, select **Use published agents and workflows instead of drafts**. The project keeps its current settings. Publish the root agent or workflow first if you choose this option.
+
+Table managers can copy standalone schemas to new private tables. Choose
+**Table records** in ZIP for up to 10,000 live rows within the 4 MiB manifest
+limit. Review the data before sharing. Automatic numbers allow schema copies
+only. Map tables with links, people, agents, rich text, templates or automatic
+fills to an existing table instead. Copies get new column and option IDs.
+Check workflow bindings that rely on those IDs before publishing.
+
 ## Generate a shared workbook with a private skill { #private-skill-workbook }
 
 The [workbook example](https://github.com/vstorm-co/agenticos/tree/main/examples/project-workbook)

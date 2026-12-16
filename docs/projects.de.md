@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "c1caedfb9971"
+source_sha: "d776d7043bc1"
 ---
 
 # Projekte { #projects }
@@ -472,6 +472,17 @@ Ein Projekt öffnet standardmäßig **Chats**; ein Link mit einem bestimmten Tab
 Öffnen Sie ein Projekt und wählen Sie **Exportieren**. Wählen Sie die verknüpften Definitionen aus. Um Dateien zu kopieren, wählen Sie ZIP und die einzelnen Dateien aus. Prüfen Sie zuerst den Inhalt auf private Informationen.
 
 Wählen Sie unter **Projekte** die Option **Importieren** und prüfen Sie jede Zuordnung. Die Kopie ist privat und verwendet gespeicherte Dateien. Neue Agenten und Workflows bleiben Entwürfe. Verknüpfen Sie bestehende Apps und Tabellen am Ziel oder überspringen Sie diese. Freigaben, Zugangsdaten, Sandbox-Einstellungen und der Ausführungsverlauf bleiben im ursprünglichen Projekt.
+
+Aktivieren Sie beim Export die Option für veröffentlichte Versionen, um die veröffentlichten Agentenkonfigurationen und Workflow-Graphen zu übernehmen. Die Projekteinstellungen bleiben aktuell. Wenn Sie mit einem Agenten oder Workflow beginnen, veröffentlichen Sie ihn vorher.
+
+Tabellenverantwortliche können eigenständige Schemata in neue private
+Tabellen kopieren. Für bis zu 10.000 aktuelle Zeilen innerhalb der Grenze von
+4 MiB für das Manifest im ZIP **Tabellendatensätze** wählen. Prüfen Sie die
+Daten vor der Freigabe. Bei automatischer Nummerierung lässt sich nur das
+Schema kopieren. Ordnen Sie Tabellen mit Verknüpfungen, Personen, Agenten,
+Rich Text, Vorlagen oder automatischer Befüllung vorhandenen Tabellen zu.
+Prüfen Sie vor der Veröffentlichung Workflow-Bindungen an die neuen
+Spalten- und Options-IDs.
 
 ## Gemeinsame Arbeitsmappe mit privatem Skill { #private-skill-workbook }
 

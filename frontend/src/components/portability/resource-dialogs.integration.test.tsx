@@ -7,6 +7,7 @@ import { useAuthStore, useOrgStore } from "@/stores";
 import type { BundlePreview, BundleResource, TransferOperation } from "@/lib/portability-api";
 import * as api from "@/lib/portability-api";
 import { ExportResourceDialog } from "./resource-export-dialog";
+import { ImportResourceChoice } from "./import-resource-choice";
 import { ImportResourceDialog } from "./resource-import-dialog";
 
 vi.mock("@/lib/portability-api", () => ({
@@ -198,6 +199,7 @@ it("selects ZIP document layers without exporting indexes, credentials or chunk 
       expect.any(String),
       "workflow",
       [],
+      false,
     ),
   );
   expect(api.downloadResourceExport).not.toHaveBeenCalled();
@@ -211,6 +213,7 @@ it("selects ZIP document layers without exporting indexes, credentials or chunk 
       "workflow-id",
       "yaml",
       expect.objectContaining({ "knowledge_base/policy": ["definition"] }),
+      false,
     ),
   );
 });
@@ -725,11 +728,19 @@ vi.mock("@/hooks/use-projects", () => ({
   }),
 }));
 it("exports only explicitly selected project files, with no hidden files or implicit directories", async () => {
+  const table = resource("table/id", "table", "Requests");
   const root = resource("project/id", "project", "Demo");
   vi.mocked(api.previewResourceExport).mockResolvedValue({
     ...preview,
-    bundle: { ...preview.bundle, roots: [root.key], resources: [root] },
+    bundle: { ...preview.bundle, roots: [root.key], resources: [root, table] },
     options: [
+      {
+        key: table.key,
+        layers: ["definition", "table_rows"],
+        available: true,
+        can_create: true,
+        reusable_id: null,
+      },
       {
         key: root.key,
         layers: ["definition", "project_files"],
@@ -742,18 +753,48 @@ it("exports only explicitly selected project files, with no hidden files or impl
   render(<ExportResourceDialog resourceId="id" rootKind="project" open onOpenChange={vi.fn()} />, {
     wrapper: Wrapper,
   });
+  await userEvent.click(
+    await screen.findByRole("checkbox", {
+      name: "Use published agents and workflows instead of drafts",
+    }),
+  );
+  await waitFor(() =>
+    expect(api.previewResourceExport).toHaveBeenCalledWith("project", "id", true),
+  );
   const file = await screen.findByRole("checkbox", { name: "docs/report.pdf" });
   expect(file).not.toBeChecked();
   expect(screen.queryByText(".env")).not.toBeInTheDocument();
+  const records = screen.getByRole("checkbox", { name: "Table records (ZIP only)" });
+  expect(records).not.toBeChecked();
+  await userEvent.click(records);
   await userEvent.click(file);
   await userEvent.click(screen.getByRole("button", { name: "Download" }));
   await waitFor(() =>
     expect(api.startBundleExport).toHaveBeenCalledWith(
       "id",
-      { "project/id": ["definition", "project_files"] },
+      { "project/id": ["definition", "project_files"], "table/id": ["definition", "table_rows"] },
       expect.any(String),
       "project",
       ["docs/report.pdf"],
+      true,
     ),
   );
+});
+
+it("identifies a table containing live records before import", () => {
+  render(
+    <ImportResourceChoice
+      resource={resource("table/id", "table", "Requests", {
+        included: ["definition", "table_rows"],
+      })}
+      choice={{ action: "skip" }}
+      option={undefined}
+      root={false}
+      busy={false}
+      parentId={undefined}
+      onChange={vi.fn()}
+    />,
+    { wrapper: Wrapper },
+  );
+  expect(screen.getByText("Table records (ZIP only)")).toBeVisible();
 });

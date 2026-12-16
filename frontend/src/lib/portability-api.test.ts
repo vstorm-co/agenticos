@@ -28,6 +28,8 @@ it("uses the authenticated organization-aware API for previews and reviewed impo
   const response = { reviewed: true };
   vi.mocked(apiClient.get).mockResolvedValue(response);
   vi.mocked(apiClient.post).mockResolvedValue(response);
+  expect(await previewResourceExport("project", "id", true)).toBe(response);
+  expect(apiClient.get).toHaveBeenCalledWith("/projects/id/export-preview?published=true");
   expect(await previewResourceExport("agent", "agent-1")).toBe(response);
   expect(apiClient.get).toHaveBeenCalledWith("/agents/agent-1/export-preview");
   expect(await previewResourceImport("agent", "name: Researcher")).toBe(response);
@@ -159,15 +161,15 @@ it("uses workflow bundle endpoints while retaining the existing agent HTTP paths
     expect.objectContaining({ operation_id: "operation" }),
   );
   vi.mocked(apiClient.raw).mockResolvedValue(new Response("workflow"));
-  await downloadResourceExport("workflow", "workflow-id", "json", {});
+  await downloadResourceExport("workflow", "workflow-id", "json", {}, true);
   expect(apiClient.raw).toHaveBeenLastCalledWith("/workflows/workflow-id/bundle-export", {
     method: "POST",
-    body: { file_format: "json", resources: {} },
+    body: { file_format: "json", resources: {}, published: true },
   });
-  await startBundleExport("workflow-id", {}, "request", "workflow");
+  await startBundleExport("workflow-id", {}, "request", "workflow", undefined, true);
   expect(apiClient.post).toHaveBeenLastCalledWith(
     "/portability/exports",
-    expect.objectContaining({ root_kind: "workflow" }),
+    expect.objectContaining({ root_kind: "workflow", published: true }),
   );
 });
 
