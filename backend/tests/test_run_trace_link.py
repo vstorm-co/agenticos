@@ -16,9 +16,11 @@ the deployment's slugs would point at a project that does not contain the run.
 
 import uuid
 from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import logfire
 import pytest
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
@@ -27,6 +29,7 @@ from pydantic_ai.models.instrumented import InstrumentationSettings
 from app.agents.manifest import RunRecorder
 from app.agents.observability import current_trace_id, current_traceparent, run_span
 from app.agents.spec import AgentSpec, ObservabilitySpec
+from app.core.logfire_setup import SecretPathRedactionProcessor
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import RunStatus
 from app.services.agent_runner import AdmittedAs, AgentRunnerService
@@ -123,6 +126,42 @@ def test_a_no_op_run_span_does_not_inherit_the_callers_trace(
             assert current_traceparent() is None
 
         assert trace.get_current_span() is request
+
+
+@pytest.mark.parametrize("content_free", [False, True])
+def test_deployment_without_exporters_has_no_run_trace(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, content_free: bool
+) -> None:
+    for name in (
+        "LOGFIRE_TOKEN",
+        "LOGFIRE_API_KEY",
+        "OTEL_EXPORTER_OTLP_ENDPOINT",
+        "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    # Configure the real deployment pipeline on an isolated Logfire instance.
+    instance = logfire.configure(
+        local=True,
+        data_dir=tmp_path,
+        send_to_logfire="if-token-present",
+        console=False,
+        additional_span_processors=[SecretPathRedactionProcessor()],
+    )
+    provider = instance.config.get_tracer_provider()
+    instrument = InstrumentationSettings(tracer_provider=provider) if content_free else None
+    try:
+        with (
+            patch.object(logfire, "DEFAULT_LOGFIRE_INSTANCE", instance),
+            patch.object(trace, "get_tracer", provider.get_tracer),
+            provider.get_tracer(__name__).start_as_current_span("request") as request,
+        ):
+            assert current_trace_id() is not None
+            with run_span(uuid.uuid4(), instrument, traceparent=current_traceparent()):
+                assert current_trace_id() is None
+                assert current_traceparent() is None
+            assert trace.get_current_span() is request
+    finally:
+        instance.shutdown()
 
 
 class TestWhereTheTraceCanBeRead:

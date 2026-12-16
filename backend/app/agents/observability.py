@@ -17,6 +17,7 @@ reads a secret, logs one, or puts one in a span attribute.
 """
 
 import logging
+import os
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from typing import Any
@@ -55,6 +56,20 @@ def current_traceparent() -> str | None:
     return carrier.get("traceparent")
 
 
+def _deployment_tracer_has_no_exporter(tracer: trace.Tracer) -> bool:
+    config = logfire.DEFAULT_LOGFIRE_INSTANCE.config
+    # Logfire's tracer proxy exposes its provider. An explicit agent provider
+    # can still export even when the deployment provider has nowhere to send spans.
+    if getattr(tracer, "provider", None) is not config.get_tracer_provider():
+        return False
+    if config.console or (config.send_to_logfire and config.token):
+        return False
+    otlp_endpoint = os.getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") or os.getenv(
+        "OTEL_EXPORTER_OTLP_ENDPOINT"
+    )
+    return not (otlp_endpoint and os.getenv("OTEL_TRACES_EXPORTER", "").lower() in ("", "otlp"))
+
+
 @contextmanager
 def run_span(
     run_id: UUID,
@@ -69,6 +84,12 @@ def run_span(
         tracer = trace.NoOpTracer()
     else:
         tracer = trace.get_tracer(__name__)
+
+    if isinstance(tracer, trace.NoOpTracer) or _deployment_tracer_has_no_exporter(tracer):
+        # Keep the caller and any saved parent out of settlement for an untraced run.
+        with trace.use_span(trace.INVALID_SPAN):
+            yield
+        return
 
     caller = trace.get_current_span().get_span_context()
     parent = Context()
