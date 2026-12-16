@@ -1572,7 +1572,7 @@ Routine monthly limits preserve six USD decimal places. Writes with extra fracti
 
 ## Hidden tool calls { #hidden-tool-calls }
 
-A tool can return what the agent needs and the people in the chat should not read: an account balance, an internal identifier, a lookup in another system. Set **Shown in chat** on the tool in the Builder, or `ui_visibility` in its `tool_overrides` entry, to hide its calls from people who may not view the agent's configuration.
+A tool can return what the agent needs and the people in the chat should not read: an account balance, an internal identifier, a lookup in another system. Set **Shown in chat** on the tool in the Builder, or `ui_visibility` in its `tool_overrides` entry, to hide its calls from people who may not view the agent's configuration. A tool from an MCP server takes the same setting from the eye beside it, kept in the binding's `tool_ui_visibility` (see [Who sees a tool's calls](mcp.md#who-sees-a-tools-calls)).
 
 | Setting | What everyone else sees |
 |---|---|
@@ -1586,7 +1586,7 @@ A delegation follows the call that opened it. When that call is private, nobody 
 
 What is stored is not filtered. The model reads every result on replay and on resume, and the run manifest keeps the whole record for an access request or an audit.
 
-Some cases are fixed. A private call that waits for an approval or an answer is left out of the live chat, and once it is decided or the chat is reloaded it shows as redacted, because the approval card already named it. Output tools and external tools are always shown. Code mode never folds a hidden tool into a script, because a script's calls are shown as one step. A tool from an MCP server has no setting yet.
+Some cases are fixed. A private call that waits for an approval or an answer is left out of the live chat, and once it is decided or the chat is reloaded it shows as redacted, because the approval card already named it. Output tools and external tools are always shown. Code mode never folds a hidden tool into a script, because a script's calls are shown as one step. An MCP server cannot hide its own calls or show hidden ones: the binding's setting replaces whatever the server writes.
 
 ## Approvals
 

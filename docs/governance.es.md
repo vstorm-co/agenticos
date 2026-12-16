@@ -1,5 +1,5 @@
 ---
-source_sha: "02e597fe4d1f"
+source_sha: "fe9c68ccb9bf"
 ---
 
 # Governance { #governance }
@@ -1681,7 +1681,7 @@ Los límites mensuales de rutinas conservan seis decimales USD. Se rechaza una p
 
 ## Llamadas de herramientas ocultas { #hidden-tool-calls }
 
-Una herramienta puede devolver lo que el agent necesita y las personas del chat no deberían leer: el saldo de una cuenta, un identificador interno, una consulta en otro sistema. Ajuste **Visible en el chat** en la herramienta dentro del Builder, o `ui_visibility` en su entrada de `tool_overrides`, para ocultar sus llamadas a quien no puede ver la configuración del agent.
+Una herramienta puede devolver lo que el agent necesita y las personas del chat no deberían leer: el saldo de una cuenta, un identificador interno, una consulta en otro sistema. Ajuste **Visible en el chat** en la herramienta dentro del Builder, o `ui_visibility` en su entrada de `tool_overrides`, para ocultar sus llamadas a quien no puede ver la configuración del agent. Una herramienta de un servidor MCP toma el mismo ajuste del ojo que tiene al lado, guardado en `tool_ui_visibility` de la vinculación (vea [Quién ve las llamadas de una herramienta](mcp.md#who-sees-a-tools-calls)).
 
 | Ajuste | Lo que ven todos los demás |
 |---|---|
@@ -1695,7 +1695,7 @@ Una delegación sigue a la llamada que la abrió. Cuando esa llamada es privada,
 
 Lo guardado no se filtra. El modelo lee cada resultado al reproducir y al reanudar, y el manifiesto del run conserva el registro completo para una solicitud de acceso o una auditoría.
 
-Algunos casos son fijos. Una llamada privada que espera una aprobación o una respuesta se omite en el chat en vivo, y tras la decisión o al recargar el chat se muestra como `redacted`, porque la tarjeta de aprobación ya la nombró. Las herramientas de salida y las externas siempre se muestran. Code mode nunca pliega una herramienta oculta en un script, porque las llamadas de un script se muestran como un solo paso. Una herramienta de un servidor MCP aún no tiene este ajuste.
+Algunos casos son fijos. Una llamada privada que espera una aprobación o una respuesta se omite en el chat en vivo, y tras la decisión o al recargar el chat se muestra como `redacted`, porque la tarjeta de aprobación ya la nombró. Las herramientas de salida y las externas siempre se muestran. Code mode nunca pliega una herramienta oculta en un script, porque las llamadas de un script se muestran como un solo paso. Un servidor MCP no puede ocultar sus propias llamadas ni mostrar las ocultas: el ajuste de la vinculación sustituye lo que escriba el servidor.
 
 ## Aprobaciones { #approvals }
 

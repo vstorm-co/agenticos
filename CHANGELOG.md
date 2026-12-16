@@ -28,6 +28,11 @@ Two things are versioned separately from this file and worth knowing about:
   see every call, marked with a badge. The setting applies in chat, stored
   transcripts, the API, the website widget, channels, voice calls and the
   personal data export. (#3570)
+- Hide an MCP server tool's calls the same way. The eye beside each tool in the
+  server's settings, or `tool_ui_visibility` on the spec's MCP binding, keyed
+  by the server's tool name, chooses who sees the calls. A server cannot
+  change the setting, and the MCP Apps page of a hidden call opens only for
+  the agent's configurers. (#4159)
 - Find agents and apps in Explore, filter by department and pin shortcuts to
   the sidebar. Search agents by name or description in chat (#4152).
 - App owners can let visitors run one approved workflow through a public link

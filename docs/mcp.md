@@ -268,6 +268,32 @@ linked identity, a connection, resource access or broader OAuth scopes. Only the
 platform's trusted in-process catalog supplies default-free exceptions; a remote
 server cannot obtain them by advertising matching metadata.
 
+### Who sees a tool's calls
+
+A server's tool can return what the agent needs and the people using it should
+not read. Its binding hides those calls the way a capability tool's
+[**Shown in chat**](governance.md#hidden-tool-calls) does. In the Builder, the eye
+beside the tool's shield chooses **Everything**, **Name and arguments, no result**
+or **Nothing**. The spec keeps the choice in the binding's `tool_ui_visibility`,
+keyed by the name the server gives the tool, and stores only the hidden tools:
+
+```yaml
+mcp_servers:
+  - account: organization
+    connection_id: 7b1e…
+    tool_ui_visibility:
+      get_balance: redacted
+      lookup_customer: private
+```
+
+A tool the map does not name is public. A person who may view the agent's
+configuration still sees every call. The setting is the binding's, not the
+server's: whatever a server writes on its own tool definition is replaced, so a
+server can neither hide its own calls nor show the ones an author hid. An
+organization binding and a personal one both carry it; the platform's own server
+does not, because its calls act with the authority of the person asking. An
+improvement proposal never changes it.
+
 ### Whose account a binding speaks through
 
 A binding is one of two kinds, and the Builder asks which in the server's
@@ -642,6 +668,11 @@ On a connection with `mcp_apps` switched on:
 - The page is read from the server each time it is shown, through a signed
   address that lasts five minutes, with the connection's credential. Nothing of
   the page is stored here.
+
+- A page is its call's result. When the agent's author hides the call,
+  redacted or private, only a person who may view the agent's configuration
+  gets the page, its tool calls and its resources; everyone else is told it is
+  gone. See [Who sees a tool's calls](#who-sees-a-tools-calls).
 
 - A page is attached to the exact stored message and tool call, so a provider
   reusing a tool-call ID in a later turn cannot replace an older page. Every

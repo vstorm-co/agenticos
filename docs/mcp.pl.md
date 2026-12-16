@@ -1,5 +1,5 @@
 ---
-source_sha: "bc33017c3920"
+source_sha: "0c8b4861425e"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -286,6 +286,33 @@ Reguły obowiązują także w kanałach i akcjach rutyn. Nie nadają powiązanej
 połączenia, dostępu do zasobu ani szerszych zakresów OAuth. Wyjątki pochodzą wyłącznie
 z zaufanego katalogu platformy działającego w procesie; zdalny serwer nie uzyska ich
 przez zadeklarowanie takich samych metadanych.
+
+### Kto widzi wywołania narzędzia { #who-sees-a-tools-calls }
+
+Narzędzie serwera może zwracać coś, czego agent potrzebuje, a czego jego
+użytkownicy nie powinni czytać. Powiązanie ukrywa takie wywołania tak samo jak
+[**Widoczne na czacie**](governance.md#hidden-tool-calls) przy narzędziu
+capability. W Builderze oko obok tarczy narzędzia wybiera **Wszystko**, **Nazwa
+i argumenty, bez wyniku** albo **Nic**. Spec trzyma ten wybór w
+`tool_ui_visibility` powiązania, pod nazwą, jaką narzędziu nadaje serwer, i
+zapisuje tylko ukryte narzędzia:
+
+```yaml
+mcp_servers:
+  - account: organization
+    connection_id: 7b1e…
+    tool_ui_visibility:
+      get_balance: redacted
+      lookup_customer: private
+```
+
+Narzędzie, którego mapa nie wymienia, jest publiczne. Osoba, która może zobaczyć
+konfigurację agenta, nadal widzi każde wywołanie. To ustawienie należy do
+powiązania, nie do serwera: to, co serwer zapisze we własnej definicji
+narzędzia, jest zastępowane, więc serwer nie może ani ukryć własnych wywołań,
+ani pokazać tych, które ukrył autor. Ma je zarówno powiązanie organizacji, jak i
+osobiste; własny serwer platformy go nie ma, bo jego wywołania działają z
+uprawnieniami osoby, która pyta. Propozycja ulepszenia nigdy go nie zmienia.
 
 ### Przez czyje konto mówi powiązanie { #whose-account-a-binding-speaks-through }
 
@@ -677,6 +704,12 @@ Na połączeniu z włączonym `mcp_apps`:
 
 - Strona jest czytana z serwera przy każdym pokazaniu, przez podpisany adres ważny
   pięć minut, z poświadczeniem połączenia. Nic ze strony nie jest tu zapisywane.
+
+- Strona jest wynikiem swojego wywołania. Gdy autor agenta ukryje wywołanie,
+  jako `redacted` albo `private`, stronę, jej wywołania narzędzi i jej zasoby
+  dostaje tylko osoba, która może zobaczyć konfigurację agenta; wszyscy inni
+  słyszą, że jej już nie ma. Zobacz
+  [Kto widzi wywołania narzędzia](#who-sees-a-tools-calls).
 
 - Strona jest przypisana do konkretnej zapisanej wiadomości i wywołania
   narzędzia, więc ponowne użycie ID wywołania przez providera w późniejszej turze
