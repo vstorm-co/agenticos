@@ -22,6 +22,7 @@ from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
@@ -335,6 +336,7 @@ def _prepared(
             agent_version_id=uuid.uuid4(),
             conversation_id=conversation_id,
             channel_identity_id=None,
+            logfire_trace_id=None,
         ),
         agent=MagicMock(),
         spec=MagicMock(skip_document_text_companions=False),
@@ -344,6 +346,40 @@ def _prepared(
         # is not iterable. An agent that never delegated leaves them empty.
         approvals=MagicMock(parked={}, requested=[]),
     )
+
+
+@pytest.mark.anyio
+async def test_worker_run_stores_its_exported_trace() -> None:
+    provider = TracerProvider()
+    exporter = InMemorySpanExporter()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    instrumentation = InstrumentationSettings(tracer_provider=provider)
+    service = AgentRunnerService(_db())
+    prepared = _prepared()
+    prepared.built.agent.instrument = instrumentation
+
+    async def model_call(*args: object, **kwargs: object) -> MagicMock:
+        with instrumentation.tracer.start_as_current_span("worker model"):
+            return MagicMock(output="the answer")
+
+    prepared.built.agent.run = model_call
+    with patch("app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()) as finish:
+        await service._run(
+            prepared,
+            user_prompt="hello",
+            said="hello",
+            message_history=[],
+            deferred_tool_results=None,
+        )
+
+    spans = {span.name: span for span in exporter.get_finished_spans()}
+    child = spans["worker model"]
+    assert child.context is not None
+    assert finish.await_args.kwargs["logfire_trace_id"] == format(child.context.trace_id, "032x")
+    root = spans["agent run"]
+    assert root.parent is None
+    assert child.parent == root.context
+    assert root.attributes == {"run_id": str(prepared.run.id)}
 
 
 def _parked_run(**overrides):
@@ -374,6 +410,7 @@ def _parked_run(**overrides):
         surface=RunSurface.API.value,
         status=RunStatus.AWAITING_APPROVAL.value,
         paused_state={"messages": [], "tool_call_ids": {}},
+        logfire_trace_id=None,
         model_label="gpt-4.1",
         input_tokens=1000,
         output_tokens=200,
@@ -384,6 +421,138 @@ def _parked_run(**overrides):
     for name, value in overrides.items():
         setattr(run, name, value)
     return run
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "checkpoint", ["current", "legacy-linked", "legacy-unlinked", "cancelled", "cancelled-unlinked"]
+)
+async def test_resumed_run_keeps_its_trace(checkpoint: str) -> None:
+    provider = TracerProvider()
+    exporter = InMemorySpanExporter()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    instrumentation = InstrumentationSettings(tracer_provider=provider)
+    ctx = _ctx()
+    service = AgentRunnerService(_db())
+    run = _parked_run(status=RunStatus.RUNNING.value, organization_id=ctx.organization_id)
+    approval = TestResume()._approval(status=ApprovalStatus.APPROVED.value, tool_args={})
+
+    def model_call(span_name: str) -> AsyncMock:
+        async def answer(*args: object, **kwargs: object) -> MagicMock:
+            with instrumentation.tracer.start_as_current_span(span_name):
+                return MagicMock(
+                    output=DeferredToolRequests(),
+                    all_messages=list,
+                    new_messages=list,
+                    usage=RunUsage(),
+                )
+
+        return AsyncMock(side_effect=answer)
+
+    first, resumed = _prepared(), _prepared()
+    for prepared, name in ((first, "first model"), (resumed, "resumed model")):
+        prepared.run = run
+        prepared.approvals.parked = {str(approval.id): "call-1"}
+        prepared.built.agent.instrument = instrumentation
+        prepared.built.usage_limits = UsageLimits()
+        prepared.built.agent.run = model_call(name)
+
+    async def persist(db: object, **values: object) -> MagicMock:
+        run.status = values["status"]
+        run.logfire_trace_id = values["logfire_trace_id"]
+        run.paused_state = values["paused_state"]
+        return run
+
+    async def mark_running(db: object, **values: object) -> MagicMock:
+        run.status = RunStatus.RUNNING.value
+        return run
+
+    @contextlib.asynccontextmanager
+    async def resume_stream(*args: object, **kwargs: object) -> AsyncGenerator[None]:
+        if checkpoint.startswith("cancelled"):
+            raise asyncio.CancelledError
+        yield None
+
+    repo = "app.services.agent_runner.agent_run_repo"
+    with (
+        patch(f"{repo}.finish_run", new=AsyncMock(side_effect=persist)) as finish,
+        patch(f"{repo}.claim_parked_run", new=AsyncMock(return_value=run)),
+        patch(f"{repo}.list_approvals_for_run", new=AsyncMock(return_value=[approval])),
+        patch(f"{repo}.mark_running", new=AsyncMock(side_effect=mark_running)),
+        patch.object(service, "_assemble", new=AsyncMock(return_value=resumed)),
+        patch.object(
+            service,
+            "_parked_spec",
+            new=AsyncMock(return_value=(resumed.agent, AgentSpec(name="Clerk"))),
+        ),
+        patch.object(service, "_resume_stream", new=resume_stream),
+        patch.object(service, "_settle_unrun_approvals", new=AsyncMock(return_value=False)),
+    ):
+        with instrumentation.tracer.start_as_current_span("original request") as request:
+            await service._run(
+                first,
+                user_prompt="hello",
+                said="hello",
+                message_history=[],
+                deferred_tool_results=None,
+            )
+            assert trace.get_current_span() is request
+
+        first_root = next(
+            span for span in exporter.get_finished_spans() if span.name == "agent run"
+        )
+        assert first_root.context is not None
+        original_id = trace.format_trace_id(first_root.context.trace_id)
+        assert finish.await_args.kwargs["logfire_trace_id"] == original_id
+        first_header = run.paused_state["traceparent"]
+        assert first_header.split("-")[2] == trace.format_span_id(first_root.context.span_id)
+        if checkpoint.startswith("legacy") or checkpoint == "cancelled-unlinked":
+            del run.paused_state["traceparent"]
+        expected_id = original_id
+        if checkpoint.endswith("-unlinked"):
+            run.logfire_trace_id = None
+            expected_id = None
+
+        with instrumentation.tracer.start_as_current_span("approval request") as approval_request:
+            if checkpoint.startswith("cancelled"):
+                with pytest.raises(asyncio.CancelledError):
+                    await service.resume(ctx, run.id)
+            else:
+                await service.resume(ctx, run.id)
+            assert trace.get_current_span() is approval_request
+
+    assert finish.await_count == 2
+    assert all(call.kwargs["run"] is run for call in finish.await_args_list)
+    spans = exporter.get_finished_spans()
+    roots = [span for span in spans if span.name == "agent run"]
+    first_child = next(span for span in spans if span.name == "first model")
+    assert first_child.parent == first_root.context
+    if checkpoint.startswith("cancelled"):
+        assert len(roots) == 1
+        assert run.status == RunStatus.CANCELLED.value
+        assert run.logfire_trace_id == expected_id
+        return
+
+    continuation = roots[1]
+    assert continuation.context is not None
+    resumed_child = next(span for span in spans if span.name == "resumed model")
+    assert resumed_child.parent == continuation.context
+    assert [link.context for link in continuation.links] == [approval_request.get_span_context()]
+    resumed_id = trace.format_trace_id(continuation.context.trace_id)
+    assert run.logfire_trace_id == (resumed_id if checkpoint == "legacy-unlinked" else original_id)
+    if checkpoint == "current":
+        assert continuation.parent is not None
+        assert continuation.parent.span_id == first_root.context.span_id
+        assert resumed_id == original_id
+    else:
+        assert continuation.parent is None
+        assert resumed_id != original_id
+    if checkpoint == "legacy-linked":
+        assert "traceparent" not in run.paused_state
+    else:
+        assert run.paused_state["traceparent"].split("-")[2] == trace.format_span_id(
+            continuation.context.span_id
+        )
 
 
 class TestMonthBoundary:

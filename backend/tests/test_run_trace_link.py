@@ -21,9 +21,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
+from pydantic_ai.models.instrumented import InstrumentationSettings
 
 from app.agents.manifest import RunRecorder
-from app.agents.observability import current_trace_id
+from app.agents.observability import current_trace_id, current_traceparent, run_span
 from app.agents.spec import AgentSpec, ObservabilitySpec
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import RunStatus
@@ -62,7 +64,7 @@ class TestTheIdIsWrittenHoweverTheRunEnded:
     @staticmethod
     def _prepared() -> MagicMock:
         prepared = MagicMock(earlier_attachments_checked=False, admitted_as=AdmittedAs())
-        prepared.run = MagicMock(id=uuid.uuid4(), conversation_id=None)
+        prepared.run = MagicMock(id=uuid.uuid4(), conversation_id=None, logfire_trace_id=None)
         prepared.workspace = None
         prepared.project_workspace = None
         prepared.built.ledger = MagicMock(
@@ -104,6 +106,23 @@ class TestTheIdIsWrittenHoweverTheRunEnded:
             await service.finish(prepared, status=status)
 
         assert finish.await_args.kwargs["logfire_trace_id"] == "a" * 32
+
+
+@pytest.mark.parametrize(
+    "instrument",
+    [False, InstrumentationSettings(tracer_provider=trace.NoOpTracerProvider())],
+    ids=["disabled", "no-op-provider"],
+)
+def test_a_no_op_run_span_does_not_inherit_the_callers_trace(
+    instrument: InstrumentationSettings | bool,
+) -> None:
+    tracer = TracerProvider().get_tracer(__name__)
+    with tracer.start_as_current_span("request") as request:
+        with run_span(uuid.uuid4(), instrument):
+            assert current_trace_id() is None
+            assert current_traceparent() is None
+
+        assert trace.get_current_span() is request
 
 
 class TestWhereTheTraceCanBeRead:

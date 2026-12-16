@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Worker runs link to their traces, and each chat turn on a shared connection has its own trace. Resuming a parked run keeps its original trace link. (#4102)
+
 ## [1.125.0] - 2026-12-16
 
 ### Added
