@@ -47,6 +47,7 @@ from app.services.file_storage import BaseFileStorage
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.mcp_connection import McpConnectionService
 from app.services.model_profile import ModelProfileService
+from app.services.portability.apps import AppContent, create_app
 from app.services.portability.archive import BundleLimits
 from app.services.portability.content import (
     ContextContent,
@@ -612,6 +613,8 @@ class PortabilityService:
                             **definition,
                             "label"
                             if resource.kind == BundleResourceKind.MODEL_PROFILE
+                            else "title"
+                            if resource.kind == BundleResourceKind.APP
                             else "name": choice.name,
                         }
                     definition_model(resource.model_copy(update={"definition": definition}))
@@ -818,6 +821,8 @@ class PortabilityService:
         self, ctx: AuthContext, kind: BundleResourceKind, definition: dict[str, JsonValue]
     ) -> UUID:
         try:
+            if kind == BundleResourceKind.APP:
+                return await create_app(self.db, ctx, AppContent.model_validate(definition))
             if kind == BundleResourceKind.WORKFLOW:
                 content = WorkflowContent.model_validate(definition)
                 service = WorkflowRegistryService(self.db)

@@ -10318,6 +10318,10 @@
     "offer": {
       "accept": "Evet, rehberlik et",
       "decline": "Şimdi değil",
+      "import-project": {
+        "title": "Projeyi kopyala",
+        "body": "Paketten özel bir kopya oluşturmak için Projeyi içe aktar seçeneğini kullanın."
+      },
       "create-agent": {
         "title": "İlk agent’ınızı oluşturalım mı?",
         "body": "Bir agent; talimatlar, bir model ve araçlardan oluşur. İlk agent’ınızı birlikte oluşturalım mı? Kuruluşunuzda nelerin zaten bulunduğunu kontrol edip yalnızca gerektiği yerde duracağız."
@@ -10964,6 +10968,10 @@
         "title": "Kolay tanınan bir ad verin",
         "body": "Adı, açıklamayı, kategorileri ve etiketleri düzenlemek için üç nokta menüsünden Ayrıntılar’ı seçin. Adı değiştirmek, diğer agent’ların kullandığı tanıtıcıyı değiştirmez."
       },
+      "projects-import": {
+        "title": "Projeyi kopyala",
+        "body": "Paketten özel bir kopya oluşturmak için Projeyi içe aktar seçeneğini kullanın."
+      },
       "projects-new": {
         "title": "Bir proje başlatın",
         "body": "Devam eden işlere bir alan oluşturun: içindeki her agent’ın okuyacağı talimatlar ve her sohbetin paylaşacağı dosyalar burada bulunur."
@@ -11283,6 +11291,10 @@
       "project-tracking": {
         "title": "Projeyi takip edin",
         "body": "Görev güncellemelerini otomatikleştir seçeneğini seçin. Projenin görev tablosunu zamanlanmış olarak güncelleyen özel takip ajanını açıkça yayımlamadan önce yayımlanmış kaynak ajanı ve hesaplarını inceleyin."
+      },
+      "flow-project-import-review": {
+        "title": "Bağlı kaynakları inceleyin",
+        "body": "ZIP, YAML veya JSON dosyası seçin. İçe aktarmadan önce hangi kaynakların oluşturulacağını, yeniden kullanılacağını veya atlanacağını inceleyin."
       },
       "flow-project-tracker-create": {
         "title": "Proje takibini yapılandırın",

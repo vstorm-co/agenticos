@@ -57,10 +57,17 @@ export interface ImportReceipt {
   omitted_bindings?: Record<string, BundlePath[]>;
 }
 
-export const previewResourceExport = (kind: BundleRootKind, id: string, published = false) =>
-  apiClient.get<BundlePreview>(
-    `/${kind}s/${id}/export-preview${published ? "?published=true" : ""}`,
-  );
+export const previewResourceExport = (kind: BundleRootKind, id: string, published = false) => {
+  const options = published ? { params: { published: "true" } } : undefined;
+  switch (kind) {
+    case "agent":
+      return apiClient.get<BundlePreview>(`/agents/${id}/export-preview`, options);
+    case "workflow":
+      return apiClient.get<BundlePreview>(`/workflows/${id}/export-preview`, options);
+    case "project":
+      return apiClient.get<BundlePreview>(`/projects/${id}/export-preview`, options);
+  }
+};
 
 export const previewResourceImport = (kind: BundleRootKind, text: string) =>
   apiClient.post<BundlePreview>(

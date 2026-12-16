@@ -5743,6 +5743,10 @@
         "title": "Percorrer esta sessão",
         "body": "Veja o que cada etapa fez: as perguntas, as respostas de hoje, o resultado e o que a publicação muda onde as pessoas usam o agente."
       },
+      "import-project": {
+        "title": "Copiar projeto",
+        "body": "Escolha Importar projeto para criar uma cópia privada de um pacote."
+      },
       "create-project-tracker": {
         "title": "Configurar um acompanhador de projetos?",
         "body": "Revise um agente publicado editável e suas contas e, em seguida, publique explicitamente um acompanhador privado com uma tabela de tarefas e verificações agendadas."
@@ -6486,6 +6490,10 @@
         "title": "Dê um nome reconhecível",
         "body": "Abra o menu de três pontos e escolha Detalhes para editar o nome, a descrição, as categorias e as tags. Renomear mantém o identificador que os outros agentes usam."
       },
+      "projects-import": {
+        "title": "Copiar projeto",
+        "body": "Escolha Importar projeto para criar uma cópia privada de um pacote."
+      },
       "projects-new": {
         "title": "Comece um projeto",
         "body": "Dê um lar ao trabalho contínuo: instruções que todos os agentes dele leem e arquivos que todos os chats dele compartilham."
@@ -6841,6 +6849,10 @@
       "project-tracking": {
         "title": "Mantenha o projeto em dia",
         "body": "Escolha Automatizar a atualização de tarefas. Reveja um agente de origem publicado e as suas contas antes de publicar explicitamente um acompanhador privado que atualiza a tabela de tarefas do projeto de forma programada."
+      },
+      "flow-project-import-review": {
+        "title": "Revisar recursos vinculados",
+        "body": "Escolha um arquivo ZIP, YAML ou JSON. Antes de importar, revise quais recursos criar, reutilizar ou ignorar."
       },
       "flow-project-tracker-create": {
         "title": "Configurar um acompanhador de projeto?",

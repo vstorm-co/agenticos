@@ -29,9 +29,11 @@ it("uses the authenticated organization-aware API for previews and reviewed impo
   vi.mocked(apiClient.get).mockResolvedValue(response);
   vi.mocked(apiClient.post).mockResolvedValue(response);
   expect(await previewResourceExport("project", "id", true)).toBe(response);
-  expect(apiClient.get).toHaveBeenCalledWith("/projects/id/export-preview?published=true");
+  expect(apiClient.get).toHaveBeenCalledWith("/projects/id/export-preview", {
+    params: { published: "true" },
+  });
   expect(await previewResourceExport("agent", "agent-1")).toBe(response);
-  expect(apiClient.get).toHaveBeenCalledWith("/agents/agent-1/export-preview");
+  expect(apiClient.get).toHaveBeenCalledWith("/agents/agent-1/export-preview", undefined);
   expect(await previewResourceImport("agent", "name: Researcher")).toBe(response);
   expect(apiClient.post).toHaveBeenCalledWith("/agents/import-preview", {
     text: "name: Researcher",
@@ -135,8 +137,13 @@ it("saves the ZIP download only after an authorized successful response", async 
 it("uses workflow bundle endpoints while retaining the existing agent HTTP paths", async () => {
   vi.mocked(apiClient.get).mockResolvedValue({});
   vi.mocked(apiClient.post).mockResolvedValue({});
+  await previewResourceExport("project", "project-id");
+  expect(apiClient.get).toHaveBeenLastCalledWith("/projects/project-id/export-preview", undefined);
   await previewResourceExport("workflow", "workflow-id");
-  expect(apiClient.get).toHaveBeenLastCalledWith("/workflows/workflow-id/export-preview");
+  expect(apiClient.get).toHaveBeenLastCalledWith(
+    "/workflows/workflow-id/export-preview",
+    undefined,
+  );
   await previewResourceImport("workflow", "bundle");
   expect(apiClient.post).toHaveBeenLastCalledWith("/workflows/bundle-import-preview", {
     text: "bundle",

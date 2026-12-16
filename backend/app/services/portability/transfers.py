@@ -119,8 +119,16 @@ class PortableTransferService:
         self.portability = PortabilityService(db, storage=self.storage)
 
     @staticmethod
-    def _require(ctx: AuthContext) -> None:
-        if ctx.user_id is None or not (
+    def _member(ctx: AuthContext) -> None:
+        if ctx.user_id is None:
+            raise AuthorizationError(message="Resource transfers require a signed-in member")
+
+    @classmethod
+    def _require(cls, ctx: AuthContext, *, project_export: bool = False) -> None:
+        cls._member(ctx)
+        # Project export checks the actual root via resolve_access at preflight,
+        # archive creation and download, including explicit resource grants.
+        if not project_export and not (
             ctx.has(Perm.AGENTS_EDIT)
             or ctx.has(Perm.WORKFLOWS_CREATE)
             or ctx.has(Perm.PROJECTS_EDIT)
@@ -132,7 +140,7 @@ class PortableTransferService:
     async def _owned(
         self, ctx: AuthContext, identity: UUID, *, lock: bool = False
     ) -> PortabilityOperation:
-        self._require(ctx)
+        self._member(ctx)
         row = await operations.get(
             self.db,
             identity,
@@ -145,6 +153,10 @@ class PortableTransferService:
         if row.expires_at <= datetime.now(UTC):
             raise ConflictError(message="This transfer expired; start a new transfer")
         # A narrower API key cannot inherit a browser session's transfer.
+        self._require(
+            ctx,
+            project_export=row.direction == "export" and row.request.get("root_kind") == "project",
+        )
         if row.api_key_id != ctx.api_key_id:
             raise AuthorizationError(
                 message="Use the same sign-in method that started this transfer"
@@ -159,7 +171,9 @@ class PortableTransferService:
         direction: TransferDirection,
         request: dict[str, JsonValue],
     ) -> tuple[PortabilityOperation, bool]:
-        self._require(ctx)
+        self._require(
+            ctx, project_export=direction == "export" and request.get("root_kind") == "project"
+        )
         await operations.lock_owner(
             self.db, organization_id=ctx.organization_id, user_id=ctx.subject_id
         )
@@ -205,7 +219,7 @@ class PortableTransferService:
     async def start_export(
         self, ctx: AuthContext, request: BundleExportStart
     ) -> PortabilityOperationRead:
-        self._require(ctx)
+        self._require(ctx, project_export=request.root_kind == "project")
         # Check root authority before persisting work; it is checked again by
         # the worker and before download, against current resource grants.
         await self.portability.export_resource(
@@ -283,7 +297,7 @@ class PortableTransferService:
 
     async def cancel(self, ctx: AuthContext, identity: UUID) -> None:
         """Expire an idle ticket; cleanup preserves already imported resources."""
-        self._require(ctx)
+        self._member(ctx)
         row = await operations.get(
             self.db,
             identity,
@@ -293,6 +307,10 @@ class PortableTransferService:
         )
         if row is None:
             return
+        self._require(
+            ctx,
+            project_export=row.direction == "export" and row.request.get("root_kind") == "project",
+        )
         if row.api_key_id != ctx.api_key_id:
             raise AuthorizationError(
                 message="Use the same sign-in method that started this transfer"
@@ -382,7 +400,10 @@ class PortableTransferService:
                 role=membership.role,
                 is_app_admin=user.is_app_admin,
             )
-        self._require(ctx)
+        self._require(
+            ctx,
+            project_export=row.direction == "export" and row.request.get("root_kind") == "project",
+        )
         return ctx
 
     async def claim(self, payload: PortableTransferPayload, *, attempt: int) -> bool:

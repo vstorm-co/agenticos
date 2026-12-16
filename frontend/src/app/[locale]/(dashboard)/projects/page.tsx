@@ -60,7 +60,11 @@ export default function ProjectsPage() {
       actions={
         canCreate ? (
           <>
-            <Button variant="outline" onClick={() => setImportOpen(true)}>
+            <Button
+              data-tour="projects-import"
+              variant="outline"
+              onClick={() => setImportOpen(true)}
+            >
               <Upload className="size-4" />
               {tp("importProjectTitle")}
             </Button>

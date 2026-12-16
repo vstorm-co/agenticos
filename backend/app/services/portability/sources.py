@@ -18,6 +18,7 @@ from app.services.knowledge_base import KnowledgeBaseService
 from app.services.mcp_connection import McpConnectionService
 from app.services.model_profile import ModelProfileService
 from app.services.organization_secret import OrganizationSecretService
+from app.services.portability.apps import export_app
 from app.services.portability.content import (
     ContextContent,
     KnowledgeBaseContent,
@@ -125,8 +126,13 @@ class BundleSources:
                 ),
             )
         if kind == BundleResourceKind.APP:
-            app = await ArtifactService(self.db).get(ctx, identity)
-            return SourceDefinition(app.id, app.title, copyable=False)
+            app = await ArtifactService(self.db).get(
+                ctx, identity, perm=Perm.ARTIFACTS_EDIT if with_content else Perm.ARTIFACTS_VIEW
+            )
+            if not with_content:
+                return SourceDefinition(app.id, app.title)
+            content = await export_app(self.db, ctx, app)
+            return SourceDefinition(app.id, app.title, content, copyable=content is not None)
         if kind == BundleResourceKind.TABLE:
             row = await VirtualTableService(self.db).describe_table(ctx, identity)
             if with_content and resource.definition is not None and not row.can_manage:

@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "d776d7043bc1"
+source_sha: "4449a3cfcf56"
 ---
 
 # Proyectos { #projects }
@@ -466,7 +466,7 @@ Un proyecto abre **Chats** por defecto; un enlace a una pestaña concreta sigue 
 
 Abra un proyecto y seleccione **Exportar**. Elija las definiciones vinculadas. Para copiar archivos, elija ZIP y seleccione cada archivo. Revise primero el contenido porque puede incluir información privada.
 
-En **Proyectos**, seleccione **Importar** y revise cada asignación. La copia es privada y usa archivos almacenados. Los agentes y flujos de trabajo nuevos quedan como borradores. Vincule las aplicaciones y tablas existentes en el destino u omítalas. Los permisos, las credenciales, la configuración del entorno aislado y el historial de ejecuciones se quedan en el proyecto original.
+En **Proyectos**, seleccione **Importar** y revise cada asignación. La copia es privada y usa archivos almacenados. Los agentes y flujos de trabajo nuevos quedan como borradores. Puede copiar las aplicaciones y tablas compatibles, vincular las existentes u omitirlas. Las copias de las aplicaciones son privadas. Para activar las acciones y consultas, revise y restaure la versión con los vínculos. Los permisos, las credenciales, la configuración del entorno aislado y el historial de ejecuciones se quedan en el proyecto original.
 
 Active la opción de versiones publicadas para exportar las configuraciones de agentes y los grafos de flujos publicados. El proyecto conserva su configuración actual. Si inicia la exportación desde un agente o flujo, publíquelo primero.
 

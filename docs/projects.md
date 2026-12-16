@@ -438,7 +438,7 @@ A project opens on **Chats** by default; an explicit tab link still opens that t
 
 Open a project and select **Export**. Choose the linked definitions to include. To copy files, select ZIP and choose individual files. Review the content first. A file can contain private information.
 
-In **Projects**, select **Import** and review each mapping. The copy is private and uses stored files. New agents and workflows remain drafts. Link existing Apps and tables at the destination or skip them. Sharing, credentials, sandbox settings and run history stay with the original project.
+In **Projects**, select **Import** and review each mapping. The copy is private and uses stored files. New agents and workflows remain drafts. Copy supported Apps and tables, link existing ones or skip them. Copied Apps open privately with actions and queries disabled until you review and restore the version with bindings. Sharing, credentials, sandbox settings and run history stay with the original project.
 
 To export current published agent specifications and workflow graphs, select **Use published agents and workflows instead of drafts**. The project keeps its current settings. Publish the root agent or workflow first if you choose this option.
 

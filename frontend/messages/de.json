@@ -5667,6 +5667,10 @@
         "title": "Diese Sitzung durchgehen",
         "body": "Sehen Sie, was jeder Schritt getan hat: die Fragen, die heutigen Antworten, das Ergebnis und was das Veröffentlichen dort ändert, wo Leute den Agent nutzen."
       },
+      "import-project": {
+        "title": "Projekt kopieren",
+        "body": "Wählen Sie Projekt importieren, um eine private Kopie aus einem Paket zu erstellen."
+      },
       "create-project-tracker": {
         "title": "Projektbegleiter einrichten?",
         "body": "Prüfen Sie einen bearbeitbaren veröffentlichten Agenten und seine Konten und veröffentlichen Sie dann ausdrücklich einen privaten Projektbegleiter mit Aufgabentabelle und geplanten Prüfungen."
@@ -6414,6 +6418,10 @@
         "title": "Geben Sie ihm einen erkennbaren Namen",
         "body": "Öffnen Sie das Drei-Punkte-Menü und wählen Sie Details, um Name, Beschreibung, Kategorien und Tags zu ändern. Beim Umbenennen bleibt das Handle für andere Agents gleich."
       },
+      "projects-import": {
+        "title": "Projekt kopieren",
+        "body": "Wählen Sie Projekt importieren, um eine private Kopie aus einem Paket zu erstellen."
+      },
       "projects-new": {
         "title": "Ein Projekt anlegen",
         "body": "Gib laufender Arbeit ein Zuhause: Anweisungen, die jeder Agent darin liest, und Dateien, die jeder Chat darin teilt."
@@ -6785,6 +6793,10 @@
       "project-tracking": {
         "title": "Projekt im Blick behalten",
         "body": "Wählen Sie Aufgaben automatisch aktualisieren. Prüfen Sie den veröffentlichten Quellagenten und seine Konten, bevor Sie ausdrücklich einen privaten Tracker veröffentlichen, der die Aufgabentabelle des Projekts nach Plan aktualisiert."
+      },
+      "flow-project-import-review": {
+        "title": "Verknüpfte Ressourcen prüfen",
+        "body": "Wählen Sie eine ZIP-, YAML- oder JSON-Datei. Prüfen Sie vor dem Import, welche Ressourcen Sie erstellen, verwenden oder überspringen möchten."
       },
       "flow-project-tracker-create": {
         "title": "Projektbegleiter einrichten?",
