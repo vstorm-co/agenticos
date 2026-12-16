@@ -289,9 +289,10 @@ mcp_servers:
 A tool the map does not name is public. A person who may view the agent's
 configuration still sees every call. The setting is the binding's, not the
 server's: whatever a server writes on its own tool definition is replaced, so a
-server can neither hide its own calls nor show the ones an author hid. An
-organization binding and a personal one both carry it; the platform's own server
-does not, because its calls act with the authority of the person asking. An
+server can neither hide its own calls nor show the ones an author hid. Only an
+organization binding carries it. A personal binding and the platform's own
+server do not, because their calls act with the account of the person asking,
+who should see what was done in their name. An
 improvement proposal never changes it.
 
 ### Whose account a binding speaks through

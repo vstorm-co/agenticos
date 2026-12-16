@@ -1,5 +1,5 @@
 ---
-source_sha: "2be92224783d"
+source_sha: "0a196f70ea40"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -310,9 +310,10 @@ Narzędzie, którego mapa nie wymienia, jest publiczne. Osoba, która może zoba
 konfigurację agenta, nadal widzi każde wywołanie. To ustawienie należy do
 powiązania, nie do serwera: to, co serwer zapisze we własnej definicji
 narzędzia, jest zastępowane, więc serwer nie może ani ukryć własnych wywołań,
-ani pokazać tych, które ukrył autor. Ma je zarówno powiązanie organizacji, jak i
-osobiste; własny serwer platformy go nie ma, bo jego wywołania działają z
-uprawnieniami osoby, która pyta. Propozycja ulepszenia nigdy go nie zmienia.
+ani pokazać tych, które ukrył autor. Ma je tylko
+powiązanie organizacji. Powiązanie osobiste i własny serwer platformy go nie
+mają, bo ich wywołania działają kontem osoby, która pyta, a ona powinna widzieć,
+co zrobiono w jej imieniu. Propozycja ulepszenia nigdy go nie zmienia.
 
 ### Przez czyje konto mówi powiązanie { #whose-account-a-binding-speaks-through }
 

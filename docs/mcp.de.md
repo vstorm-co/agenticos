@@ -1,5 +1,5 @@
 ---
-source_sha: "2be92224783d"
+source_sha: "0a196f70ea40"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -318,9 +318,10 @@ Ein Tool, das die Zuordnung nicht nennt, ist öffentlich. Wer die Konfiguration 
 Agents sehen darf, sieht weiterhin jeden Aufruf. Die Einstellung gehört dem
 Binding, nicht dem Server: Was ein Server in seine eigene Tool-Definition
 schreibt, wird ersetzt, sodass ein Server weder seine eigenen Aufrufe verbergen
-noch die von einem Autor verborgenen zeigen kann. Ein Binding der Organisation
-und ein persönliches tragen sie beide; der eigene Server der Plattform nicht,
-weil seine Aufrufe mit der Berechtigung der fragenden Person handeln. Ein
+noch die von einem Autor verborgenen zeigen kann. Nur ein
+Binding der Organisation trägt sie. Ein persönliches Binding und der eigene
+Server der Plattform nicht, weil ihre Aufrufe mit dem Konto der fragenden Person
+handeln, die sehen sollte, was in ihrem Namen getan wurde. Ein
 Verbesserungsvorschlag ändert sie nie.
 
 ### Durch wessen Konto ein Binding spricht { #whose-account-a-binding-speaks-through }

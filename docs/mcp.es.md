@@ -1,5 +1,5 @@
 ---
-source_sha: "2be92224783d"
+source_sha: "0a196f70ea40"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -318,9 +318,10 @@ Una herramienta que el mapa no nombra es pública. Quien puede ver la
 configuración del agent sigue viendo cada llamada. El ajuste es de la
 vinculación, no del servidor: lo que un servidor escriba en su propia definición
 de la herramienta se sustituye, así que un servidor no puede ocultar sus propias
-llamadas ni mostrar las que un autor ocultó. Lo llevan tanto una vinculación de
-la organización como una personal; el servidor propio de la plataforma no,
-porque sus llamadas actúan con la autoridad de la persona que pregunta. Una
+llamadas ni mostrar las que un autor ocultó. Solo la lleva
+una vinculación de la organización. Una vinculación personal y el servidor
+propio de la plataforma no, porque sus llamadas actúan con la cuenta de la
+persona que pregunta, que debería ver lo que se hizo en su nombre. Una
 propuesta de mejora nunca lo cambia.
 
 ### A través de qué cuenta habla una vinculación { #whose-account-a-binding-speaks-through }
