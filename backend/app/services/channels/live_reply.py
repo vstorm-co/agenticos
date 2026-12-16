@@ -412,7 +412,6 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
     """
     titles: dict[str, str] = {}
     followers: dict[str, anyio.CancelScope] = {}
-    # A channel's members are never shown what an agent's author hid.
     hidden: dict[str, Shown] = {}
 
     async def stream(agent_run: AgentIteration[Any, Any]) -> None:

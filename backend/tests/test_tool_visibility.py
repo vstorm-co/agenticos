@@ -951,3 +951,21 @@ async def test_the_registry_shows_hidden_calls_only_to_configuration_readers(
     monkeypatch.setattr(service, "may_view_configuration", configuration)
     assert await service.may_see_hidden_calls(ctx, uuid4()) is True
     configuration.assert_awaited_once_with(ctx, agent)
+
+
+async def test_a_transcript_asks_once_per_agent_and_skips_calls_it_never_loaded(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.db.models.conversation import Message
+    from app.services import agent_registry
+    from app.services.conversation import ConversationService
+
+    lookup = AsyncMock(return_value=False)
+    monkeypatch.setattr(agent_registry.AgentRegistryService, "may_see_hidden_calls", lookup)
+    unloaded = Message(role="assistant", content="Done.")
+    shown = await ConversationService(MagicMock()).shown_calls(
+        [_message("private"), unloaded, _message("redacted")], MagicMock()
+    )
+    assert shown[1] is unloaded
+    assert [len(message.tool_calls) for message in (shown[0], shown[2])] == [0, 1]
+    lookup.assert_awaited_once()

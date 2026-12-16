@@ -587,7 +587,7 @@ class ToolCall(Base):
     tool_name: Mapped[str] = mapped_column(String(100), nullable=False)
     tool_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     presentation_kind: Mapped[str | None] = mapped_column(String(16), nullable=True)
-    # `redacted` or `private`; NULL is public, which every row written before it reads as.
+    # `redacted` or `private`; NULL is public.
     ui_visibility: Mapped[str | None] = mapped_column(String(8), nullable=True)
     args: Mapped[dict[str, object]] = mapped_column(ChatJSONB, nullable=False, default=dict)
     result: Mapped[str | None] = mapped_column(Text, nullable=True)

@@ -3102,4 +3102,5 @@ def _loaded_calls(item: Message | MessageRead) -> Sequence[ToolCall | ToolCallRe
     """The tool calls a transcript item already holds; none when they were not loaded."""
     if isinstance(item, MessageRead):
         return item.tool_calls
-    return [] if "tool_calls" in inspect(item).unloaded else item.tool_calls
+    state = inspect(item, raiseerr=False)
+    return [] if state is not None and "tool_calls" in state.unloaded else item.tool_calls
