@@ -26,6 +26,7 @@ from app.db.models.agent import AgentKind
 from app.db.models.agent_run import PartialReason, RunStatus
 from app.db.models.resource_grant import Visibility
 from app.schemas.base import BaseSchema
+from app.schemas.mcp_connection import McpPersonalField
 from app.schemas.promotion_gate import PromotionOverrideRead
 from app.schemas.resource_grant import AudienceChoice
 
@@ -235,6 +236,10 @@ class AgentRead(BaseSchema):
             "listing, which is the one place a card says 'shared with 3'; write "
             "endpoints answer with the default rather than paying a count nobody reads."
         ),
+    )
+    my_departments: list[str] = Field(
+        default_factory=list,
+        description="Departments the current member belongs to that have a grant on this resource.",
     )
     shared_groups: list[str] = Field(
         default_factory=list,
@@ -937,6 +942,9 @@ class McpCatalogCheck(BaseSchema):
 
 class McpCatalogEntry(BaseSchema):
     """One connectable MCP server, curated, mirrored or custom."""
+
+    personal_fields: tuple[McpPersonalField, ...] = ()
+    field_revision: str | None = None
 
     key: str
     name: str

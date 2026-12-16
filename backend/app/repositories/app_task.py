@@ -36,8 +36,12 @@ async def create(
     folder: str | None,
     created_by_user_id: UUID | None,
     title: str,
+    task_id: UUID | None = None,
+    filing: dict[str, str | bool | None] | None = None,
 ) -> AppTask:
     row = AppTask(
+        id=task_id,
+        filing=filing,
         organization_id=organization_id,
         artifact_id=artifact_id,
         project_id=project_id,
@@ -53,6 +57,20 @@ async def create(
     await db.flush()
     await db.refresh(row)
     return row
+
+
+async def reserved_folders(
+    db: AsyncSession, *, project_id: UUID, organization_id: UUID
+) -> set[str]:
+    """Read reservations while holding the Project lock, even before the first file is saved."""
+    rows = await db.scalars(
+        select(AppTask.folder).where(
+            AppTask.organization_id == organization_id,
+            AppTask.project_id == project_id,
+            AppTask.filing["reserved"].as_boolean().is_(True),
+        )
+    )
+    return {folder for folder in rows if folder is not None}
 
 
 async def get(

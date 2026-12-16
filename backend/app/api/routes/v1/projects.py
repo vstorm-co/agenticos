@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile,
 from app.api.deps import (
     AppTaskSvc,
     Auth,
+    PortabilitySvc,
     ProjectExecutionReadinessSvc,
     ProjectResourceSvc,
     ProjectSvc,
@@ -52,10 +53,68 @@ from app.schemas.project_tracking import (
     ProjectTrackingRead,
     ProjectTrackingReview,
 )
+from app.schemas.resource_bundle import (
+    BundleDocumentCreate,
+    BundleDownloadCreate,
+    BundleImportCreate,
+    BundleImportRead,
+    BundlePreview,
+    BundleResourceKind,
+)
 from app.schemas.workspace import WorkspaceFileRead, WorkspaceListing, WorkspaceUploadProgress
 from app.services.sandbox_workspace import owner_label, stored_ceiling
 
 router = APIRouter(dependencies=[PUBLIC])
+
+
+@router.post(
+    "/bundle-import-preview",
+    response_model=BundlePreview,
+    dependencies=[Depends(require(Perm.PROJECTS_EDIT))],
+)
+async def preview_project_bundle(
+    data: BundleDocumentCreate, service: PortabilitySvc, ctx: Auth
+) -> Any:
+    """Review a selectable resource bundle before importing a private project."""
+    return await service.preview_project(ctx, data.text)
+
+
+@router.post(
+    "/bundle-import",
+    response_model=BundleImportRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require(Perm.PROJECTS_EDIT))],
+)
+async def import_project_bundle(
+    data: BundleImportCreate, service: PortabilitySvc, ctx: Auth
+) -> Any:
+    """Create a private project and its reviewed dependencies without publishing."""
+    return await service.import_project(ctx, data)
+
+
+@router.get("/{project_id}/export-preview", response_model=BundlePreview)
+async def preview_project_export(
+    project_id: UUID, service: PortabilitySvc, ctx: Auth, published: bool = False
+) -> Any:
+    """List accessible project dependencies before selecting portable content."""
+    return await service.export_resource(
+        ctx, BundleResourceKind.PROJECT, project_id, metadata_only=True, published=published
+    )
+
+
+@router.post("/{project_id}/bundle-export", response_class=Response)
+async def download_project_bundle(
+    project_id: UUID, data: BundleDownloadCreate, service: PortabilitySvc, ctx: Auth
+) -> Any:
+    """Download the project configuration and selected linked definitions."""
+    content = await service.download_project(ctx, project_id, data)
+    return Response(
+        content=content,
+        media_type="application/json" if data.file_format == "json" else "application/yaml",
+        headers={
+            "Content-Disposition": f'attachment; filename="project-{project_id}.{data.file_format}"'
+        },
+    )
 
 
 @router.get("", response_model=ProjectList, dependencies=[Depends(require(Perm.PROJECTS_VIEW))])

@@ -229,6 +229,9 @@ class ResourceBundle(BaseSchema):
 
     format: Literal["agenticos.bundle"] = "agenticos.bundle"
     format_version: Literal[1] = 1
+    agenticos_version: str | None = Field(
+        default=None, max_length=64, exclude_if=lambda value: value is None
+    )
     roots: tuple[BundleKey, ...] = Field(min_length=1, max_length=100)
     resources: tuple[BundleResource, ...] = Field(min_length=1, max_length=10_000)
     assets: tuple[BundleAsset, ...] = Field(default=(), max_length=100_000)
@@ -263,6 +266,11 @@ class BundleSelection(BaseSchema):
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
 
+    published: bool = Field(
+        default=False,
+        exclude_if=lambda value: not value,
+        description="Use current published agent specifications and workflow graphs instead of drafts.",
+    )
     resources: dict[BundleKey, BundleLayers] = Field(max_length=10_000)
 
 

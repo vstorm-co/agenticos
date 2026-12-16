@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useQuickAccess } from "@/hooks/use-quick-access";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Bell, BellOff, FileClock, FileX, GitPullRequest, History, Info } from "lucide-react";
 import { usePathname, useRouter } from "@/lib/locale-navigation";
 import { useTranslations } from "next-intl";
@@ -114,6 +115,11 @@ export function ArtifactViewer({
     changeOwner,
     rename,
   } = useArtifact(artifactId);
+  const shortcuts = useQuickAccess();
+  const markVisited = useEffectEvent((id: string) => shortcuts.visit(`app:${id}`));
+  useEffect(() => {
+    if (artifact?.id) markVisited(artifact.id);
+  }, [artifact?.id]);
   // Whoever may decide requests is told what waits on them, in the strip and under it.
   const decider = artifact !== null && (artifact.can_edit || artifact.may_change_owner);
   const { requests } = useArtifactRequests(
@@ -405,6 +411,7 @@ export function ArtifactViewer({
           artifactId={artifact.id}
           appTitle={artifact.title}
           taskId={taskId}
+          filingActions={artifact.can_edit ? bridge.actions : undefined}
           open={openTask}
           missing={taskMissing}
           onSelect={setTaskId}
@@ -431,6 +438,7 @@ export function ArtifactViewer({
           // Only the current version runs actions, so only it works in a task.
           task={current ? openTask : null}
           onTaskRun={refreshTask}
+          onAutomaticTask={current && (!taskId || openTask) ? setTaskId : undefined}
         />
       </div>
       <ArtifactShareDialog
