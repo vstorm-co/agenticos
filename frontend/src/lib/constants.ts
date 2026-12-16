@@ -116,3 +116,6 @@ export const DOCS = {
   API_KEYS: `${DOCS_URL}/api/#organization-api-keys`,
   MCP_SERVER: `${DOCS_URL}/mcp/#agenticos-as-an-mcp-server`,
 } as const;
+
+/** The fragment that opens Customise rules on the housekeeping settings, scrolled to. */
+export const HOUSEKEEPING_RULES_ANCHOR = "housekeeping-rules";

@@ -416,6 +416,25 @@ describe("the housekeeping thresholds card", () => {
     expect(disclosure).toHaveAttribute("open");
   });
 
+  it("opens Customise rules and scrolls to it when a link names its anchor", async () => {
+    const scroll = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    window.history.replaceState(null, "", "#housekeeping-rules");
+    try {
+      render(<OrgHousekeeping org={ORG} />, { wrapper });
+      await screen.findAllByRole("switch");
+
+      const disclosure = screen.getByText("Customise rules").closest("details") as HTMLElement;
+      expect(disclosure).toHaveAttribute("open");
+      expect(disclosure).toHaveAttribute("id", "housekeeping-rules");
+      expect(scroll).toHaveBeenCalled();
+    } finally {
+      window.history.replaceState(null, "", "#");
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
   it("opens Customise rules on a threshold it refuses", async () => {
     render(<OrgHousekeeping org={ORG} />, { wrapper });
     await screen.findAllByRole("switch");

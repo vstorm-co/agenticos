@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useId, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -9,6 +9,7 @@ import { ServiceCard } from "@/components/settings/service-card";
 import { HousekeepingHistory } from "@/components/teams/housekeeping-history";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Button, Input, NativeDisclosure, Switch } from "@/components/ui";
+import { HOUSEKEEPING_RULES_ANCHOR } from "@/lib/constants";
 import { usePermissions } from "@/hooks";
 import { useChanged } from "@/hooks/use-changed";
 import { useHousekeepingSettings } from "@/hooks/use-housekeeping-settings";
@@ -182,7 +183,16 @@ function HousekeepingForm({
   const { save, isSaving } = useHousekeepingSettings(org.id);
   const [draft, setDraft] = useState<Draft>(() => draftOf(settings));
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [customising, setCustomising] = useState(false);
+  // The section renders once the organization has loaded, in the browser, so the hash
+  // a link arrived with is there to read.
+  const [linked] = useState(
+    () => scope !== "keys" && window.location.hash === `#${HOUSEKEEPING_RULES_ANCHOR}`,
+  );
+  const [customising, setCustomising] = useState(linked);
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (linked) disclosure.current?.scrollIntoView({ block: "start" });
+  }, [linked]);
 
   if (useChanged(JSON.stringify(settings))) {
     setDraft(draftOf(settings));
@@ -292,6 +302,8 @@ function HousekeepingForm({
         <>
           {enabled ? (
             <NativeDisclosure
+              ref={disclosure}
+              id={HOUSEKEEPING_RULES_ANCHOR}
               open={customising}
               onToggle={(event) => setCustomising(event.currentTarget.open)}
             >

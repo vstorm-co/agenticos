@@ -19,7 +19,7 @@ import {
   useHousekeepingSummary,
 } from "@/hooks/use-housekeeping-findings";
 import { useUrlOverlay, useUrlState } from "@/hooks/use-url-state";
-import { ROUTES } from "@/lib/constants";
+import { HOUSEKEEPING_RULES_ANCHOR, ROUTES } from "@/lib/constants";
 import type { HousekeepingSummary } from "@/lib/housekeeping-api";
 import { cn, formatDateTime } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
@@ -80,7 +80,9 @@ export function HousekeepingPage() {
           can(Perm.orgSettings) &&
           activeOrg && (
             <Button variant="outline" asChild>
-              <Link href={`${ROUTES.ORG_MEMBERS(activeOrg.id)}?tab=governance`}>
+              <Link
+                href={`${ROUTES.ORG_MEMBERS(activeOrg.id)}?tab=governance#${HOUSEKEEPING_RULES_ANCHOR}`}
+              >
                 <SlidersHorizontal aria-hidden className="size-4" />
                 {t("header.rules")}
               </Link>

@@ -211,7 +211,7 @@ describe("the Housekeeping page", () => {
     show();
     await screen.findByRole("tab", { name: /^To review/ });
     const rules = screen.queryByRole("link", { name: "Rules and switches" });
-    if (shown) expect(rules).toHaveAttribute("href", "/orgs/org-1/members?tab=governance");
+    if (shown) expect(rules).toHaveAttribute("href", "/orgs/org-1/members?tab=governance#housekeeping-rules");
     else expect(rules).not.toBeInTheDocument();
   });
 
