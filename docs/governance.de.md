@@ -1,5 +1,5 @@
 ---
-source_sha: "7156bc0cd831"
+source_sha: "7a4c44e4688e"
 ---
 
 # Governance { #governance }
@@ -1789,7 +1789,7 @@ Ein privater Aufruf, der auf eine Freigabe wartet, erscheint als `redacted`, sob
 
 Bei einem Agent mit einem privaten Tool darf nur fragen, wer seine Konfiguration sehen darf, ob bei jedem Tool gefragt wird, denn jede Karte würde einen privaten Aufruf nennen: für alle, die die Unterhaltung lesen, nicht nur für die Person, die es eingeschaltet hat. Für alle anderen ist die Auswahl nicht verfügbar, mit dem Grund daneben. Eine Anfrage danach wird mit dem Code `ASK_ALL_NEEDS_CONFIGURATION` abgelehnt und nie stillschweigend durch die Freigaben des Agents ersetzt. Ein `redacted` Tool zählt nicht.
 
-Die Prüfung läuft beim Start des Turns und erneut vor dem ersten Modellaufruf, wenn ein Toolset ein Tool erst zur Laufzeit privat macht. Wird ein angehaltener Run fortgesetzt, prüft sie die Person, die den Modus eingeschaltet hat, nicht die Person, die die Karte freigegeben hat, denn diese hat den Aufruf auf der Karte schon gesehen. Hat die Person, die ihn eingeschaltet hat, den Zugriff seitdem verloren, wird die Fortsetzung abgelehnt und der Run bleibt angehalten.
+Die Prüfung läuft beim Start des Turns und erneut vor dem ersten Modellaufruf, wenn ein Toolset ein Tool erst zur Laufzeit privat macht. Wird ein angehaltener Run fortgesetzt, prüft sie die Person, die den Modus eingeschaltet hat, nicht die Person, die die Karte freigegeben hat, denn diese hat den Aufruf auf der Karte schon gesehen. Hat die Person, die ihn eingeschaltet hat, den Zugriff seitdem verloren, wird die Fortsetzung abgelehnt, der Run bleibt angehalten, und sein Turn im Chat sagt, warum.
 
 Einige Fälle sind fest. Ein privater Aufruf, der auf eine Antwort wartet, fehlt im Live-Chat und erscheint nach der Antwort oder einem Neuladen des Chats als `redacted`. Ausgabe-Tools und externe Tools werden immer gezeigt. Code Mode faltet ein verborgenes Tool nie in ein Skript, weil die Aufrufe eines Skripts als ein Schritt gezeigt werden. Ein Tool eines MCP-Servers hat diese Einstellung noch nicht.
 

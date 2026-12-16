@@ -1650,6 +1650,7 @@
       "waiverPermission": "Je hebt het recht nodig om over goedkeuringen te beslissen om deze modus te gebruiken. Vraag het aan een beheerder van de organisatie.",
       "waiverOrg": "Je organisatie heeft deze modus uitgeschakeld. Hij kan worden ingeschakeld onder Budget en goedkeuringen.",
       "askAllLocked": "Deze agent verbergt een deel van zijn toolaanroepen, dus ‘Altijd vragen’ is alleen voor mensen die zijn configuratie mogen bekijken.",
+      "askAllStillWaiting": "Wacht nog: wie ‘Altijd vragen’ aanzette, mag de configuratie van deze agent niet meer bekijken, dus de beslissingen kunnen niet verder. Stop de run of vraag toegang tot de configuratie.",
       "waiverUnknown": "Goedkeuringsinstellingen van de organisatie zijn nog niet beschikbaar. Probeer het opnieuw als de organisatie is geladen.",
       "waiverSettings": "Goedkeuringsinstellingen openen",
       "toolsTab": "Tools en bestanden",

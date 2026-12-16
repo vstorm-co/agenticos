@@ -15,11 +15,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.agents.tool_identity import ask_all_refused
+from app.agents.tool_identity import ASK_ALL_OWNER_LOST_ACCESS, ask_all_refused
 from app.core.audit import current_impersonator, set_impersonator
 from app.core.exceptions import AuthorizationError, BadRequestError, RunExecutionError
 from app.core.permissions import AuthContext, OrgRoleName
-from app.db.models.agent_run import ApprovalStatus, RunStatus
+from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus
+from app.repositories import agent_run_repo
 from app.services.web_chat_continuation import continue_in_web_chat, tell_chat_starter
 
 pytestmark = pytest.mark.anyio
@@ -62,6 +63,7 @@ class _Patched:
         self.own_call = False
         self.past_own_call = False
         self.resume = AsyncMock()
+        self.noted = AsyncMock()
         self.enqueue = AsyncMock()
         self.present = AsyncMock(return_value=[])
         self.told = AsyncMock()
@@ -100,6 +102,7 @@ class _Patched:
                 new=AsyncMock(side_effect=lambda *a, **k: self.pending),
             ),
             patch(f"{_MODULE}.decider_context", new=self.decider_for),
+            patch(f"{_MODULE}.agent_run_repo.note_still_waiting", new=self.noted),
             patch(
                 f"{_MODULE}.holds_approved_own_call",
                 new=AsyncMock(side_effect=lambda *a: self.own_call),
@@ -246,6 +249,8 @@ async def test_an_owner_who_may_no_longer_ask_about_every_tool_leaves_the_run_pa
         p.resume.side_effect = ask_all_refused(uuid.uuid4())
         await _continue()
     assert "web_chat_continuation_refused" in caplog.text
+    p.noted.assert_awaited_once()
+    assert p.noted.await_args.kwargs == {"run": p.claimed, "reason": ASK_ALL_OWNER_LOST_ACCESS}
 
 
 async def test_another_refusal_while_continuing_is_raised() -> None:
@@ -253,6 +258,7 @@ async def test_another_refusal_while_continuing_is_raised() -> None:
         p.resume.side_effect = AuthorizationError(message="Only the person who approved it")
         with pytest.raises(AuthorizationError):
             await _continue()
+    p.noted.assert_not_awaited()
 
 
 def _ended(status: str, *, error: str | None = None) -> Any:
@@ -343,3 +349,14 @@ async def test_a_run_outside_a_conversation_or_without_its_agent_tells_nobody() 
         p.agent = None
         await tell_chat_starter(AsyncMock(), organization_id=ORG, run_id=RUN)
     p.told.assert_not_awaited()
+
+
+async def test_the_reason_a_run_still_waits_is_recorded_on_it_and_cleared_on_resume() -> None:
+    db = MagicMock(flush=AsyncMock(), refresh=AsyncMock())
+    run = AgentRun(status=RunStatus.AWAITING_APPROVAL.value)
+
+    await agent_run_repo.note_still_waiting(db, run=run, reason=ASK_ALL_OWNER_LOST_ACCESS)
+    assert (run.status, run.error) == (RunStatus.AWAITING_APPROVAL.value, ASK_ALL_OWNER_LOST_ACCESS)
+
+    await agent_run_repo.mark_running(db, run=run)
+    assert run.error is None

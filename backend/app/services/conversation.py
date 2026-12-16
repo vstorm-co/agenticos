@@ -42,6 +42,7 @@ from app.agents.ephemeral_media import dump_messages
 from app.agents.failures import REAPED_ERROR, stored_failure_summary
 from app.agents.model_context import ModelContextCheck
 from app.agents.steering import STEER_PREFIX
+from app.agents.tool_identity import ASK_ALL_NEEDS_CONFIGURATION, ASK_ALL_OWNER_LOST_ACCESS
 from app.agents.untrusted_text import as_data
 from app.core.background import spawn_after_commit
 from app.core.config import settings
@@ -2694,6 +2695,13 @@ class ConversationService:
                 msg_schema.run_error = (
                     stored_failure_summary(outcome.error)
                     if outcome and outcome.status == "failed"
+                    else None
+                )
+                msg_schema.run_waiting_reason = (
+                    ASK_ALL_NEEDS_CONFIGURATION
+                    if outcome
+                    and outcome.status == RunStatus.AWAITING_APPROVAL.value
+                    and outcome.error == ASK_ALL_OWNER_LOST_ACCESS
                     else None
                 )
                 msg_schema.run_duration_ms = outcome.duration_ms if outcome else None

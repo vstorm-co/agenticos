@@ -1590,7 +1590,7 @@ A private call that waits for an approval shows as redacted as soon as its appro
 
 On an agent with a private tool, only somebody who may view its configuration can ask about every tool, because every card would name a private call: to everyone who reads the conversation, not only the person who switched it on. Anybody else finds the choice unavailable, with the reason beside it, and a request for it is refused with the code `ASK_ALL_NEEDS_CONFIGURATION`, never quietly replaced by the agent's own approvals. A redacted tool does not count.
 
-The check runs when the turn starts, and again before the first model call for a tool its toolset makes private at run time. When a parked run continues, it checks the person who turned the mode on, not whoever approved the card, who has seen the call on the card already. If that person has lost the access since, the continuation is refused and the run stays parked.
+The check runs when the turn starts, and again before the first model call for a tool its toolset makes private at run time. When a parked run continues, it checks the person who turned the mode on, not whoever approved the card, who has seen the call on the card already. If that person has lost the access since, the continuation is refused, the run stays parked, and its turn in the chat says why.
 
 Some cases are fixed. A private call that waits for an answer is left out of the live chat and shows as redacted once it is answered or the chat is reloaded. Output tools and external tools are always shown. Code mode never folds a hidden tool into a script, because a script's calls are shown as one step. A tool from an MCP server has no setting yet.
 

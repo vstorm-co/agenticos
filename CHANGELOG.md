@@ -38,7 +38,7 @@ Two things are versioned separately from this file and worth knowing about:
   beside it, and a request for it is refused with
   `ASK_ALL_NEEDS_CONFIGURATION` instead of running. A parked run continues on
   the access of the person who turned it on, whoever approves its card, and
-  stays parked if they have lost it. (#4167)
+  stays parked, saying why in its chat, if they have lost it. (#4167)
 
 ### Fixed
 
