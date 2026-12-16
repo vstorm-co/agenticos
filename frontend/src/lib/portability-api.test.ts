@@ -187,3 +187,15 @@ it("cancels the authenticated transfer journal without applying or rolling back 
   vi.mocked(apiClient.delete).mockRejectedValue(new Error("Transfer is running"));
   await expect(cancelBundleTransfer("transfer")).rejects.toThrow("Transfer is running");
 });
+
+it("submits selected project files with published definitions", async () => {
+  await startBundleExport("id", {}, "request", "project", ["notes.txt"], true);
+  expect(apiClient.post).toHaveBeenLastCalledWith(
+    "/portability/exports",
+    expect.objectContaining({
+      root_kind: "project",
+      project_paths: ["notes.txt"],
+      published: true,
+    }),
+  );
+});

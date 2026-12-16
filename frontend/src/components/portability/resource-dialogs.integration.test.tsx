@@ -576,7 +576,7 @@ it("waits for server cancellation before closing a review and keeps it open on r
   expect(sessionStorage.getItem(key ?? "")).toBeNull();
 });
 
-it.each(["format", "include", "layers"] as const)(
+it.each(["format", "include", "layers", "published"] as const)(
   "keeps export %s selections when cancellation is refused",
   async (action) => {
     const ticket: TransferOperation = {
@@ -623,7 +623,12 @@ it.each(["format", "include", "layers"] as const)(
     } else
       await userEvent.click(
         screen.getByRole("checkbox", {
-          name: action === "include" ? /^Policy documents/ : "Original documents",
+          name:
+            action === "published"
+              ? /^Use published agents/
+              : action === "include"
+                ? /^Policy documents/
+                : "Original documents",
         }),
       );
     await waitFor(() => expect(api.cancelBundleTransfer).toHaveBeenCalledWith(ticket.id));
@@ -631,6 +636,7 @@ it.each(["format", "include", "layers"] as const)(
     expect(screen.getByRole("combobox", { name: "File format" })).toHaveTextContent(
       "ZIP · includes files",
     );
+    expect(screen.getByRole("checkbox", { name: /^Use published agents/ })).not.toBeChecked();
     expect(screen.getByRole("checkbox", { name: /^Policy documents/ })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Original documents" })).not.toBeChecked();
   },
