@@ -86,13 +86,17 @@ FRAMEWORK_TOOL_NAMES = frozenset({LOAD_CAPABILITY, READ_SKILL})
 class ToolOverride(BaseModel):
     """How one binding presents one tool to its model.
 
-    Both fields are prompt surface. The description is what the model reads
-    before deciding whether to call the tool; the name is read alongside it and
-    steers just as hard - `search_refund_policy` is not `search_documents`.
-    An agent that needs different behaviour from the same tool usually needs
-    these reworded, not a second tool written.
+    `name` and `description` are prompt surface. The description is what the
+    model reads before deciding whether to call the tool; the name is read
+    alongside it and steers just as hard - `search_refund_policy` is not
+    `search_documents`. An agent that needs different behaviour from the same
+    tool usually needs these reworded, not a second tool written.
 
-    Neither field can reach the tool's identity: `id` stays what code declared
+    `ui_visibility` is not prompt surface: it decides what people who may not
+    configure the agent see of the tool's calls, and the model reads every
+    result whatever it says.
+
+    No field can reach the tool's identity: `id` stays what code declared
     it, which is what keeps an approval decision attached to a renamed tool.
 
     A field nobody set is *absent* from the serialised spec rather than stored

@@ -568,3 +568,10 @@ describe("a call its agent hides from people", () => {
     expect(screen.getByText("[REDACTED]")).toBeInTheDocument();
   });
 });
+
+describe("a redacted call still running", () => {
+  it("says nothing until its result tells the reader which side they are on", () => {
+    card({ ui_visibility: "redacted", status: "running", result: undefined });
+    expect(row()).not.toHaveTextContent(/hidden/i);
+  });
+});
