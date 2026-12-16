@@ -50,12 +50,22 @@ export function OpenedArtifact({ artifact }: { artifact: OpenPublicArtifact }) {
       <div className="relative flex min-h-0 flex-1 flex-col">
         {/* No minimum: on a short window the frame shrinks with it rather than
             pushing the page into a scroll. */}
-        <ArtifactFrameView
-          url={artifact.view.url}
-          title={artifact.title}
-          className="min-h-0"
-          theme={theme}
-        />
+        {artifact.interactive_url ? (
+          // The trusted embed host serves the App in its own opaque sandbox.
+          <iframe
+            title={artifact.title}
+            referrerPolicy="no-referrer"
+            className="h-full min-h-0 w-full rounded-lg border"
+            src={artifact.interactive_url}
+          />
+        ) : (
+          <ArtifactFrameView
+            url={artifact.view.url}
+            title={artifact.title}
+            className="min-h-0"
+            theme={theme}
+          />
+        )}
         <div className="pointer-events-none absolute right-3 bottom-3 left-3 flex justify-end sm:left-auto">
           <AgenticosAttribution visible={artifact.show_agenticos_attribution} />
         </div>

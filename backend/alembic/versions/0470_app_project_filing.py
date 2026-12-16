@@ -4,7 +4,7 @@ An edit to the App cannot redirect an existing upload. Null on both tables
 preserves the manual picker and layout for all existing tasks and Apps.
 
 Revision ID: 0470_app_project_filing
-Revises: 0467_pending_embed_files
+Revises: 0469_trace_project
 """
 
 from collections.abc import Sequence
@@ -15,7 +15,7 @@ from sqlalchemy.dialects import postgresql
 from alembic import op
 
 revision: str = "0470_app_project_filing"
-down_revision: str | None = "0467_pending_embed_files"
+down_revision: str | None = "0469_trace_project"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

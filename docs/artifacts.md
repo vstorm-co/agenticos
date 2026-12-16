@@ -615,6 +615,27 @@ older one keeps its own. Unbinding a workflow from the agent later does not edit
 published version; the workflow's own state and each viewer's access are checked every
 time the page is opened and again when a run starts.
 
+### Visitor access
+
+Public links and embeds start in view-only mode. On a link without a password, the
+App owner can open **Visitor access** and select one declared workflow they can edit
+and run. Review its connections, costs and final answer before enabling execution.
+Anyone with the link can start that workflow as the owner and see its final text
+and structured answer. The visitor never gets a console account or a run log.
+
+Set a limit of 1–30 starts per minute for the App and 1–168 hours of retention after
+completion. File uploads and result downloads start off. For uploads, list allowed
+extensions and set the limits per run (up to 10 files and 25 MB total).
+
+Use `agenticos.chooseFiles`, `run`, `onRun` and `openFile` as in a member App. The host can
+preview text and common raster images. It displays HTML as source. Only files returned
+by this run are available. Download them before closing or reloading the tab, which
+discards its private receipt. Expired runs and files leave on the next cleanup.
+
+Changing link settings, rotating the link or disabling execution revokes existing
+receipts. A different App or workflow version needs review. Revoking access does
+not cancel work already started.
+
 ### Who sees which actions
 
 When the console opens a page, it lists the actions the **served version** declares
@@ -625,7 +646,7 @@ runs agents calls it **Run** and links each agent's page.
 
 A page gets no actions, and its `run` call is rejected at once, when it is shown:
 
-- on a public link, in an embed, in a preview or in a card's thumbnail;
+- on a public link or embed without [visitor access](#visitor-access), in a preview or a thumbnail;
 - as an older version from the history, or one that is not the version this viewer
   is served (an audience still waits on consent for the newer one);
 - to a member who cannot run any of its workflows, or to a session that is impersonated.
@@ -682,7 +703,7 @@ its own copy:
 | `unknown_action` | No declared action the viewer may run fits |
 | `invalid_input` | A value is missing, unknown or the wrong type; `error.problems` lists `{field, kind}` only when the console found the problem, and is absent when the server answered 422 |
 | `rate_limited` | Too many runs from this person, or the caller's or the organization's admission quota |
-| `not_found`, `unavailable` | The action is gone, no longer startable by hand or archived, or the page cannot run actions here at all (a public link, an embed, a preview, history, a viewer with no runnable action) |
+| `not_found`, `unavailable` | The action is gone, no longer startable by hand or archived, or the page cannot run actions here at all (a view-only link or embed, a preview, history, a viewer with no runnable action) |
 | `failed` | The run could not be started or followed |
 | `page_changed` | The page was replaced while the question was open |
 | `no_task` | The input names a file, and no [task](#app-tasks) the person may continue is open |
@@ -1378,9 +1399,8 @@ the person looking at it:
   [live data on a public link](#live-data-on-a-public-link) and
   [the security page](security.md#a-pages-data-and-its-address).
 - A page can ask to start a [workflow](#actions) through the same bridge, with
-  `agenticos.run`, and only the console's page viewer offers it: the address carries
-  the right to ask, and a public link, an embed, a preview and a thumbnail reject
-  the call at once. The request is again **only a request**. The console accepts it
+  `agenticos.run`. Public hosts require [visitor access](#visitor-access). In the console
+  the request is **only a request**. The console accepts it
   from its own frame under the nonce of that load, matches it to an action the server
   listed for this viewer and the served version, and asks the person in a dialog before
   anything starts. The run is then theirs, so a prompt-injected page can make the person

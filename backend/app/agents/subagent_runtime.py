@@ -154,6 +154,8 @@ class ResolvedSubagent:
     An isolated run holds a delegation to one: the task would leave the
     deployment, and nothing on the other side is held to the run's isolation.
     """
+    trace_content: bool = True
+    """The delegate may further restrict, but never expand, the parent's tracing policy."""
 
 
 class DynamicSpecialistBuilder(Protocol):

@@ -126,6 +126,7 @@ from app.schemas.artifact import (
     ArtifactView,
     BindingDisclosure,
     PublicArtifactRead,
+    PublicExecution,
     StoredBinding,
     WorkflowLogBinding,
     WorkflowLogBindingRead,
@@ -133,7 +134,7 @@ from app.schemas.artifact import (
     WorkflowLogParts,
     stored_binding,
 )
-from app.services import app_agent_actions, artifact_actions, rate_limit
+from app.services import app_agent_actions, artifact_actions, public_app, rate_limit
 from app.services.access import (
     ARTIFACT,
     accessible_ids,
@@ -395,6 +396,10 @@ Kept as a file of its own so `frontend/src/lib/artifact-data-bridge.test.ts` can
 it in jsdom; it is not in :data:`ARTIFACT_LIBRARY`, so it is never served by name.
 """
 
+_VISITOR_BRIDGE = (
+    Path(__file__).resolve().parent.parent / "core" / "catalog" / "public_app.js"
+).read_text("utf-8")
+
 _SCRIPT_ESCAPES = {
     "<": "\\u003c",
     ">": "\\u003e",
@@ -443,10 +448,9 @@ def platform_script(
     object, whose `__proto__` key a script literal would take for a prototype), so
     the page has them on load. Nothing else from the database is written in.
 
-    `actions` is true only for the page viewer's address (the member token's `acts`): then
-    `agenticos.run` asks the console, which asks the person, to start a declared workflow.
-    Everywhere else - public pages, embeds, previews, thumbnails - `run` rejects at once
-    and posts nothing.
+    With `actions`, `agenticos.run` asks the console for a member action or the
+    trusted public host for one explicitly approved visitor workflow. The server
+    rechecks the grant for every run. Viewer-only links never send these requests.
     """
     if nonce is None:
         return base_platform_script()
@@ -621,8 +625,12 @@ def content_security_policy(
     )
 
 
-def embed_security_policy(*, nonce: str, embed_origins: Sequence[str]) -> str:
+def embed_security_policy(
+    *, nonce: str, embed_origins: Sequence[str], interactive: bool = False
+) -> str:
     """The policy of the embed document: its own script, the page's frame, those framers."""
+    if interactive:
+        embed_origins = [settings.FRONTEND_URL.rstrip("/"), *embed_origins]
     frame_ancestors = " ".join(embed_origins) if embed_origins else "'none'"
     return "; ".join(
         [
@@ -631,7 +639,7 @@ def embed_security_policy(*, nonce: str, embed_origins: Sequence[str]) -> str:
             "style-src 'unsafe-inline'",
             f"frame-src {_content_origin()}",
             "img-src data:",
-            "connect-src 'none'",
+            "connect-src 'self'" if interactive else "connect-src 'none'",
             "form-action 'none'",
             "base-uri 'none'",
             f"frame-ancestors {frame_ancestors}",
@@ -2566,6 +2574,18 @@ class ArtifactService:
                 self.db, artifact_id=artifact.id, user_id=ctx.user_id
             ),
             public_link=ArtifactPublicLinkRead(
+                execution_choices=await public_app.choices(self.db, ctx, artifact)
+                if can_edit
+                else [],
+                execution=PublicExecution.model_validate(
+                    {
+                        k: v
+                        for k, v in artifact.public_execution.items()
+                        if k in PublicExecution.model_fields
+                    }
+                )
+                if can_edit and artifact.public_execution
+                else None,
                 expires_at=artifact.public_expires_at,
                 pinned_version_id=pinned.id if pinned is not None else None,
                 pinned_version=artifact.public_version_number,
@@ -3075,7 +3095,10 @@ class ArtifactService:
         artifact = await artifact_repo.update(
             self.db,
             artifact=artifact,
-            update_data={"public_key": secrets.token_urlsafe(_PUBLIC_KEY_BYTES)},
+            update_data={
+                "public_key": secrets.token_urlsafe(_PUBLIC_KEY_BYTES),
+                "public_execution": None,
+            },
         )
         await record_audit(
             self.db,
@@ -3134,6 +3157,25 @@ class ArtifactService:
             update["embed_origins"] = normalise_embed_origins(changes["embed_origins"])
             if set(update["embed_origins"]) - set(artifact.embed_origins or []):
                 widened = PublicDataVoid.ORIGIN_ADDED
+        # Replacing the audience or pin always needs a new, explicit review.
+        if "execution" in changes:
+            if update:
+                raise refused_field(
+                    "execution", "Save link settings separately before reviewing execution."
+                )
+            locked = await artifact_repo.lock(self.db, artifact.id)
+            if locked is None:
+                raise NotFoundError(message="App not found")
+            artifact = locked
+            update["public_execution"] = (
+                (await public_app.authorize(self.db, ctx, artifact, data.execution)).model_dump(
+                    mode="json"
+                )
+                if data.execution
+                else None
+            )
+        elif update:
+            update["public_execution"] = None
         if update:
             artifact = await artifact_repo.update(self.db, artifact=artifact, update_data=update)
             if widened is not None:
@@ -3192,7 +3234,12 @@ class ArtifactService:
         if artifact.public_key is None:
             return artifact
         artifact = await artifact_repo.update(
-            self.db, artifact=artifact, update_data={"public_key": None}
+            self.db,
+            artifact=artifact,
+            update_data={
+                "public_key": None,
+                "public_execution": None,
+            },
         )
         await record_audit(
             self.db,
@@ -4342,8 +4389,12 @@ class ArtifactService:
         org = await organization_repo.get_by_id(self.db, artifact.organization_id)
         if org is None:
             raise NotFoundError(message="App not found")
-        await artifact_repo.count_public_view(self.db, artifact.id, at=datetime.now(UTC))
+        interactive = await public_app.resolve(self.db, artifact, version)
+        # An interactive page loads the embed next, which records its own view.
+        if interactive is None:
+            await artifact_repo.count_public_view(self.db, artifact.id, at=datetime.now(UTC))
         return PublicArtifactRead(
+            interactive_url=embed_url_for(artifact) if interactive else None,
             show_agenticos_attribution=org.public_agenticos_attribution,
             title=artifact.title,
             published_at=artifact.published_at,
@@ -4382,22 +4433,46 @@ class ArtifactService:
         protected = artifact.public_password_hash is not None
         if not protected:
             await artifact_repo.count_public_view(self.db, artifact.id, at=datetime.now(UTC))
-        document = _embed_document(
-            nonce=nonce,
-            title=artifact.title,
-            frame_url=None
+        active = await public_app.resolve(self.db, artifact, version)
+        frame = (
+            None
             if protected
             else _view(
                 version,
                 live=False,
                 public_key=public_key,
                 inject=await self._public_data_owner(artifact, version) is not None,
-            ).url,
+                actions=active is not None,
+            )
+        )
+        document = _embed_document(
+            nonce=nonce,
+            title=artifact.title,
+            frame_url=frame.url if frame else None,
             public_url=public_url_for(artifact) or "",
         )
+        if frame and active:
+            cfg = _script_json(
+                {
+                    "n": frame.nonce,
+                    "generation": str(active.grant.generation),
+                    "label": active.action.choice.label,
+                    "name": active.action.choice.name,
+                    "workflow": str(active.grant.workflow_id),
+                    "fields": active.action.fields,
+                    "suffixes": active.grant.suffixes,
+                    "maxFiles": active.grant.max_files,
+                    "maxMB": active.grant.max_mb,
+                    "hours": active.grant.retention_hours,
+                }
+            )
+            script = f'<script nonce="{nonce}">({_VISITOR_BRIDGE})({cfg})</script>'
+            document = document.replace(b"</body>", script.encode() + b"</body>")
         return EmbedDocument(
             document=document,
-            policy=embed_security_policy(nonce=nonce, embed_origins=origins),
+            policy=embed_security_policy(
+                nonce=nonce, embed_origins=origins, interactive=active is not None
+            ),
             available=True,
         )
 
@@ -4457,6 +4532,13 @@ class ArtifactService:
             )
         else:
             initial = await self._public_injection(payload, artifact, version)
+            if (
+                payload.get("visitor") is True
+                and nonce
+                and await public_app.resolve(self.db, artifact, version)
+            ):
+                actions = True
+                embeddable = True
         return ServedArtifact(
             document=render(
                 version,
@@ -4467,7 +4549,8 @@ class ArtifactService:
                 initial=initial,
                 actions=actions,
             ),
-            embed_origins=list(artifact.embed_origins or []) if embeddable else [],
+            embed_origins=([_content_origin()] if actions and not member else [])
+            + (list(artifact.embed_origins or []) if embeddable else []),
         )
 
     @staticmethod
