@@ -348,6 +348,7 @@ from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_run import (
     CHANNEL_SURFACES,
     AgentRun,
+    ApprovalDecidedVia,
     ApprovalStatus,
     PartialReason,
     RunOrder,
@@ -1545,6 +1546,13 @@ class ApprovalChannel:
     the delegate's place, and start it over to ask its own question again - for as
     long as somebody keeps approving. Consumed on use, like `decided`."""
 
+    carded: frozenset[str] = frozenset()
+    """The `continuing` calls somebody approved on their own card, on an earlier park.
+
+    Only these are named to the people asked; one a remembered approval, the
+    conversation's mode or an approved plan let through stays as private as it ran.
+    """
+
     nobody_waits: bool = False
     """Refuse a gated call at once instead of parking the run (#3959).
 
@@ -1652,7 +1660,7 @@ class ApprovalChannel:
             # The replayed call's own arguments: the history it is replayed from
             # holds the call exactly as it was approved and ran. Not compared with
             # the request's: repair may legitimately change them on replay.
-            return ApprovalGranted(request.tool_args, on_card=True)
+            return ApprovalGranted(request.tool_args, on_card=request.tool_call_id in self.carded)
         if self.nobody_waits and (request.always_asks or request.routine_consented_by is None):
             self.hold_back()
             return ApprovalRejected(NOBODY_WAITS)
@@ -2044,6 +2052,9 @@ class _ResumePlan:
     own agent's are not here; they come off `PausedRunState.dynamic_specialists`
     under the `None` key.
     """
+
+    carded: frozenset[str] = frozenset()
+    """The `continuing` calls approved on a card of their own: see `ApprovalChannel.carded`."""
 
 
 def _native_approval_tools(state: PausedRunState) -> dict[str | None, frozenset[str]]:
@@ -5136,6 +5147,7 @@ class AgentRunnerService:
         already_spent: dict[str, DelegationSpend],
         already_started: dict[str, datetime | None],
         already_continuing: dict[str, str | None],
+        carded_continuations: frozenset[str] = frozenset(),
         already_stopped_plans: Collection[UUID] = (),
         approval_mode: ApprovalMode = ApprovalMode.FOLLOW_AGENT,
         local: LocalTarget | None = None,
@@ -6440,6 +6452,7 @@ class AgentRunnerService:
             decided=decided,
             # One entry per delegation the run parked inside, nested ones included.
             continuing=dict(already_continuing),
+            carded=carded_continuations,
             stopped_plans=set(already_stopped_plans),
             tool_consent=(
                 tool_consent
@@ -9872,6 +9885,7 @@ class AgentRunnerService:
             already_spent=plan.spent,
             already_started=plan.started,
             already_continuing=plan.continuing,
+            carded_continuations=plan.carded,
             already_stopped_plans=state.stopped_plans,
             # The specialists each level kept before it parked, rebuilt into that
             # level's fresh registry before the replay so `task` reaches them again.
@@ -10559,7 +10573,13 @@ class AgentRunnerService:
             # reads the verdict above. Denying here instead would give refusals
             # two sources of truth.
             approved_args[tool_call_id] = approval.tool_args
-        return decided, _resume_plan(state, approved_args)
+        plan = _resume_plan(state, approved_args)
+        clicked = {
+            approval.tool_call_id
+            for approval in approvals
+            if approval.decided_via == ApprovalDecidedVia.CLICK.value
+        }
+        return decided, replace(plan, carded=frozenset(plan.continuing.keys() & clicked))
 
     async def _test_connections(
         self, ctx: AuthContext, *, environment_id: UUID | None
