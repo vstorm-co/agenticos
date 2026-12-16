@@ -858,7 +858,12 @@ async def _load_version(version: ArtifactVersion, *, missing: str) -> bytes:
         raise NotFoundError(message=missing, details={"version_id": str(version.id)}) from None
 
 
-def _storage_path(artifact: Artifact, sha256: str, media_type: ArtifactMediaType) -> str:
+async def version_source_text(version: ArtifactVersion) -> str:
+    """Raw UTF-8 source for a version the caller has authorized for export."""
+    return (await _load_version(version, missing="This App version is unavailable")).decode("utf-8")
+
+
+def version_storage_path(artifact: Artifact, sha256: str, media_type: ArtifactMediaType) -> str:
     """Content-addressed under the artifact, so deleting the artifact is one prefix."""
     return f"{_prefix(artifact.organization_id, artifact.id)}{sha256}.{_EXTENSIONS[media_type]}"
 
@@ -1154,7 +1159,7 @@ async def publish_with(
             notes=notes,
         )
 
-    path = _storage_path(artifact, sha256, media_type)
+    path = version_storage_path(artifact, sha256, media_type)
     await get_file_storage().save_at(path, data)
     if retitle:
         artifact = await artifact_repo.update(db, artifact=artifact, update_data=retitle)

@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "c1caedfb9971"
+source_sha: "3205c805c95c"
 ---
 
 # Proyectos { #projects }
@@ -466,7 +466,19 @@ Un proyecto abre **Chats** por defecto; un enlace a una pestaña concreta sigue 
 
 Abra un proyecto y seleccione **Exportar**. Elija las definiciones vinculadas. Para copiar archivos, elija ZIP y seleccione cada archivo. Revise primero el contenido porque puede incluir información privada.
 
-En **Proyectos**, seleccione **Importar** y revise cada asignación. La copia es privada y usa archivos almacenados. Los agentes y flujos de trabajo nuevos quedan como borradores. Vincule las aplicaciones y tablas existentes en el destino u omítalas. Los permisos, las credenciales, la configuración del entorno aislado y el historial de ejecuciones se quedan en el proyecto original.
+En **Proyectos**, seleccione **Importar** y revise cada asignación. La copia es privada y usa archivos almacenados. Los agentes y flujos de trabajo nuevos quedan como borradores. Puede copiar las aplicaciones y tablas compatibles, vincular las existentes u omitirlas. Las copias de las aplicaciones son privadas. Para activar las acciones y consultas, revise y restaure la versión con los vínculos. Los permisos, las credenciales, la configuración del entorno aislado y el historial de ejecuciones se quedan en el proyecto original.
+
+Active la opción de versiones publicadas para exportar las configuraciones de agentes y los grafos de flujos publicados. El proyecto conserva su configuración actual. Si inicia la exportación desde un agente o flujo, publíquelo primero.
+
+Los responsables pueden copiar esquemas independientes en tablas privadas
+nuevas. En ZIP, seleccione **Table records** para incluir hasta 10 000 filas
+actuales dentro del límite de 4 MiB del manifiesto. Revise los datos antes de
+compartirlos. Con numeración automática solo se copia el esquema. Asigne las
+tablas con vínculos, personas, agentes, texto enriquecido, plantillas o relleno
+automático a tablas existentes. Las copias tienen nuevos identificadores de
+columnas y opciones. Revise los vínculos de los flujos antes de publicarlos.
+Las celdas vacías se mantienen vacías. Si un registro usa una opción archivada,
+sustitúyala antes de exportar los registros o copie solo el esquema.
 
 ## Libro compartido con una habilidad privada { #private-skill-workbook }
 

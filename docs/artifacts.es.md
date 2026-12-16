@@ -1,5 +1,5 @@
 ---
-source_sha: "e5782159e860"
+source_sha: "9f78be6876a3"
 ---
 
 # Aplicaciones { #artifacts }
@@ -592,6 +592,30 @@ vinculado o el creador de una programación. Un visitante de un widget, un embed
 una página alojada, un remitente de canal no vinculado y la entrega de un trigger de
 eventos de un agent (GitHub, correo, relé de webhooks) no cuentan, ni tampoco un run
 de workflow admitido por una puerta pública ni nada en la cadena de ese run.
+
+## Copiar una aplicación { #copy-an-app }
+
+Selecciona la aplicación al exportar el proyecto y revisa sus dependencias. La copia
+incluye el código HTML o Markdown actual con los recursos incrustados. El ZIP guarda
+el código en un archivo aparte. Comprueba si contiene datos privados antes de compartir
+el archivo. Necesitas permiso para editar la aplicación de origen y el agente que
+publica en el destino.
+
+La nueva aplicación es privada. Los enlaces públicos, los permisos, los registros y
+los consentimientos se quedan en el origen. Si hay acciones o consultas, la copia
+se abre como página estática. Para usarlas, publica el agente y los workflows asignados,
+revisa los vínculos en el **Historial** y restaura la versión 1. La restauración vuelve
+a comprobar el acceso. Las consultas pueden requerir otro consentimiento.
+
+Las consultas necesitan columnas con el mismo nombre y tipo. Si cambias de tabla,
+revisa también los nombres de las opciones. Una aplicación sin agente de publicación o
+con una consulta sobre una ejecución anterior concreta solo se puede vincular a otra
+existente. Las consultas que requieren otra tabla vinculada se configuran a mano.
+Los identificadores escritos en el código se conservan.
+
+Si omites una dependencia, se omiten las acciones y consultas que la utilizan.
+Si una consulta usa una columna u opción archivada, solo puedes vincular la aplicación.
+El filtro de un paso del flujo conserva el identificador de ese paso.
 
 ## Acciones { #actions }
 

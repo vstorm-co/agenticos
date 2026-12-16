@@ -118,7 +118,12 @@ pytestmark = pytest.mark.anyio
             },
             KnowledgeBaseContent,
         ),
-        ("app", "ArtifactService.get", {"title": "App", "public_key": "POISON"}, type(None)),
+        (
+            "app",
+            "ArtifactService.get",
+            {"title": "App", "public_key": "POISON", "agent_id": None},
+            type(None),
+        ),
         ("sandbox_connection", "SandboxConnectionService.get", {"name": "Sandbox"}, type(None)),
         (
             "local_service",
@@ -558,6 +563,7 @@ async def test_a_reused_table_reports_its_current_schema_version(
         BundleResource(
             key=f"table/{identity}", kind=BundleResourceKind.TABLE, source_id=identity, name="Table"
         ),
+        with_content=False,
     )
     assert source.version_number == 7 and not source.copyable and source.definition is None
 

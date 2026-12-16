@@ -1,5 +1,5 @@
 ---
-source_sha: "e5782159e860"
+source_sha: "9f78be6876a3"
 ---
 
 # Apps { #artifacts }
@@ -661,6 +661,30 @@ in einem Kanal und die Zustellung eines Ereignis-Triggers eines Agents (GitHub,
 E-Mail, Webhook-Relay) zählen nicht, ebenso wenig ein Workflow-Run, den ein
 öffentlicher Eingang zugelassen hat, oder irgendein Run in der Kette eines solchen
 Runs.
+## Eine App kopieren { #copy-an-app }
+
+Wähle im Projektexport die App aus und prüfe die Abhängigkeiten. Die Kopie enthält
+den aktuellen HTML- oder Markdown-Quelltext mit eingebetteten Inhalten. Im ZIP-Archiv
+liegt der Quelltext in einer eigenen Datei. Prüfe ihn vor der Weitergabe auf private
+Informationen. Du musst die ursprüngliche App und den veröffentlichenden Agenten
+am Ziel bearbeiten dürfen.
+
+Die neue App ist privat. Öffentliche Links, Freigaben, Datensätze und Einwilligungen
+bleiben am Ursprungsort. Bei Aktionen oder Abfragen öffnet sich die Kopie als statische
+Seite. Veröffentliche den zugeordneten Agenten und die Workflows, prüfe die Bindungen im
+**Verlauf** und stelle Version 1 wieder her, um sie zu verwenden. Dabei wird der Zugriff
+erneut geprüft. Abfragen können eine neue Einwilligung erfordern.
+
+Für Tabellenabfragen müssen Spaltennamen und Typen übereinstimmen. Prüfe bei einer
+anderen Tabelle auch die Optionsnamen. Eine App ohne veröffentlichenden Agenten oder mit
+einer Abfrage für einen bestimmten früheren Lauf lässt sich nur einer bestehenden App
+zuordnen. Abfragen über weitere verknüpfte Tabellen erfordern eine manuelle Einrichtung.
+Direkt im Quelltext stehende IDs bleiben unverändert.
+
+Wenn du eine Abhängigkeit überspringst, entfallen ihre Aktionen und Abfragen.
+Bei einer Abfrage mit archivierter Spalte oder Option lässt sich die App nur zuordnen.
+Ein Filter für einen Workflow-Schritt behält dessen ID.
+
 ## Aktionen { #actions }
 
 Eine Seite kann einen [Workflow](workflows.md) starten oder einen bestehenden Agenten um

@@ -162,9 +162,11 @@ async def import_agent_bundle(data: BundleImportCreate, service: PortabilitySvc,
 
 
 @router.get("/{agent_id}/export-preview", response_model=BundlePreview)
-async def preview_agent_export(agent_id: UUID, service: PortabilitySvc, ctx: Auth) -> Any:
-    """List the draft's accessible dependencies before choosing what to download."""
-    return await service.export_agent(ctx, agent_id, metadata_only=True)
+async def preview_agent_export(
+    agent_id: UUID, service: PortabilitySvc, ctx: Auth, published: bool = False
+) -> Any:
+    """List the selected version's accessible dependencies before choosing what to download."""
+    return await service.export_agent(ctx, agent_id, metadata_only=True, published=published)
 
 
 @router.post("/{agent_id}/export", response_class=Response)

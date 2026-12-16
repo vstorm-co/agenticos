@@ -72,6 +72,7 @@ export function useBundleTransfer(enabled: boolean, scope?: string) {
       requestId: string;
       rootKind?: BundleRootKind;
       projectPaths?: string[];
+      published?: boolean;
     }) =>
       startBundleExport(
         data.rootId,
@@ -79,6 +80,7 @@ export function useBundleTransfer(enabled: boolean, scope?: string) {
         data.requestId,
         data.rootKind,
         data.projectPaths,
+        data.published,
       ),
     onSuccess: remember,
   });

@@ -1,5 +1,5 @@
 ---
-source_sha: "e5782159e860"
+source_sha: "9f78be6876a3"
 ---
 
 # Aplikacje { #artifacts }
@@ -592,6 +592,29 @@ albo twórcy harmonogramu. Odwiedzający widget, embed albo hostowaną stronę,
 niepowiązany nadawca z kanału i dostarczenie triggera zdarzeniowego agenta (GitHub,
 e-mail, przekaźnik webhooków) się nie liczą, podobnie jak run workflow przyjęty
 przez publiczne wejście albo cokolwiek w łańcuchu takiego runa.
+
+## Kopiowanie aplikacji { #copy-an-app }
+
+W eksporcie projektu wybierz aplikację i sprawdź zależności. Kopia zawiera aktualne
+źródło HTML lub Markdown wraz z osadzonymi zasobami. ZIP zapisuje kod w osobnym pliku.
+Przed przekazaniem archiwum sprawdź, czy kod zawiera prywatne informacje. Potrzebujesz
+uprawnień do edycji aplikacji źródłowej i agenta publikującego w miejscu docelowym.
+
+Nowa aplikacja jest prywatna. Linki publiczne, uprawnienia, rekordy i zgody zostają
+w miejscu źródłowym. Jeśli aplikacja zawiera akcje lub zapytania, kopia otwiera się
+jako strona statyczna. Aby ich użyć, opublikuj przypisanego agenta i workflowy, sprawdź
+powiązania w **Historii** i przywróć wersję 1. Przywracanie ponownie sprawdza dostęp.
+Zapytania mogą wymagać nowej zgody.
+
+Zapytania do tabel wymagają zgodnych nazw i typów kolumn. Przy zmianie tabeli sprawdź
+też nazwy opcji. Aplikację bez agenta publikującego lub z zapytaniem o konkretne
+historyczne uruchomienie możesz tylko powiązać z istniejącą aplikacją. Zapytania
+wymagające dodatkowej tabeli trzeba skonfigurować ręcznie. Identyfikatory wpisane
+bezpośrednio w kodzie strony pozostają bez zmian.
+
+Pominięcie zależności pomija też akcje i zapytania, które jej używają.
+Aplikację z zapytaniem do archiwalnej kolumny lub opcji można tylko powiązać.
+Filtr kroku workflow zachowuje identyfikator kroku.
 
 ## Akcje { #actions }
 

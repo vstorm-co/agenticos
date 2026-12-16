@@ -57,14 +57,15 @@ export interface ImportReceipt {
   omitted_bindings?: Record<string, BundlePath[]>;
 }
 
-export const previewResourceExport = (kind: BundleRootKind, id: string) => {
+export const previewResourceExport = (kind: BundleRootKind, id: string, published = false) => {
+  const options = published ? { params: { published: "true" } } : undefined;
   switch (kind) {
     case "agent":
-      return apiClient.get<BundlePreview>(`/agents/${id}/export-preview`);
+      return apiClient.get<BundlePreview>(`/agents/${id}/export-preview`, options);
     case "workflow":
-      return apiClient.get<BundlePreview>(`/workflows/${id}/export-preview`);
+      return apiClient.get<BundlePreview>(`/workflows/${id}/export-preview`, options);
     case "project":
-      return apiClient.get<BundlePreview>(`/projects/${id}/export-preview`);
+      return apiClient.get<BundlePreview>(`/projects/${id}/export-preview`, options);
   }
 };
 
@@ -91,11 +92,12 @@ export async function downloadResourceExport(
   id: string,
   fileFormat: "yaml" | "json",
   resources: Record<string, string[]>,
+  published = false,
 ): Promise<void> {
   const path = kind === "agent" ? `/agents/${id}/export` : `/${kind}s/${id}/bundle-export`;
   const response = await apiClient.raw(path, {
     method: "POST",
-    body: { file_format: fileFormat, resources },
+    body: { file_format: fileFormat, resources, ...(published ? { published } : {}) },
   });
   saveBlob(await response.blob(), `${kind}-${id}.${fileFormat}`);
 }
@@ -156,10 +158,12 @@ export const startBundleExport = (
   requestId: string,
   rootKind: BundleRootKind = "agent",
   projectPaths?: string[],
+  published = false,
 ) =>
   apiClient.post<TransferOperation>("/portability/exports", {
     request_id: requestId,
     root_kind: rootKind,
+    ...(published ? { published } : {}),
     ...(projectPaths?.length ? { project_paths: projectPaths } : {}),
     root_id: rootId,
     resources,

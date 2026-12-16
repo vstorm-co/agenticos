@@ -18,6 +18,7 @@ from app.services.knowledge_base import KnowledgeBaseService
 from app.services.mcp_connection import McpConnectionService
 from app.services.model_profile import ModelProfileService
 from app.services.organization_secret import OrganizationSecretService
+from app.services.portability.apps import export_app
 from app.services.portability.content import (
     ContextContent,
     KnowledgeBaseContent,
@@ -29,6 +30,7 @@ from app.services.portability.content import (
     SkillSnapshotContent,
     portable_connection_settings,
 )
+from app.services.portability.tables import table_content
 from app.services.portability.workflows import WorkflowBundleSettings, WorkflowContent
 from app.services.project import ProjectService
 from app.services.project_resources import ProjectResourceService
@@ -72,8 +74,9 @@ class SourceDefinition:
 class BundleSources:
     """A source ID is a lookup candidate, never authority to read a dependency."""
 
-    def __init__(self, db: AsyncSession) -> None:
+    def __init__(self, db: AsyncSession, *, published: bool = False) -> None:
         self.db = db
+        self.published = published
 
     async def read(
         self, ctx: AuthContext, resource: BundleResource, *, with_content: bool = True
@@ -123,18 +126,41 @@ class BundleSources:
                 ),
             )
         if kind == BundleResourceKind.APP:
-            app = await ArtifactService(self.db).get(ctx, identity)
-            return SourceDefinition(app.id, app.title, copyable=False)
+            app = await ArtifactService(self.db).get(
+                ctx, identity, perm=Perm.ARTIFACTS_EDIT if with_content else Perm.ARTIFACTS_VIEW
+            )
+            if not with_content:
+                return SourceDefinition(app.id, app.title)
+            content = await export_app(self.db, ctx, app)
+            return SourceDefinition(app.id, app.title, content, copyable=content is not None)
         if kind == BundleResourceKind.TABLE:
             row = await VirtualTableService(self.db).describe_table(ctx, identity)
+            if with_content and resource.definition is not None and not row.can_manage:
+                raise AuthorizationError(
+                    message="Table management access is required to copy its schema"
+                )
+            content = table_content(row) if with_content else None
             return SourceDefinition(
-                row.id, row.name, version_number=row.schema_version, copyable=False
+                row.id,
+                row.name,
+                content,
+                version_number=row.schema_version,
+                copyable=content is not None,
             )
         if kind == BundleResourceKind.WORKFLOW:
             row = await WorkflowRegistryService(self.db).get(ctx, identity)
             if not with_content:
                 return SourceDefinition(row.id, row.name)
             graph = row.draft_graph
+            revision = None
+            if self.published:
+                if row.current_version_id is None:
+                    return SourceDefinition(row.id, row.name, copyable=False)
+                published_workflow = await WorkflowRegistryService(self.db).get_version(
+                    ctx, identity, row.current_version_id
+                )
+                graph = published_workflow.graph
+                revision = published_workflow.version
             omitted = []
             if graph is not None:
                 bindings = []
@@ -167,9 +193,22 @@ class BundleSources:
                     graph=graph,
                     omitted=tuple(omitted),
                 ),
+                version_number=revision,
             )
         if kind == BundleResourceKind.AGENT:
             row = await AgentRegistryService(self.db).get(ctx, identity)
+            if self.published and with_content:
+                if row.current_version_id is None:
+                    return SourceDefinition(row.id, row.name, copyable=False)
+                published_agent = await AgentRegistryService(self.db).get_version(
+                    ctx, identity, row.current_version_id
+                )
+                return SourceDefinition(
+                    row.id,
+                    row.name,
+                    agent_spec_from_source(published_agent.spec),
+                    version_number=published_agent.version,
+                )
             return SourceDefinition(
                 row.id, row.name, agent_spec_from_source(row.draft_spec) if with_content else None
             )

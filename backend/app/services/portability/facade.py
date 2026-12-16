@@ -47,6 +47,7 @@ from app.services.file_storage import BaseFileStorage
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.mcp_connection import McpConnectionService
 from app.services.model_profile import ModelProfileService
+from app.services.portability.apps import AppContent, create_app
 from app.services.portability.archive import BundleLimits
 from app.services.portability.content import (
     ContextContent,
@@ -85,6 +86,7 @@ from app.services.portability.mapping import rebind_definition
 from app.services.portability.projects import create_project, export_files
 from app.services.portability.snapshots import agent_snapshot
 from app.services.portability.sources import BundleSources, agent_spec_from_source
+from app.services.portability.tables import TableContent, create_table, export_records
 from app.services.portability.workflows import WorkflowContent
 from app.services.rag.parsed_snapshot import MAX_SNAPSHOT_CHUNKS
 from app.services.skill_versions import SkillVersionService
@@ -183,7 +185,9 @@ class PortabilityService:
     ) -> tuple[ResourceBundle, dict[str, Path]]:
         """Load selected bodies one resource at a time; ZIP content is staged immediately."""
         preview = (
-            await self.export_agent(ctx, agent_id, metadata_only=True)
+            await self.export_resource(ctx, root_kind, agent_id, metadata_only=True, published=True)
+            if selection.published
+            else await self.export_agent(ctx, agent_id, metadata_only=True)
             if root_kind == BundleResourceKind.AGENT
             else await self.export_resource(ctx, root_kind, agent_id, metadata_only=True)
         )
@@ -199,8 +203,10 @@ class PortabilityService:
         parsed_chunks = 0
         for item in preview.bundle.resources:
             if selection.resources.get(item.key):
-                _, loaded = await self._source(ctx, item)
-                if loaded.definition is None:
+                option, loaded = await self._source(ctx, item, published=selection.published)
+                if selection.published and item.source_version != loaded.source_version:
+                    raise ConflictError(message="A published version changed during export")
+                if not option.available or loaded.definition is None:
                     raise ConflictError(
                         message="An export resource changed; review the selection again"
                     )
@@ -210,6 +216,18 @@ class PortabilityService:
                         message="Export dependencies changed; review the selection again"
                     )
                 item = loaded.model_copy(update={"references": references})
+                if (
+                    item.kind == BundleResourceKind.TABLE
+                    and BundleContentLayer.TABLE_ROWS in selection.resources[item.key]
+                ):
+                    if (
+                        asset_directory is None
+                        or BundleContentLayer.DEFINITION not in selection.resources[item.key]
+                    ):
+                        raise BadRequestError(
+                            message="Include the table schema and choose ZIP to export records"
+                        )
+                    item = await export_records(self.db, ctx, item)
                 if asset_directory is not None:
                     from app.core.blocking import run_blocking_settled
 
@@ -300,10 +318,19 @@ class PortabilityService:
         return select_content(bundle, choices), files
 
     async def export_agent(
-        self, ctx: AuthContext, agent_id: UUID, *, metadata_only: bool = False
+        self,
+        ctx: AuthContext,
+        agent_id: UUID,
+        *,
+        metadata_only: bool = False,
+        published: bool = False,
     ) -> BundlePreview:
         return await self.export_resource(
-            ctx, BundleResourceKind.AGENT, agent_id, metadata_only=metadata_only
+            ctx,
+            BundleResourceKind.AGENT,
+            agent_id,
+            metadata_only=metadata_only,
+            published=published,
         )
 
     async def export_resource(
@@ -313,17 +340,25 @@ class PortabilityService:
         identity: UUID,
         *,
         metadata_only: bool = False,
+        published: bool = False,
     ) -> BundlePreview:
-        if kind == BundleResourceKind.AGENT:
+        if kind == BundleResourceKind.AGENT and not published:
             agent = await AgentRegistryService(self.db).get(ctx, identity)
             bundle = agent_snapshot(agent_spec_from_source(agent.draft_spec), source_id=agent.id)
-        elif kind in (BundleResourceKind.WORKFLOW, BundleResourceKind.PROJECT):
-            source = await self.sources.read(
+        elif kind in (
+            BundleResourceKind.AGENT,
+            BundleResourceKind.WORKFLOW,
+            BundleResourceKind.PROJECT,
+        ):
+            sources = BundleSources(self.db, published=True) if published else self.sources
+            source = await sources.read(
                 ctx,
                 BundleResource(
                     key=f"{kind.value}/{identity}", kind=kind, name=kind.value, source_id=identity
                 ),
             )
+            if source.definition is None:
+                raise BadRequestError(message="The selected resource has no published version")
             root = BundleResource(
                 key=f"{kind.value}/{identity}",
                 kind=kind,
@@ -348,7 +383,7 @@ class PortabilityService:
                 BundleResourceKind.SKILL_VERSION,
                 BundleResourceKind.SKILL_FORK,
             )
-            option, loaded = await self._source(ctx, resource, include=include)
+            option, loaded = await self._source(ctx, resource, include=include, published=published)
             options[key] = option
             resources[key] = loaded
             if loaded.definition is not None:
@@ -408,7 +443,12 @@ class PortabilityService:
         return BundlePreview(bundle=bundle, options=tuple(options))
 
     async def _source(
-        self, ctx: AuthContext, item: BundleResource, *, include: bool = True
+        self,
+        ctx: AuthContext,
+        item: BundleResource,
+        *,
+        include: bool = True,
+        published: bool = False,
     ) -> tuple[BundleResourceOption, BundleResource]:
         option = BundleResourceOption(key=item.key, available=False)
         if item.kind not in _READABLE or (
@@ -416,13 +456,19 @@ class PortabilityService:
         ):
             return option, item
         try:
-            source = await self.sources.read(ctx, item, with_content=include)
+            sources = BundleSources(self.db, published=True) if published else self.sources
+            source = await sources.read(ctx, item, with_content=include)
         except NotFoundError, AuthorizationError:
             return option, item
         definition = source.definition if include else item.definition
         loaded = item.model_copy(
             update={
                 "name": source.name,
+                "source_version": str(source.version_number)
+                if published
+                and item.kind in (BundleResourceKind.AGENT, BundleResourceKind.WORKFLOW)
+                and source.version_number is not None
+                else item.source_version,
                 "definition": definition,
                 "included": frozenset({BundleContentLayer.DEFINITION})
                 if definition is not None
@@ -442,6 +488,8 @@ class PortabilityService:
             if item.kind == BundleResourceKind.KNOWLEDGE_BASE
             else frozenset({BundleContentLayer.DEFINITION, BundleContentLayer.PROJECT_FILES})
             if item.kind == BundleResourceKind.PROJECT
+            else frozenset({BundleContentLayer.DEFINITION, BundleContentLayer.TABLE_ROWS})
+            if isinstance(source.content, TableContent) and source.content.supports_records
             else frozenset({BundleContentLayer.DEFINITION})
             if source.copyable and item.kind in DEFINITION_MODELS
             else frozenset(),
@@ -565,6 +613,8 @@ class PortabilityService:
                             **definition,
                             "label"
                             if resource.kind == BundleResourceKind.MODEL_PROFILE
+                            else "title"
+                            if resource.kind == BundleResourceKind.APP
                             else "name": choice.name,
                         }
                     definition_model(resource.model_copy(update={"definition": definition}))
@@ -579,6 +629,10 @@ class PortabilityService:
                             )
                         destination = await self._create_skill_snapshot(
                             ctx, resource.kind, definition
+                        )
+                    elif resource.kind == BundleResourceKind.TABLE:
+                        destination = await create_table(
+                            self.db, ctx, TableContent.model_validate(definition)
                         )
                     elif resource.kind == BundleResourceKind.PROJECT:
                         new_default = any(
@@ -767,6 +821,8 @@ class PortabilityService:
         self, ctx: AuthContext, kind: BundleResourceKind, definition: dict[str, JsonValue]
     ) -> UUID:
         try:
+            if kind == BundleResourceKind.APP:
+                return await create_app(self.db, ctx, AppContent.model_validate(definition))
             if kind == BundleResourceKind.WORKFLOW:
                 content = WorkflowContent.model_validate(definition)
                 service = WorkflowRegistryService(self.db)

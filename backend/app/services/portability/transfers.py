@@ -223,7 +223,11 @@ class PortableTransferService:
         # Check root authority before persisting work; it is checked again by
         # the worker and before download, against current resource grants.
         await self.portability.export_resource(
-            ctx, BundleResourceKind(request.root_kind), request.root_id, metadata_only=True
+            ctx,
+            BundleResourceKind(request.root_kind),
+            request.root_id,
+            metadata_only=True,
+            published=request.published,
         )
         row, created = await self._start(
             ctx,
@@ -369,7 +373,9 @@ class PortableTransferService:
         for item in bundle.resources:
             if item.definition is not None:
                 # A stored archive does not freeze the owner's read authority.
-                await self.portability.sources.read(ctx, item, with_content=False)
+                await self.portability.sources.read(
+                    ctx, item, with_content=item.kind == BundleResourceKind.TABLE
+                )
         return await self.storage.open_stream(row.output_path)
 
     async def context(self, row: PortabilityOperation) -> AuthContext:
@@ -439,7 +445,9 @@ class PortableTransferService:
                 bundle, files = await self.portability.selected_agent(
                     ctx,
                     request.root_id,
-                    BundleDownloadCreate(resources=request.resources, file_format="json"),
+                    BundleDownloadCreate(
+                        resources=request.resources, file_format="json", published=request.published
+                    ),
                     asset_directory=root,
                     root_kind=BundleResourceKind(request.root_kind),
                     project_paths=request.project_paths,

@@ -234,6 +234,9 @@ class Call:
     also: tuple[Perm, ...] = ()
     """Further permissions the route demands together with `permission`."""
 
+    alternatives: tuple[Perm, ...] = ()
+    """Any of these permissions also suffices on a require_any route."""
+
     query: str = ""
     """Appended verbatim, so it carries its own `?` - there is no route here that
     needs one twice and no reason for this to guess."""
@@ -345,6 +348,13 @@ CALLS: tuple[Call, ...] = (
     # How close the organization is to its agent limit: only a caller who can
     # create an agent has a use for it.
     Call("GET", "/agents/ceiling", Perm.AGENTS_EDIT),
+    Call(
+        "GET",
+        "/agents/import-destinations",
+        Perm.AGENTS_EDIT,
+        alternatives=(Perm.WORKFLOWS_CREATE, Perm.PROJECTS_EDIT),
+        query="?kind=agent",
+    ),
     Call("POST", "/agents/import-preview", Perm.AGENTS_EDIT, body={"text": "{}"}),
     Call(
         "POST",
@@ -917,20 +927,20 @@ WRITE_CALLS: tuple[Call, ...] = tuple(
 
 
 @pytest.mark.security
+@pytest.mark.parametrize("call", [call for call in CALLS if call.alternatives], ids=str)
 @pytest.mark.usefixtures("synthetic_roles")
-async def test_import_destinations_accepts_any_bundle_editor_only(
-    as_role: ClientFactory, monkeypatch: pytest.MonkeyPatch
+async def test_any_one_alternative_permission_suffices(
+    call: Call, as_role: ClientFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    url = _url("/agents/import-destinations", "?kind=agent")
-    allowed = (Perm.AGENTS_EDIT, Perm.WORKFLOWS_CREATE, Perm.PROJECTS_EDIT)
+    allowed = (call.permission, *call.alternatives)
     for permission in allowed:
         async with as_role(only(permission)) as client:
             # The service stand-in answers 404 once the permission check succeeds.
-            assert (await client.get(url)).status_code == 404
+            assert (await _send(client, call)).status_code == 404
     other = tuple(permission for permission in Perm if permission not in allowed)
     monkeypatch.setitem(ROLE_PERMS, exactly(other), dict.fromkeys(other, Scope.ALL))
     async with as_role(exactly(other)) as client:
-        assert (await client.get(url)).status_code == 403
+        assert (await _send(client, call)).status_code == 403
 
 
 class TestEachRouteDemandsItsOwnPermission:
@@ -943,7 +953,7 @@ class TestEachRouteDemandsItsOwnPermission:
     """
 
     @pytest.mark.security
-    @pytest.mark.parametrize("call", CALLS, ids=str)
+    @pytest.mark.parametrize("call", [call for call in CALLS if not call.alternatives], ids=str)
     @pytest.mark.usefixtures("synthetic_roles")
     async def test_a_caller_missing_only_that_permission_is_refused(
         self, call: Call, as_role: ClientFactory
@@ -956,7 +966,7 @@ class TestEachRouteDemandsItsOwnPermission:
         )
 
     @pytest.mark.security
-    @pytest.mark.parametrize("call", CALLS, ids=str)
+    @pytest.mark.parametrize("call", [call for call in CALLS if not call.alternatives], ids=str)
     @pytest.mark.usefixtures("synthetic_roles")
     async def test_a_caller_holding_only_that_permission_gets_through(
         self, call: Call, as_role: ClientFactory

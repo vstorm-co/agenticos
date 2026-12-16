@@ -35,19 +35,17 @@ def externalize_text(
             continue
         definition = dict(definition)
         layer: BundleContentLayer | None = None
-        if resource.kind == BundleResourceKind.CONTEXT:
-            content = definition.get("content")
+        if resource.kind in (BundleResourceKind.CONTEXT, BundleResourceKind.APP):
+            field, text_layer = (
+                ("source", BundleContentLayer.APP_ASSETS)
+                if resource.kind == BundleResourceKind.APP
+                else ("content", BundleContentLayer.CONTEXT_CONTENT)
+            )
+            content = definition.get(field)
             if isinstance(content, str):
-                asset = _stage(
-                    resource.key,
-                    BundleContentLayer.CONTEXT_CONTENT,
-                    "content",
-                    content,
-                    directory,
-                    files,
-                )
+                asset = _stage(resource.key, text_layer, field, content, directory, files)
                 assets.append(asset)
-                definition["content"] = ""
+                definition[field] = ""
                 layer = asset.layer
         elif resource.kind in (
             BundleResourceKind.SKILL,
@@ -143,6 +141,11 @@ def hydrate_text(bundle: ResourceBundle, files: Mapping[str, Path]) -> ResourceB
             and asset.layer == BundleContentLayer.CONTEXT_CONTENT
             and asset.name == "content"
         )
+        valid_app = (
+            resource.kind == BundleResourceKind.APP
+            and asset.layer == BundleContentLayer.APP_ASSETS
+            and asset.name == "source"
+        )
         valid_skill = (
             resource.kind
             in (
@@ -152,7 +155,10 @@ def hydrate_text(bundle: ResourceBundle, files: Mapping[str, Path]) -> ResourceB
             )
             and asset.layer == BundleContentLayer.SKILL_FILES
         )
-        if not (valid_context or valid_skill) or asset.size_bytes > MAX_TEXT_ASSET_BYTES:
+        if (
+            not (valid_context or valid_skill or valid_app)
+            or asset.size_bytes > MAX_TEXT_ASSET_BYTES
+        ):
             raise BadRequestError(message="This asset does not identify a supported text resource")
         try:
             text = files[asset.sha256].read_bytes().decode("utf-8")
@@ -168,12 +174,13 @@ def hydrate_text(bundle: ResourceBundle, files: Mapping[str, Path]) -> ResourceB
         if resource.definition is None:
             raise BadRequestError(message="An asset requires an included resource definition")
         definition = dict(resource.definition)
-        if resource.kind == BundleResourceKind.CONTEXT:
-            if definition.get("content") != "":
+        if resource.kind in (BundleResourceKind.CONTEXT, BundleResourceKind.APP):
+            field = "source" if resource.kind == BundleResourceKind.APP else "content"
+            if definition.get(field) != "":
                 raise BadRequestError(
                     message="A text asset must replace an empty content placeholder"
                 )
-            definition["content"] = values["content"]
+            definition[field] = values[field]
         else:
             entries = definition.get("files")
             if not isinstance(entries, list):
