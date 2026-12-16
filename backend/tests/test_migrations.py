@@ -74,7 +74,7 @@ def _historical_conversation(db: DatabaseSession, **values: object) -> SimpleNam
     The ORM writes NULL into every nullable column the model has at head, and a
     column added after the revision under test does not exist yet. Inserting
     through the model's table names those too when they carry a Python default -
-    `kind` does since `0470_rooms` - so the insert goes through a table of the
+    `kind` does since `0471_rooms` - so the insert goes through a table of the
     columns the revision has, with the defaults of those alone.
     """
     from sqlalchemy import column, table

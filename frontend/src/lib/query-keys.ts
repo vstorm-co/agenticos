@@ -682,6 +682,7 @@ export const qk = {
     recent: (limit: number) => ["visuals", "recent", limit] as const,
   },
   artifacts: {
+    explore: (scope: string | null) => ["artifacts", "explore", scope] as const,
     all: () => ["artifacts"] as const,
     list: (query: {
       search: string;

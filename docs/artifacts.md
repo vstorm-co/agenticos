@@ -770,6 +770,10 @@ presented file's id within the run, its name and its size), never where a file i
 
 ### Working in a task { #app-tasks }
 
+An editor can choose **Project destination** above an internal App. Select a workflow with a file input, the Project, the root folder and a layout. Optionally enter the name of a top-level text field in the workflow output. The console uses its value as one folder name. If the folder exists, choose whether to stop or create a subfolder with the UTC date and time. Simultaneous submissions get distinct names.
+
+With no task open, choose a file in the form. Check the destination before you add it. Adding the file starts a task when the input identifies one configured workflow. The usual run confirmation still applies. Open **Results** to check delivery separately from processing. If the output name is missing or unsafe, correct it there and retry while the files are available. The same run supplies the files. Manual tasks, public links and embeds keep their existing behavior.
+
 A run started from a page ends, and the next one remembers nothing. When the work takes
 files or more than one sitting - a contract to review, a batch of invoices - the person
 works in an **App task**: one piece of work through one App, with its answers, the files

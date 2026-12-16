@@ -1,5 +1,5 @@
 ---
-source_sha: "0576b412c53d"
+source_sha: "cf93ebfee205"
 ---
 
 # Apps { #artifacts }
@@ -880,6 +880,10 @@ und `results` (die ID jeder gezeigten Datei innerhalb des Runs, ihren Namen und 
 Größe), nie den Ort, an dem eine Datei liegt.
 
 ### In einer Aufgabe arbeiten { #app-tasks }
+
+Über einer internen App können Bearbeiter **Projektziel** auswählen. Wählen Sie einen Workflow mit Dateieingabe, das Projekt, den Stammordner und die Dateiablage. Optional geben Sie den Namen eines Textfelds auf der obersten Ebene der Workflow-Ausgabe ein. Die Konsole verwendet den Wert als einzelnen Ordnernamen. Falls der Ordner existiert, können Sie den Vorgang abbrechen oder einen Unterordner mit UTC-Zeitstempel erstellen. Gleichzeitige Eingaben erhalten unterschiedliche Namen.
+
+Wählen Sie ohne offene Aufgabe eine Datei im Formular und prüfen Sie das Ziel. Wenn das Feld einen konfigurierten Workflow eindeutig bezeichnet, startet das Hinzufügen eine Aufgabe. Die übliche Bestätigung bleibt erforderlich. Prüfen Sie unter **Ergebnisse** die Ablage getrennt von der Verarbeitung. Korrigieren Sie dort einen fehlenden oder ungültigen Namen und wiederholen Sie die Ablage, solange die Dateien verfügbar sind. Die Dateien stammen aus demselben Lauf. Manuelle Aufgaben, öffentliche Links und eingebettete Ansichten bleiben unverändert.
 
 Ein Run, der von einer Seite gestartet wurde, endet, und der nächste erinnert sich an
 nichts. Wenn die Arbeit Dateien oder mehr als eine Sitzung braucht - ein Vertrag zur

@@ -1,5 +1,5 @@
 ---
-source_sha: "f021a58f991d"
+source_sha: "e199282269a5"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -373,6 +373,14 @@ migawkę, którą chciałeś zachować.
     od tego, czy układ pochodzi z domyślnego, czy z twojego zapisanego.
 
 ## Twoi agenci w pasku bocznym { #agents-sidebar }
+
+W sekcji **Odkrywaj** znajdziesz agentów dostępnych na czacie i opublikowane
+aplikacje, które możesz otworzyć w tej organizacji. Wyszukuj po nazwie lub
+filtruj według działu, typu, kategorii i tagu. **Moje działy** uwzględniają
+Twoje bieżące członkostwo w grupach. Przypnij kartę do paska bocznego.
+Przypięte i ostatnio używane narzędzia są zapisywane osobno dla każdego konta,
+organizacji i przeglądarki. Na czacie wybór agenta pokazuje je na początku
+listy i pozwala wyszukiwać po nazwie i opisie.
 
 Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni. Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny, które utworzyłeś, i praca, którą agent zlecił w twoim imieniu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
 

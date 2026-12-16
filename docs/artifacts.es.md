@@ -1,5 +1,5 @@
 ---
-source_sha: "0576b412c53d"
+source_sha: "cf93ebfee205"
 ---
 
 # Aplicaciones { #artifacts }
@@ -792,6 +792,10 @@ el encabezado y las opciones de cada pregunta, y si se pueden elegir varias) y `
 guarda un archivo.
 
 ### Trabajar en una tarea { #app-tasks }
+
+Quien edita una aplicación interna puede elegir **Proyecto de destino** en la barra superior. Seleccione un flujo con entrada de archivo, el proyecto, la carpeta raíz y la organización de archivos. Si lo desea, indique un campo de texto del primer nivel de la salida. La consola usa su valor como nombre de una sola carpeta. Cuando la carpeta existe, elija entre detener la entrega y crear una subcarpeta con la fecha y hora UTC. Los envíos simultáneos reciben nombres distintos.
+
+Sin una tarea abierta, elija un archivo en el formulario y compruebe el destino. Añadir el archivo inicia una tarea si el campo identifica un único flujo configurado. Se mantiene la confirmación habitual. Abra **Resultados** para comprobar la entrega por separado del procesamiento. Si el nombre falta o no es válido, corríjalo y reintente la entrega mientras se conserven los archivos. Los archivos proceden de la misma ejecución. Las tareas manuales, los enlaces públicos y las vistas integradas siguen funcionando igual.
 
 Un run iniciado desde una página termina, y el siguiente no recuerda nada. Cuando el
 trabajo necesita archivos o más de una sesión - un contrato que revisar, un lote de

@@ -56,6 +56,7 @@ export interface Artifact {
   live: boolean;
   /** The groups it is shared with, by name (#2124). Only the listing carries it. */
   shared_groups?: string[];
+  my_departments?: string[];
   published_at: string;
   current_version: ArtifactVersion | null;
   /**
@@ -400,7 +401,17 @@ export interface ArtifactActionField {
 }
 
 /** A declared action the viewer may run now: a workflow, or one of the page's agent's subagents (#3898). */
+export interface ProjectFiling {
+  project_id: string;
+  root: string;
+  group_by: string | null;
+  layout: "flat" | "separate";
+  collision: "timestamp" | "fail";
+}
+
 export interface ArtifactActionView {
+  destination?: ProjectFiling | null;
+  project_name?: string | null;
   /** Absent from a server that predates agent actions: a workflow. */
   kind?: "workflow" | "agent";
   workflow_id: string | null;

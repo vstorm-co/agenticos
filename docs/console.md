@@ -357,6 +357,13 @@ snapshot you meant to keep.
 
 ## Your agents in the sidebar { #agents-sidebar }
 
+**Explore** lists the agents you can chat with and the published apps you can
+open in this organization. Search by name, or filter by department, type,
+category or tag. **My departments** uses your current group memberships.
+Pin a card to add a sidebar shortcut. Pins and recent choices are specific to
+your account, organization and browser. The agent picker in chat puts pinned
+and recent agents first and searches names and descriptions.
+
 The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, the five you made and edited in that time (drafts too), and any agent with a run on your behalf. The most demanding comes first: waiting on you, then stopped, then working, then thinking, then an answer you have not opened, then idle. Only your own runs count: chats you started, routines you created and work an agent delegated for you. Another person's run of a shared agent shows on the agent's own page, not here.
 
 It lists every agent at work, waiting, stopped or with an answer ready, every pinned agent, and the first three otherwise; the rest wait behind **N more agents**. The section shows while **Group chats by project** is on; a plain list of chats leaves it out. Its heading folds it away like the chat groups below, and the choice is remembered with theirs.

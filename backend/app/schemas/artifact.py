@@ -18,7 +18,7 @@ from pydantic import (
 )
 
 from app.schemas.agent import ParkedQuestion
-from app.schemas.app_task import AppTaskDeliverable
+from app.schemas.app_task import AppTaskDeliverable, ProjectFiling, ProjectFilingUpdate
 from app.schemas.base import BaseSchema
 from app.schemas.presented_file import PresentedFile
 from app.schemas.virtual_table import (
@@ -303,6 +303,8 @@ class ArtifactActionView(BaseSchema):
     name: str = Field(description="The workflow's or agent's own name, never the page's wording")
     label: str = Field(description="What the page calls it, as stored; page copy, not a name")
     fields: list[ArtifactActionField] = Field(description="What the run asks for")
+    destination: ProjectFiling | None = None
+    project_name: str | None = None
 
 
 class ArtifactActionRunCreate(BaseSchema):
@@ -673,6 +675,10 @@ class ArtifactRead(BaseSchema):
     )
     created_at: datetime
     updated_at: datetime | None = None
+    my_departments: list[str] = Field(
+        default_factory=list,
+        description="Departments the current member belongs to that have a grant on this resource.",
+    )
     shared_groups: list[str] = Field(
         default_factory=list,
         description="The groups this is shared with, by name - only the listing carries it.",
@@ -917,6 +923,7 @@ class ArtifactAgentList(BaseSchema):
 
 
 class ArtifactUpdate(BaseSchema):
+    filing: ProjectFilingUpdate | None = None
     title: str | None = Field(default=None, min_length=1, max_length=200)
 
 
