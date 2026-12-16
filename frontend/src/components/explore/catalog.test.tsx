@@ -108,7 +108,7 @@ it("uses the full authorized catalog, isolates pins and drops revoked entries", 
   await user.click(screen.getByRole("button", { name: "Pin Support assistant" }));
   await user.click(screen.getByRole("button", { name: "Clear filters" }));
   const sidebar = within(screen.getByRole("complementary"));
-  expect(sidebar.getByRole("link")).toHaveAttribute("href", "/chat?new=workspace&answerer=help");
+  expect(sidebar.getByRole("link")).toHaveAttribute("href", "/chat?with=help");
   await user.click(screen.getByRole("button", { name: "Pinned" }));
   expect(screen.getAllByRole("article")).toHaveLength(1);
   act(() => useOrgStore.setState({ activeOrgId: "other" }));

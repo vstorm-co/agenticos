@@ -27,7 +27,7 @@ export function catalogItems(agents: Agent[], apps: Artifact[]): CatalogItem[] {
       key,
       name: agent.name,
       description: agent.description ?? "",
-      href: `${ROUTES.CHAT}?new=workspace&answerer=${agent.id}`,
+      href: `${ROUTES.CHAT}?with=${agent.id}`,
       agent,
       departments: agent.my_departments ?? [],
       groups: agent.shared_groups ?? [],
