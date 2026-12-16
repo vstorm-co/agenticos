@@ -607,9 +607,8 @@ def build_agent(
         # system prompt is cheap insurance for an agent whose behaviour *is* its
         # instructions.
         ReinjectSystemPrompt(),
-        # Before every configured capability: it writes the person's mid-run
-        # words into the history, and a compaction made from that history must
-        # find them there.
+        # Ahead of every configured capability, so the person's mid-run words are
+        # enqueued before anything those capabilities add to the same request.
         Steering(),
         budget,
         # Outside the isolation guard and the approval gate: the manifest lists every
