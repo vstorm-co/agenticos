@@ -5020,7 +5020,11 @@ class TestCalendarPresenceStartsOffForExistingCalendars:
     """
 
     def test_people_with_a_connected_calendar_start_off_and_everybody_else_on(self) -> None:
-        before = _alembic("upgrade", "0492_user_statuses")
+        # From head and back: upgrading to an older revision does nothing to a
+        # database already past it, so the migration under test would never run.
+        top = _alembic("upgrade", "head")
+        assert top.returncode == 0, top.stderr
+        before = _alembic("downgrade", "0492_user_statuses")
         assert before.returncode == 0, before.stderr
         people = {
             name: uuid4()
