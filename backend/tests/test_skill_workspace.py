@@ -426,6 +426,31 @@ class TestCollectingWhatTheAgentChanged:
         assert change.content == "Check the label."
         assert "skill_proposal_unreadable" in caplog.text
 
+    @pytest.mark.parametrize("edited", [False, True])
+    async def test_a_file_this_run_wrote_and_cannot_read_back_is_unchanged(self, edited):
+        """Unreadable is not deleted: an untouched skill proposes nothing, and an
+        edited one keeps the resource as it was written."""
+        document, workspace = _document()
+        state = await materialise(
+            workspace, [_Skill(resources=[_Resource("template.md", "old template")])]
+        )
+        if edited:
+            _write(
+                document,
+                f"{SKILLS_ROOT}/refunds/SKILL.md",
+                "---\nname: refunds\ndescription: How refunds work.\n---\n\nCheck the receipt.",
+            )
+        reader = _Unreadable(workspace, f"{SKILLS_ROOT}/refunds/template.md")
+
+        changes = await collect_changes(reader, state)
+
+        if not edited:
+            assert changes == []
+            return
+        [change] = changes
+        assert change.content == "Check the receipt."
+        assert change.resources == {"template.md": "old template"}
+
 
 @pytest.mark.parametrize(
     ("path", "expected"),

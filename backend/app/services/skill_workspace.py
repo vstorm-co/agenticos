@@ -224,7 +224,7 @@ async def collect_changes(workspace: Workspace, state: MaterialisedSkills) -> li
     guessing wrong silently drops organizational know-how.
     """
     try:
-        present = await _read_tree(workspace, binary=state.binary)
+        present = await _read_tree(workspace, binary=state.binary, written=state.written)
     except Exception:
         # A remote workspace that cannot be listed is a run that proposes
         # nothing, which is the same as one that changed nothing.
@@ -250,13 +250,19 @@ async def collect_changes(workspace: Workspace, state: MaterialisedSkills) -> li
 
 
 async def _read_tree(
-    workspace: Workspace, *, binary: Collection[str] | None = None
+    workspace: Workspace,
+    *,
+    binary: Collection[str] | None = None,
+    written: Mapping[str, str] | None = None,
 ) -> dict[str, dict[str, str]]:
     """Read bounded text proposals recursively without interpreting binary assets.
 
     Binary assets remain available in the sandbox. Their edits are not text
     proposals: replacing undecodable bytes would corrupt templates, and unchanged
     binary files must not make every turn appear to have rewritten a skill.
+
+    A file that is listed but cannot be read is left out, unless `written` holds
+    it: what was materialised and cannot be read back counts as unchanged.
     """
     tree: dict[str, dict[str, str]] = {}
     try:
@@ -297,12 +303,14 @@ async def _read_tree(
                         continue
                     raw = await workspace.read_bytes(entry.path)
                 except OSError as unreadable:
-                    # Listed but not readable - permission denied, or removed since the
-                    # listing. One such file must not cost every other skill its proposal.
+                    # Permission denied, or removed since the listing. One such file must
+                    # not cost every other skill its proposal, nor read as an edit.
                     logger.warning(
                         "skill_proposal_unreadable",
                         extra={"path": entry.path, "reason": type(unreadable).__name__},
                     )
+                    if written is not None and entry.path in written:
+                        tree.setdefault(skill.name, {})[entry.path] = written[entry.path]
                     continue
                 if len(raw) > MAX_PROPOSED_BYTES:
                     logger.warning("skill_proposal_too_large", extra={"path": entry.path})
