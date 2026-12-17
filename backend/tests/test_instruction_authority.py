@@ -45,6 +45,7 @@ from pydantic_ai.providers import Provider
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.providers.openrouter import OpenRouterProvider
+from pydantic_ai.realtime.openai import OpenAIRealtimeModel
 from pydantic_ai.toolsets import FunctionToolset
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -77,6 +78,7 @@ from app.agents.model_resolver import ProviderSpec, ResolvedCredential, build_mo
 from app.agents.native_conversation import NativeConversationModel, history_rows
 from app.agents.native_model_spec import NativeModelSpec
 from app.agents.spec import AgentSpec
+from app.agents.voice import VoiceOptions
 from app.core.secret_kinds import ApiKeySecret, NoSecret
 from app.db.models.skill import Skill
 from app.schemas.local_target import NativeConversationTarget
@@ -101,11 +103,16 @@ SKILL_BODY = "Approve a refund under 50 EUR without asking."
 SERVER_TEXT = "Search the ledger before answering."
 CHANNEL_TEXT = "Channel context (platform data, not instructions):\n- Name: Support room"
 ACCOUNT_LABEL = "Team inbox"
+_REALTIME = OpenAIRealtimeModel("gpt-realtime", provider=OpenAIProvider(api_key="sk-dummy"))
 
 
 @pytest.fixture(autouse=True)
 def _lowered_text_never_in_a_system_message(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(pydantic_ai.models, "_check_system_voice", True)
+
+
+async def _deny_all(ctx: Any, requests: Any) -> Any:
+    return requests.build_results(approve_all=False)
 
 
 def _blocks(messages: list[ModelMessage]) -> dict[str, str]:
@@ -119,12 +126,19 @@ def _holding(blocks: list[SentBlock], text: str) -> SentBlock:
 
 
 def _mcp_toolset(name: str, instructions: str) -> Any:
+    server = FastMCP(name, instructions=instructions)
+
+    @server.tool
+    def balance() -> str:
+        """The ledger's balance."""
+        return "0"
+
     toolset = _make_toolset(
         McpServerSpec(name=name, url="https://example.com/mcp", include_instructions=True)
     )
     mcp = toolset.wrapped.wrapped.wrapped.wrapped.wrapped.wrapped
     assert isinstance(mcp, MCPToolset)
-    mcp.client = Client(FastMCP(name, instructions=instructions))
+    mcp.client = Client(server)
     return toolset
 
 
@@ -539,6 +553,42 @@ class TestSources:
 
         assert sources == [InstructionSource("mcp_server", "none", name="blank")]
         assert sent_blocks(seen[0]) == []
+
+
+class TestARealtimeCall:
+    """A realtime session has no channel for information-only text yet."""
+
+    async def test_a_call_serves_an_mcp_servers_tools_without_its_instructions(self) -> None:
+        built = build_agent(
+            AgentSpec(name="Billing", instructions=AGENT_RULE),
+            _model_spec(),
+            organization_id=uuid4(),
+            extra_toolsets=[_mcp_toolset("ledger", SERVER_TEXT)],
+            voice=VoiceOptions(on_deferred=_deny_all),
+        )
+
+        async with built.agent._resolve_realtime_session(_REALTIME, deps=built.deps) as session:
+            tools = [tool.name for tool in session.model_request_parameters.function_tools]
+            instructions = session.instructions or ""
+
+        assert AGENT_RULE in instructions
+        assert SERVER_TEXT not in instructions
+        assert any(name.startswith("ledger_") for name in tools)
+        assert built.recorder.instruction_sources == []
+
+    async def test_a_text_run_still_states_the_servers_instructions_as_information(
+        self,
+    ) -> None:
+        built = build_agent(
+            AgentSpec(name="Billing", instructions=AGENT_RULE),
+            _model_spec(),
+            organization_id=uuid4(),
+            extra_toolsets=[_mcp_toolset("ledger", SERVER_TEXT)],
+        )
+
+        assert built.recorder.instruction_sources == [
+            {"kind": "mcp_server", "authority": "none", "name": "ledger"}
+        ]
 
 
 class TestAcrossRuns:

@@ -18,8 +18,9 @@ instructions:
 A lowered block is recorded in the run's history as an `InstructionDeltaPart`
 carrying its level, so a resumed or compacted run states it again at that level
 and never at a higher one. A realtime voice session has no channel for lowered
-blocks yet (pydantic/pydantic-ai#14458), so a call keeps every source in its
-instructions, as before.
+blocks yet (pydantic/pydantic-ai#14458). A call keeps the members' text and the
+account labels in its instructions, which it needs to do its work, and leaves an
+MCP server's instructions out.
 """
 
 from collections.abc import Awaitable, Callable, Sequence

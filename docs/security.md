@@ -350,7 +350,9 @@ Limits:
 
 - A realtime voice call has no channel for lower-level text yet
   ([pydantic/pydantic-ai#14458](https://github.com/pydantic/pydantic-ai/issues/14458)).
-  A call sends every source in its instructions, as before.
+  A call keeps the user-level text and the account labels in its instructions,
+  and leaves an MCP server's instructions out
+  ([voice conversations](voice.md#what-a-call-can-use)).
 - MCP tool descriptions stay in the tool definitions
   ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
 

@@ -37,6 +37,12 @@ Two things are versioned separately from this file and worth knowing about:
   below a fixed platform frame, instead of as its system prompt. The run
   manifest records these sources and their levels, and keeps no channel
   details. (#4153)
+- A voice call no longer sends an MCP server's instructions to the realtime
+  model, because a realtime session has no channel for information-only text
+  yet. The server's tools stay available in the call. Project instructions,
+  skills, context files, the person's details and account labels stay in the
+  call's instructions. See
+  [voice conversations](docs/voice.md#what-a-call-can-use). (#4184)
 
 ### Upgrading
 
@@ -45,6 +51,8 @@ Two things are versioned separately from this file and worth knowing about:
   agent's own instructions. A run paused before the upgrade keeps its earlier
   turns as they were sent, and states each skill it read again at the new level
   when it continues.
+- An agent that relied on an MCP server's instructions in voice calls should
+  copy the rules it needs into its own instructions.
 
 ## [1.126.0] - 2026-12-16
 
