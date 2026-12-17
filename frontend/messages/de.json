@@ -1260,7 +1260,11 @@
     "attachmentReaderMissing": "Ein Parser-Server, der nicht mehr verfügbar ist",
     "attachmentReaderOrganization": "Wie in der Organisation",
     "attachmentReaderHint": "Was die in den Chats dieses Agenten angehängten Dokumente liest, statt der Wahl der Organisation. Ein Parser-Server wird beim Veröffentlichen geprüft.",
-    "profileSettings": "Profileinstellungen"
+    "profileSettings": "Profileinstellungen",
+    "callsShown": "Im Chat sichtbar",
+    "callsShownAll": "Alles",
+    "callsShownArgs": "Name und Argumente, kein Ergebnis",
+    "callsShownNone": "Nichts"
   },
   "auth": {
     "mfa": {
@@ -1641,6 +1645,8 @@
       "permissionsSection": "Berechtigungen",
       "waiverPermission": "Dieser Modus erfordert die Berechtigung, Genehmigungen zu entscheiden. Wende dich an die Organisationsverwaltung.",
       "waiverOrg": "Deine Organisation hat diesen Modus deaktiviert. Er lässt sich unter Budget und Genehmigungen aktivieren.",
+      "askAllLocked": "Dieser Agent verbirgt einige seiner Tool-Aufrufe, deshalb ist „Zu allem fragen“ nur für Personen verfügbar, die seine Konfiguration sehen dürfen.",
+      "askAllStillWaiting": "Wartet weiterhin: Die Person, die „Zu allem fragen“ eingeschaltet hat, darf die Konfiguration dieses Agents nicht mehr sehen, deshalb können die entschiedenen Aufrufe nicht fortgesetzt werden. Stoppe den Run oder bitte um Zugriff auf die Konfiguration.",
       "waiverUnknown": "Die Genehmigungseinstellungen der Organisation sind noch nicht verfügbar. Versuche es nach dem Laden der Organisation erneut.",
       "waiverSettings": "Genehmigungseinstellungen öffnen",
       "toolsTab": "Werkzeuge und Dateien",
@@ -2434,7 +2440,10 @@
       "presentedFile": "Datei angezeigt",
       "openingPicture": "Bild wird geöffnet",
       "documentPicture": "Bild aus Dokument",
-      "documentPictureFrom": "{document}, Seite {page}"
+      "documentPictureFrom": "{document}, Seite {page}",
+      "resultHidden": "Ergebnis verborgen",
+      "hiddenFromOthers": "Vor anderen verborgen",
+      "resultHiddenFromOthers": "Ergebnis vor anderen verborgen"
     },
     "turnWasStopped": "gestoppt",
     "unfavourite": "Aus den Favoriten entfernen",

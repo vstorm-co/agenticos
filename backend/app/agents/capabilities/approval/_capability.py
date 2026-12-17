@@ -376,6 +376,8 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
                 ),
             )
         )
+        if isinstance(decision, ApprovalPending) or decision.on_card:
+            _named_on_a_card(ctx.deps, call.tool_call_id)
         if isinstance(decision, ApprovalPending):
             # Ends the run with the parked call recorded against it, rather than
             # holding a coroutine open for however long a person takes.
@@ -429,3 +431,15 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
                 raise
             decision.on_result(result)
             return result
+
+
+def _named_on_a_card(deps: AgentDeps, tool_call_id: str) -> None:
+    """Show a private call redacted once its approval card names it to the person asked.
+
+    Only a call that parks, or that a person decided on its card, was named: one a
+    remembered approval, an approved plan or a check that did not ask let through
+    stays private.
+    """
+    identity = deps.tool_identities.get(tool_call_id)
+    if identity is not None and identity.ui_visibility == "private":
+        deps.tool_identities[tool_call_id] = replace(identity, ui_visibility="redacted")

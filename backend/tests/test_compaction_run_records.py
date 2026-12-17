@@ -35,8 +35,9 @@ from app.agents.capabilities.compaction import (
     build_strategy,
 )
 from app.agents.tool_call_ids import UniqueToolCallIds
+from app.core.tool_identity import ToolIdentity
 from app.services.agent_runner import AgentRunnerService, RunSegment
-from app.services.transcript import RecordedToolCall
+from app.services.transcript import RecordedToolCall, run_messages, tool_calls_in
 from tests.test_agent_runner import _db, _prepared
 
 pytestmark = pytest.mark.anyio
@@ -180,6 +181,23 @@ async def test_every_call_a_run_made_is_recorded_after_it_compacted(strategy: An
     assert recorded["settled"] == {}
     assert _ids(segment.tool_calls) == ["c1", "c2", "c3", "c4"]
     assert [_ids(each.tool_calls) for each in handed] == [["c1", "c2", "c3", "c4"]]
+
+
+async def test_compacted_calls_keep_their_visibility_and_results() -> None:
+    result = await _agent(_summarize(), ["c1", "c2", "c3", "c4"]).run("new question")
+    assert result.compactions
+    calls = tool_calls_in(
+        run_messages(result),
+        identities={
+            "c1": ToolIdentity(ui_visibility="private"),
+            "c2": ToolIdentity(ui_visibility="redacted"),
+        },
+    )
+    assert _ids(calls) == ["c1", "c2", "c3", "c4"]
+    assert [call.ui_visibility for call in calls] == ["private", "redacted", None, None]
+    for call in calls:
+        assert call.result is not None
+        assert call.result.startswith(f"found {call.tool_call_id} ")
 
 
 async def test_a_run_that_did_not_compact_records_what_it_always_did() -> None:

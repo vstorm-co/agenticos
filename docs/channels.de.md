@@ -1,5 +1,5 @@
 ---
-source_sha: "6dd29c892364"
+source_sha: "6f31b1046f55"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -423,6 +423,8 @@ wäre hier falsch“ oder „das ist noch nicht gebaut“ — niemals Schweigen.
 Die letzte Spalte ist Teams (#1985), stellvertretend für die Chat-Plattformen daneben.
 WhatsApp (#2076) liest und sendet Dateien und Sprachnachrichten, antwortet in einer
 Nachricht und bietet Freigaben und Fragen als Schaltflächen an: siehe [WhatsApp](#whatsapp).
+
+Jede Oberfläche wendet dieselbe Regel auf einen Tool-Aufruf an, den sein Agent verbirgt, und entscheidet sie pro Leser: siehe [Verborgene Tool-Aufrufe](governance.md#hidden-tool-calls). Am Socket tragen die Frames eines verborgenen Aufrufs zusätzlich `ui_visibility` und `agent_id`.
 
 | | `/chat` (Dashboard) | Rohes WebSocket | Die öffentliche API | Teams |
 |---|---|---|---|---|
