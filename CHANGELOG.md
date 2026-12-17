@@ -22,7 +22,8 @@ Two things are versioned separately from this file and worth knowing about:
 ### Added
 
 - Project ZIP exports can keep empty folders. Select a folder to copy its
-  structure and select each file separately. (#4160)
+  structure and select each file separately. Map a sandbox during import,
+  then confirm a separate file transfer to use it. (#4160)
 
 ### Changed
 

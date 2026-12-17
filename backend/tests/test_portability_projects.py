@@ -1,5 +1,6 @@
 """Project selections, import remapping and workspace file isolation."""
 
+from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
@@ -65,10 +66,19 @@ async def test_project_zip_rebinds_links_and_keeps_drafts_inactive(
         instructions="Check carefully",
         secret="DO NOT COPY",
     )
+    sandbox, destination_sandbox = uuid4(), uuid4()
+    lookup = AsyncMock(return_value=SimpleNamespace(id=sandbox, name="Source sandbox"))
+    monkeypatch.setattr("app.services.portability.sources.SandboxConnectionService.get", lookup)
     get = AsyncMock(return_value=source)
     monkeypatch.setattr(ProjectService, "get", get)
     monkeypatch.setattr(
-        ProjectService, "read", AsyncMock(return_value=SimpleNamespace(default_agent_id=agent))
+        ProjectService,
+        "read",
+        AsyncMock(
+            return_value=SimpleNamespace(
+                default_agent_id=agent, sandbox_connection_id=sandbox, runtime="python"
+            )
+        ),
     )
     links = [
         SimpleNamespace(resource_id=uid, kind=kind, is_entrypoint=uid == workflow)
@@ -134,7 +144,18 @@ async def test_project_zip_rebinds_links_and_keeps_drafts_inactive(
     get.assert_awaited_with(ctx, project, perm=Perm.PROJECTS_EDIT)
     read.assert_awaited_once_with(ctx, project, path="docs/input.bin")
     assert "DO NOT COPY" not in bundle.model_dump_json()
-    assert len(bundle.resources) == 4 and bundle.agenticos_version
+    assert len(bundle.resources) == 5 and bundle.agenticos_version
+    exported = next(item for item in bundle.resources if item.key == root)
+    assert exported.definition is not None
+    assert exported.definition["source_runtime"] == "python"
+    restricted = replace(ctx, key_scopes=frozenset({Perm.PROJECTS_EDIT}))
+    scoped = await service.sources.read(restricted, exported)
+    assert scoped.definition is not None
+    assert "sandbox_connection_id" not in scoped.definition
+    assert "source_runtime" not in scoped.definition
+    sandbox_key = f"sandbox_connection/{sandbox}"
+    assert any(ref.target == sandbox_key for ref in exported.references)
+    assert next(item for item in bundle.resources if item.key == sandbox_key).definition is None
     assert len(bundle.assets) == 3
     assert {a.name for a in bundle.assets if a.is_directory} == {"docs", "docs/empty"}
     original = next(a for a in bundle.assets if not a.is_directory)
@@ -160,6 +181,10 @@ async def test_project_zip_rebinds_links_and_keeps_drafts_inactive(
     preview = await service.preview_project(ctx, inline.decode())
     assert preview.bundle.roots == (root,)
     request = request_for(target)
+    lookup.return_value = SimpleNamespace(id=destination_sandbox, name="Destination sandbox")
+    request.choices[sandbox_key] = BundleImportChoice(
+        action="reuse", destination_id=destination_sandbox
+    )
     new_project, new_agent, new_workflow = uuid4(), uuid4(), uuid4()
     request.choices[f"workflow/{workflow}"] = BundleImportChoice(
         action="reuse", destination_id=new_workflow
@@ -185,11 +210,13 @@ async def test_project_zip_rebinds_links_and_keeps_drafts_inactive(
         ctx, request.model_copy(update={"bundle": target.model_copy(update={"assets": ()})})
     )
     assert receipt.roots[root] == new_project
+    assert receipt.reused[sandbox_key] == destination_sandbox
     assert created.default_agent_id == new_agent
     assert create.await_args is not None
     data = create.await_args.args[1]
     assert (
         data.backend == "state"
+        and data.sandbox_connection_id is None
         and data.visibility == "private"
         and data.instructions == "Check carefully"
     )

@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "13ead4b366ab"
+source_sha: "a977292cd5b1"
 ---
 
 # Projekty { #projects }
@@ -442,7 +442,9 @@ Projekt domyślnie otwiera kartę **Chaty**; link wskazujący konkretną kartę 
 
 Otwórz projekt i wybierz **Eksportuj**. Wskaż powiązane definicje. Wybierz ZIP i zaznacz do 500 plików i folderów. Zaznacz folder, np. `reports/`, aby zachować go nawet wtedy, gdy jest pusty. Pliki w nim zaznacz osobno. API przyjmuje te same ścieżki w polu `project_paths`. Najpierw sprawdź ich zawartość, bo mogą zawierać prywatne informacje.
 
-W sekcji **Projekty** wybierz **Importuj** i sprawdź każde powiązanie. Kopia jest prywatna i korzysta z przechowywanych plików. Nowi agenci i przepływy pracy pozostają wersjami roboczymi. Możesz skopiować obsługiwane aplikacje i tabele, powiązać istniejące lub je pominąć. Kopie aplikacji są prywatne. Aby włączyć akcje i zapytania, sprawdź i przywróć wersję z powiązaniami. Uprawnienia, dane uwierzytelniające, ustawienia piaskownicy i historia uruchomień pozostają w źródłowym projekcie.
+W sekcji **Projekty** wybierz **Importuj** i sprawdź każde powiązanie. Kopia jest prywatna i korzysta z przechowywanych plików. Nowi agenci i przepływy pracy pozostają wersjami roboczymi. Możesz skopiować obsługiwane aplikacje i tabele, powiązać istniejące lub je pominąć. Kopie aplikacji są prywatne. Aby włączyć akcje i zapytania, sprawdź i przywróć wersję z powiązaniami. Uprawnienia, dane uwierzytelniające i historia uruchomień pozostają w źródłowym projekcie.
+
+Jeśli możesz wyświetlać połączenia, przypisz źródłowej piaskownicy połączenie docelowe. Import pozostawia pliki w magazynie. Po imporcie sprawdź proponowaną piaskownicę i potwierdź przeniesienie plików. Środowisko sprawdź osobno w ustawieniach projektu. W API przekaż identyfikator z pola `reused` w osobnym żądaniu `POST /projects/{project_id}/workspace-move`.
 
 Aby wyeksportować opublikowane konfiguracje agentów i grafy przepływów pracy, zaznacz **Użyj opublikowanych wersji agentów i przepływów pracy zamiast szkiców**. Projekt zachowa bieżące ustawienia. Jeśli zaczynasz eksport od agenta lub przepływu pracy, najpierw go opublikuj.
 

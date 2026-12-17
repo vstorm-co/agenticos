@@ -28723,6 +28723,7 @@
     "exportProjectDescription": "Özel proje kopyasının içeriğini seçin.",
     "projectRootDefinition": "Proje ayarları · gerekli",
     "projectFiles": "Proje dosyaları",
+    "sourceRuntime": "Kaynak {runtime} kullanıyordu. Dosyaları taşıdıktan sonra proje ayarlarında çalışma ortamını kontrol edin.",
     "projectFilesHint": "En fazla 500 dosya ve klasör seçin. Sonunda / olan klasörler içerikleri olmadan kopyalanır. Dışa aktarmadan önce dosyalarda gizli veri olup olmadığını kontrol edin.",
     "projectFilesUnavailable": "Dosya listesi eksik. Yapılandırmayı yine de dışa aktarabilirsiniz.",
     "exportWorkflowTitle": "İş akışını dışa aktar",

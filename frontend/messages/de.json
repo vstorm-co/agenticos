@@ -31286,6 +31286,7 @@
     "exportProjectDescription": "Wählen Sie die Inhalte der privaten Projektkopie.",
     "projectRootDefinition": "Projekteinstellungen · erforderlich",
     "projectFiles": "Projektdateien",
+    "sourceRuntime": "Die Quelle verwendete {runtime}. Prüfen Sie nach dem Verschieben der Dateien die Laufzeit in den Projekteinstellungen.",
     "projectFilesHint": "Wählen Sie bis zu 500 Dateien und Ordner. Ordner mit einem / am Ende werden ohne Inhalt kopiert. Prüfen Sie die Dateien vor dem Export auf vertrauliche Daten.",
     "projectFilesUnavailable": "Die Dateiliste ist unvollständig. Sie können die Konfiguration weiterhin exportieren.",
     "exportWorkflowTitle": "Workflow exportieren",

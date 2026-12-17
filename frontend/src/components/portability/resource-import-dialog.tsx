@@ -16,6 +16,7 @@ import {
   Label,
 } from "@/components/ui";
 import { ImportResourceChoice } from "./import-resource-choice";
+import { ImportedProjectSandbox } from "./imported-project-sandbox";
 import { OmissionNotice } from "./omission-notice";
 import { plannedOmissions, updateImportChoice } from "@/lib/bundle-review";
 import { CodeArea } from "@/components/ui/code-area";
@@ -242,6 +243,14 @@ function ImportResourceContent({
                 }
                 completed
               />
+              {rootKind === "project" && (
+                <ImportedProjectSandbox
+                  receipt={receipt}
+                  resources={
+                    document?.bundle.resources ?? zip.transfer.data?.preview?.bundle.resources ?? []
+                  }
+                />
+              )}
               {receipt.skipped.length > 0 && (
                 <p className="text-muted-foreground text-sm">{t("skippedHint")}</p>
               )}

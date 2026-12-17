@@ -438,7 +438,9 @@ A project opens on **Chats** by default; an explicit tab link still opens that t
 
 Open a project and select **Export**. Choose the linked definitions to include. For ZIP, select up to 500 files and folders. Select a folder such as `reports/` to preserve it even when empty. Select its files separately. The API accepts the same paths in `project_paths`. Review the content first. A file can contain private information.
 
-In **Projects**, select **Import** and review each mapping. The copy is private and uses stored files. New agents and workflows remain drafts. Copy supported Apps and tables, link existing ones or skip them. Copied Apps open privately with actions and queries disabled until you review and restore the version with bindings. Sharing, credentials, sandbox settings and run history stay with the original project.
+In **Projects**, select **Import** and review each mapping. The copy is private and uses stored files. New agents and workflows remain drafts. Copy supported Apps and tables, link existing ones or skip them. Copied Apps open privately with actions and queries disabled until you review and restore the version with bindings. Sharing, credentials and run history stay with the original project.
+
+With permission to view connections, you can map the source sandbox to a destination. The import keeps files in storage. Review the suggested sandbox after import, then confirm **Move project files** to transfer them. Check the runtime separately in project settings. API clients use the mapped ID from `reused` in a separate `POST /projects/{project_id}/workspace-move` request.
 
 To export current published agent specifications and workflow graphs, select **Use published agents and workflows instead of drafts**. The project keeps its current settings. Publish the root agent or workflow first if you choose this option.
 

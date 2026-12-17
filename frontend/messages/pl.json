@@ -31739,6 +31739,7 @@
     "exportProjectDescription": "Wybierz zawartość prywatnej kopii projektu.",
     "projectRootDefinition": "Ustawienia projektu · wymagane",
     "projectFiles": "Pliki projektu",
+    "sourceRuntime": "Projekt źródłowy korzystał ze środowiska {runtime}. Po przeniesieniu plików sprawdź środowisko w ustawieniach projektu.",
     "projectFilesHint": "Wybierz do 500 plików i folderów. Folder z końcowym / kopiuje się bez zawartości. Przed eksportem sprawdź, czy pliki zawierają dane poufne.",
     "projectFilesUnavailable": "Lista plików jest niepełna. Nadal możesz wyeksportować konfigurację.",
     "exportWorkflowTitle": "Eksportuj workflow",
