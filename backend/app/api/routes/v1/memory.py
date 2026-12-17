@@ -37,6 +37,8 @@ from app.schemas.memory import (
     MemoryClaimRead,
     MemoryClaimShare,
     MemoryConflictResolve,
+    MemoryEmbeddingConfigRead,
+    MemoryEmbeddingConfigUpdate,
     MemoryErasureResult,
     MemoryInboxDecisionCount,
     MemoryInboxRuleRead,
@@ -144,6 +146,34 @@ async def memory_inbox_shadow_model(
 ) -> Any:
     """Compare shadow model recommendations with the deterministic decision."""
     return await service.inbox_shadow_counts(ctx, version)
+
+
+@router.get("/embedding-config", response_model=MemoryEmbeddingConfigRead | None)
+async def memory_embedding_config(service: MemorySvc, ctx: Auth) -> Any:
+    """Read the organization's semantic memory embedding settings and backfill progress."""
+    return await service.embedding_config(ctx)
+
+
+@router.put(
+    "/embedding-config",
+    response_model=MemoryEmbeddingConfigRead,
+    dependencies=[Depends(limit_memory_write)],
+)
+async def set_memory_embedding_config(
+    data: MemoryEmbeddingConfigUpdate, service: MemorySvc, ctx: Auth
+) -> Any:
+    """Configure or change the embedding provider/model used for semantic claim recall."""
+    return await service.update_embedding_config(ctx, data)
+
+
+@router.delete(
+    "/embedding-config",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(limit_memory_write)],
+)
+async def delete_memory_embedding_config(service: MemorySvc, ctx: Auth) -> None:
+    """Disable semantic memory embeddings and remove stored claim vectors."""
+    await service.delete_embedding_config(ctx)
 
 
 @router.get("/object-backfill", response_model=MemoryObjectBackfillRead | None)

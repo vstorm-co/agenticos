@@ -625,6 +625,13 @@ class BackfillMemoryObjects(Payload):
     cutoff: datetime
 
 
+class EmbedMemoryClaims(Payload):
+    """Embed newly recorded claims or one backfill batch for an organization."""
+
+    organization_id: UUID
+    claim_ids: list[UUID] | None = None
+
+
 class LookThroughWatch(Payload):
     """One person's watch over one of their connections, due for a look (#2301)."""
 
@@ -1165,6 +1172,14 @@ BACKFILL_MEMORY_OBJECTS = Task(
     timeout=timedelta(minutes=1),
     priority=Priority.BULK,
 )
+EMBED_MEMORY_CLAIMS = Task(
+    kind="embed-memory-claims",
+    payload_type=EmbedMemoryClaims,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=2),
+    priority=Priority.BULK,
+)
 # One attempt, like the nightly look: a model call on the person's limit, and the
 # watch's next look is the retry.
 LOOK_THROUGH_WATCH = Task(
@@ -1617,6 +1632,7 @@ TASKS: dict[str, TaskKind] = {
         DELIVER_MEMORY_INBOX,
         SHADOW_MEMORY_INBOX,
         BACKFILL_MEMORY_OBJECTS,
+        EMBED_MEMORY_CLAIMS,
         LOOK_THROUGH_WATCH,
         BRIEF_PERSON,
         INSTALL_ROLE_PACK,

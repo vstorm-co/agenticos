@@ -43,6 +43,7 @@ from app.repositories import memory_claim as claim_repo
 from app.repositories.memory_claim import ClaimScope
 from app.schemas.decision_episode import DecisionEpisode
 from app.schemas.memory import MemoryObjectRef, MemoryRelationRef, MemoryValue
+from app.services.memory import _embeddings
 from app.services.memory_inbox_policy import queue_inbox_change
 
 MAX_STATEMENT = 600
@@ -357,6 +358,9 @@ async def remember(
         episode=episode_data,
     )
     await claim_repo.bump_revision(db, organization_id=organization_id, scope_key=scope.scope_key)
+    await _embeddings.enqueue_claim_embedding(
+        db, organization_id=organization_id, claim_ids=[claim.id]
+    )
     await queue_inbox_change(db, claim=claim, previous=previous_accepted)
     return Remembered(claim, created=True, disputed=disputed)
 
@@ -470,6 +474,9 @@ async def amend_observation(
         episode=episode.model_dump(mode="json") if episode is not None else row.episode,
     )
     await claim_repo.bump_revision(db, organization_id=row.organization_id, scope_key=row.scope_key)
+    await _embeddings.enqueue_claim_embedding(
+        db, organization_id=row.organization_id, claim_ids=[fixed.id]
+    )
     return fixed
 
 
@@ -691,6 +698,9 @@ async def recall(
     object_id: UUID | None = None,
     related_to: UUID | None = None,
     subject: str | None = None,
+    query_embedding: Sequence[float] | None = None,
+    embedding_model: str | None = None,
+    embedding_dim: int | None = None,
 ) -> list[MemoryClaim]:
     """Best matches in the caller's scope, either current or explicitly historical."""
     terms = search_terms(query)
@@ -705,6 +715,9 @@ async def recall(
         object_id=object_id,
         related_to=related_to,
         subject=normalise_subject(subject),
+        query_embedding=query_embedding,
+        embedding_model=embedding_model,
+        embedding_dim=embedding_dim,
     )
 
 
@@ -809,7 +822,7 @@ async def consolidate(db: AsyncSession, *, organization_id: UUID, scope_key: str
                 db, organization_id=organization_id, scope_key=scope_key, consolidation_key=key
             )
             if known is None:
-                await claim_repo.create(
+                derived = await claim_repo.create(
                     db,
                     organization_id=organization_id,
                     scope_key=scope_key,
@@ -822,6 +835,9 @@ async def consolidate(db: AsyncSession, *, organization_id: UUID, scope_key: str
                     observed_at=datetime.now(UTC),
                     derived_from=[str(claim.id) for claim in inferred],
                     consolidation_key=key,
+                )
+                await _embeddings.enqueue_claim_embedding(
+                    db, organization_id=organization_id, claim_ids=[derived.id]
                 )
                 for claim in inferred:
                     await claim_repo.set_status(db, claim, "merged")

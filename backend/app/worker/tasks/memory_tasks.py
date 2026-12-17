@@ -14,10 +14,12 @@ from app.agents.audience import RunAudience
 from app.db.session import get_db_context
 from app.repositories import memory_claim as claim_repo
 from app.services.memory import MemoryService, claims, corrections, extraction
+from app.services.memory import _embeddings as claim_embeddings
 from app.services.memory_inbox import classify_memory_inbox, deliver_memory_inbox
 from app.worker.jobs import (
     BackfillMemoryObjects,
     DeliverMemoryInbox,
+    EmbedMemoryClaims,
     ExtractMemory,
     LearnFromCorrection,
 )
@@ -66,6 +68,21 @@ async def shadow_memory_change(payload: DeliverMemoryInbox) -> int:
 async def backfill_memory_objects(payload: BackfillMemoryObjects) -> int:
     async with get_db_context() as db:
         return await MemoryService(db).continue_object_backfill(payload)
+
+
+async def embed_memory_claims(payload: EmbedMemoryClaims) -> int:
+    """Embed one batch of memory claims and re-enqueue if a backfill has more."""
+    async with get_db_context() as db:
+        count = await claim_embeddings.embed_pending_claims(
+            db,
+            organization_id=payload.organization_id,
+            claim_ids=payload.claim_ids,
+        )
+        if payload.claim_ids is None and count >= claim_embeddings.EMBED_BATCH_SIZE:
+            await claim_embeddings.enqueue_claim_embedding(
+                db, organization_id=payload.organization_id
+            )
+        return count
 
 
 async def consolidate_memory() -> int:
