@@ -43,6 +43,7 @@ from app.agents.computer_on_use import (
     ComputerAccessRequest,
     RequestComputerOnUse,
 )
+from app.agents.instruction_authority import STANDING_TEXTS_RESOURCE, StandingText
 from app.agents.isolation import RunIsolation
 from app.agents.manifest import RecordedRequest, RunRecorder
 from app.agents.model_resolver import ModelRequestSpec
@@ -75,6 +76,7 @@ from app.db.models.personal_model_key import PersonalModelKey
 from app.schemas.local_target import LocalTarget
 from app.services.agent_registry import DELEGATION_CAPABILITY_ID, AgentRegistryService
 from app.services.agent_runner import (
+    SPECIALIST_FRAME,
     AdmittedAs,
     AgentRunnerService,
     RecordedDelegation,
@@ -82,7 +84,11 @@ from app.services.agent_runner import (
     month_start,
 )
 from app.services.device_hub import DeviceWorkspace
-from app.services.mcp_connection import ResolvedMcpToolsets, UnavailablePersonalService
+from app.services.mcp_connection import (
+    AccountNote,
+    ResolvedMcpToolsets,
+    UnavailablePersonalService,
+)
 from tests.test_agent_runner import _resolved_model
 
 pytestmark = pytest.mark.anyio
@@ -993,6 +999,46 @@ class TestAPublishedDelegate:
         assert delegate.kwargs["read_alone"] is not (shared or quotes_others)
         assert delegate.kwargs["quotes_others"] is quotes_others
 
+    async def test_it_is_told_its_own_accounts_as_information_and_never_its_callers(self):
+        """Account labels are members' writing: each level gets the notes on what it reaches."""
+        delegate_id = uuid.uuid4()
+        pinned = _version(
+            delegate_id,
+            AgentSpec(name="Linear Bot", mcp_servers=[OrgMcpServerRef(connection_id=uuid.uuid4())]),
+        )
+        spec = _delegating(
+            subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
+        )
+        parents = [
+            AccountNote("outlook", "outlook", "Parent mailbox", "organization"),
+            AccountNote("outlook", "outlook_b", "Parent second", "organization"),
+        ]
+        delegates = [
+            AccountNote("linear", "linear", "Child workspace", "organization"),
+            AccountNote("linear", "linear_b", "Child second", "organization"),
+        ]
+
+        with patch(
+            f"{RUNNER}.build_toolsets_for_agent",
+            new=AsyncMock(
+                side_effect=[
+                    ResolvedMcpToolsets([], [], accounts=parents),
+                    ResolvedMcpToolsets([], [], accounts=delegates),
+                ]
+            ),
+        ):
+            prepared = await _prepare(spec, versions={pinned.id: pinned})
+            delegate = prepared.built("linear-bot")
+
+        (own,) = delegate["resources"][STANDING_TEXTS_RESOURCE]
+        assert (own.source, own.authority) == ("account_labels", "none")
+        assert "Child workspace" in own.text and "Parent mailbox" not in own.text
+        assert "Child workspace" not in delegate["spec"].instructions
+        parent_texts = prepared.resources[STANDING_TEXTS_RESOURCE]
+        assert any("Parent mailbox" in text.text for text in parent_texts)
+        assert all("Child workspace" not in text.text for text in parent_texts)
+        assert "Parent mailbox" not in prepared.build.call_args_list[0].args[0].instructions
+
     async def test_it_answers_with_the_environments_test_connections_too(self):
         """Staging means the sandbox CRM at every level of the tree: a delegate
         binding the production CRM must not be the way an eval reaches it."""
@@ -1587,6 +1633,19 @@ class TestASpecialistTheModelInvents:
         assert spec.observability.content == "none"
         assert spec.observability.token_secret_id is None
 
+    async def test_the_brief_its_parent_wrote_is_the_users_and_never_its_instructions(self):
+        """A model-written brief is the child's task, sent at `user` below the platform frame."""
+        prepared = await _prepare(_delegating(allow_dynamic=True), profiles=[_profile("fast")])
+
+        built = prepared.invented(model="fast")
+
+        assert built["spec"].instructions.startswith(SPECIALIST_FRAME)
+        assert "Be brief." not in built["spec"].instructions
+        assert built["resources"][STANDING_TEXTS_RESOURCE] == [
+            StandingText("specialist_instructions", "Be brief.")
+        ]
+        assert StandingText("specialist_instructions", "Be brief.").authority == "user"
+
     async def test_one_invented_by_a_delegate_follows_that_delegates_own_mode(self):
         """A published delegate is reviewed on its own spec, so what a specialist
         it invents may record is its author's answer and not its caller's."""
@@ -1692,7 +1751,7 @@ class TestASpecialistTheModelInvents:
         built = prepared.invented(model="fast")
 
         assert built["shared_budget"] is prepared.prepared.built.budget
-        assert built["spec"].instructions.startswith("Be brief.\n\n")
+        assert built["spec"].instructions.startswith(f"{SPECIALIST_FRAME}\n\n")
         assert "## AgenticOS apps and execution environments" in built["spec"].instructions
         assert "### Selected for this run" not in built["spec"].instructions
         assert built["model"].label == "fast"
@@ -1725,6 +1784,7 @@ class TestASpecialistTheModelInvents:
             "kb_vector_scopes": {},
             "skills": [],
             "context_files": [],
+            STANDING_TEXTS_RESOURCE: [StandingText("specialist_instructions", "Be brief.")],
         }
         assert built["secrets"] == {}
         assert built["extra_toolsets"] == []

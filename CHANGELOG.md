@@ -29,13 +29,28 @@ Two things are versioned separately from this file and worth knowing about:
   stay the system prompt. The run manifest names each source and its level,
   never its text. A realtime voice call is unchanged. See
   [instruction authority](docs/security.md#instruction-authority). (#3562)
+- A channel's name, purpose, topic and members, and the names, labels and
+  addresses of connected accounts, now go to the model as information only,
+  outside the system prompt. A placeholder such as `{channel_name}` in a
+  binding's text stays as written and refers to that value. The brief a model
+  writes for a dynamic specialist reaches the specialist as the user's request,
+  below a fixed platform frame, instead of as its system prompt. The run
+  manifest records these sources and their levels, and keeps no channel
+  details. (#4153)
+- When you connect a personal MCP account from the Agent Builder or chat,
+  the form now submits every requested credential field and the version of
+  the server definition you reviewed. This fixes rejected connections to
+  servers that require several credentials. (#4194)
+- A voice call no longer sends an MCP server's instructions to the realtime
+  model, because a realtime session has no channel for information-only text
+  yet. The server's tools stay available in the call. Project instructions,
+  skills, context files, the person's details and account labels stay in the
+  call's instructions. See
+  [voice conversations](docs/voice.md#what-a-call-can-use). (#4184)
 
 ### Fixed
 
-- Connecting your own account to an MCP server that asks for several
-  credentials now works from the Agent Builder and from chat. The form left
-  out the values typed into those fields, so the connection was refused with
-  "Reload the server definition and authorize its fields again". (#4194)
+- Worker runs link to their traces, and each chat turn on a shared connection has its own trace. A run parked and resumed continues its original trace; a run parked before this change, which saved no parent, links to the trace of its resumed part. (#4102)
 
 ### Upgrading
 
@@ -44,6 +59,8 @@ Two things are versioned separately from this file and worth knowing about:
   agent's own instructions. A run paused before the upgrade keeps its earlier
   turns as they were sent, and states each skill it read again at the new level
   when it continues.
+- An agent that relied on an MCP server's instructions in voice calls should
+  copy the rules it needs into its own instructions.
 
 ## [1.126.0] - 2026-12-16
 

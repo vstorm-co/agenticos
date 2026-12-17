@@ -496,9 +496,10 @@ def build_agent(
     configured, instruction_sources = by_authority(
         configured, (resources or {}).get(STANDING_TEXTS_RESOURCE, ()), realtime=voice is not None
     )
-    served_toolsets = extra_toolsets or []
+    served_toolsets, server_blocks, server_sources = instructions_apart(extra_toolsets or [])
+    # A realtime session has no channel for information-only text, so a call
+    # serves the servers' tools without what the servers say about them.
     if voice is None:
-        served_toolsets, server_blocks, server_sources = instructions_apart(served_toolsets)
         configured += server_blocks
         instruction_sources += server_sources
 
