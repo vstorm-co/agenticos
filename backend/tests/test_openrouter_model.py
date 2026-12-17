@@ -47,6 +47,7 @@ AZURE_REFUSAL = (
     "messages.1.content.0: Invalid `signature` in `thinking` block. "
     "The block is bound to a different conversation."
 )
+ANTHROPIC_SIGNATURE_REFUSAL = "messages.1.content.0: Invalid `signature` in `thinking` block"
 
 
 def _completion(message: dict[str, object], finish_reason: str = "stop") -> httpx2.Response:
@@ -244,7 +245,7 @@ async def test_a_retry_sends_the_reasoning_back_as_it_arrived():
     assert [call["id"] for call in echoed["tool_calls"]] == ["toolu_1"]
 
 
-@pytest.mark.parametrize("refusal", [REFUSAL, AZURE_REFUSAL])
+@pytest.mark.parametrize("refusal", [REFUSAL, AZURE_REFUSAL, ANTHROPIC_SIGNATURE_REFUSAL])
 async def test_a_refused_retry_is_resent_without_the_reasoning(refusal: str):
     openrouter = OpenRouter(
         _first_answer(), _refused(refusal), _completion(_answer_call("toolu_2", "pass"))
