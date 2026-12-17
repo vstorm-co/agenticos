@@ -600,6 +600,10 @@ A third kind sits below the inline one: a **dynamic specialist**, invented by th
 model at run time under
 [`allow_dynamic`](https://vstorm-co.github.io/agenticos/reference/capabilities/#delegation).
 
+The brief the model writes for it reaches the specialist as the user's request,
+below the platform's own instructions, never as its system prompt
+([instruction authority](https://vstorm-co.github.io/agenticos/security/#instruction-authority)).
+
 It is a specialist that is not even written down in a parent's spec, and it is
 persisted nowhere — keeping one would mean publishing an agent, and publishing is a
 person's action.
