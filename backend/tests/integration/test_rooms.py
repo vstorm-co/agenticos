@@ -478,7 +478,9 @@ async def test_deleting_an_account_steps_its_owner_out_of_every_room(db: AsyncSe
     room they owned is handed on or archived rather than left with no owner."""
     from app.services.user import UserService
 
-    org = await _org(db, "ada", "grace", "linus")
+    # The first person creates the organization, and its sole owner cannot be
+    # deleted; Ada is only a member of both, so her account can go.
+    org = await _org(db, "boss", "ada", "grace", "linus")
     elsewhere = await _org(db, "eve")
     service = RoomService(db)
     shared = await service.create(org.ctx("ada"), RoomCreate(name="Launch", visibility="private"))
