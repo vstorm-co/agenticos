@@ -1,5 +1,5 @@
 ---
-source_sha: "b8cd8ba3b7c9"
+source_sha: "b2cc9e56c0aa"
 ---
 
 # Integrierte Integrationen { #built-in-integrations }
@@ -69,7 +69,7 @@ Google: Gmail (Suche, Lesen, Labels, Entwurf/Versand), Calendar (Termine und Ver
 
 Microsoft: Outlook-Mail, Calendar, OneDrive/SharePoint-Dateien, Excel, Word-Dokumente sowie Teams-Chats und -Kanäle. Slack bietet Suche, eigene Erwähnungen, Verlauf/Threads, Kanäle/Benutzer, Nachschlagen, Beiträge/Antworten, DMs und Reaktionen. IMAP liest und sucht, ohne Nachrichten als gelesen zu markieren.
 
-Ein als eigenes Konto verbundener Google- oder Outlook-Kalender zeigt Sie anderen auch als **In einer Besprechung** ([Wer erreichbar ist](console.md#presence)). Etwa alle fünf Minuten fragt AgenticOS dieses Konto nach Ihren belegten Zeiten in den nächsten acht Stunden und behält nur, wann die laufende Besprechung endet; Outlook braucht dafür ein Geschäfts- oder Schulkonto. **Besprechungen aus meinem Kalender zeigen** unter **Status** im Kontomenü schaltet das ab.
+Ein als eigenes Konto verbundener Google- oder Outlook-Kalender zeigt Sie anderen auch als **In einer Besprechung** ([Wer erreichbar ist](console.md#presence)). Etwa alle fünf Minuten fragt AgenticOS dieses Konto nach Ihren belegten Zeiten in den nächsten acht Stunden und behält nur, wann die laufende Besprechung endet; Outlook braucht dafür ein Geschäfts- oder Schulkonto. **Besprechungen aus meinem Kalender zeigen** unter **Status** im Kontomenü schaltet das ab. Bei einem Konto, das verbunden wurde, bevor AgenticOS Besprechungen zeigte, ist das ausgeschaltet, bis Sie es dort einschalten.
 
 Verbundene Drive-, SharePoint- und Slack-Leser beziehen vor jeder Provideranfrage das Token des autorisierten Kontos erneut. Lange Synchronisierungen können OAuth dadurch erneuern, ohne Refresh-Secrets in der Connector-Konfiguration zu speichern. Der Entzug der Eingabekontofreigabe stoppt auch natives Trigger-Polling vor dem Tokenzugriff. Microsoft-Dateitrigger erkennen eigene Änderungen von Anwendungskonten anhand des konfigurierten Benutzers und der Anwendungs-ID; der standardmäßige Eigenänderungsfilter unterdrückt sie.
 

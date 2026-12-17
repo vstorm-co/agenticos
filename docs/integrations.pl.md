@@ -1,5 +1,5 @@
 ---
-source_sha: "b8cd8ba3b7c9"
+source_sha: "b2cc9e56c0aa"
 ---
 
 # Wbudowane integracje { #built-in-integrations }
@@ -69,7 +69,7 @@ Produkty Google: Gmail (wyszukiwanie, odczyt, etykiety, szkice i wysyłka), Cale
 
 Produkty Microsoft: Outlook mail, Calendar, pliki OneDrive/SharePoint, Excel, dokumenty Word oraz rozmowy i kanały Teams. Slack oferuje wyszukiwanie, wzmianki o mnie, historię i wątki, kanały i użytkowników, publikację, odpowiedzi, DM i reakcje. IMAP wyszukuje i czyta wiadomości bez oznaczania ich jako przeczytane.
 
-Kalendarz Google lub Outlook podłączony jako Twoje konto pokazuje Cię też innym jako **Na spotkaniu** ([Kto jest osiągalny](console.md#presence)). Mniej więcej co pięć minut AgenticOS pyta to konto o Twoje zajęte godziny w najbliższych ośmiu godzinach i zapisuje tylko, kiedy kończy się bieżące spotkanie; Outlook wymaga do tego konta służbowego lub szkolnego. **Pokazuj spotkania z mojego kalendarza** w menu **Status** w menu konta to wyłącza.
+Kalendarz Google lub Outlook podłączony jako Twoje konto pokazuje Cię też innym jako **Na spotkaniu** ([Kto jest osiągalny](console.md#presence)). Mniej więcej co pięć minut AgenticOS pyta to konto o Twoje zajęte godziny w najbliższych ośmiu godzinach i zapisuje tylko, kiedy kończy się bieżące spotkanie; Outlook wymaga do tego konta służbowego lub szkolnego. **Pokazuj spotkania z mojego kalendarza** w menu **Status** w menu konta to wyłącza. Konto podłączone, zanim AgenticOS zaczął pokazywać spotkania, ma to wyłączone, dopóki nie włączysz tego tam.
 
 Czytniki Drive, SharePoint i Slack pobierają token uprawnionego konta przed każdym żądaniem do dostawcy. Długi sync może dzięki temu odnowić OAuth bez przechowywania sekretów odświeżania w konfiguracji konektora. Cofnięcie grantu do konta wejściowego zatrzymuje też polling natywnych triggerów przed otwarciem tokenu. Triggery plików Microsoft rozpoznają własne edycje konta aplikacyjnego po skonfigurowanym użytkowniku i identyfikatorze aplikacji; domyślny filtr je pomija.
 

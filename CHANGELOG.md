@@ -32,7 +32,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Upgrading
 
 - Migration `backend/alembic/versions/0492_user_statuses.py` adds the `user_statuses` table, which holds the Focus or Away a person sets. It starts empty.
-- Migration `backend/alembic/versions/0493_user_calendar_presence.py` adds `users.calendar_presence`, on for everybody. A worker job, `read-calendar-presence`, runs every five minutes and reads the free/busy times of each personal Google Calendar or Outlook Calendar account connected with calendar permission.
+- Migration `backend/alembic/versions/0493_user_calendar_presence.py` adds `users.calendar_presence`. It starts off for everybody who had already connected a Google or Microsoft account, since that consent was given for their agents, and on for everybody else; each person can change it under **Status**. A worker job, `read-calendar-presence`, runs every five minutes and reads the free/busy times of each personal Google Calendar or Outlook Calendar account connected with calendar permission.
 
 ## [1.126.0] - 2026-12-16
 

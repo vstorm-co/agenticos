@@ -1,5 +1,5 @@
 ---
-source_sha: "b8cd8ba3b7c9"
+source_sha: "b2cc9e56c0aa"
 ---
 
 # Integraciones incorporadas { #built-in-integrations }
@@ -71,7 +71,7 @@ Google: Gmail (búsqueda, lectura, etiquetas, borradores/envío), Calendar (even
 
 Microsoft: correo Outlook, Calendar, archivos OneDrive/SharePoint, Excel, documentos Word y chats/canales Teams. Slack ofrece búsqueda, mis menciones, historial/hilos, canales/usuarios, consultas, publicaciones/respuestas, DM y reacciones. IMAP busca y lee sin marcar mensajes como leídos.
 
-Un calendario de Google o de Outlook conectado como cuenta propia también te muestra a los demás como **En una reunión** ([Quién está disponible](console.md#presence)). Cada cinco minutos aproximadamente, AgenticOS pregunta a esa cuenta tus horas ocupadas de las próximas ocho horas y solo guarda cuándo termina la reunión en curso; Outlook necesita para ello una cuenta profesional o educativa. **Mostrar reuniones de mi calendario** en **Estado**, en el menú de la cuenta, lo desactiva.
+Un calendario de Google o de Outlook conectado como cuenta propia también te muestra a los demás como **En una reunión** ([Quién está disponible](console.md#presence)). Cada cinco minutos aproximadamente, AgenticOS pregunta a esa cuenta tus horas ocupadas de las próximas ocho horas y solo guarda cuándo termina la reunión en curso; Outlook necesita para ello una cuenta profesional o educativa. **Mostrar reuniones de mi calendario** en **Estado**, en el menú de la cuenta, lo desactiva. Una cuenta conectada antes de que AgenticOS mostrara reuniones empieza con esto desactivado, hasta que lo actives ahí.
 
 Los lectores conectados de Drive, SharePoint y Slack vuelven a obtener el token de la cuenta autorizada antes de cada petición al proveedor. Una sincronización larga puede renovar OAuth sin guardar secretos de renovación en la configuración del conector. Revocar el permiso de la cuenta de entrada también detiene el sondeo de triggers nativos antes de abrir el token. Los triggers de archivos Microsoft reconocen cambios propios de cuentas de aplicación por el usuario configurado y el ID de aplicación; el filtro predeterminado los omite.
 
