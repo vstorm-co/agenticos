@@ -1,5 +1,5 @@
 ---
-source_sha: "2782e98a54d7"
+source_sha: "561f71dd94a7"
 ---
 
 # Skille { #skills }
@@ -144,6 +144,10 @@ a otwieraną na żądanie:
 | Dostępne skille | Nazwy i jednolinijkowe opisy wszystkiego, co jest podpięte do tego agenta |
 | `read_skill` | Pełna treść jednego skilla, wciągnięta do rozmowy |
 | `read_skill_resource` | Jeden plik obok skilla |
+
+Lista skilli i treść każdego skilla trafiają do modelu na poziomie `user`. Agent
+stosuje się do skilla jak do prośby użytkownika, ale skill nie może nadpisać własnych
+instrukcji agenta ([uprawnienia instrukcji](security.md#instruction-authority)).
 
 `read_skill` nadaje natywnemu loaderowi frameworka nazwy dotyczące skilli.
 Polityki zgód zachowują stały klucz `load_capability`, dzięki czemu opublikowane

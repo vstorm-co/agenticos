@@ -23,7 +23,7 @@ from app.core.exceptions import AlreadyExistsError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_workspace import AgentWorkspace
 from app.repositories import agent_workspace as workspace_repo
-from app.services.agent_runner import _in_project
+from app.services.agent_runner import _in_project, _project_reference
 from app.services.sandbox_workspace import (
     SandboxWorkspaceService,
     WorkspaceContents,
@@ -174,10 +174,12 @@ class TestARunInAProject:
         assert spec.instructions.startswith("You write.\n\n## Project context")
         assert f"Current project_id is {project.id}" in spec.instructions
         assert "scope='project'" in spec.instructions and "create_task" in spec.instructions
-        assert "The Q3 launch." in spec.instructions
-        assert "Cite sources." in spec.instructions
-        assert "<project_reference>" in spec.instructions
-        assert "within your own and the platform's rules" in spec.instructions
+        assert "The Q3 launch." not in spec.instructions
+        assert "Cite sources." not in spec.instructions
+        reference = _project_reference(project)
+        assert reference.source == "project"
+        assert "The Q3 launch." in reference.text and "Cite sources." in reference.text
+        assert "within your own and the platform's rules" in reference.text
 
     def test_a_files_only_project_does_not_remove_the_agents_own_coding_toolchain(self) -> None:
         coder = AgentSpec(
