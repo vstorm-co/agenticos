@@ -113,19 +113,37 @@ async def test_project_zip_rebinds_links_and_keeps_drafts_inactive(
     body = b"binary\x00file"
     read = AsyncMock(return_value=body)
     monkeypatch.setattr(ProjectService, "file_bytes", read)
+    contents = SimpleNamespace(
+        entries=[
+            {"path": "/docs", "is_dir": True},
+            {"path": "/docs/empty/", "is_dir": True},
+            {"path": "/docs/input.bin", "is_dir": False},
+        ],
+        unreadable_reason=None,
+        truncated=False,
+    )
+    monkeypatch.setattr(ProjectService, "files", AsyncMock(return_value=(None, None, contents)))
     bundle, staged = await service.selected_agent(
         ctx,
         project,
         options,
         root_kind=Kind.PROJECT,
         asset_directory=tmp_path,
-        project_paths=("docs/input.bin",),
+        project_paths=("docs/input.bin", "docs/empty/", "docs/"),
     )
     get.assert_awaited_with(ctx, project, perm=Perm.PROJECTS_EDIT)
     read.assert_awaited_once_with(ctx, project, path="docs/input.bin")
     assert "DO NOT COPY" not in bundle.model_dump_json()
     assert len(bundle.resources) == 4 and bundle.agenticos_version
-    assert len(bundle.assets) == 1
+    assert len(bundle.assets) == 3
+    assert {a.name for a in bundle.assets if a.is_directory} == {"docs", "docs/empty"}
+    original = next(a for a in bundle.assets if not a.is_directory)
+    assert "is_directory" not in original.model_dump()
+    invalid = original.model_copy(update={"is_directory": True})
+    with pytest.raises(ValidationError, match="directory markers"):
+        type(bundle).model_validate({**bundle.model_dump(), "assets": [invalid]})
+    with pytest.raises(BadRequestError, match="cannot contain"):
+        check_files((original, original.model_copy(update={"name": "docs"})), 100)
     assert hydrate_text(bundle, staged).resources == bundle.resources
     path = tmp_path / "test.zip"
     _write_zip(path, bundle, staged)
@@ -179,6 +197,8 @@ async def test_project_zip_rebinds_links_and_keeps_drafts_inactive(
     assert add.await_args is not None
     assert {item.resource_id for item in add.await_args.args[2]} == {new_agent, new_workflow}
     assert receipt.skipped == (f"app/{app}",)
+    create_folder = AsyncMock()
+    monkeypatch.setattr(ProjectService, "add_folder", create_folder)
     monkeypatch.setattr(ProjectService, "add_file", attach)
     row = _row(ctx)
     row.phase = "apply"
@@ -202,12 +222,23 @@ async def test_project_zip_rebinds_links_and_keeps_drafts_inactive(
     )
     assert row.status == "ready"
     attach.assert_awaited_once_with(ctx, new_project, path="docs/input.bin", data=body)
+    assert [call.kwargs["path"] for call in create_folder.await_args_list] == ["docs", "docs/empty"]
+    for unavailable in ("missing/", "docs/input.bin/"):
+        with pytest.raises(BadRequestError, match="complete project listing"):
+            await export_files(
+                mock_db_session, ctx, target.resources[0], (unavailable,), folder, budget=100
+            )
+    contents.truncated = True
+    with pytest.raises(BadRequestError, match="complete project listing"):
+        await export_files(
+            mock_db_session, ctx, target.resources[0], ("docs/",), folder, budget=100
+        )
     with pytest.raises(BadRequestError, match="500 linked"):
         listing.return_value = SimpleNamespace(total=500)
         await service.export_resource(ctx, Kind.PROJECT, project)
     with pytest.raises(BadRequestError, match="project root"):
         require_project_root(agent_snapshot(AgentSpec(name="No project"), source_id=agent))
-    for paths in ((), (".env",), ("a/../b",), ("same", "same")):
+    for paths in ((), (".env",), ("a/../b",), ("same", "same"), ("docs/", "docs")):
         with pytest.raises(BadRequestError):
             await export_files(mock_db_session, ctx, target.resources[0], paths, folder, budget=100)
     with pytest.raises(BadRequestError, match="transfer limits"):

@@ -31739,7 +31739,7 @@
     "exportProjectDescription": "Wybierz zawartość prywatnej kopii projektu.",
     "projectRootDefinition": "Ustawienia projektu · wymagane",
     "projectFiles": "Pliki projektu",
-    "projectFilesHint": "Wybierz do 500 plików. Przed eksportem sprawdź, czy zawierają dane poufne.",
+    "projectFilesHint": "Wybierz do 500 plików i folderów. Folder z końcowym / kopiuje się bez zawartości. Przed eksportem sprawdź, czy pliki zawierają dane poufne.",
     "projectFilesUnavailable": "Lista plików jest niepełna. Nadal możesz wyeksportować konfigurację.",
     "exportWorkflowTitle": "Eksportuj workflow",
     "exportWorkflowDescription": "Wybierz definicję workflow i powiązane treści do dołączenia.",

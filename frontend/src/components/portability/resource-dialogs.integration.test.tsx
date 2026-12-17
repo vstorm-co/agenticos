@@ -774,7 +774,11 @@ it("exports only explicitly selected project files, with no hidden files or impl
   expect(records).not.toBeChecked();
   await userEvent.click(records);
   await userEvent.click(file);
+  const folder = screen.getByRole("checkbox", { name: "docs/" });
+  expect(folder).not.toBeChecked();
+  await userEvent.click(folder);
   const notes = screen.getByRole("checkbox", { name: "docs/notes.txt" });
+  expect(notes).not.toBeChecked();
   await userEvent.click(notes);
   await userEvent.click(notes);
   expect(notes).not.toBeChecked();
@@ -786,7 +790,7 @@ it("exports only explicitly selected project files, with no hidden files or impl
       { "project/id": ["definition", "project_files"], "table/id": ["definition", "table_rows"] },
       expect.any(String),
       "project",
-      ["docs/report.pdf"],
+      ["docs/report.pdf", "docs/"],
       true,
     ),
   );

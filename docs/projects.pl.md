@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "bce3c3e0a419"
+source_sha: "13ead4b366ab"
 ---
 
 # Projekty { #projects }
@@ -440,7 +440,7 @@ Projekt domyślnie otwiera kartę **Chaty**; link wskazujący konkretną kartę 
 
 ## Kopiowanie projektu { #copy-a-project }
 
-Otwórz projekt i wybierz **Eksportuj**. Wskaż powiązane definicje. Aby skopiować pliki, wybierz ZIP i zaznacz poszczególne pliki. Najpierw sprawdź ich zawartość, bo mogą zawierać prywatne informacje.
+Otwórz projekt i wybierz **Eksportuj**. Wskaż powiązane definicje. Wybierz ZIP i zaznacz do 500 plików i folderów. Zaznacz folder, np. `reports/`, aby zachować go nawet wtedy, gdy jest pusty. Pliki w nim zaznacz osobno. API przyjmuje te same ścieżki w polu `project_paths`. Najpierw sprawdź ich zawartość, bo mogą zawierać prywatne informacje.
 
 W sekcji **Projekty** wybierz **Importuj** i sprawdź każde powiązanie. Kopia jest prywatna i korzysta z przechowywanych plików. Nowi agenci i przepływy pracy pozostają wersjami roboczymi. Możesz skopiować obsługiwane aplikacje i tabele, powiązać istniejące lub je pominąć. Kopie aplikacji są prywatne. Aby włączyć akcje i zapytania, sprawdź i przywróć wersję z powiązaniami. Uprawnienia, dane uwierzytelniające, ustawienia piaskownicy i historia uruchomień pozostają w źródłowym projekcie.
 

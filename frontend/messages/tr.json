@@ -28723,7 +28723,7 @@
     "exportProjectDescription": "Özel proje kopyasının içeriğini seçin.",
     "projectRootDefinition": "Proje ayarları · gerekli",
     "projectFiles": "Proje dosyaları",
-    "projectFilesHint": "En fazla 500 dosya seçin. Dışa aktarmadan önce her dosyada gizli veri olup olmadığını kontrol edin.",
+    "projectFilesHint": "En fazla 500 dosya ve klasör seçin. Sonunda / olan klasörler içerikleri olmadan kopyalanır. Dışa aktarmadan önce dosyalarda gizli veri olup olmadığını kontrol edin.",
     "projectFilesUnavailable": "Dosya listesi eksik. Yapılandırmayı yine de dışa aktarabilirsiniz.",
     "exportWorkflowTitle": "İş akışını dışa aktar",
     "exportWorkflowDescription": "İş akışı tanımını ve bağlı içerikleri seçin.",

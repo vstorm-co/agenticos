@@ -31972,7 +31972,7 @@
     "exportProjectDescription": "Choose what to copy into a private project.",
     "projectRootDefinition": "Project settings · required",
     "projectFiles": "Project files",
-    "projectFilesHint": "Select up to 500 files. Check each for confidential data before exporting.",
+    "projectFilesHint": "Select up to 500 files and folders. A folder ending in / copies only the folder itself. Check each file for confidential data before exporting.",
     "projectFilesUnavailable": "File list incomplete. You can still export the configuration.",
     "exportWorkflowTitle": "Export workflow",
     "exportWorkflowDescription": "Choose the workflow definition and linked content to include.",

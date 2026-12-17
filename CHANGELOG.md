@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Project ZIP exports can keep empty folders. Select a folder to copy its
+  structure and select each file separately. (#4160)
+
 ### Changed
 
 - Text the agent's publisher did not write can no longer override the agent's

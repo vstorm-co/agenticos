@@ -31718,7 +31718,7 @@
     "exportProjectDescription": "Escolha o conteúdo da cópia privada do projeto.",
     "projectRootDefinition": "Configurações do projeto · obrigatórias",
     "projectFiles": "Arquivos do projeto",
-    "projectFilesHint": "Selecione até 500 arquivos. Verifique se há dados confidenciais antes de exportar.",
+    "projectFilesHint": "Selecione até 500 arquivos e pastas. Pastas com / no fim são copiadas sem o conteúdo. Verifique se os arquivos contêm dados confidenciais antes de exportar.",
     "projectFilesUnavailable": "Lista de arquivos incompleta. Você ainda pode exportar a configuração.",
     "exportWorkflowTitle": "Exportar workflow",
     "exportWorkflowDescription": "Escolha a definição do workflow e o conteúdo vinculado.",

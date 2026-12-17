@@ -31742,7 +31742,7 @@
     "exportProjectDescription": "Chọn nội dung cho bản sao dự án riêng tư.",
     "projectRootDefinition": "Cài đặt dự án · bắt buộc",
     "projectFiles": "Tệp dự án",
-    "projectFilesHint": "Chọn tối đa 500 tệp. Kiểm tra dữ liệu bí mật trong từng tệp trước khi xuất.",
+    "projectFilesHint": "Chọn tối đa 500 tệp và thư mục. Thư mục có dấu / ở cuối được sao chép mà không kèm nội dung. Kiểm tra dữ liệu bí mật trong từng tệp trước khi xuất.",
     "projectFilesUnavailable": "Danh sách tệp chưa đầy đủ. Bạn vẫn có thể xuất cấu hình.",
     "exportWorkflowTitle": "Xuất quy trình",
     "exportWorkflowDescription": "Chọn định nghĩa quy trình và nội dung liên kết cần đưa vào.",

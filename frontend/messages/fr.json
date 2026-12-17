@@ -29822,7 +29822,7 @@
     "exportProjectDescription": "Choisissez le contenu de la copie privée du projet.",
     "projectRootDefinition": "Paramètres du projet · obligatoires",
     "projectFiles": "Fichiers du projet",
-    "projectFilesHint": "Sélectionnez jusqu’à 500 fichiers. Vérifiez la présence de données confidentielles avant l’exportation.",
+    "projectFilesHint": "Sélectionnez jusqu’à 500 fichiers et dossiers. Les dossiers terminés par / sont copiés sans leur contenu. Vérifiez les données confidentielles avant l’exportation.",
     "projectFilesUnavailable": "Liste de fichiers incomplète. Vous pouvez toujours exporter la configuration.",
     "exportWorkflowTitle": "Exporter le workflow",
     "exportWorkflowDescription": "Choisissez la définition du workflow et les contenus liés.",
