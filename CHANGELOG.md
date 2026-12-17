@@ -22,6 +22,19 @@ Two things are versioned separately from this file and worth knowing about:
 ### Added
 
 - **Rooms**: conversations people share by membership. The chat list's **Rooms** section lists yours; **New room** opens an open or private one with the people you choose, and **Browse rooms** finds the open ones to join. Only members read a room, whatever their role. Owners add and remove people, rename, change visibility and archive; when the owner leaves, the earliest member takes over, and the last one out archives it. Leaving the organization leaves its rooms. `GET/POST /rooms`, `GET/PATCH /rooms/{id}`, `/rooms/{id}/members`, `/join` and `/leave` do the same over the API, and the new `rooms:create` permission is held by every role but viewer. `ConversationRead.kind` says whether a conversation is a `chat`, a `room` or a `direct` message. Members write to each other in a room: a message reaches every member at once over the chat socket (a `room_message` frame), and no agent answers it. Naming a member with `@` tells them; somebody outside the room is only named. The room list counts each room's unread messages and marks one that names you (`RoomRead.unread_count` and `mentioned`). Naming an agent with `@` in a room asks it: any agent the asker can use answers there for everyone to read, runs as the asker, remembers the room rather than the person, uses none of the asker's own memory or accounts, and waits for the asker to approve platform changes. Replying to a room's message opens its thread in a side panel; a reply to a reply stays in that thread. Every reply in the thread under an agent's answer asks that agent again without `@`, and an agent answering in a thread reads that thread and the room before it, never another thread. An open room has a header with its name, description, people and the agents that answered there, and **Add an agent** starts an `@` in the message box; every message sits on the left under its author's name and the time, and a line over the box says who is typing and which agent is answering. When an agent asked in a room waits for an approval, everybody in the room sees the call under its message and whom it waits for; who may answer it is unchanged, and the answer reaches everybody at once with the name of whoever gave it. `GET /runs/{id}/parked` is readable by the room's members, names that person in `waits_for`, and an open room hears a decision as an `approval_decided` frame. The answer after a decision goes on in the thread it was asked in. A room takes no more agents than the organization's agents-per-chat limit, whichever members ask them, and a refusal there points to the agents already in the room (#3902).
+
+### Upgrading
+
+- Migration `0492_rooms.py` adds `conversations.kind`, `description` and `visibility`, a unique room name per organization and the `conversation_members` table. Existing conversations become `chat`; no rows are copied into rooms. Rolling it back deletes every conversation whose kind is not `chat` - rooms and, once they ship, direct messages - with their messages, members and read markers; runs started in one keep their history but lose the link to it. Chats are kept.
+
+## [1.126.0] - 2026-12-16
+
+### Added
+
+- MCP managers can publish personal servers for their organization. Servers
+  can ask each person for several credentials. The connection
+  form shows the destination and header names. Replacing the destination or
+  mapping requires fresh authorization.
 - Find agents and apps in Explore, filter by department and pin shortcuts to
   the sidebar. Search agents by name or description in chat (#4152).
 - App owners can let visitors run one approved workflow through a public link
@@ -29,25 +42,68 @@ Two things are versioned separately from this file and worth knowing about:
   visitors can preview and download their own results. Existing links remain
   view-only by default.
 - Configure a Project destination for an internal App workflow. Adding a file can now start a task, group files by a workflow result and retry delivery without running the workflow again.
+- Copy standalone table schemas in resource bundles and optionally include
+  their live records in a ZIP. Imported tables are private. Choose published
+  agent specifications and workflow graphs when exporting a bundle (#4160).
+
+- Include App source and declared dependencies in project bundles. Copies open
+  privately with inactive queries and actions until an editor restores the reviewed version.
+
+- Copy a project with its instructions, selected files and linked agent and workflow drafts. Review resource mappings before creating a private copy.
+- Hide a tool's calls from people who may not configure its agent. In the
+  Builder, set **Shown in chat** on a tool, or `ui_visibility` in the spec's
+  `tool_overrides`, to show its calls in full, without their result, or not at
+  all. The model still reads every result, and the agent's configurers still
+  see every call, marked with a badge. The setting applies in chat, stored
+  transcripts, the API, the website widget, channels, voice calls and the
+  personal data export. (#3570)
 
 ### Changed
 
 - Traces identify agents by name and, with full content enabled, record the initiating member's UUID as `user.id`. Anonymous and agent-only runs omit it. The API ignores incoming trace context and omits outgoing HTTP baggage.
+- The `compaction_started` and `compaction_finished` frames carry a `reason`:
+  `threshold` when the history reached the trigger, `context_overflow` when the
+  provider refused a request as too long. The console does not show it yet.
+- **Ask about everything** on an agent that hides some of its tool calls is
+  now only for people who may view the agent's configuration, because every
+  approval card would name a hidden call to everyone reading the
+  conversation. For anybody else the choice is unavailable with the reason
+  beside it, and a request for it is refused with
+  `ASK_ALL_NEEDS_CONFIGURATION` instead of running. A parked run continues on
+  the access of the person who turned it on, whoever approves its card, and
+  stays parked, saying why in its chat, if they have lost it. (#4167)
 
 ### Fixed
 
+- Update Vite to 8.2.6 in the frontend test toolchain to address GHSA-p4f5-76q4-ffq7.
+- A correction sent to a running agent now reaches the model through Pydantic
+  AI's message queue, as a request of its own. On a run that continued a stored
+  history, the correction was written into a message that history already held,
+  so it was missing from what the run recorded as its new messages. (#3569)
 - An asynchronous API run (`Prefer: respond-async`) of an agent with an
   `output_schema` returns its answer as `structured`, as the synchronous call
   does. Previously the field was always null.
 - Chat checks each attachment as soon as its upload finishes. Adding another file no longer interrupts a pending read, and a tab that comes back online checks again immediately.
 - HTML previews show images from the same folder and its subfolders. An unavailable image leaves the rest of the page readable.
 - A run links to the Logfire project selected when the agent was built. Environment tokens without known project names and agent tokens with missing slugs no longer produce misleading links.
+- API, channel, schedule and workflow runs that compact their history partway
+  through keep every tool call they made. Before, the calls made before the
+  compaction were missing from the run's transcript and from what it handed to
+  a workflow step or a channel. An approval left open across a compaction is
+  still settled once. A provider that reuses a tool call id across the
+  compaction no longer has a later call recorded with an earlier call's result.
+- A hidden tool call waiting for an approval now shows as redacted in the
+  live chat and in a channel's progress once its approval card names it, and
+  stays redacted when it runs after the decision, as the stored transcript
+  already showed it. Before, the call was missing live while its approval card
+  named it. A call that runs without a card stays hidden. (#4165)
 
 ### Upgrading
 
 - Apply the database migration to store each new trace's project URL. Earlier runs with an environment keep their trace ID but lose the link because their original destination cannot be verified.
 - Apply `0470_app_project_filing.py` to store optional App filing rules and the destination each task confirms. Existing tasks keep their layout.
-- Migration `0471_rooms.py` adds `conversations.kind`, `description` and `visibility`, a unique room name per organization and the `conversation_members` table. Existing conversations become `chat`; no rows are copied into rooms.
+- Migration `0491_tool_call_ui_visibility` adds a nullable
+  `tool_calls.ui_visibility` column. Existing calls stay visible to everyone.
 
 ## [1.125.0] - 2026-12-16
 
@@ -25188,7 +25244,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.125.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.126.0...HEAD
+[1.126.0]: https://github.com/vstorm-co/agenticos/compare/v1.125.0...v1.126.0
 [1.125.0]: https://github.com/vstorm-co/agenticos/compare/v1.124.0...v1.125.0
 [1.124.0]: https://github.com/vstorm-co/agenticos/compare/v1.123.2...v1.124.0
 [1.123.2]: https://github.com/vstorm-co/agenticos/compare/v1.123.1...v1.123.2

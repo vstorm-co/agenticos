@@ -42,6 +42,7 @@ KEYWORDS = ("tenant", "permission", "budget", "approval", "secret", "plaintext")
 # no longer matches the net.
 EXEMPT: dict[str, str] = {
     "tests/test_room_message_frames.py::TestHearingTheRoom::test_an_answered_approval_is_drawn_answered_by_whoever_answered": "relays who answered an approval to a room's sockets, not a refusal",
+    "tests/test_steering.py::test_a_correction_before_an_approval_park_is_kept_once_across_the_resume": "where a correction lands around an approval park, not a refusal",
     "tests/test_record_drafts.py::TestThePromptFitsARun::test_properties_past_half_the_budget_are_left_out_and_counted": "a prompt's size limit, not spend enforcement",
     "tests/test_run_state.py::TestWaitingForTheUser::test_approvals_inbox_and_due_tasks_are_listed_in_the_person_s_day": "lists what waits on a person in their day, not an approval refusal",
     "tests/test_platform_describers.py::test_a_plan_names_the_steps_its_approval_will_stand_in_for": "describes a plan card, not a refusal",

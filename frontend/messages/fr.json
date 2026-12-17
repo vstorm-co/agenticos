@@ -1253,7 +1253,11 @@
     "attachmentReaderMissing": "Un serveur d’analyse qui n’est plus disponible",
     "attachmentReaderOrganization": "Comme dans l’organisation",
     "attachmentReaderHint": "Ce qui lit les documents joints dans les chats de cet agent, au lieu du choix de l’organisation. Un serveur d’analyse est vérifié à la publication de l’agent.",
-    "profileSettings": "Paramètres du profil"
+    "profileSettings": "Paramètres du profil",
+    "callsShown": "Visible dans le chat",
+    "callsShownAll": "Tout",
+    "callsShownArgs": "Nom et arguments, sans résultat",
+    "callsShownNone": "Rien"
   },
   "auth": {
     "mfa": {
@@ -1607,6 +1611,8 @@
       "permissionsSection": "Permissions",
       "waiverPermission": "Vous avez besoin de la permission de décider des approbations pour utiliser ce mode. Demandez à un administrateur de l’organisation.",
       "waiverOrg": "Votre organisation a désactivé ce mode. Il peut être activé sous Budget et approbations.",
+      "askAllLocked": "Cet agent masque certains de ses appels d’outils : « Tout demander » est donc réservé aux personnes autorisées à voir sa configuration.",
+      "askAllStillWaiting": "Toujours en attente : la personne qui a activé « Tout demander » ne peut plus voir la configuration de cet agent, donc les appels décidés ne peuvent pas continuer. Arrêtez le run ou demandez l’accès à la configuration.",
       "waiverUnknown": "Les paramètres d’approbation de l’organisation ne sont pas encore disponibles. Réessayez quand l’organisation sera chargée.",
       "waiverSettings": "Ouvrir les paramètres d’approbation",
       "toolsTab": "Outils et fichiers",
@@ -2387,7 +2393,10 @@
       "presentedFile": "Fichier affiché",
       "openingPicture": "Ouverture d’une image",
       "documentPicture": "Image du document",
-      "documentPictureFrom": "{document}, page {page}"
+      "documentPictureFrom": "{document}, page {page}",
+      "resultHidden": "Résultat masqué",
+      "hiddenFromOthers": "Masqué pour les autres",
+      "resultHiddenFromOthers": "Résultat masqué pour les autres"
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",
@@ -5197,6 +5206,19 @@
     "weDoNotTrainOnCustomerData": "<b>Nous n’entraînons pas sur vos Données client.</b> Point final."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Serveurs personnels",
+      "new": "Nouveau serveur",
+      "hint": "Chaque membre saisit ses propres identifiants. Définissez les champs et rendez au moins un champ obligatoire.",
+      "variable": "Variable",
+      "header": "En-tête HTTP",
+      "help": "Aide",
+      "required": "Obligatoire",
+      "masked": "Masqué",
+      "add": "Ajouter un champ",
+      "reauthorize": "Modifier ou supprimer cette définition révoque les identifiants existants. Chaque membre doit se reconnecter.",
+      "publish": "Publier"
+    },
     "accessToken": "Token d’accès",
     "accountsOnThisServer": "Chaque compte connecté à ce serveur, et où il peut être utilisé.",
     "addCustomServer": "Ajouter un serveur personnalisé",
@@ -5595,6 +5617,10 @@
       "improvement-session": {
         "title": "Parcourir cette session",
         "body": "Voyez ce qu’a fait chaque étape : les questions, les réponses actuelles, le résultat, et ce que la publication change là où les gens utilisent l’agent."
+      },
+      "import-project": {
+        "title": "Copier un projet",
+        "body": "Choisissez Importer un projet pour créer une copie privée à partir d’un paquet."
       },
       "create-project-tracker": {
         "title": "Configurer un suivi de projet ?",
@@ -6347,6 +6373,10 @@
         "title": "Donnez-lui un nom reconnaissable",
         "body": "Ouvrez le menu à trois points et choisissez Détails pour modifier le nom, la description, les catégories et les tags. Renommer conserve le handle utilisé par les autres agents."
       },
+      "projects-import": {
+        "title": "Copier un projet",
+        "body": "Choisissez Importer un projet pour créer une copie privée à partir d’un paquet."
+      },
       "projects-new": {
         "title": "Démarrer un projet",
         "body": "Donnez un foyer au travail en cours : des instructions que tous les agents du projet lisent, et des fichiers que tous les chats du projet partagent."
@@ -6702,6 +6732,10 @@
       "project-tracking": {
         "title": "Garder le projet sur la bonne voie",
         "body": "Choisissez Automatiser la mise à jour des tâches. Examinez un agent source publié et ses comptes avant de publier explicitement un suivi privé qui met à jour le tableau des tâches du projet selon un calendrier."
+      },
+      "flow-project-import-review": {
+        "title": "Vérifier les ressources liées",
+        "body": "Choisissez un fichier ZIP, YAML ou JSON. Vérifiez les ressources à créer, à réutiliser ou à ignorer avant l’importation."
       },
       "flow-project-tracker-create": {
         "title": "Configurer un suivi de projet ?",
@@ -29801,6 +29835,14 @@
     "zipTooLarge": "Les archives ZIP ne doivent pas dépasser 512 Mio.",
     "noTransferSelected": "Aucun transfert sélectionné",
     "noReviewedTransfer": "Aucun transfert vérifié sélectionné",
+    "exportProjectTitle": "Exporter le projet",
+    "importProjectTitle": "Importer le projet",
+    "openProject": "Ouvrir le projet",
+    "exportProjectDescription": "Choisissez le contenu de la copie privée du projet.",
+    "projectRootDefinition": "Paramètres du projet · obligatoires",
+    "projectFiles": "Fichiers du projet",
+    "projectFilesHint": "Sélectionnez jusqu’à 500 fichiers. Vérifiez la présence de données confidentielles avant l’exportation.",
+    "projectFilesUnavailable": "Liste de fichiers incomplète. Vous pouvez toujours exporter la configuration.",
     "exportWorkflowTitle": "Exporter le workflow",
     "exportWorkflowDescription": "Choisissez la définition du workflow et les contenus liés.",
     "workflowRootDefinition": "Définition du workflow · obligatoire",
@@ -29814,6 +29856,8 @@
     "layerDefinition": "Définition",
     "layerSkillFiles": "Fichiers Skill",
     "layerContext": "Contenu du contexte",
+    "usePublished": "Utiliser les agents et workflows publiés plutôt que les brouillons",
+    "layerRecords": "Enregistrements de la table (ZIP uniquement)",
     "layerOriginals": "Documents originaux",
     "layerParsedText": "Instantanés du texte traité",
     "unavailableLayer": "Couche de contenu indisponible",

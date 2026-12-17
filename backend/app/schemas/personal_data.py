@@ -265,7 +265,8 @@ class PersonalDataExport(BaseModel):
         description=(
             "What the agents did to answer those turns, with the arguments sent and "
             "what came back - a transcript without them says an agent did something "
-            "and not what."
+            "and not what. A call the agent's author hid is left out, or carries "
+            "`[REDACTED]` for its result, as the chat showed it."
         )
     )
     memberships: list[dict[str, Any]] = Field(

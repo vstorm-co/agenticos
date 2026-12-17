@@ -1097,6 +1097,17 @@ class TestWhatAScriptCalled:
         # A failure keeps the notice a direct call's row would, never the vendor's text.
         assert "sk-1" not in kept["calls"][1]["result"]
 
+    def test_a_hidden_call_keeps_its_stamp_for_the_reader_to_apply(self):
+        hidden = _made(1)
+        hidden.call.ui_visibility = "private"
+        public = _made(2)
+        public.call.ui_visibility = "public"
+
+        kept = script_calls_record([hidden, public])
+
+        assert kept is not None
+        assert [c.get("ui_visibility") for c in kept["calls"]] == ["private", None]
+
     def test_a_script_that_settled_nothing_keeps_nothing(self):
         assert script_calls_record([]) is None
 

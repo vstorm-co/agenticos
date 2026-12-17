@@ -150,7 +150,9 @@ export function ServerConnectionsDialog({
                   onDisconnect={(connection) => onDisconnect("organization", connection)}
                   onOAuth={(connection) => onOAuth("organization", row, connection)}
                   onConnect={
-                    canManageOrganization ? () => onConnect("organization", row) : undefined
+                    canManageOrganization && !row.entry?.personal_fields?.length
+                      ? () => onConnect("organization", row)
+                      : undefined
                   }
                   onAudience={setAudienceOf}
                   onCalls={setCallsOf}

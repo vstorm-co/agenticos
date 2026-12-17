@@ -445,8 +445,8 @@ describe("ChatInput attachments", () => {
       read_status: "pending",
     });
     state.upload.mockResolvedValueOnce(pdf);
-    state.info.mockResolvedValueOnce(pdf);
-    state.info.mockResolvedValue({ ...pdf, read_status: "ready", preview: "# Contract" });
+    const parsed = Promise.withResolvers<FileUploadResponse>();
+    state.info.mockResolvedValueOnce(pdf).mockReturnValue(parsed.promise);
     const { container } = render(<ChatInput onSend={vi.fn()} agentId="agent-1" />);
 
     await userEvent.upload(
@@ -461,6 +461,7 @@ describe("ChatInput attachments", () => {
     // The agent decides which reader reads it.
     expect(state.upload).toHaveBeenCalledWith(expect.any(File), "agent-1", false);
 
+    parsed.resolve({ ...pdf, read_status: "ready", preview: "# Contract" });
     await waitFor(() => expect(screen.queryByText("Reading…")).toBeNull());
     expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
     expect(state.info).toHaveBeenCalledWith("f-pdf");

@@ -6202,6 +6202,19 @@
     }
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Kişisel sunucular",
+      "new": "Yeni sunucu",
+      "hint": "Her üye kendi kimlik bilgilerini girer. Alanları tanımlayın ve en az birini zorunlu yapın.",
+      "variable": "Değişken",
+      "header": "HTTP üst bilgisi",
+      "help": "Yardım metni",
+      "required": "Zorunlu",
+      "masked": "Gizli",
+      "add": "Alan ekle",
+      "reauthorize": "Bu tanımı değiştirmek veya silmek mevcut kimlik bilgilerini iptal eder. Üyelerin yeniden bağlanması gerekir.",
+      "publish": "Yayımla"
+    },
     "accessToken": "Access token",
     "accountsOnThisServer": "Bu sunucuya bağlı her hesap ve nerelerde kullanılabileceği.",
     "addCustomServer": "Özel server ekle",
@@ -9346,7 +9359,11 @@
     "attachmentReaderMissing": "Artık kullanılamayan bir ayrıştırıcı sunucusu",
     "attachmentReaderOrganization": "Kuruluştaki gibi",
     "attachmentReaderHint": "Kuruluşun seçimi yerine bu ajanın sohbetlerine eklenen belgeleri okuyan şey. Ayrıştırıcı sunucusu ajan yayımlanırken denetlenir.",
-    "profileSettings": "Profil ayarları"
+    "profileSettings": "Profil ayarları",
+    "callsShown": "Sohbette görünür",
+    "callsShownAll": "Her şey",
+    "callsShownArgs": "Ad ve argümanlar, sonuç yok",
+    "callsShownNone": "Hiçbir şey"
   },
   "dashboard": {
     "edit": {
@@ -10374,6 +10391,10 @@
     "offer": {
       "accept": "Evet, rehberlik et",
       "decline": "Şimdi değil",
+      "import-project": {
+        "title": "Projeyi kopyala",
+        "body": "Paketten özel bir kopya oluşturmak için Projeyi içe aktar seçeneğini kullanın."
+      },
       "create-agent": {
         "title": "İlk agent’ınızı oluşturalım mı?",
         "body": "Bir agent; talimatlar, bir model ve araçlardan oluşur. İlk agent’ınızı birlikte oluşturalım mı? Kuruluşunuzda nelerin zaten bulunduğunu kontrol edip yalnızca gerektiği yerde duracağız."
@@ -11028,6 +11049,10 @@
         "title": "Kolay tanınan bir ad verin",
         "body": "Adı, açıklamayı, kategorileri ve etiketleri düzenlemek için üç nokta menüsünden Ayrıntılar’ı seçin. Adı değiştirmek, diğer agent’ların kullandığı tanıtıcıyı değiştirmez."
       },
+      "projects-import": {
+        "title": "Projeyi kopyala",
+        "body": "Paketten özel bir kopya oluşturmak için Projeyi içe aktar seçeneğini kullanın."
+      },
       "projects-new": {
         "title": "Bir proje başlatın",
         "body": "Devam eden işlere bir alan oluşturun: içindeki her agent’ın okuyacağı talimatlar ve her sohbetin paylaşacağı dosyalar burada bulunur."
@@ -11348,6 +11373,10 @@
         "title": "Projeyi takip edin",
         "body": "Görev güncellemelerini otomatikleştir seçeneğini seçin. Projenin görev tablosunu zamanlanmış olarak güncelleyen özel takip ajanını açıkça yayımlamadan önce yayımlanmış kaynak ajanı ve hesaplarını inceleyin."
       },
+      "flow-project-import-review": {
+        "title": "Bağlı kaynakları inceleyin",
+        "body": "ZIP, YAML veya JSON dosyası seçin. İçe aktarmadan önce hangi kaynakların oluşturulacağını, yeniden kullanılacağını veya atlanacağını inceleyin."
+      },
       "flow-project-tracker-create": {
         "title": "Proje takibini yapılandırın",
         "body": "Görev güncellemelerini otomatikleştir seçeneğini seçin. Düzenleyebildiğiniz yayımlanmış ajanı ve hesaplarını inceleyin, ardından bu projenin görev tablosunu zamanlanmış olarak denetleyen özel takip ajanını açıkça yayımlayın."
@@ -11610,6 +11639,8 @@
       "permissionsSection": "İzinler",
       "waiverPermission": "Bu modu kullanmak için onaylara karar verme izni gerekir. Kuruluş yöneticisinden isteyin.",
       "waiverOrg": "Kuruluşunuz bu modu devre dışı bırakmış. Budget ve approvals bölümünden etkinleştirilebilir.",
+      "askAllLocked": "Bu agent bazı araç çağrılarını gizler; bu yüzden “Her işlem için sor” yalnızca yapılandırmasını görebilen kişiler içindir.",
+      "askAllStillWaiting": "Hâlâ bekliyor: “Her işlem için sor”u açan kişi artık bu agent'ın yapılandırmasını göremiyor, bu yüzden karar verilen çağrılar devam edemez. Run'ı durdurun veya yapılandırma erişimi isteyin.",
       "waiverUnknown": "Kuruluşun onay ayarları henüz kullanılamıyor. Kuruluş yüklendikten sonra yeniden deneyin.",
       "waiverSettings": "Onay ayarlarını aç",
       "toolsTab": "Tool'lar ve dosyalar",
@@ -12370,7 +12401,10 @@
       "presentedFile": "Dosya gösterildi",
       "openingPicture": "Görsel açılıyor",
       "documentPicture": "Belge görseli",
-      "documentPictureFrom": "{document}, sayfa {page}"
+      "documentPictureFrom": "{document}, sayfa {page}",
+      "resultHidden": "Sonuç gizli",
+      "hiddenFromOthers": "Diğerlerinden gizli",
+      "resultHiddenFromOthers": "Sonuç diğerlerinden gizli"
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",
@@ -28702,6 +28736,14 @@
     "zipTooLarge": "ZIP paketleri 512 MiB boyutunu aşamaz.",
     "noTransferSelected": "Aktarım seçilmedi",
     "noReviewedTransfer": "İncelenmiş bir aktarım seçilmedi",
+    "exportProjectTitle": "Projeyi dışa aktar",
+    "importProjectTitle": "Projeyi içe aktar",
+    "openProject": "Projeyi aç",
+    "exportProjectDescription": "Özel proje kopyasının içeriğini seçin.",
+    "projectRootDefinition": "Proje ayarları · gerekli",
+    "projectFiles": "Proje dosyaları",
+    "projectFilesHint": "En fazla 500 dosya seçin. Dışa aktarmadan önce her dosyada gizli veri olup olmadığını kontrol edin.",
+    "projectFilesUnavailable": "Dosya listesi eksik. Yapılandırmayı yine de dışa aktarabilirsiniz.",
     "exportWorkflowTitle": "İş akışını dışa aktar",
     "exportWorkflowDescription": "İş akışı tanımını ve bağlı içerikleri seçin.",
     "workflowRootDefinition": "İş akışı tanımı · gerekli",
@@ -28715,6 +28757,8 @@
     "layerDefinition": "Tanım",
     "layerSkillFiles": "Skill dosyaları",
     "layerContext": "Bağlam içeriği",
+    "usePublished": "Taslaklar yerine yayınlanan ajanları ve iş akışlarını kullan",
+    "layerRecords": "Tablo kayıtları (yalnızca ZIP)",
     "layerOriginals": "Özgün belgeler",
     "layerParsedText": "İşlenmiş metin kopyaları",
     "unavailableLayer": "İçerik katmanı kullanılamıyor",

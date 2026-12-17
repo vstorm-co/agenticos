@@ -2337,6 +2337,24 @@ it("keeps a failed run's cause visible outside folded tool work", () => {
   );
 });
 
+it.each([
+  [true, true],
+  [false, false],
+])("says why a decided run still waits, on its last segment only (%s)", (endsTurn, shown) => {
+  render(
+    <MessageItem
+      endsTurn={endsTurn}
+      message={message({
+        runWaitingFor: "approval",
+        runWaitingReason: "ask_all_owner_lost_configuration",
+      })}
+    />,
+  );
+  const notice = screen.queryByRole("status");
+  if (shown) expect(notice).toHaveTextContent(/can no longer view this agent's configuration/);
+  else expect(notice).not.toBeInTheDocument();
+});
+
 it("shows a generic failure notice without inventing an answer", () => {
   render(<MessageItem message={message({ content: "", runFailed: true })} />);
   expect(screen.getByRole("alert")).toHaveTextContent("No final answer was produced.");

@@ -597,6 +597,8 @@
       "permissionsSection": "Uprawnienia",
       "waiverPermission": "Ten tryb wymaga uprawnienia do zatwierdzania. Poproś administratora organizacji.",
       "waiverOrg": "Organizacja wyłączyła ten tryb. Można go włączyć w sekcji Budżet i zatwierdzenia.",
+      "askAllLocked": "Ten agent ukrywa część wywołań narzędzi, więc tryb „Pytaj o wszystko” jest tylko dla osób, które mogą zobaczyć jego konfigurację.",
+      "askAllStillWaiting": "Nadal czeka: osoba, która włączyła „Pytaj o wszystko”, nie może już zobaczyć konfiguracji tego agenta, więc zdecydowane wywołania nie mogą być kontynuowane. Zatrzymaj run albo poproś o dostęp do konfiguracji.",
       "waiverUnknown": "Ustawienia zatwierdzeń organizacji nie są jeszcze dostępne. Spróbuj po załadowaniu organizacji.",
       "waiverSettings": "Otwórz ustawienia zatwierdzeń",
       "toolsTab": "Narzędzia i pliki",
@@ -1390,7 +1392,10 @@
       "presentedFile": "Pokazano plik",
       "openingPicture": "Otwieranie obrazu",
       "documentPicture": "Obraz z dokumentu",
-      "documentPictureFrom": "{document}, strona {page}"
+      "documentPictureFrom": "{document}, strona {page}",
+      "resultHidden": "Wynik ukryty",
+      "hiddenFromOthers": "Ukryte przed innymi",
+      "resultHiddenFromOthers": "Wynik ukryty przed innymi"
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
@@ -8156,6 +8161,10 @@
         "title": "Przejdź przez tę sesję",
         "body": "Zobacz, co zrobił każdy krok: pytania, dzisiejsze odpowiedzi, wynik i co publikacja zmieni tam, gdzie ludzie używają agenta."
       },
+      "import-project": {
+        "title": "Skopiuj projekt",
+        "body": "Wybierz Importuj projekt, aby utworzyć prywatną kopię z pakietu."
+      },
       "create-project-tracker": {
         "title": "Skonfigurować opiekuna projektu?",
         "body": "Przejrzyj opublikowanego agenta, którego możesz edytować, i jego konta. Następnie jawnie opublikuj prywatnego opiekuna z tabelą zadań i cyklicznymi sprawdzeniami."
@@ -8911,6 +8920,10 @@
         "title": "Nadaj mu rozpoznawalną nazwę",
         "body": "Otwórz menu z trzema kropkami i wybierz Szczegóły, żeby zmienić nazwę, opis, kategorie i tagi. Zmiana nazwy zachowuje identyfikator, którego używają inne agenty."
       },
+      "projects-import": {
+        "title": "Skopiuj projekt",
+        "body": "Wybierz Importuj projekt, aby utworzyć prywatną kopię z pakietu."
+      },
       "projects-new": {
         "title": "Załóż projekt",
         "body": "Daj bieżącej pracy dom: instrukcje, które czyta każdy agent w nim, i pliki wspólne dla każdego czatu."
@@ -9282,6 +9295,10 @@
       "project-tracking": {
         "title": "Pilnuj projektu",
         "body": "Wybierz Automatyzuj aktualizację zadań. Przejrzyj opublikowanego agenta źródłowego i jego konta, zanim jawnie opublikujesz prywatnego opiekuna, który będzie cyklicznie aktualizował tabelę zadań projektu."
+      },
+      "flow-project-import-review": {
+        "title": "Sprawdź powiązane zasoby",
+        "body": "Wybierz plik ZIP, YAML lub JSON. Przed importem zdecyduj, które zasoby utworzyć, powiązać lub pominąć."
       },
       "flow-project-tracker-create": {
         "title": "Skonfigurować opiekuna projektu?",
@@ -9738,6 +9755,19 @@
     }
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Serwery osobiste",
+      "new": "Nowy serwer",
+      "hint": "Każdy podaje własne dane dostępowe. Zdefiniuj pola i oznacz przynajmniej jedno jako wymagane.",
+      "variable": "Zmienna",
+      "header": "Nagłówek HTTP",
+      "help": "Podpowiedź",
+      "required": "Wymagane",
+      "masked": "Maskowane",
+      "add": "Dodaj pole",
+      "reauthorize": "Zmiana lub usunięcie definicji unieważni dotychczasowe dane dostępowe. Użytkownicy będą musieli połączyć się ponownie.",
+      "publish": "Opublikuj"
+    },
     "onboarding": {
       "browseAll": "Przeglądaj wszystkie usługi",
       "showFeatured": "Wróć do proponowanych usług",
@@ -12397,7 +12427,11 @@
     "attachmentReaderMissing": "Serwer parsera, który nie jest już dostępny",
     "attachmentReaderOrganization": "Tak jak w organizacji",
     "attachmentReaderHint": "Co czyta dokumenty dołączone w czatach tego agenta zamiast wyboru organizacji. Serwer parsera jest sprawdzany przy publikacji agenta.",
-    "profileSettings": "Ustawienia profilu"
+    "profileSettings": "Ustawienia profilu",
+    "callsShown": "Widoczne na czacie",
+    "callsShownAll": "Wszystko",
+    "callsShownArgs": "Nazwa i argumenty, bez wyniku",
+    "callsShownNone": "Nic"
   },
   "steps": {
     "skills-gallery": {
@@ -31718,6 +31752,14 @@
     "zipTooLarge": "Pakiety ZIP nie mogą przekraczać 512 MiB.",
     "noTransferSelected": "Nie wybrano transferu",
     "noReviewedTransfer": "Nie wybrano przejrzanego transferu",
+    "exportProjectTitle": "Eksportuj projekt",
+    "importProjectTitle": "Importuj projekt",
+    "openProject": "Otwórz projekt",
+    "exportProjectDescription": "Wybierz zawartość prywatnej kopii projektu.",
+    "projectRootDefinition": "Ustawienia projektu · wymagane",
+    "projectFiles": "Pliki projektu",
+    "projectFilesHint": "Wybierz do 500 plików. Przed eksportem sprawdź, czy zawierają dane poufne.",
+    "projectFilesUnavailable": "Lista plików jest niepełna. Nadal możesz wyeksportować konfigurację.",
     "exportWorkflowTitle": "Eksportuj workflow",
     "exportWorkflowDescription": "Wybierz definicję workflow i powiązane treści do dołączenia.",
     "workflowRootDefinition": "Definicja workflow · wymagana",
@@ -31731,6 +31773,8 @@
     "layerDefinition": "Definicja",
     "layerSkillFiles": "Pliki Skilla",
     "layerContext": "Treść kontekstu",
+    "usePublished": "Użyj opublikowanych wersji agentów i przepływów pracy zamiast szkiców",
+    "layerRecords": "Rekordy tabeli (tylko ZIP)",
     "layerOriginals": "Oryginalne dokumenty",
     "layerParsedText": "Zapisany przetworzony tekst",
     "unavailableLayer": "Niedostępna warstwa treści",

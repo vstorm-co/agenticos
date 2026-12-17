@@ -24,7 +24,11 @@ import {
 import type { ChatTesting, SteerDraft } from "@/hooks/use-chat";
 import { AgentPicker, isChattable, isRunnable } from "./agent-picker";
 import { ChatApprovalSelector } from "./chat-approval-selector";
-import { useChatModelOverride, useSavedChatControls } from "@/hooks/use-saved-chat-controls";
+import {
+  locksAskAll,
+  useChatModelOverride,
+  useSavedChatControls,
+} from "@/hooks/use-saved-chat-controls";
 import { ChatControls } from "./chat-controls";
 import { useMainChat, useMinimalComposer } from "./main-chat-context";
 import {
@@ -252,6 +256,7 @@ export function ChatContainer({
   const { agents, isLoading: agentsLoading } = useAgents({ includeArchived: true });
   const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
   const selectedAgent = agents.find((agent) => agent.id === selectedAgentId);
+  const askAllLocked = locksAskAll(selectedAgent);
   const agentModel = selectedAgent?.published_model ?? null;
   const { profiles } = useModelProviders();
   const effectiveProfileId = useChatModelOverride(
@@ -574,6 +579,7 @@ export function ChatContainer({
     reportVisual,
   } = useChat({
     conversationId: currentConversationId,
+    askAllLocked,
     requestedQuestionRunId:
       currentConversationId === requestedConversationId ? requestedQuestionRunId : null,
     onConversationListable: handleConversationListable,
@@ -995,6 +1001,7 @@ export function ChatContainer({
     <>
       <LocalAccessDialog />
       <ChatUI
+        askAllLocked={askAllLocked}
         composerDraft={composerDraft}
         hasEarlierMessages={hasEarlierMessages}
         isLoadingEarlier={isLoadingEarlier}
@@ -1138,6 +1145,8 @@ interface EnvironmentControls {
 }
 
 interface ChatUIProps {
+  /** The selected agent hides calls this person may not see; see `locksAskAll`. */
+  askAllLocked: boolean;
   environmentControls?: EnvironmentControls;
   composerDraft?: ComposerDraft;
   hasEarlierMessages: boolean;
@@ -1301,6 +1310,7 @@ function ChatUI(props: ChatUIProps) {
 }
 
 function ChatUIContent({
+  askAllLocked,
   environmentControls,
   hasEarlierMessages,
   isLoadingEarlier,
@@ -2389,6 +2399,7 @@ function ChatUIContent({
                                       {(mainChat || !agentFixed) && <AgentPicker />}
                                       {!minimalComposer && (
                                         <ChatApprovalSelector
+                                          askAllLocked={askAllLocked}
                                           onChange={onApprovalModeChange}
                                           disabled={isProcessing || readOnly}
                                         />
@@ -2471,6 +2482,7 @@ function ChatUIContent({
                                       <div className="contents" data-chat-approval>
                                         <ChatApprovalSelector
                                           iconOnly
+                                          askAllLocked={askAllLocked}
                                           tour="chat-approval-mode"
                                           onChange={onApprovalModeChange}
                                           disabled={isProcessing || readOnly}
@@ -2493,6 +2505,7 @@ function ChatUIContent({
                                       <div className="contents" data-chat-approval>
                                         <ChatApprovalSelector
                                           iconOnly
+                                          askAllLocked={askAllLocked}
                                           onChange={onApprovalModeChange}
                                           disabled={isProcessing || readOnly}
                                         />

@@ -67,6 +67,8 @@ from app.agents.capabilities.subagents._journal import DelegationJournal
 from app.agents.deps import AgentDeps
 from app.agents.subagent_events import SpecialistDefinition
 from app.core.exceptions import AuthorizationError, NotFoundError
+from app.core.tool_identity import ToolIdentity
+from app.services.tool_visibility import delegation_stamp
 
 TASK_TOOL = "task"
 """The library's delegation entry point, under the id this repository declares it.
@@ -215,6 +217,12 @@ class DelegatingToolset(WrapperToolset[AgentDeps]):
             # `None` for `task`; the specialist a one-shot `delegate` invented, so the
             # delegation owns its own copy of it (agenticos#292).
             specialist=specialist,
+            hidden=delegation_stamp(
+                ctx.deps.tool_identities.get(
+                    ctx.tool_call_id or "", ctx.deps.tool_definitions.get(name, ToolIdentity())
+                ).ui_visibility,
+                ctx.deps.agent_id,
+            ),
         )
         try:
             with self.journal.delegating(delegation):

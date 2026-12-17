@@ -1690,6 +1690,7 @@ async def fork_conversation(
                     tool_name=call.tool_name,
                     tool_id=call.tool_id,
                     presentation_kind=call.presentation_kind,
+                    ui_visibility=call.ui_visibility,
                     args=call.args,
                     result=call.result,
                     status=call.status,
@@ -1917,13 +1918,14 @@ async def recent_tool_calls(
 
 
 class ToolCallArgs(NamedTuple):
-    """A recorded call's name and arguments, and the agent and run whose turn made it."""
+    """A recorded call's name, arguments and visibility, and the agent and run that made it."""
 
     tool_call_id: str
     tool_name: str
     args: dict[str, Any]
     agent_id: UUID | None = None
     run_id: UUID | None = None
+    ui_visibility: str | None = None
 
 
 def _tool_named(names: Collection[str]) -> ColumnElement[bool]:
@@ -2017,6 +2019,7 @@ async def tool_call_in_conversation(
             ToolCall.args,
             Message.agent_id,
             Message.run_id,
+            ToolCall.ui_visibility,
         )
         .join(Message, Message.id == ToolCall.message_id)
         .where(
@@ -3315,6 +3318,7 @@ async def create_tool_call(
     mcp_connection_id: UUID | None = None,
     tool_id: str | None = None,
     presentation_kind: Literal["draft", "generic", "platform"] | None = None,
+    ui_visibility: str | None = None,
     mcp_app: Mapping[str, Any] | None = None,
     script_calls: ScriptCalls | None = None,
 ) -> ToolCall:
@@ -3325,7 +3329,12 @@ async def create_tool_call(
     reloaded conversation read the one call somebody has to decide about as a
     step that ran (#601). `complete_tool_call` closes the row whichever way the
     call ends - a resume, a rejection replayed, or an expiry.
+
+    A `private` call that parks is stored `redacted`: the person asked to decide
+    had to see the call, so it stays shown once decided.
     """
+    if ui_visibility == "private" and status in ("awaiting_approval", "awaiting_answer"):
+        ui_visibility = "redacted"
     tool_call = ToolCall(
         message_id=message_id,
         tool_call_id=tool_call_id,
@@ -3336,6 +3345,7 @@ async def create_tool_call(
         mcp_connection_id=mcp_connection_id,
         tool_id=tool_id,
         presentation_kind=presentation_kind,
+        ui_visibility=ui_visibility,
         mcp_app=dict(mcp_app) if mcp_app is not None else None,
         script_calls=script_calls,
     )
