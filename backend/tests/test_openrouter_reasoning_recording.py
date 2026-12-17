@@ -300,8 +300,7 @@ async def test_the_resent_answer_carries_only_its_own_usage_and_cost():
 
     assert "usage" not in refusal
     answer = stream.get()
-    # The budget prices OpenRouter from these tokens; Pydantic AI keeps OpenRouter's
-    # own bill in `provider_details`, not in `usage.cost`.
+    # The refusal carried no usage, so the run is charged for the resent answer alone.
     assert (answer.usage.input_tokens, answer.usage.output_tokens) == (833, 212)
     assert answer.provider_details is not None
     assert Decimal(str(answer.provider_details["cost"])) == Decimal("0.007572")

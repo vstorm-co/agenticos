@@ -46,10 +46,9 @@ from pydantic_ai.tools import RunContext
 
 logger = logging.getLogger(__name__)
 
-# Azure words a bad signature "Invalid `signature` in `thinking` block. The block
-# is bound to a different conversation."; Anthropic says only the first sentence.
-# Both are matched, so the same agent does not fail or resend by where OpenRouter routed it.
-_REFUSALS = ("cannot be modified", "bound to a different conversation", "Invalid `signature`")
+# A bad signature is refused as "Invalid `signature` in `thinking` block"; Azure adds
+# "The block is bound to a different conversation." to the same message.
+_REFUSALS = ("cannot be modified", "Invalid `signature`")
 
 
 def refused_reasoning(error: ModelHTTPError) -> bool:
