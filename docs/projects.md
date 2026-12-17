@@ -442,6 +442,8 @@ In **Projects**, select **Import** and review each mapping. The copy is private 
 
 With permission to view connections, you can map the source sandbox to a destination. The import keeps files in storage. Review the suggested sandbox after import, then confirm **Move project files** to transfer them. Check the runtime separately in project settings. API clients use the mapped ID from `reused` in a separate `POST /projects/{project_id}/workspace-move` request.
 
+To roll back an agent or workflow, choose **Restore an existing draft** after importing. Select the private copy and the destination you can edit. Confirm its name to replace all unpublished changes. Anyone with draft access can see the result. Published versions, workflow settings and permissions stay unchanged. Review the remapped dependencies before publishing. API clients read the imported draft and send its graph to `PATCH /workflows/{id}/draft` or its spec with the destination name and description to `PUT /agents/{id}/draft`. Send the destination’s `expected_revision` in both cases. If another editor saved changes, review the new draft before trying again.
+
 To export current published agent specifications and workflow graphs, select **Use published agents and workflows instead of drafts**. The project keeps its current settings. Publish the root agent or workflow first if you choose this option.
 
 Table managers can copy standalone schemas to new private tables. Choose

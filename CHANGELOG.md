@@ -23,7 +23,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Project ZIP exports can keep empty folders. Select a folder to copy its
   structure and select each file separately. Map a sandbox during import,
-  then confirm a separate file transfer to use it. (#4160)
+  then confirm a separate file transfer to use it. After import, you can
+  replace an existing agent or workflow draft with the private copy after
+  reviewing the destination. Published versions stay live. (#4160)
 
 ### Changed
 

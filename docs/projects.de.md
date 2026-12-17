@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "a977292cd5b1"
+source_sha: "48a5440b0ad2"
 ---
 
 # Projekte { #projects }
@@ -474,6 +474,8 @@ Ein Projekt öffnet standardmäßig **Chats**; ein Link mit einem bestimmten Tab
 Wählen Sie unter **Projekte** die Option **Importieren** und prüfen Sie jede Zuordnung. Die Kopie ist privat und verwendet gespeicherte Dateien. Neue Agenten und Workflows bleiben Entwürfe. Kopieren Sie unterstützte Apps und Tabellen, verknüpfen Sie vorhandene oder überspringen Sie diese. App-Kopien sind privat. Prüfen Sie die Version mit den Bindungen und stellen Sie diese wieder her, um Aktionen und Abfragen zu aktivieren. Freigaben, Zugangsdaten und der Ausführungsverlauf bleiben im ursprünglichen Projekt.
 
 Wer Verbindungen sehen darf, kann der Quell-Sandbox ein Ziel zuordnen. Beim Import bleiben die Dateien im Speicher. Prüfen Sie danach die vorgeschlagene Sandbox und bestätigen Sie die Übertragung. Prüfen Sie die Laufzeit separat in den Projekteinstellungen. API-Clients verwenden die zugeordnete ID aus `reused` in einer separaten Anfrage an `POST /projects/{project_id}/workspace-move`.
+
+Um einen Agenten oder Workflow zurückzusetzen, wählen Sie nach dem Import **Vorhandenen Entwurf wiederherstellen**. Wählen Sie die private Kopie und ein Ziel, das Sie bearbeiten dürfen. Bestätigen Sie den Namen, um alle unveröffentlichten Änderungen zu ersetzen. Alle mit Zugriff auf den Entwurf sehen das Ergebnis. Veröffentlichte Versionen, Workflow-Einstellungen und Berechtigungen bleiben unverändert. Prüfen Sie vor der Veröffentlichung die neu zugeordneten Abhängigkeiten. API-Clients lesen den importierten Entwurf und senden seinen Graphen an `PATCH /workflows/{id}/draft` oder seine Spezifikation mit dem Namen und der Beschreibung des Ziels an `PUT /agents/{id}/draft`. Geben Sie in beiden Fällen die `expected_revision` des Ziels an. Hat jemand Änderungen gespeichert, prüfen Sie den neuen Entwurf vor einem weiteren Versuch.
 
 Aktivieren Sie beim Export die Option für veröffentlichte Versionen, um die veröffentlichten Agentenkonfigurationen und Workflow-Graphen zu übernehmen. Die Projekteinstellungen bleiben aktuell. Wenn Sie mit einem Agenten oder Workflow beginnen, veröffentlichen Sie ihn vorher.
 

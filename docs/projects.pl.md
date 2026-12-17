@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "a977292cd5b1"
+source_sha: "48a5440b0ad2"
 ---
 
 # Projekty { #projects }
@@ -445,6 +445,8 @@ Otwórz projekt i wybierz **Eksportuj**. Wskaż powiązane definicje. Wybierz ZI
 W sekcji **Projekty** wybierz **Importuj** i sprawdź każde powiązanie. Kopia jest prywatna i korzysta z przechowywanych plików. Nowi agenci i przepływy pracy pozostają wersjami roboczymi. Możesz skopiować obsługiwane aplikacje i tabele, powiązać istniejące lub je pominąć. Kopie aplikacji są prywatne. Aby włączyć akcje i zapytania, sprawdź i przywróć wersję z powiązaniami. Uprawnienia, dane uwierzytelniające i historia uruchomień pozostają w źródłowym projekcie.
 
 Jeśli możesz wyświetlać połączenia, przypisz źródłowej piaskownicy połączenie docelowe. Import pozostawia pliki w magazynie. Po imporcie sprawdź proponowaną piaskownicę i potwierdź przeniesienie plików. Środowisko sprawdź osobno w ustawieniach projektu. W API przekaż identyfikator z pola `reused` w osobnym żądaniu `POST /projects/{project_id}/workspace-move`.
+
+Aby przywrócić agenta lub przepływ, po imporcie wybierz **Przywróć istniejący szkic**. Wybierz prywatną kopię i zasób docelowy, który możesz edytować. Potwierdź jego nazwę, aby zastąpić wszystkie nieopublikowane zmiany. Wynik zobaczą osoby z dostępem do szkicu. Opublikowane wersje, ustawienia przepływu i uprawnienia pozostaną bez zmian. Przed publikacją sprawdź przypisania zależności. Klient API odczytuje zaimportowany szkic i wysyła jego graf do `PATCH /workflows/{id}/draft` albo specyfikację z nazwą i opisem zasobu docelowego do `PUT /agents/{id}/draft`. W obu przypadkach podaj `expected_revision` zasobu docelowego. Jeśli ktoś zapisał zmiany, sprawdź nowy szkic przed kolejną próbą.
 
 Aby wyeksportować opublikowane konfiguracje agentów i grafy przepływów pracy, zaznacz **Użyj opublikowanych wersji agentów i przepływów pracy zamiast szkiców**. Projekt zachowa bieżące ustawienia. Jeśli zaczynasz eksport od agenta lub przepływu pracy, najpierw go opublikuj.
 
