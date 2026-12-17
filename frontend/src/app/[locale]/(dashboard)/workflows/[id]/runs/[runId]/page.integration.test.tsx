@@ -247,7 +247,13 @@ describe("work remaining after cancellation", () => {
     vi.mocked(runsApi.getWorkflowRunGraph).mockResolvedValue({
       ...sandboxGraph,
       nodes: [
-        sandboxGraph.nodes[0],
+        {
+          id: "a",
+          definition_id: "act",
+          definition_version: 1,
+          config: {},
+          layout: { x: 0, y: 0 },
+        },
         {
           id: "script",
           definition_id: "code.python.actions",
