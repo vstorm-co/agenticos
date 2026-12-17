@@ -27,6 +27,7 @@ from pydantic_ai.realtime import RealtimeSession
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.guardrails import GuardrailBlocked
+from app.agents.observability import run_span
 from app.core.exceptions import AppException, AuthenticationError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent_run import RunStatus
@@ -392,7 +393,9 @@ class VoiceCallSession:
                         )
                     )
                     return
-                await self._live(db, started, frame)
+                prepared = started.prepared
+                with run_span(prepared.run.id, prepared.built.agent.instrument):
+                    await self._live(db, started, frame)
         except WebSocketDisconnect:
             return
         finally:
