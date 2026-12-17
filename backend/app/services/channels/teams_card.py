@@ -27,8 +27,10 @@ class CardTooLarge(AppException):
     code = "CHANNEL_CARD_TOO_LARGE"
 
 
-def _https(url: str) -> str:
+def _https(url: str | None) -> str | None:
     """Accept an HTTPS DNS name, without userinfo, local names or literal IPs."""
+    if url is None:
+        return None
     parts = urlsplit(url)
     parsed = HttpUrl(url)
     host = (parsed.host or "").rstrip(".")
@@ -48,14 +50,17 @@ def _https(url: str) -> str:
     return url
 
 
-CardUrl = Annotated[str, StringConstraints(max_length=2000), AfterValidator(_https)]
+# Put constraints outside the union so the workflow graph sees str | None.
+CardUrl = Annotated[str | None, StringConstraints(max_length=2000), AfterValidator(_https)]
 Label = Annotated[
-    str,
+    str | None,
     StringConstraints(
         strip_whitespace=True, min_length=1, max_length=48, pattern=r"^[^\x00-\x1f\x7f]+$"
     ),
 ]
-ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+ShortText = Annotated[
+    str | None, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+]
 
 
 class TeamsCardFields(BaseModel):
@@ -63,24 +68,23 @@ class TeamsCardFields(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    card_title: ShortText | None = Field(None, title="Card title")
+    card_title: ShortText = Field(None, title="Card title")
     card_completed: bool = Field(False, title="Show as completed", strict=True)
-    card_status: Label | None = Field(None, title="Status")
-    card_subtitle: ShortText | None = Field(None, title="Subtitle")
-    card_logo_url: CardUrl | None = Field(None, title="Logo URL")
-    card_label_1: Label | None = Field(None, title="Label 1")
-    card_value_1: ShortText | None = Field(None, title="Value 1")
-    card_label_2: Label | None = Field(None, title="Label 2")
-    card_value_2: ShortText | None = Field(None, title="Value 2")
-    card_label_3: Label | None = Field(None, title="Label 3")
-    card_value_3: ShortText | None = Field(None, title="Value 3")
-    card_link_label: Label | None = Field(None, title="Link label")
-    card_link_url: CardUrl | None = Field(None, title="Link URL")
-    card_details: (
-        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1500)]
-        | None
-    ) = Field(None, title="Details", json_schema_extra={"x-multiline": True})
-    card_details_label: Label | None = Field(None, title="Details button label")
+    card_status: Label = Field(None, title="Status")
+    card_subtitle: ShortText = Field(None, title="Subtitle")
+    card_logo_url: CardUrl = Field(None, title="Logo URL")
+    card_label_1: Label = Field(None, title="Label 1")
+    card_value_1: ShortText = Field(None, title="Value 1")
+    card_label_2: Label = Field(None, title="Label 2")
+    card_value_2: ShortText = Field(None, title="Value 2")
+    card_label_3: Label = Field(None, title="Label 3")
+    card_value_3: ShortText = Field(None, title="Value 3")
+    card_link_label: Label = Field(None, title="Link label")
+    card_link_url: CardUrl = Field(None, title="Link URL")
+    card_details: Annotated[
+        str | None, StringConstraints(strip_whitespace=True, min_length=1, max_length=1500)
+    ] = Field(None, title="Details", json_schema_extra={"x-multiline": True})
+    card_details_label: Label = Field(None, title="Details button label")
 
     def pairs(self) -> tuple[tuple[str | None, str | None], ...]:
         return (

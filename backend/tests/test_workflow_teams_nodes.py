@@ -20,7 +20,7 @@ from app.services.channels.teams import TeamsAdapter
 from app.services.channels.teams_auth import TeamsCredentials
 from app.services.workflow_execution import context
 from app.workflows._registry import REGISTRY, load_builtins
-from app.workflows.contracts.io import Binding, LiteralValue, NodeOutputRef
+from app.workflows.contracts.io import Binding, LiteralValue, NodeOutputRef, TemplateValue
 from app.workflows.contracts.results import Completed, Failed
 from app.workflows.graph.errors import GraphValidationError
 from app.workflows.graph.model import Edge, NodeInstance, NodePosition, WorkflowGraph
@@ -452,6 +452,30 @@ class TestTheGraph:
             "teams.message.update",
         }
 
+    async def test_card_fields_accept_typed_text_and_templates_at_publish(self, monkeypatch):
+        monkeypatch.setattr(
+            _channels, "_usable_bot", AsyncMock(return_value=MagicMock(platform="teams"))
+        )
+        graph = _send_then_update()
+        first, second = graph.nodes
+        ref = NodeOutputRef(node_id=first.id, port="out", field_path=("message_id",))
+        fields = {
+            "card_title": TemplateValue(parts=("Receipt ", ref)),
+            "card_label_1": LiteralValue(value="Reference"),
+            "card_value_1": ref,
+            "card_status": ref,
+            "card_details": ref,
+            "card_link_label": LiteralValue(value="Open record"),
+            "card_link_url": TemplateValue(parts=("https://example.org/items/", ref)),
+        }
+        added = tuple(
+            Binding(target_node_id=second.id, target_field=key, source=value)
+            for key, value in fields.items()
+        )
+        await validate_graph(
+            MagicMock(), self._ctx(), graph.model_copy(update={"bindings": graph.bindings + added})
+        )
+
     async def test_a_bot_that_is_not_an_active_teams_bot_is_refused_at_publish(self, monkeypatch):
         monkeypatch.setattr(_channels, "_usable_bot", AsyncMock(return_value=None))
         with pytest.raises(GraphValidationError) as excinfo:
@@ -623,6 +647,7 @@ async def test_display_card_does_not_wait_and_details_toggle_locally(teams):
             text="Ready",
             card_title="Summary",
             card_details="Extra information",
+            card_logo_url=None,
         ),
     )
     assert isinstance(result, Completed)
