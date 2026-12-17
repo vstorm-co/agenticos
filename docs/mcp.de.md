@@ -1,5 +1,5 @@
 ---
-source_sha: "2834023cea70"
+source_sha: "775a8cfea349"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -280,9 +280,7 @@ Promotion, öffentlicher App-Link, Inbox-Abschluss, Ausführung oder kostenpflic
 Operation verlangt eine neue Antwort. Dazu gehören Tests, Evaluationen und
 Verbesserungsschritte, Ingestion/Sync, Verbindungstests, Automationsdefinitionen,
 sofortige Routinen, Agent-Umgebungen, Profil-/Modell-/Embedding-Änderungen,
-Einladungen sowie Verwaltungs- und Proaktivitätseinstellungen. Alles genehmigen,
-gespeicherte Entscheidungen und die Einstellung **Ohne Rückfrage** einer Routine heben diese Pflicht
-nicht auf. Eigene Sprache und Oberflächenpräferenzen bleiben ohne Freigabe.
+Einladungen sowie Verwaltungs- und Proaktivitätseinstellungen. Im Webchat genehmigt **Alles freigeben** jeden Aufruf, den Sie freigeben dürfen, einschließlich des Imports von Projektdateien. Gespeicherte Einzelentscheidungen und Routinen können das nicht. Eigene Sprache und Oberflächenpräferenzen bleiben ohne Freigabe.
 
 Verwenden Sie im Builder das Schild eines Tools oder die Gruppensteuerung, um
 auch für standardmäßig freie Aktionen Bestätigung zu verlangen. `tool_approval`
@@ -430,6 +428,30 @@ unterscheidet.
     scheitert.
 
     `PATCH` mit `auth_token: ""` löscht es.
+
+    Wenn Sie MCP für die Organisation verwalten, wählen Sie **Persönliche Server**
+    in der Serverliste. Geben Sie Name, Werkzeugpräfix und HTTPS-Adresse ein.
+    Fügen Sie jede Variable mit Header und Bezeichnung hinzu und wählen Sie
+    **Veröffentlichen**. Mitglieder verbinden sich über die Galerie. Geben Sie
+    hier nur Felddefinitionen ein. Eine Änderung oder Löschung widerruft auch
+    bei erneuter Veröffentlichung derselben Definition alle bisherigen Freigaben.
+
+    Für Server mit mehreren Headern kann der Administrator der Installation
+    `personal_fields` zu einem Token-Eintrag in
+    `backend/app/core/catalog/mcp_servers.json` hinzufügen. Geben Sie eine feste
+    HTTPS-URL für Streamable HTTP an. Jedes Feld definiert eine Variable und
+    einen Header, etwa `{"name":"KEY","label":"API key","header":"X-Service-Key"}`.
+    Optional sind `description`, `type` (`text` oder `password`), `required` und
+    `sensitive`. Standardmäßig sind die Felder maskierte Passwortpflichtfelder.
+    Definieren Sie bis zu zwölf eindeutige Felder mit mindestens einem Pflichtfeld.
+    Header beginnen mit `X-Service-`, `X-Account-`, `X-API-`, `X-User-`,
+    `X-Client-` oder `X-Tenant-`.
+
+    Jedes Mitglied gibt eigene Werte ein. Die Konsole sendet `auth_fields` und
+    `field_revision` aus dem Katalog. Der Tresor verschlüsselt alle Felder,
+    auch Textfelder. Bei einer Änderung sind alle Pflichtfelder neu einzugeben.
+    Eine neue URL oder Zuordnung macht die alte Freigabe ungültig.
+    Weiterleitungen können die Header nicht an andere Pfade oder Hosts senden.
 
 === "OAuth 2.1"
 
@@ -1731,8 +1753,7 @@ einzuschalten bindet ihn als `mcp_servers: [{account: platform, approval: writes
   Autors - ein von einem Builder veröffentlichter Agent kann also im Run eines
   Owners keinen Admin ohne Rückfrage einladen. Ihr Schild lässt sich nicht
   ausschalten, und das Veröffentlichen lehnt `never` für beide ab. Jeder Aufruf
-  wartet auf eine eigene Antwort: Weder **Alles freigeben** noch eine gemerkte
-  Entscheidung lässt ihn laufen.
+  akzeptiert **Alles freigeben** im Webchat. Eine gemerkte Einzelentscheidung reicht nicht aus.
 - **Manche davon dürfen im Gespräch frei laufen.** Ein Werkzeug, das die Person
   sieht und rückgängig machen kann - ihre eigenen Routinen und Watches, Tests,
   Projektdateien, Importe, Synchronisierungen, eine Änderung an einem Skill oder
@@ -1842,8 +1863,7 @@ und Schreibfreigaben bleiben bestehen.
 
 `update_skill`, `add_skill_resource` und
 `update_context_file` ändern, was laufende Agenten beim nächsten Lauf lesen, also
-fragt jeder Aufruf zuerst die Person, auch bei stehender Zustimmung; ein neuer
-Skill oder eine neue Context-Datei wird standardmäßig angelegt.
+braucht jeder Aufruf Ihre Freigabe, außer Sie wählen **Alles freigeben**. Ein neuer Skill oder eine neue Context-Datei wird standardmäßig angelegt.
 
 ### Herkunft und Berechtigung verbundener Konten { #connected-account-source-authority }
 

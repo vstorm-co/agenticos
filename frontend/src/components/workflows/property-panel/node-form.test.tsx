@@ -5,13 +5,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Binding, NodeDefinition } from "@/lib/workflows/types";
 import {
+  DEBUG_ECHO,
+  echo,
+  edge,
   graph,
   makeCatalog,
   makeDefinition,
+  port,
   node,
 } from "@/components/workflows/validation/fixtures";
 
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
+import { DataView } from "../node-editor/data-view";
 import { NodeForm } from "./node-form";
 import type { Schema } from "./schema-model";
 
@@ -459,6 +464,23 @@ describe("NodeForm sections", () => {
     expect(updateNodeConfig).toHaveBeenLastCalledWith("N", { condition: "item.ok" });
   });
 
+  it("writes a custom condition with the value root", () => {
+    const { updateNodeConfig } = renderForm({
+      definition: makeDefinition({
+        id: "logic.if",
+        config_schema: {
+          type: "object",
+          properties: { condition: { title: "Condition", type: "string", "x-condition": "value" } },
+          required: ["condition"],
+        },
+      }),
+      config: { condition: "length(value) + 1" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: /^Condition/ }), {
+      target: { value: "length(value) + 2" },
+    });
+    expect(updateNodeConfig).toHaveBeenLastCalledWith("N", { condition: "length(value) + 2" });
+  });
   it("draws a merge's own panel in place of its raw config", () => {
     renderForm({
       definition: makeDefinition({ id: "logic.merge", kind: "control" }),
@@ -1976,12 +1998,21 @@ describe("a record filter's column", () => {
           filters: {
             type: "array",
             title: "Filters",
+            "x-bindable-filter-values": id !== "trigger.table_record",
             items: {
               type: "object",
               properties: {
                 column_id: { type: "string", format: "uuid", title: "Column Id" },
-                op: { type: "string", enum: ["eq", "ne"], title: "Op" },
-                value: { type: "string", title: "Typed value" },
+                op: { type: "string", enum: ["eq", "ne", "in", "is_null"], title: "Op" },
+                value: {
+                  title: "Typed value",
+                  anyOf: [
+                    { type: "string" },
+                    { type: "boolean" },
+                    { type: "array", items: { type: "string" } },
+                    { type: "null" },
+                  ],
+                },
               },
               required: ["column_id", "op"],
             },
@@ -1989,6 +2020,255 @@ describe("a record filter's column", () => {
         },
       },
     });
+
+  const tablePin = { table_id: "table-id", schema_version: 1, column_ids: null };
+  const filter = { column_id: "name-col", op: "eq" };
+  const bound: Binding = {
+    target_node_id: "N",
+    target_field: "filters/0/value",
+    source: { kind: "node_output", node_id: "A", port: "out", field_path: ["echoed"] },
+  };
+
+  function renderThreadFilter(operand: typeof filter & { value?: string } = filter) {
+    const def = filterStep("table.record.query");
+    const payload = {
+      type: "object",
+      properties: { payload: { type: "object", additionalProperties: true } },
+    };
+    const manual = makeDefinition({
+      id: "trigger.manual",
+      name: "Manual trigger",
+      ports: [port("out", "output", payload)],
+      output_schema: payload,
+    });
+    const result = {
+      type: "object",
+      properties: {
+        records: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: { fields: { type: "object", additionalProperties: true } },
+          },
+        },
+      },
+    };
+    const previous = makeDefinition({
+      id: "test.read",
+      name: "Earlier read",
+      ports: [port("in", "input", null), port("out", "output", result)],
+    });
+    const target = node("N", def.id, { table: tablePin, filters: [operand] });
+    const upsertBinding = vi.fn();
+    const updateNodeConfig = vi.fn();
+    render(
+      <>
+        <DataView
+          source="A"
+          names={new Map([["A", "Manual trigger"]])}
+          value={{ payload: { thread_id: "f9c6635548a8" } }}
+        />
+        <NodeForm
+          definition={def}
+          node={target}
+          graph={graph({
+            entry: "A",
+            nodes: [node("A", manual.id), node("R", previous.id), target],
+            edges: [edge("e", "A", "out", "R", "in"), edge("f", "R", "out", "N", "in")],
+          })}
+          catalog={makeCatalog([manual, previous, def])}
+          bindings={[]}
+          errors={new Map()}
+          updateNodeConfig={updateNodeConfig}
+          upsertBinding={upsertBinding}
+          removeBinding={vi.fn()}
+        />
+      </>,
+    );
+    return { input: screen.getByLabelText("Typed value"), upsertBinding, updateNodeConfig };
+  }
+
+  it("copies and drags a manual trigger field into eq as the same typed reference", async () => {
+    const user = userEvent.setup();
+    const { input, upsertBinding, updateNodeConfig } = renderThreadFilter();
+    const expression = "{{Manual trigger.payload.thread_id}}";
+    const column = screen.getByRole("columnheader", { name: "payload.thread_id" });
+    await user.click(screen.getByRole("button", { name: "Copy reference " + expression }));
+    expect(await navigator.clipboard.readText()).toBe(expression);
+    await user.click(input);
+    await user.paste();
+    const expected = {
+      ...bound,
+      source: { ...bound.source, field_path: ["payload", "thread_id"] },
+    };
+    expect(upsertBinding).toHaveBeenLastCalledWith(expected);
+    const data = new Map<string, string>();
+    const dataTransfer = {
+      setData: (k: string, v: string) => data.set(k, v),
+      getData: (k: string) => data.get(k) ?? "",
+      get types() {
+        return [...data.keys()];
+      },
+    };
+    fireEvent.dragStart(column, { dataTransfer });
+    expect(data.get("text/plain")).toEqual(expression);
+    fireEvent.dragOver(input, { dataTransfer });
+    fireEvent.drop(input, { dataTransfer });
+    expect(upsertBinding).toHaveBeenCalledTimes(2);
+    expect(upsertBinding).toHaveBeenLastCalledWith(expected);
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+  });
+
+  it("replaces a stale literal when a typed filter reference is completed", () => {
+    const { input, upsertBinding, updateNodeConfig } = renderThreadFilter({
+      ...filter,
+      value: "old",
+    });
+    fireEvent.change(input, { target: { value: "{{Manual trigger.payload.thread_id}}" } });
+    expect(upsertBinding).toHaveBeenCalledWith({
+      ...bound,
+      source: { ...bound.source, field_path: ["payload", "thread_id"] },
+    });
+    expect(updateNodeConfig).toHaveBeenCalledExactlyOnceWith("N", {
+      table: tablePin,
+      filters: [filter],
+    });
+  });
+
+  it("resolves an indexed record reference and refuses unknown steps and self reads", () => {
+    const { input, upsertBinding, updateNodeConfig } = renderThreadFilter();
+    const paste = (text: string) =>
+      fireEvent.paste(input, { clipboardData: { getData: () => text } });
+    expect(paste("a,b")).toBe(true);
+    expect(paste("{{Missing.output}}")).toBe(false);
+    expect(paste("{{table.record.query.records}}")).toBe(false);
+    expect(upsertBinding).not.toHaveBeenCalled();
+    expect(paste("{{Earlier read.records.1.fields.thread_id}}")).toBe(false);
+    expect(upsertBinding).toHaveBeenCalledWith({
+      ...bound,
+      source: {
+        kind: "node_output",
+        node_id: "R",
+        port: "out",
+        field_path: ["records", "1", "fields", "thread_id"],
+      },
+    });
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+  });
+
+  it("clears an incompatible operand when changing a list operator to equality", async () => {
+    const { updateNodeConfig, removeBinding } = renderForm({
+      definition: filterStep(),
+      config: { table: tablePin, filters: [{ ...filter, op: "in", value: ["one"] }] },
+      bindings: [bound],
+    });
+    await userEvent.click(screen.getByRole("combobox", { name: /Op/ }));
+    await userEvent.click(screen.getByRole("option", { name: "eq" }));
+    expect(removeBinding).toHaveBeenCalledWith("N", "filters/0/value");
+    expect(updateNodeConfig).toHaveBeenCalledWith("N", { table: tablePin, filters: [filter] });
+  });
+
+  it("binds only the value of an existing filter to an earlier step", async () => {
+    const def = filterStep("table.record.query");
+    const target = node("N", def.id, { table: tablePin, filters: [filter] });
+    const upsertBinding = vi.fn();
+    render(
+      <NodeForm
+        definition={def}
+        node={target}
+        graph={graph({
+          entry: "A",
+          nodes: [echo("A"), target],
+          edges: [edge("e", "A", "out", "N", "in")],
+        })}
+        catalog={makeCatalog([DEBUG_ECHO, def])}
+        bindings={[]}
+        errors={new Map()}
+        updateNodeConfig={vi.fn()}
+        upsertBinding={upsertBinding}
+        removeBinding={vi.fn()}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Take Typed value from an earlier step" }),
+    );
+    await userEvent.click(screen.getByRole("option", { name: /^Echo/ }));
+    await userEvent.click(screen.getByRole("option", { name: /echoed/ }));
+    expect(upsertBinding).toHaveBeenCalledWith(bound);
+  });
+
+  it("edits a literal imported in bindings without leaving a stale override", () => {
+    const { removeBinding, updateNodeConfig } = renderForm({
+      config: { table: tablePin, filters: [filter] },
+      definition: filterStep(),
+      bindings: [{ ...bound, source: { kind: "literal", value: "original" } }],
+    });
+    const input = screen.getByLabelText("Typed value");
+    expect(input).toHaveValue("original");
+    fireEvent.change(input, { target: { value: "changed" } });
+    expect(removeBinding).toHaveBeenCalledWith("N", "filters/0/value");
+    expect(updateNodeConfig).toHaveBeenCalledWith("N", {
+      table: tablePin,
+      filters: [{ ...filter, value: "changed" }],
+    });
+  });
+
+  it("clears a bound operand and its old literal together", async () => {
+    const { removeBinding, updateNodeConfig } = renderForm({
+      config: { table: tablePin, filters: [{ ...filter, value: "old" }] },
+      definition: filterStep(),
+      bindings: [bound],
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Type Typed value instead" }));
+    expect(removeBinding).toHaveBeenCalledWith("N", "filters/0/value");
+    expect(updateNodeConfig).toHaveBeenCalledWith("N", { table: tablePin, filters: [filter] });
+  });
+
+  it("defaults to created time and stores the sortable column id", async () => {
+    const definition = makeDefinition({
+      id: "table.record.query",
+      config_schema: {
+        type: "object",
+        properties: { sort: { type: "object", properties: { by: { type: "string" } } } },
+      },
+    });
+    const { updateNodeConfig } = renderForm({
+      config: { table: tablePin, sort: { by: "" } },
+      definition,
+    });
+    const picker = screen.getByRole("combobox", { name: "Sort by" });
+    expect(picker).toHaveTextContent("Created");
+    await userEvent.click(picker);
+    await userEvent.click(screen.getByRole("option", { name: "Full name" }));
+    expect(updateNodeConfig).toHaveBeenCalledWith("N", {
+      table: tablePin,
+      sort: { by: "name-col" },
+    });
+  });
+
+  it("drops the old binding when choosing a new column", async () => {
+    const { removeBinding } = renderForm({
+      config: { table: tablePin, filters: [{ column_id: "old", op: "eq" }] },
+      definition: filterStep(),
+      bindings: [bound],
+    });
+    await userEvent.click(screen.getByRole("combobox", { name: "Column" }));
+    await userEvent.click(screen.getByRole("option", { name: "Full name" }));
+    expect(removeBinding).toHaveBeenCalledWith("N", "filters/0/value");
+  });
+
+  it("keeps a comma inside an equality operand, and a trigger filter static", () => {
+    const { updateNodeConfig } = renderForm({
+      config: { table: tablePin, filters: [filter] },
+      definition: filterStep("trigger.table_record"),
+    });
+    expect(screen.queryByRole("button", { name: /from an earlier step/ })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Typed value"), { target: { value: "Smith, Jo" } });
+    expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {
+      table: tablePin,
+      filters: [{ ...filter, value: "Smith, Jo" }],
+    });
+  });
 
   it("offers a select column's options as the value, and leaves any other column typed", async () => {
     tableColumns.columns = [
@@ -2235,7 +2515,7 @@ it("replaces legacy decision credentials with the selected decision model profil
 });
 
 it("opens a saved condition and retains it when switching to its expression with help", async () => {
-  renderForm({
+  const { updateNodeConfig } = renderForm({
     definition: makeDefinition({
       id: "data.filter",
       config_schema: {
@@ -2257,6 +2537,33 @@ it("opens a saved condition and retains it when switching to its expression with
   await userEvent.click(screen.getByRole("button", { name: "Write it as an expression" }));
   expect(screen.getByRole("textbox", { name: /^Condition/ })).toHaveValue("item.active");
   expect(screen.getByText("Keep only active rows.")).toBeVisible();
+  const input = screen.getByRole("textbox", { name: /^Condition/ });
+  fireEvent.change(input, { target: { value: "" } });
+  expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {});
+});
+
+it.each(["source", "item"])("updates and clears an expression rooted at %s", (root) => {
+  const { updateNodeConfig } = renderForm({
+    definition: makeDefinition({
+      id: "data.map",
+      config_schema: {
+        type: "object",
+        properties: { path: { type: "string", title: "Path", "x-expression": root } },
+        required: ["path"],
+      },
+    }),
+    config: root === "item" ? { path: "item.value" } : {},
+    errors: new Map([["path", "Invalid path"]]),
+  });
+  const input = screen.getByRole("textbox", { name: "Path" });
+  expect(screen.getByText("Invalid path")).toBeVisible();
+  expect(input).toHaveValue(root === "item" ? "item.value" : "");
+  fireEvent.change(input, { target: { value: root + ".price * 2" } });
+  expect(updateNodeConfig).toHaveBeenLastCalledWith("N", { path: root + ".price * 2" });
+  if (root === "item") {
+    fireEvent.change(input, { target: { value: "" } });
+    expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {});
+  }
 });
 
 it("explains the input contract of a workflow called by another workflow", () => {

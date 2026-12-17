@@ -7,6 +7,7 @@ it never carries a secret.
 """
 
 import copy
+import json
 import uuid
 from dataclasses import replace
 from decimal import Decimal
@@ -42,8 +43,6 @@ from app.agents.factory import (
     _AUDIENCE_AWARE,
     DEFAULT_MAX_STEPS,
     BuiltAgent,
-    OutputSchemaRetry,
-    _fits_schema,
     answer_text,
     build_agent,
 )
@@ -389,6 +388,7 @@ class TestFactory:
             resources={"kb_collection_names": ["kb_1"]},
         )
         assert built.model_label == "GPT-4.1 (prod)"
+        assert built.agent.name == "Support"
         assert [type(c).__name__ for c in built.capabilities] == ["Clock", "Knowledge"]
 
     def test_the_runs_stored_start_reaches_the_deps_and_its_delegates(self):
@@ -1646,7 +1646,8 @@ class TestAStructuredAnswer:
             ("tool", False)
         ]
 
-    def test_a_non_strict_draft7_tuple_is_still_validated_locally(self):
+    @pytest.mark.anyio
+    async def test_a_non_strict_draft7_tuple_is_still_validated(self):
         schema = {
             "$schema": "http://json-schema.org/draft-07/schema#",
             **_shaped(
@@ -1656,15 +1657,34 @@ class TestAStructuredAnswer:
                 }
             ),
         }
-        validate = _fits_schema(schema)
-        assert validate({"field": [1, "ab"]}) == {"field": [1, "ab"]}
-        with pytest.raises(OutputSchemaRetry, match="field/1"):
-            validate({"field": [1, "too long"]})
+        answers = iter([{"field": [1, "too long"]}, {"field": [1, "ab"]}])
 
-    def test_a_parked_run_passes_the_schema_check_untouched(self):
-        """What a parked run ends with is not an answer, and is handed on untouched."""
-        parked = DeferredToolRequests()
-        assert _fits_schema(_SCORE)(parked) is parked
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            return ModelResponse(
+                parts=[ToolCallPart(tool_name=info.output_tools[0].name, args=next(answers))]
+            )
+
+        built = build_agent(
+            AgentSpec(name="Pair", output_schema=schema),
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+        )
+        with built.agent.override(model=FunctionModel(respond)):
+            result = await built.agent.run("Pair them", deps=built.deps)
+
+        assert result.output == {"field": [1, "ab"]}
+        assert result.usage.requests == 2
+
+    def test_building_leaves_the_specs_own_schema_untouched(self):
+        """A parked run's provenance digests the stored schema, byte for byte."""
+        schema = {"$defs": {"n": {"type": "integer"}}, **_shaped({"$ref": "#/$defs/n"})}
+        stored = json.dumps(schema)
+        spec = AgentSpec(name="Counter", output_schema=schema)
+
+        built = build_agent(spec, _model_spec(), organization_id=uuid.uuid4())
+
+        assert json.dumps(spec.output_schema) == stored
+        assert built.recorder.relaxed_output_schema == []
 
     def test_a_free_text_agent_answers_in_text(self):
         built = build_agent(AgentSpec(name="Writer"), _model_spec(), organization_id=uuid.uuid4())

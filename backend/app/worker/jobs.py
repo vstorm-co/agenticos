@@ -20,6 +20,7 @@ from typing import Literal, Self
 from uuid import UUID, uuid5
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
+from pydantic_ai.tools import ToolUIVisibility
 
 
 class Pool(enum.StrEnum):
@@ -227,6 +228,7 @@ class ChannelHandbackCall(Payload):
     tool_name: str
     args: dict[str, JsonValue]
     result: str | None = None
+    ui_visibility: ToolUIVisibility | None = None
 
 
 class ChannelHandbackFile(Payload):
@@ -291,6 +293,7 @@ class IngestDocument(Payload):
     """Which dispatch of the document this is (#1598) - not the job's attempt."""
     replace_own_only: bool = False
     """A retry's replace: only what no *other* row tracks, never another upload's copy."""
+    retry_pictures: bool = False
 
 
 class ReadChatFile(Payload):

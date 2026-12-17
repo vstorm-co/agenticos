@@ -1,5 +1,5 @@
 ---
-source_sha: "76a950b63a9a"
+source_sha: "fb645448f772"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -386,6 +386,12 @@ CORS y de políticas del navegador.
 ::: app.workflows.nodes.webhook_respond.WebhookRespondConfig
 
 ## data.map { #data-map }
+
+Las expresiones admiten las operaciones numéricas `+`, `-`, `*`, `/` y `%` y segmentos de
+listas como `source[1:]`. Map ofrece `source`, If y Switch ofrecen `value`, y Filter y Edit
+fields ofrecen `item` e `index`. En estos pasos, `@` en el nivel superior representa el
+objeto que contiene los datos. Usa `length(value) > 0` para comprobar si hay resultados. En
+un enlace de salida, `expression` se aplica al valor seleccionado mediante `field_path`.
 
 Construye un registro pequeño y tipado a partir de salidas anteriores. Cada
 mapeo lee un valor con una expresión JMESPath y lo convierte a `string`,
@@ -834,6 +840,10 @@ Cuando Teams publica el mensaje pero no devuelve su id, el paso falla con
 mensaje, falla con `CHANNEL_SEND_UNCERTAIN`. Revisa el canal antes de ejecutarlo otra
 vez.
 
+En **Enviar un mensaje** para Teams, Slack, Telegram o WhatsApp, añade hasta tres botones. Un enlace abre una dirección HTTPS. Si hay botones de respuesta, el paso espera a la primera selección en el chat. Usa `choice` en el paso siguiente para leer el valor o la etiqueta si lo dejaste vacío. Cualquiera en el chat puede responder. Para autorizar una acción, usa un paso de aprobación.
+
+Si solo hay enlaces, el flujo continúa de inmediato. Tras 24 horas sin respuesta, el paso falla con `CHANNEL_CHOICE_TIMEOUT`. En `whatsapp.message.send`, indica en `channel_id` el identificador de usuario del cliente para la empresa y deja el hilo vacío. Sin una ventana de 24 horas abierta, el paso falla con `CHANNEL_WINDOW_CLOSED`. Cada enlace llega por separado.
+
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
 ::: app.workflows.nodes.channel_read._handler.ChannelReadConfig
@@ -908,9 +918,13 @@ Un agent con un formato de respuesta propio pasa su objeto como `structured`.
 ese esquema, y una respuesta que lo incumple vuelve al modelo para corregirla. El
 objeto se comprueba una vez más antes de que se ejecute nada después. Un agent que
 nunca produce uno que encaje hace fallar el paso con `AGENT_RUN_FAILED`, y el
-mensaje de error nombra la regla que incumplió la última respuesta, o dice que el
+mensaje de error dice que la última respuesta no encajaba en el esquema, o que el
 modelo siguió respondiendo de otra forma. Nunca cita la respuesta. Una respuesta
 sin objeto donde se pidió uno hace fallar el paso con `STRUCTURED_OUTPUT_MISMATCH`.
+
+Publicar rechaza un esquema que el validador no puede comprobar, como un patrón
+con un lookaround o una referencia hacia atrás; un paso publicado antes de ese
+rechazo se ejecuta sin comprobar esa palabra clave.
 
 Un modelo al que no se le puede forzar una llamada a una herramienta mientras
 piensa, como Claude, que piensa por defecto desde la familia 5, recibe el esquema
@@ -1467,6 +1481,14 @@ puede volver a unir las ramas.
 
 `table.record.exists` y `table.record.query` aceptan etiquetas de opciones de selección además de IDs en filtros guardados. Resuelven las etiquetas con la tabla actual antes de consultar; las etiquetas desconocidas o ambiguas siguen causando errores de validación.
 
+Un filtro puede tomar su valor de un paso anterior. Elige la columna y el
+operador y selecciona **Data** junto a **Value**. Para leer un hilo de correo,
+usa `eq` en la columna del identificador del hilo. En el grafo, vincula
+`filters/0/value` al puerto `out` del disparador manual y asigna
+`["payload", "thread_id"]` a `field_path`. La primera fila tiene el índice 0.
+Si falta el valor, el paso se detiene antes de la consulta. El texto de la
+configuración es literal. Los filtros de una acción de Python son fijos.
+
 ::: app.workflows.nodes.table_list._handler.TableListOutput
 
 ::: app.workflows.nodes.table_describe._handler.TableDescribeOutput
@@ -1578,7 +1600,9 @@ Si guardaste la comparación de textos como `compare`, la expresión `compare(a=
 
 Si guardaste una vinculación de una herramienta MCP como `lookup`, usa `lookup(arguments={"hostname": "leaf-01"})` y lee el campo `structured` o `text`. Si falla una acción, se aplica la política de errores del paso de Python, no una cláusula `except` del script. Usa un resultado, como la decisión de aprobación, para las bifurcaciones previstas.
 
-Las llamadas se ejecutan en orden, hasta 100 por script. El intérprete guarda su posición antes de cada llamada (hasta 512 KiB de estado). La aprobación se aplica solo a esa llamada. Si no se conoce el resultado de una escritura, se aplican las reglas de recuperación de la acción. Al reintentar una ejecución fallida, se reutilizan las llamadas completadas con los mismos argumentos, sin repetir automáticamente una escritura no confirmada. Los disparadores, las bifurcaciones y los dos pasos de finalización permanecen en el lienzo.
+Las llamadas se ejecutan en orden, hasta 100 por script. El intérprete guarda su posición antes de cada llamada. El intérprete comprime los estados de más de 512 KiB. Acepta hasta 4 MiB antes de la compresión y guarda hasta 512 KiB. Al paginar, borra la página anterior y las variables del bucle antes de pedir la siguiente.
+
+La aprobación se aplica solo a esa llamada. Si no se conoce el resultado de una escritura, se aplican las reglas de recuperación de la acción. Al reintentar una ejecución fallida, se reutilizan las llamadas completadas con los mismos argumentos, sin repetir automáticamente una escritura no confirmada. Los disparadores, las bifurcaciones y los dos pasos de finalización permanecen en el lienzo.
 
 Reutilizar un resultado guardado no reserva presupuesto. Si la misma acción pura o petición HTTP GET recibe argumentos distintos al reintentar, se ejecuta de nuevo con los nuevos valores. Una escritura fallida puede volver a ejecutarse si todos los intentos anteriores registraron que se detuvieron antes del envío. No se repite automáticamente si se agotó el tiempo de espera después del envío o si falta esa prueba en un intento anterior.
 
@@ -1594,7 +1618,7 @@ Un paso **Python con acciones** en pausa solo puede reanudarse con la versión d
 | El script espera varias llamadas a la vez | `PYTHON_ACTION_ASYNC` |
 | El script hace una llamada número 101 | `PYTHON_ACTION_LIMIT` |
 | Los argumentos de la llamada superan el límite de bytes de los datos en línea | `PYTHON_ACTION_INPUT_TOO_LARGE` |
-| El estado del intérprete en una llamada supera los 512 KiB | `PYTHON_CHECKPOINT_TOO_LARGE` |
+| El estado supera los 4 MiB o sigue superando los 512 KiB tras la compresión | `PYTHON_CHECKPOINT_TOO_LARGE` |
 | El intérprete no puede restaurar un estado guardado | `PYTHON_CHECKPOINT_INVALID`, nunca se omite |
 | Una acción vinculada o sus recursos ya no están disponibles para la ejecución | `SCRIPT_ACTION_UNAVAILABLE`, la ejecución termina |
 | Un reintento no puede demostrar que no se envió una escritura anterior | `SCRIPT_ACTION_RETRY_UNSAFE`, la ejecución termina |

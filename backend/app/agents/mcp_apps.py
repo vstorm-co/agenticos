@@ -18,6 +18,7 @@ The page and the calls it makes back go through `app.services.mcp_app`.
 import dataclasses
 import json
 from collections.abc import AsyncIterator, Mapping
+from functools import partial
 from typing import TYPE_CHECKING, Any, Final, TypedDict
 from uuid import UUID
 
@@ -217,24 +218,50 @@ async def _bound_app_response(response: httpx2.Response) -> None:
         response.stream = _BoundedAppBody(stream)
 
 
+def personal_headers(headers: Mapping[str, str] | None) -> bool:
+    return any(
+        key.lower().startswith(
+            ("x-service-", "x-tenant-", "x-account-", "x-api-", "x-client-", "x-user-")
+        )
+        for key in headers or ()
+    )
+
+
+def pin_endpoint(client: httpx2.AsyncClient, url: str) -> None:
+    """The MCP SDK can follow same-origin redirects. A field grant covers one exact path."""
+
+    async def check(request: httpx2.Request) -> None:
+        if request.url != httpx2.URL(url):
+            raise httpx2.RequestError("MCP credentials cannot follow a redirect")
+
+    client.event_hooks["request"].append(check)
+
+
 def _app_http_client(
     headers: dict[str, str] | None = None,
     timeout: httpx2.Timeout | None = None,
     auth: httpx2.Auth | None = None,
     follow_redirects: bool = True,
+    *,
+    endpoint: str | None = None,
 ) -> httpx2.AsyncClient:
     request_headers = httpx2.Headers(headers)
     request_headers["Accept-Encoding"] = "identity"
-    return httpx2.AsyncClient(
+    client = httpx2.AsyncClient(
         headers=request_headers,
         timeout=timeout if timeout is not None else httpx2.Timeout(30.0, read=300.0),
         auth=auth,
         follow_redirects=follow_redirects,
         event_hooks={"response": [_bound_app_response]},
     )
+    if endpoint:
+        pin_endpoint(client, endpoint)
+    return client
 
 
-def app_client(url: str, headers: dict[str, str], *, init_timeout: float) -> Client[Any]:
+def app_client(
+    url: str, headers: dict[str, str], *, init_timeout: float, pages: bool = True
+) -> Client[Any]:
     """A client for a server with pages on: it says it shows them, and reads a whole page.
 
     Streamable HTTP only, which is what MCP Apps servers speak; `MCPToolset` takes
@@ -244,8 +271,12 @@ def app_client(url: str, headers: dict[str, str], *, init_timeout: float) -> Cli
         url,
         headers=headers,
         max_sse_event_size=MAX_PAGE_EVENT_BYTES,
-        httpx_client_factory=_app_http_client,
+        httpx_client_factory=partial(_app_http_client, endpoint=url)
+        if personal_headers(headers)
+        else _app_http_client,
     )
+    if not pages:
+        return Client(transport, init_timeout=init_timeout)
     return Client(
         transport,
         extensions=[advertise(UI_EXTENSION, {"mimeTypes": [APP_MIME_TYPE]})],

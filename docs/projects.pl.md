@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "78158e2f9558"
+source_sha: "3205c805c95c"
 ---
 
 # Projekty { #projects }
@@ -74,8 +74,13 @@ Dwie drogi:
 Czat zostaje w projekcie, w którym został rozpoczęty. W istniejącym czacie menu
 **+** nazywa projekt i go otwiera.
 
-Capability **Projects** pozwala agentowi wyszukać dostępne projekty, wybrać zwrócone
-ID oraz czytać i zapisywać pliki. AgenticOS i Architect mają ją w zestawie.
+AgenticOS i Architect korzystają z wbudowanego połączenia AgenticOS MCP,
+aby wyszukać projekt, wybrać go na czas uruchomienia i pracować z plikami.
+Jeśli własny agent używał Projects, włącz potrzebne narzędzia projektowe
+w połączeniu MCP i sprawdź reguły zatwierdzania. Aktualizacja nie dodaje połączenia.
+Narzędzie `agenticos_inspect_current_project_csv` sprawdza nagłówek CSV,
+a `agenticos_present_project_file` pokazuje plik w czacie.
+
 W połączonej prywatnej rozmowie Mattermost lub Slack poproś o użycie projektu XYZ:
 agent wyszukuje i wybiera go narzędziami; sama nazwa nie daje dostępu. Niepołączeni
 nadawcy i pokoje o niezweryfikowanej publiczności nie dostają prywatnego kontekstu.
@@ -134,12 +139,11 @@ są odmawiane. Restart eksportera unieważnia uchwyty NFS: wykonywanie zatrzymuj
 do jawnego odzyskania systemu plików sandboxa, z zachowaniem jego własnego workspace,
 bez podmiany na puste środowisko.
 
-Dla pulpitu Computer use zachowywanego w rozmowie, w prywatnym workspace Docker z
-montowaniem plików, GUI otrzymuje od pierwszego użycia osobną, niezmienną ścieżkę
-środowiska. Pierwsze rzeczywiste narzędzie plików lub poleceń projektu może przygotować
-pulpit; samo oglądanie czatu lub uruchomienie modelu tego nie robi. `PROJECT_DIR`
-wskazuje wtedy tę samą ścieżkę środowiska, zanim otworzy się aplikacja GUI uruchomiona z
-powłoki.
+Agent może wyświetlać listę plików projektu, czytać je i zapisywać bez uruchamiania
+pulpitu. W prywatnym środowisku Docker z montowaniem plików projektu i pulpitem
+zachowywanym między turami pierwsze polecenie w środowisku agenta może przygotować
+pulpit. Powłoka i aplikacje graficzne korzystają wtedy z tej samej stałej ścieżki
+projektu w `PROJECT_DIR`.
 
 Koniec runu cofa jego osobną dzierżawę, ale edytor otwarty w aktywnym pulpicie nadal
 może zapisywać przez ścieżkę środowiska. Każda operacja ponownie sprawdza właściciela,
@@ -157,7 +161,7 @@ zachowane pulpity i poczekaj na zadania ich sprzątania; migracja odmawia, gdy p
 dziennik zasobu pulpitu. Po aktualizacji lub rollbacku otwórz pulpit ponownie zamiast
 przywracać starą ścieżkę.
 
-`transfer_project_file` pozostaje opcjonalną jawną kopią bajtów dla osobnego wyniku
+`agenticos_transfer_project_file` pozostaje opcjonalną jawną kopią bajtów dla osobnego wyniku
 lub innego obsługiwanego magazynu. Obsługuje pliki binarne do 100 MiB i zwraca ścieżki,
 rozmiar oraz potwierdzenie SHA-256. Istniejący cel wymaga aktualnego `expected_sha256`.
 W przeciwieństwie do dostępu przez montowanie kopia nie przenosi późniejszych zmian;
@@ -433,6 +437,24 @@ Karta **Zasoby** grupuje istniejących agentów, workflowy, aplikacje i tabele b
 Powiązania nie nadają dostępu: każdy zasób zachowuje własne uprawnienia, wersje i harmonogramy. Usunięcie powiązania lub projektu pozostawia oryginalny zasób. Usunięcie zasobu usuwa jego powiązania. Oznaczenie głównego workflow nie uruchamia go.
 
 Projekt domyślnie otwiera kartę **Chaty**; link wskazujący konkretną kartę nadal ją otwiera. Plus obok ostatniego projektu w panelu bocznym chatu rozpoczyna w nim nowy chat. Projekty tylko do odczytu nie oferują tej akcji.
+
+## Kopiowanie projektu { #copy-a-project }
+
+Otwórz projekt i wybierz **Eksportuj**. Wskaż powiązane definicje. Aby skopiować pliki, wybierz ZIP i zaznacz poszczególne pliki. Najpierw sprawdź ich zawartość, bo mogą zawierać prywatne informacje.
+
+W sekcji **Projekty** wybierz **Importuj** i sprawdź każde powiązanie. Kopia jest prywatna i korzysta z przechowywanych plików. Nowi agenci i przepływy pracy pozostają wersjami roboczymi. Możesz skopiować obsługiwane aplikacje i tabele, powiązać istniejące lub je pominąć. Kopie aplikacji są prywatne. Aby włączyć akcje i zapytania, sprawdź i przywróć wersję z powiązaniami. Uprawnienia, dane uwierzytelniające, ustawienia piaskownicy i historia uruchomień pozostają w źródłowym projekcie.
+
+Aby wyeksportować opublikowane konfiguracje agentów i grafy przepływów pracy, zaznacz **Użyj opublikowanych wersji agentów i przepływów pracy zamiast szkiców**. Projekt zachowa bieżące ustawienia. Jeśli zaczynasz eksport od agenta lub przepływu pracy, najpierw go opublikuj.
+
+Zarządzający tabelą może skopiować samodzielny schemat do nowej prywatnej
+tabeli. W ZIP zaznacz **Rekordy tabeli**, aby dołączyć do 10 000 bieżących
+wierszy w ramach limitu 4 MiB manifestu. Przed udostępnieniem sprawdź dane.
+Automatyczna numeracja pozwala kopiować tylko schemat. Tabele zawierające
+powiązania, osoby, agentów, tekst sformatowany, szablony lub automatyczne
+uzupełnianie przypisz do istniejących tabel. Kopie mają nowe identyfikatory
+kolumn i opcji. Przed publikacją sprawdź powiązania w przepływach pracy.
+Wyczyszczone komórki pozostają puste. Jeżeli rekord zawiera zarchiwizowaną
+opcję, zastąp ją przed eksportem rekordów lub skopiuj sam schemat.
 
 ## Wspólny skoroszyt z prywatną umiejętnością { #private-skill-workbook }
 

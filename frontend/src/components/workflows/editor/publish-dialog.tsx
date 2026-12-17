@@ -16,9 +16,20 @@ import {
   Label,
   Textarea,
 } from "@/components/ui";
-import { nodeNames, ProblemsFooter } from "@/components/workflows/property-panel/problems";
+import {
+  nodeNames,
+  problemFieldLabel,
+  ProblemsFooter,
+} from "@/components/workflows/property-panel/problems";
 import type { ValidationProblem } from "@/components/workflows/validation";
-import { graphWarnings, validateGraph, withTableDrift } from "@/components/workflows/validation";
+import {
+  fieldType,
+  resolveFieldType,
+  schemaTypeToken,
+  graphWarnings,
+  validateGraph,
+  withTableDrift,
+} from "@/components/workflows/validation";
 import { ApiError, fieldProblems } from "@/lib/api-error";
 import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
 import { cn } from "@/lib/utils";
@@ -27,6 +38,7 @@ import type {
   NodeDefinition,
   Uuid,
   WorkflowDetail,
+  WorkflowGraph,
   WorkflowPublish,
   WorkflowPublished,
 } from "@/lib/workflows/types";
@@ -45,11 +57,26 @@ import { useLiveChanges } from "./workflow-status";
  *
  * `GraphValidationError` scopes each problem to `nodes.<id>`, `edges.<id>` or
  * `bindings.<index>` - a node's own field after its id, as in
- * `nodes.<id>.config.table`; the first two map to a node- or edge-scoped problem
- * the panel already knows how to show, and anything else is graph-level.
+ * `nodes.<id>.config.table`. Resolve a binding against the submitted snapshot.
  */
-function toValidationProblem(field: string, message: string): ValidationProblem {
+function toValidationProblem(
+  field: string,
+  message: string,
+  graph: WorkflowGraph | null,
+): ValidationProblem {
   const [scope = "", ref = ""] = field.split(".");
+  if (scope === "bindings" && /^\d+$/.test(ref)) {
+    const binding = graph?.bindings[Number(ref)];
+    if (binding && graph?.nodes.some((node) => node.id === binding.target_node_id)) {
+      return {
+        nodeId: binding.target_node_id,
+        edgeId: null,
+        field: binding.target_field,
+        code: "server-binding",
+        message,
+      };
+    }
+  }
   if (scope === "nodes") return { nodeId: ref, edgeId: null, field: null, code: "server", message };
   if (scope === "edges") return { nodeId: null, edgeId: ref, field: null, code: "server", message };
   return { nodeId: null, edgeId: null, field: null, code: "server", message };
@@ -128,7 +155,33 @@ export function PublishDialog({ workflow, catalog, publish }: PublishDialogProps
 
   const names = useMemo(() => nodeNames(graph, nodeCatalog), [graph, nodeCatalog]);
   const blocked = clientProblems.length > 0;
-  const problems = clientProblems.length > 0 ? clientProblems : serverProblems;
+  const problems = useMemo(() => {
+    const issues = blocked ? clientProblems : serverProblems;
+    if (graph === null || issues.length === 0) return issues;
+    const definitions = resolveDefinitions(graph, nodeCatalog);
+    return issues.map((issue) => {
+      if (issue.code !== "server-binding" && issue.code !== "binding-incompatible") return issue;
+      const binding = graph.bindings.find(
+        (item) => item.target_node_id === issue.nodeId && item.target_field === issue.field,
+      );
+      const ref = binding?.source;
+      if (!binding || ref?.kind !== "node_output" || ref.expression != null) return issue;
+      const source = definitions.get(ref.node_id);
+      const target = definitions.get(binding.target_node_id);
+      if (!source || !target) return issue;
+      const path = [
+        names.get(ref.node_id) ?? ref.node_id,
+        ...(ref.field_path.length ? ref.field_path : [ref.port]),
+      ].join(" › ");
+      const detail = t("bindingTypes", {
+        field: problemFieldLabel(target, binding.target_field, t),
+        path,
+        source: schemaTypeToken(resolveFieldType(source, ref.port, ref.field_path)),
+        target: schemaTypeToken(fieldType(target, binding.target_field)),
+      });
+      return { ...issue, message: [issue.message, detail].join(" ") };
+    });
+  }, [blocked, clientProblems, serverProblems, graph, nodeCatalog, names, t]);
 
   // A warning is read where the step is set up: in its loop, with its settings open.
   const openStep = (nodeId: Uuid) => {
@@ -142,12 +195,7 @@ export function PublishDialog({ workflow, catalog, publish }: PublishDialogProps
       setScopePath(scopePathTo(live, nodeId));
     }
     focusNode(nodeId);
-    editNode(nodeId);
-    setOpen(false);
-  };
-
-  const selectNode = (nodeId: Uuid) => {
-    focusNode(nodeId);
+    editNode(nodeId, [], graph !== null && problems.length ? { graph, problems } : null);
     setOpen(false);
   };
 
@@ -198,7 +246,7 @@ export function PublishDialog({ workflow, catalog, publish }: PublishDialogProps
       const tables = problems.some(({ field }) => isTableRefusalField(field, graph));
       if (tables) refreshTables();
       setServerProblems(
-        problems.map((problem) => toValidationProblem(problem.field, problem.message)),
+        problems.map((problem) => toValidationProblem(problem.field, problem.message, graph)),
       );
     } finally {
       setSubmitting(false);
@@ -271,7 +319,7 @@ export function PublishDialog({ workflow, catalog, publish }: PublishDialogProps
               </ul>
             </div>
           )}
-          <ProblemsFooter problems={problems} names={names} onSelectNode={selectNode} defaultOpen />
+          <ProblemsFooter problems={problems} names={names} onSelectNode={openStep} defaultOpen />
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)} disabled={submitting}>

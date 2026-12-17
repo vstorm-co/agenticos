@@ -9,6 +9,8 @@ import { parseRunsTab } from "@/lib/runs/filter-params";
 import type { RagCall } from "@/types/rag-activity";
 import { RagActivityTab } from "./rag-activity-tab";
 
+vi.mock("@/hooks", () => ({ usePermissions: () => ({ can: () => true }) }));
+vi.mock("@/lib/file-access", () => ({ saveBlob: vi.fn() }));
 vi.mock("@/stores", () => ({
   useAuthStore: (select: (state: { user: { id: string } }) => unknown) =>
     select({ user: { id: "member" } }),
@@ -94,9 +96,18 @@ it("filters by operation and resets the page", async () => {
   await screen.findByText("Synthetic.pdf");
   await user.click(screen.getByRole("combobox", { name: "Operation" }));
   await user.click(await screen.findByRole("option", { name: "Search embeddings" }));
-  expect(await screen.findByText("No RAG calls in this period")).toBeVisible();
+  expect(await screen.findByText("No calls in this period")).toBeVisible();
   expect(get).toHaveBeenLastCalledWith("/runs/rag", {
     params: expect.objectContaining({ operation: "search_embedding", skip: "0" }),
+  });
+  const raw = vi.spyOn(apiClient, "raw").mockResolvedValue(new Response("id"));
+  await user.click(screen.getByRole("button", { name: "Export CSV" }));
+  expect(raw).toHaveBeenCalledWith("/runs/rag/export", {
+    params: {
+      operation: "search_embedding",
+      started_from: from,
+      started_to: to,
+    },
   });
 });
 
@@ -124,8 +135,8 @@ it("shows a refused detail separately from a successful empty period", async () 
     .mockRejectedValueOnce(new Error("not available"));
   show();
   await user.click(await screen.findByText("Synthetic.pdf"));
-  expect(await screen.findByText("Could not load RAG activity")).toBeVisible();
-  expect(screen.queryByText("No RAG calls in this period")).not.toBeInTheDocument();
+  expect(await screen.findByText("Could not load model calls")).toBeVisible();
+  expect(screen.queryByText("No calls in this period")).not.toBeInTheDocument();
 });
 
 it("retries only the failed RAG list or detail request and keeps the selected call", async () => {
@@ -143,7 +154,7 @@ it("retries only the failed RAG list or detail request and keeps the selected ca
   await user.click(await screen.findByRole("button", { name: "Try again" }));
 
   expect(await screen.findByText("An illustration.")).toBeVisible();
-  expect(screen.queryByText("Could not load RAG activity")).not.toBeInTheDocument();
+  expect(screen.queryByText("Could not load model calls")).not.toBeInTheDocument();
   expect(get.mock.calls.map(([url]) => url)).toEqual([
     "/runs/rag",
     "/runs/rag",

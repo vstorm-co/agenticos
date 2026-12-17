@@ -58,6 +58,7 @@ from pydantic import (
     model_validator,
 )
 from pydantic_ai.capabilities import AbstractCapability, CombinedCapability
+from pydantic_ai.tools import ToolUIVisibility
 
 from app.agents.capabilities._overrides import ToolOverrides
 from app.core.exceptions import BadRequestError
@@ -85,13 +86,17 @@ FRAMEWORK_TOOL_NAMES = frozenset({LOAD_CAPABILITY, READ_SKILL})
 class ToolOverride(BaseModel):
     """How one binding presents one tool to its model.
 
-    Both fields are prompt surface. The description is what the model reads
-    before deciding whether to call the tool; the name is read alongside it and
-    steers just as hard - `search_refund_policy` is not `search_documents`.
-    An agent that needs different behaviour from the same tool usually needs
-    these reworded, not a second tool written.
+    `name` and `description` are prompt surface. The description is what the
+    model reads before deciding whether to call the tool; the name is read
+    alongside it and steers just as hard - `search_refund_policy` is not
+    `search_documents`. An agent that needs different behaviour from the same
+    tool usually needs these reworded, not a second tool written.
 
-    Neither field can reach the tool's identity: `id` stays what code declared
+    `ui_visibility` is not prompt surface: it decides what people who may not
+    configure the agent see of the tool's calls, and the model reads every
+    result whatever it says.
+
+    No field can reach the tool's identity: `id` stays what code declared
     it, which is what keeps an approval decision attached to a renamed tool.
 
     A field nobody set is *absent* from the serialised spec rather than stored
@@ -113,12 +118,24 @@ class ToolOverride(BaseModel):
         max_length=1024,
         description="What the model reads before deciding to call it",
     )
+    ui_visibility: ToolUIVisibility | None = Field(
+        default=None,
+        description=(
+            "What the people using the agent see of this tool's calls: 'public' the call "
+            "and its result, 'redacted' the call without its result, 'private' nothing. "
+            "Whoever may view the agent's configuration still sees every call"
+        ),
+    )
 
     @model_serializer
     def _only_what_was_set(self) -> dict[str, str]:
         return {
             field: value
-            for field, value in (("name", self.name), ("description", self.description))
+            for field, value in (
+                ("name", self.name),
+                ("description", self.description),
+                ("ui_visibility", self.ui_visibility),
+            )
             if value is not None
         }
 
@@ -897,7 +914,6 @@ def load_builtins() -> None:
         outlook_mail,
         phone_calls,
         planning,
-        projects,
         require_verification,
         run_limits,
         sandbox,

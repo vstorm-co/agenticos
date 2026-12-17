@@ -9,6 +9,7 @@ import type {
   MessageReply,
   ReactionGroup,
   ToolCall,
+  ToolUIVisibilityStamp,
   TurnFileSource,
 } from "@/types";
 
@@ -21,6 +22,7 @@ export interface RawToolCall {
   tool_name: string;
   tool_id?: string | null;
   presentation_kind?: "draft" | "generic" | "platform" | null;
+  ui_visibility?: ToolUIVisibilityStamp | null;
   args: Record<string, unknown>;
   result?: unknown;
   status: string;
@@ -71,8 +73,10 @@ export interface RawMessage {
   agent_id?: string | null;
   /** The run that produced this turn. Null for a turn written outside one. */
   run_id?: string | null;
+  run_step_names?: string[];
   run_status?: string | null;
   run_error?: string | null;
+  run_waiting_reason?: string | null;
   run_duration_ms?: number | null;
   run_started_at?: string | null;
   /** The version number of the frozen spec that produced it. */
@@ -213,12 +217,8 @@ export function buildAssistantParts(
  *
  * `failed` is this repository's word for the state the chat calls `error`.
  *
- * A call still marked *running* is the interesting one. Nothing on this screen can
- * finish it: the frames that would have are long gone, and some rows never get an
- * outcome at all - a run that broke while a tool was in flight. Left as `running`
- * the step pulsed forever under a conversation that ended days ago, in the present
- * tense, promising a result that was never coming. So a replayed call in flight is
- * `unfinished`: not an error, not a success, just the outcome nobody wrote down.
+ * Only an explicitly live run can still finish a running step. A missing
+ * result on a historical row does not establish that the call was stopped.
  *
  * A stored *awaiting_approval* passes through unchanged, and must (#601): the run
  * parked on that call and a person can still decide it, so it is a present-tense
@@ -226,9 +226,10 @@ export function buildAssistantParts(
  * a resume settles the row with what the call returned, an expiry settles it with
  * the timeout notice.
  */
-function replayedStatus(stored: string): ToolCall["status"] {
+function replayedStatus(stored: string, runStatus: RawMessage["run_status"]): ToolCall["status"] {
   if (stored === "failed") return "error";
-  if (stored === "running" || stored === "pending") return "unfinished";
+  if (stored === "running" || stored === "pending")
+    return runStatus === "running" ? stored : "unfinished";
   return stored as ToolCall["status"];
 }
 
@@ -238,9 +239,10 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     name: tc.tool_name,
     tool_id: tc.tool_id,
     presentation_kind: tc.presentation_kind,
+    ui_visibility: tc.ui_visibility ?? null,
     args: tc.args,
     result: tc.result,
-    status: replayedStatus(tc.status),
+    status: replayedStatus(tc.status, msg.run_status),
     mcp_app: tc.mcp_app ?? null,
     approval_id: tc.approval_id ?? null,
     decided_via: tc.decided_via ?? null,
@@ -289,7 +291,10 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     runFailed: ["failed", "budget_exceeded", "guardrail_blocked", "loop_stopped"].includes(
       msg.run_status ?? "",
     ),
+    runStepNames: msg.run_step_names?.length ? msg.run_step_names : undefined,
     runError: msg.run_status === "failed" ? (msg.run_error ?? undefined) : undefined,
+    runWaitingReason:
+      msg.run_status === "awaiting_approval" ? (msg.run_waiting_reason ?? undefined) : undefined,
     turnId: msg.turn_id ?? undefined,
     interrupted: msg.interrupted === true || undefined,
     runDurationMs: msg.run_duration_ms ?? undefined,

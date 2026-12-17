@@ -1,5 +1,5 @@
 ---
-source_sha: "4b3905ed0d69"
+source_sha: "f4e9665c6f35"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -437,6 +437,8 @@ Methode `parse_async` auf, die die Anbindung nicht definiert.
 
 Ein verbundener sandboxd-Container nimmt Dateien über 100 MiB in Teilen von 8 MiB an. Lassen Sie den Tab geöffnet. Der Browser zeigt den Fortschritt an. Der Container gibt die Datei nach dem letzten Teil frei. Die Datei muss in das verbleibende Projekt- oder Chatkontingent passen. Vergeben Sie bei einer Namenskollision einen neuen Namen.
 
+Läuft das Zugriffstoken während des Uploads ab, aktualisiert die Konsole die Sitzung und sendet nur den abgelehnten Teil einmal erneut. Wenn Sie den Tab schließen oder sich abmelden, bricht die Übertragung ab.
+
 Bestätigen Sie im Projektchat die Freigabe für das Projekt. Starten Sie für einen separaten Chat zuerst eine Unterhaltung mit eigenem sandboxd-Arbeitsbereich. Der Pfad erscheint im Nachrichtenentwurf. Das Entfernen des Pfads oder das Löschen der Datei in der Shell gibt das Chatkontingent nicht wieder frei. Verarbeiten Sie große Dateien im Container. Für reguläre Anhänge, Wissensimport, Vorschau und Downloads gelten separate Limits.
 
 !!! warning "Zwei Obergrenzen, und der Browser hat seine eigene Kopie der einen"
@@ -574,7 +576,9 @@ Das Datenbankmodell `ChatFile` verfolgt hochgeladene Dateien:
 
 ## Ingestion von RAG-Dokumenten { #rag-document-ingestion }
 
-Unter [Aktivität → RAG](console.md#activity) erscheint jeder Stapel von Textabschnitten, den das Embedding-Modell erhält, als eine Anfrage. Jede Bildbeschreibung und jede an den visuellen Parser gesendete Seite hat eine eigene Zeile. Eine gespeicherte Beschreibung löst keinen neuen Modellaufruf aus. Die Ansicht zeigt die vom Anbieter gemeldete Nutzung. Die Abrechnung verwendet weiterhin die Daten der Läufe und der Indexierung.
+Öffne unter **Dokumente** das Menü für Name, Parser oder Status, um die gesamte Wissensbasis zu filtern oder zu sortieren. Du kannst einen Teil des Namens mit einem Parser und einem Status kombinieren. **Fehlende Bildbeschreibungen** zeigt abgeschlossene Dateien mit Bildern für einen neuen Versuch. Wähle dieselbe Sortierrichtung erneut, um die neuesten Dateien wieder zuerst zu sehen.
+
+Unter [Aktivität → Läufe → RAG und Zusammenfassungen](console.md#activity) erscheint jeder Stapel von Textabschnitten, den das Embedding-Modell erhält, als eine Anfrage. Jede Bildbeschreibung und jede an den visuellen Parser gesendete Seite hat eine eigene Zeile. Eine gespeicherte Beschreibung löst keinen neuen Modellaufruf aus. Die Ansicht zeigt die vom Anbieter gemeldete Nutzung. Die Abrechnung verwendet weiterhin die Daten der Läufe und der Indexierung.
 
 Wenn Dokumente in die RAG-Wissensdatenbank eingelesen werden (über CLI oder API),
 übernimmt eine andere Pipeline das Parsen, Chunken und Einbetten.
@@ -2852,8 +2856,16 @@ dasselbe Bild mit anderem Alternativtext wird also neu beschrieben.
 Ein fertiges Dokument, dessen Bilder nicht alle beschrieben wurden, zeigt auf der
 Seite der Wissensbasis unter seinem Status **Nicht beschriebene Bilder: 2 von 6**,
 und die Dokument-API liefert `ingestion_warnings.image_description` mit `failed`
-und `total`. Ein erneuter Versuch setzt das zurück. Ein Bild, das ein Parser nennt,
-aber nicht extrahieren konnte, zählt als nicht beschrieben.
+und `total`. Auch Bilder, die der Parser nicht extrahieren konnte, zählen als fehlend.
+
+Wenn Sie das Dokument bearbeiten dürfen und das Original gespeichert ist,
+wählen Sie unter der Warnung **Fehlende Beschreibungen erneut versuchen**
+oder rufen Sie `POST /rag/documents/{id}/retry-pictures` auf.
+Der Worker liest das Original mit den gespeicherten Einstellungen und verwendet
+vorhandene Beschreibungen erneut. Bei veränderten Bildern oder zu wenigen
+gespeicherten Beschreibungen kann der Vorgang abbrechen. Bei neuen Beschreibungen
+indexiert der Worker das Dokument erneut und aktualisiert den Zähler. Sonst bleiben
+Index und Warnung erhalten. Für Modell und Einbettungen können Kosten anfallen.
 
 #### Minimale und maximale Bildgröße { #minimum-and-maximum-picture-size }
 
@@ -2889,7 +2901,10 @@ Moment gespeichert, in dem das Modell sie liefert. Ein Dokument, das später
 fehlschlägt, erneut versucht oder neu indiziert wird, beschreibt nur die Bilder,
 die noch fehlen. Eine Antwort wird unter den Bytes des Bildes, dem Modell, dem
 Endpunkt, der es bereitstellt, sowie Prompt und Modelleinstellungen abgelegt; ändert sich eines davon, werden die
-Bilder neu beschrieben. Fehlgeschlagene und leere Antworten werden nie behalten.
+Bilder neu beschrieben. Fehlgeschlagene Antworten werden nie gespeichert.
+Wenn die Beschreibung einiger Bilder fehlschlägt, merkt sich der Cache auch
+erfolgreiche leere Antworten. Diese Bilder werden beim nächsten Versuch
+übersprungen. Schlägt die OCR dabei fehl, bleibt der bisherige Index erhalten.
 
 Jedes beschriebene Bild wird außerdem im Dateispeicher des Deployments abgelegt,
 unter der ID, die sein Tag trägt. Das Werkzeug `view_picture` der Capability

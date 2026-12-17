@@ -212,7 +212,8 @@ async def list_tables(
     sort: TableSort = Query(
         "name",
         description="`updated_at` orders by the table's own latest change, newest first; "
-        "`last_change` also counts the latest write to one of its records",
+        "`last_change` also counts the latest write to one of its records. "
+        "`home` puts your private task board first, followed by the same recent order.",
     ),
     scope: TableScope | None = Query(
         None,

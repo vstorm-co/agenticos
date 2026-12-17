@@ -274,7 +274,7 @@ def _problem(workflow: Workflow) -> str | None:
     return None
 
 
-def _fields(graph: dict[str, Any]) -> list[InputField]:
+def fields_of(graph: dict[str, Any]) -> list[InputField]:
     """The fields a version's entry declares, as its run dialog asks for them."""
     entry = next(
         (node for node in graph.get("nodes", []) if node.get("id") == graph.get("entry_node_id")),
@@ -290,16 +290,16 @@ def _fields(graph: dict[str, Any]) -> list[InputField]:
 
 async def action_fields(db: AsyncSession, ctx: AuthContext, workflow_id: UUID) -> list[InputField]:
     """The fields the workflow's live version asks for, when `ctx` may run it now; else none."""
-    workflow = await _runnable(db, ctx, workflow_id)
+    workflow = await runnable(db, ctx, workflow_id)
     if workflow is None or workflow.current_version_id is None:
         return []
     current = await workflow_repo.get_version(
         db, workflow.current_version_id, organization_id=ctx.organization_id
     )
-    return _fields(current.graph if current is not None else {})
+    return fields_of(current.graph if current is not None else {})
 
 
-async def _runnable(db: AsyncSession, ctx: AuthContext, workflow_id: UUID) -> Workflow | None:
+async def runnable(db: AsyncSession, ctx: AuthContext, workflow_id: UUID) -> Workflow | None:
     """The workflow, when `ctx` may view and run it now and it can still start by hand."""
     workflow = await workflow_repo.get(db, workflow_id, organization_id=ctx.organization_id)
     if workflow is None or _problem(workflow) is not None:
@@ -325,7 +325,7 @@ async def viewer_actions(
                 shown.append(app_agent_actions.view_of(agent, action.label))
             continue
         assert action.workflow_id is not None, "an action names a workflow or an agent"
-        workflow = await _runnable(db, ctx, action.workflow_id)
+        workflow = await runnable(db, ctx, action.workflow_id)
         if workflow is None or workflow.current_version_id is None:
             continue
         current = await workflow_repo.get_version(
@@ -338,7 +338,7 @@ async def viewer_actions(
                 label=action.label,
                 fields=[
                     ArtifactActionField.model_validate(f.model_dump())
-                    for f in _fields(current.graph if current is not None else {})
+                    for f in fields_of(current.graph if current is not None else {})
                 ],
             )
         )
@@ -372,7 +372,7 @@ async def start_action(
     await require_member(db, ctx, artifact)
     if all(a.workflow_id != workflow_id for a in actions_of(version.actions)):
         raise NotFoundError(message=NOT_FOUND, details={"artifact_id": str(artifact.id)})
-    if await _runnable(db, ctx, workflow_id) is None:
+    if await runnable(db, ctx, workflow_id) is None:
         raise NotFoundError(message=NOT_FOUND, details={"artifact_id": str(artifact.id)})
     await admit(ctx, artifact)
     run = await WorkflowExecutionService(db).start(
@@ -449,17 +449,17 @@ def short_error(message: object) -> str | None:
     return clean_label(lines[0] if lines else None, "", MAX_ERROR) or None
 
 
-def _without_files(value: Any) -> Any:
+def without_files(value: Any) -> Any:
     """`value` with every file reference removed, wherever it sits in the JSON."""
     if isinstance(value, dict):
         return {
-            key: _without_files(item)
+            key: without_files(item)
             for key, item in value.items()
             if not (isinstance(item, dict) and item.get("kind") == "file")
         }
     if isinstance(value, list):
         return [
-            _without_files(item)
+            without_files(item)
             for item in value
             if not (isinstance(item, dict) and item.get("kind") == "file")
         ]
@@ -518,7 +518,7 @@ async def run_state(
         ),
         output_text=output.get("text") if isinstance(output.get("text"), str) else None,
         output_structured=(
-            _without_files(structured)
+            without_files(structured)
             if isinstance(structured, dict) and structured.get("kind") != "file"
             else None
         ),

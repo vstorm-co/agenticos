@@ -278,7 +278,11 @@ class TestContinuingPastAnApprovedPlatformCall:
 
         decided, _plan = await AgentRunnerService(db)._decisions(builder, run=run, state=state)
 
-        assert decided == {_CALL_ID: ApprovalGranted(tool_args=approval.tool_args)}
+        assert decided == {
+            _CALL_ID: ApprovalGranted(
+                tool_args=approval.tool_args, decided_by=approval.decided_by_user_id, on_card=True
+            )
+        }
 
     async def test_the_runs_own_key_cannot_continue_it(self, db: AsyncSession):
         org = await _org(db)

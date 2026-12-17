@@ -1,5 +1,5 @@
 ---
-source_sha: "76a950b63a9a"
+source_sha: "fb645448f772"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -381,6 +381,12 @@ odpowiedzi API są odrzucane przy publikacji: ramkowanie, `Content-Type`,
 ::: app.workflows.nodes.webhook_respond.WebhookRespondConfig
 
 ## data.map { #data-map }
+
+Wyrażenia obsługują działania na liczbach `+`, `-`, `*`, `/` i `%` oraz wycinki list, np.
+`source[1:]`. Map udostępnia `source`, If i Switch udostępniają `value`, a Filter i Edit
+fields udostępniają `item` oraz `index`. W tych krokach `@` na najwyższym poziomie oznacza
+obiekt opakowujący. Aby sprawdzić, czy lista ma wyniki, użyj `length(value) > 0`. W
+powiązaniu z wyjściem kroku `expression` działa na wartości wybranej przez `field_path`.
 
 Buduje mały, typowany rekord z wcześniejszych wyjść. Każde mapowanie czyta jedną
 wartość wyrażeniem JMESPath i zamienia ją na `string`, `number`, `integer`,
@@ -817,6 +823,10 @@ Teams opublikuje wiadomość, ale nie zwróci jej id, krok kończy się błędem
 kończy się błędem `CHANNEL_SEND_UNCERTAIN`. Zanim uruchomisz go ponownie, sprawdź
 kanał.
 
+W kroku **Wyślij wiadomość** dla Teams, Slacka, Telegrama lub WhatsAppa dodaj do trzech przycisków. Link otwiera adres HTTPS. Przyciski odpowiedzi wstrzymują krok do pierwszego wyboru na czacie. W następnym kroku odczytaj z `choice` wartość lub etykietę, jeśli nie podasz wartości. Każdy uczestnik może odpowiedzieć. Do autoryzacji użyj kroku zatwierdzania.
+
+Same linki nie wstrzymują działania. Po 24 godzinach bez odpowiedzi krok kończy się błędem `CHANNEL_CHOICE_TIMEOUT`. W `whatsapp.message.send` wpisz w `channel_id` identyfikator użytkownika klienta przypisany do firmy i pozostaw wątek pusty. Bez otwartego okna 24 godzin krok zwraca `CHANNEL_WINDOW_CLOSED`. Każdy link przychodzi osobno.
+
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
 ::: app.workflows.nodes.channel_read._handler.ChannelReadConfig
@@ -890,9 +900,14 @@ Agent z własnym formatem odpowiedzi przekazuje swój obiekt jako `structured`.
 z tym schematem, a odpowiedź, która go łamie, wraca do modelu do poprawki. Obiekt
 jest sprawdzany jeszcze raz, zanim cokolwiek dalej się wykona. Agent, który nigdy
 nie da pasującego obiektu, kończy krok błędem `AGENT_RUN_FAILED`, a komunikat błędu
-wskazuje regułę złamaną przez ostatnią odpowiedź albo mówi, że model wciąż odpowiadał
+mówi, że ostatnia odpowiedź nie pasowała do schematu, albo że model wciąż odpowiadał
 w innej formie. Nigdy nie cytuje odpowiedzi. Odpowiedź bez obiektu tam, gdzie o niego
 proszono, kończy krok błędem `STRUCTURED_OUTPUT_MISMATCH`.
+
+Publikacja odrzuca schemat,
+którego walidator nie umie sprawdzić, na przykład wzorzec z lookaroundem albo
+odwołaniem wstecznym; krok opublikowany przed tą zmianą działa z tym słowem
+kluczowym niesprawdzanym.
 
 Model, któremu nie da się wymusić wywołania narzędzia, gdy myśli - na przykład
 Claude, który od rodziny 5 myśli domyślnie - dostaje schemat przez natywne wyjście
@@ -1440,6 +1455,13 @@ połączyć gałęzie.
 
 `table.record.exists` i `table.record.query` przyjmują w zapisanych filtrach etykiety opcji select obok identyfikatorów. Rozwiązują etykiety według bieżącej tabeli przed zapytaniem; nieznane lub niejednoznaczne etykiety nadal powodują błąd walidacji.
 
+Filtr może pobrać wartość z wcześniejszego kroku. Wybierz kolumnę i operator,
+a następnie **Dane** obok pola **Wartość**. Aby odczytać jeden wątek e-mail,
+ustaw `eq` dla kolumny z identyfikatorem wątku. W grafie powiąż `filters/0/value`
+z portem `out` wyzwalacza ręcznego i ustaw `field_path` na `["payload", "thread_id"]`.
+Pierwszy wiersz ma indeks 0. Brak wartości zatrzymuje krok przed zapytaniem.
+Tekst w konfiguracji jest wartością dosłowną. Filtry w akcji Pythona pozostają stałe.
+
 ::: app.workflows.nodes.table_list._handler.TableListOutput
 
 ::: app.workflows.nodes.table_describe._handler.TableDescribeOutput
@@ -1549,7 +1571,9 @@ Jeśli porównywanie tekstów zapisano pod nazwą `compare`, wyrażenie `compare
 
 Jeśli zapisano powiązanie z narzędziem MCP pod nazwą `lookup`, wywołaj `lookup(arguments={"hostname": "leaf-01"})` i odczytaj pole `structured` lub `text`. Jeśli akcja się nie powiedzie, obowiązują zasady obsługi błędów kroku Pythona, a nie klauzula `except` w skrypcie. Do przewidzianych rozgałęzień użyj wyniku, na przykład decyzji o zatwierdzeniu.
 
-Skrypt wykonuje kolejno do 100 wywołań. Przed każdym wywołaniem interpreter zapisuje swoją pozycję (do 512 KiB stanu). Zatwierdzenie dotyczy tylko tego wywołania. Jeśli nie wiadomo, czy zapis się powiódł, obowiązują reguły odzyskiwania danej akcji. Ponowienie nieudanego runa wykorzystuje wyniki zakończonych wywołań z tymi samymi argumentami i nie powtarza automatycznie niepotwierdzonego zapisu. Wyzwalacze, rozgałęzienia i oba kroki końcowe pozostają na kanwie.
+Skrypt wykonuje kolejno do 100 wywołań. Przed każdym wywołaniem interpreter zapisuje swoją pozycję. Interpreter kompresuje stan większy niż 512 KiB. Przyjmuje do 4 MiB przed kompresją i zapisuje do 512 KiB. Gdy pobierasz dane stronami, przed kolejnym wywołaniem wyczyść poprzednią stronę i zmienne pętli.
+
+Zatwierdzenie dotyczy tylko tego wywołania. Jeśli nie wiadomo, czy zapis się powiódł, obowiązują reguły odzyskiwania danej akcji. Ponowienie nieudanego runa wykorzystuje wyniki zakończonych wywołań z tymi samymi argumentami i nie powtarza automatycznie niepotwierdzonego zapisu. Wyzwalacze, rozgałęzienia i oba kroki końcowe pozostają na kanwie.
 
 Odczyt zapisanego wyniku nie rezerwuje budżetu. Jeśli przy ponowieniu zmienią się argumenty tej samej akcji bez skutków ubocznych lub tego samego żądania HTTP GET, wywołanie wykona się ponownie z nowymi wartościami. Nieudany zapis można ponowić w nowym przebiegu, jeśli dla każdej wcześniejszej próby odnotowano, że niczego nie wysłano. Przekroczenie czasu oczekiwania po wysłaniu lub brak takiego potwierdzenia dla starszej próby wyklucza automatyczne powtórzenie.
 
@@ -1565,7 +1589,7 @@ Wstrzymany krok **Python z akcjami** można wznowić tylko przy użyciu wersji M
 | Skrypt czeka na kilka wywołań naraz | `PYTHON_ACTION_ASYNC` |
 | Skrypt wykonuje 101. wywołanie | `PYTHON_ACTION_LIMIT` |
 | Argumenty wywołania przekraczają limit bajtów danych osadzonych | `PYTHON_ACTION_INPUT_TOO_LARGE` |
-| Stan interpretera przy wywołaniu przekracza 512 KiB | `PYTHON_CHECKPOINT_TOO_LARGE` |
+| Stan przekracza 4 MiB lub po kompresji nadal przekracza 512 KiB | `PYTHON_CHECKPOINT_TOO_LARGE` |
 | Interpreter nie może przywrócić zapisanego stanu | `PYTHON_CHECKPOINT_INVALID`, nie można pominąć |
 | Powiązana akcja lub jej zasoby nie są już dostępne dla tego uruchomienia | `SCRIPT_ACTION_UNAVAILABLE`, uruchomienie się kończy |
 | Ponowienie nie może wykazać, że wcześniejszy zapis nie został wysłany | `SCRIPT_ACTION_RETRY_UNSAFE`, uruchomienie się kończy |

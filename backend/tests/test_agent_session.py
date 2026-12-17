@@ -73,6 +73,7 @@ from pydantic_ai.messages import (
     ToolCallPart,
     ToolCallPartDelta,
     ToolReturnPart,
+    UserPromptPart,
 )
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 from pydantic_ai.tools import DeferredToolRequests
@@ -97,7 +98,7 @@ from app.agents.deps import AgentDeps
 from app.agents.loop_guard import ToolLoopStopped
 from app.agents.pass_turn import MAX_HANDOVERS, Participant, PassTurn
 from app.agents.spec import AgentSpec
-from app.agents.steering import SteeringInbox
+from app.agents.steering import Steering, SteeringInbox
 from app.agents.subagent_events import (
     SubagentFinished,
     SubagentStarted,
@@ -110,6 +111,7 @@ from app.agents.subagent_runtime import (
     ResolvedSubagent,
     SubagentRuntime,
 )
+from app.agents.tool_identity import ASK_ALL_NEEDS_CONFIGURATION, ask_all_refused
 from app.agents.visual_reports import VisualReport, VisualReports
 from app.core.config import settings
 from app.core.exceptions import (
@@ -1526,6 +1528,20 @@ class TestATurnThatDidNotFinish:
         assert _frame_types(session) == ["user_prompt", "error"]
         assert _sent_events(session)[-1] == ("error", {"message": "That agent is not published"})
 
+    @pytest.mark.security
+    async def test_a_refused_approval_mode_names_its_code(self):
+        """The console reads the code to fall back to the agent's approvals."""
+        session = _session()
+        refused = ask_all_refused(uuid4())
+
+        with _chat(AsyncMock(side_effect=refused)):
+            await session.process_message(_message())
+
+        assert _sent_events(session)[-1] == (
+            "error",
+            {"message": refused.message, "code": ASK_ALL_NEEDS_CONFIGURATION},
+        )
+
     async def test_a_budget_stop_says_why_the_answer_stopped(self):
         """A run cut off by a cap looks identical to a broken agent unless
         somebody says so."""
@@ -2675,6 +2691,72 @@ class TestStreamingAModelResponse:
             )
         ]
 
+    async def test_after_a_compaction_the_console_and_the_run_agree_on_a_renamed_id(self):
+        """The stream renames a reused id before the console hears of it, and the
+        capability renames the finished response. A compaction removes the earlier
+        call from the history both read, so both must still count its id as used,
+        or the console shows one id and the transcript another."""
+        from pydantic_ai_harness.compaction import SlidingWindowCompaction
+
+        from app.agents.capabilities.compaction import CompactionTrigger, MeteredCompaction
+        from app.agents.tool_call_ids import UniqueToolCallIds
+        from app.services.transcript import run_messages
+
+        def respond(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+            raise AssertionError("streamed")
+
+        answered = 0
+
+        async def stream(
+            _messages: list[ModelMessage], _info: AgentInfo
+        ) -> AsyncIterator[str | DeltaToolCalls]:
+            nonlocal answered
+            answered += 1
+            if answered > 3:
+                yield "done"
+            else:
+                yield {
+                    0: DeltaToolCall(
+                        name="count_open", json_args='{"team": "sales"}', tool_call_id="call_0"
+                    )
+                }
+
+        agent = PydanticAgent(
+            FunctionModel(respond, stream_function=stream),
+            deps_type=AgentDeps,
+            tools=[count_open],
+            capabilities=[
+                UniqueToolCallIds(),
+                MeteredCompaction(
+                    trigger=CompactionTrigger(fraction=0.001, context_window=1_000),
+                    wrapped=SlidingWindowCompaction(
+                        keep_messages=2, preserve_first_user_message=False
+                    ),
+                ),
+            ],
+        )
+        session = _session()
+
+        async with agent.iter("how many?", deps=AgentDeps()) as agent_run:
+            await _frames(session).drive(agent_run)
+        result = agent_run.result
+        assert result is not None
+        assert result.compactions
+
+        shown = [
+            payload["tool_call_id"]
+            for name, payload in _sent_events(session)
+            if name == "part_start" and payload.get("part_type") == "ToolCallPart"
+        ]
+        kept = [
+            part.tool_call_id
+            for message in run_messages(result)
+            if isinstance(message, ModelResponse)
+            for part in message.parts
+            if isinstance(part, ToolCallPart)
+        ]
+        assert shown == kept == ["call_0", "call_0~2", "call_0~3"]
+
     async def test_the_frame_that_says_the_answer_has_started(self):
         session = _session()
 
@@ -2758,6 +2840,19 @@ class TestATurnThatDidNotFinishStillKeepsWhatItSaid:
             raise failure
 
         return AsyncMock(side_effect=interrupted)
+
+    async def test_associates_the_live_trace_with_the_run_before_streaming(self):
+        session = _session()
+        run = self._opened()
+        trace = agent_session_module.live_turn.Turn(_CONVERSATION, "trace")
+        with (
+            _chat(self._interrupted(RuntimeError("connection lost"), run=run)),
+            patch.object(agent_session_module.live_turn, "begin", AsyncMock(return_value=trace)),
+            patch.object(agent_session_module.live_turn, "publish", AsyncMock()),
+            patch.object(agent_session_module.live_turn, "end", AsyncMock()),
+        ):
+            await session.process_message(_message())
+        assert trace.run_id == run.run_id
 
     @staticmethod
     def _opened() -> OpenedRun:
@@ -3239,7 +3334,7 @@ class TestForwardingCompactionFrames:
         session = _session()
 
         await session._compaction_event(
-            CompactionEvent(kind="compaction_started", messages_before=62)
+            CompactionEvent(kind="compaction_started", messages_before=62, reason="threshold")
         )
 
         assert _sent_events(session) == [
@@ -3248,6 +3343,7 @@ class TestForwardingCompactionFrames:
                 {
                     "kind": "compaction_started",
                     "messages_before": 62,
+                    "reason": "threshold",
                     "messages_after": None,
                     "overhead_tokens": None,
                     "window_tokens": None,
@@ -4158,6 +4254,49 @@ class TestAddingToARunningTurn:
         assert MessagePart(type="steer", text="use the EU numbers") in parts
         assert session._steering is None
 
+    async def test_a_correction_a_real_run_enqueues_is_shown_once_where_it_landed(self):
+        session = _session()
+        running = asyncio.Event()
+        release = asyncio.Event()
+        seen: list[list[ModelMessage]] = []
+
+        def model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.append(messages)
+            return ModelResponse(parts=[TextPart(content="Using the EU numbers.")])
+
+        async def runs_until_released(**kwargs: Any) -> ChatTurn:
+            running.set()
+            await release.wait()
+            agent = PydanticAgent(FunctionModel(model), capabilities=[Steering()])
+            result = await agent.run(
+                "draft the report", deps=AgentDeps(steering=kwargs["steering"])
+            )
+            assert (
+                sum(
+                    str(part.content).count("use the EU numbers")
+                    for message in result.new_messages()
+                    for part in message.parts
+                    if isinstance(part, UserPromptPart)
+                )
+                == 1
+            )
+            return _finished_turn()
+
+        with _chat(AsyncMock(side_effect=runs_until_released)) as chat:
+            await session.handle_frame(_message("draft the report"))
+            turn = session._turn_task
+            assert turn is not None
+            await _wait(running)
+            await session.handle_frame({"type": "steer", "text": "use the EU numbers"})
+            release.set()
+            await turn
+
+        frames = [event for event in _sent_events(session) if event[0].startswith("steer")]
+        assert frames == [("steer_applied", {"text": "use the EU numbers"})]
+        parts = chat.answer.await_args.kwargs["parts"]
+        assert parts.count(MessagePart(type="steer", text="use the EU numbers")) == 1
+        assert len(seen) == 1
+
     async def test_one_that_arrived_after_the_last_request_is_handed_back(self):
         session = _session()
         running = asyncio.Event()
@@ -4412,6 +4551,7 @@ class TestConsolePage:
         [
             "/",
             "/dashboard",
+            "/explore",
             "/tables/5b1f8a2e/",
             "/agents/7a3eae41-1c2d-4e5f-8a9b-0c1d2e3f4a5b/settings",
             "/settings/api-keys/reference",
@@ -4471,6 +4611,48 @@ class TestConsolePage:
 
 
 class TestSeveralAgentsInOneChat:
+    async def test_invalid_retry_cannot_become_a_fresh_send(self) -> None:
+        session = _session()
+        with _chat(AsyncMock()) as chat:
+            await session.process_message(_message(retry_of=42))
+        chat.prompt.assert_not_awaited()
+        assert "error" in _frame_types(session)
+
+    @pytest.mark.parametrize("files", ["linked", "missing", "unlinked"])
+    async def test_retry_reads_the_original_file_without_reassigning_the_run(
+        self, files: str
+    ) -> None:
+        session = _session()
+        source, agent, model = uuid4(), uuid4(), uuid4()
+        rows = (
+            []
+            if files == "missing"
+            else [MagicMock(message_id=source if files == "linked" else None)]
+        )
+        run = AsyncMock(return_value=_finished_turn())
+        frame = _message(
+            "review", retry_of=str(source), file_ids=["f1"], model_profile_id=str(model)
+        )
+        frame["agent_id"] = str(agent)
+        with (
+            _chat(run, prompt_message_id=source) as chat,
+            patch(
+                "app.services.agent_session.load_turn_attachments", new=AsyncMock(return_value=rows)
+            ),
+        ):
+            await session.process_message(frame)
+        assert chat.prompt.await_args.kwargs["retry_of"] == str(source)
+        if files != "linked":
+            run.assert_not_awaited()
+            assert "error" in _frame_types(session)
+            return
+        run.assert_awaited_once()
+        kwargs = run.await_args.kwargs
+        assert kwargs["agent_id"] == agent
+        assert kwargs["attachments"] == rows
+        assert kwargs["model_profile_id"] == model
+        assert kwargs["prompt_message_id"] is None
+
     """Agents brought into a chat with `@`, and the turn passed between them."""
 
     async def test_an_agent_named_with_at_answers_instead_of_the_picked_one(

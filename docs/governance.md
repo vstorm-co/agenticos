@@ -1084,6 +1084,10 @@ nesting belongs in that rather than in one bespoke run table.
 
 ### What the cost screen shows
 
+The **Spend** figure uses `window_cost_usd` for the selected period. It includes agent runs, indexing, direct workflow charges and costs retained after run deletion. The average per run and the breakdowns cover agent runs only. The organization total already includes any summaries charged to those runs.
+
+The API reports the retained portion in `window_retained_usd`. Only monthly totals survive deletion. For partial months, Activity marks the total with ≈ and shows how much comes from those monthly totals. The actual cost may be lower.
+
 `GET /spend` takes its window two ways, because the page asks for both kinds:
 `days` for the _last N days_ presets, and `from`/`to` for _this month_, _last
 month_ and a calendar range. `from` wins when both arrive — an explicit range is a
@@ -1104,7 +1108,7 @@ this page's rule throughout:
 
 |                     |                                                                                                                                                                                  |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cost_usd`          | Its share of the window, **top-level runs only**, so the column sums to the total above it                                                                                       |
+| `cost_usd`          | Its share of the window, **top-level runs only** |
 | `month_to_date_usd` | Its **own** calendar month, delegated rows **included** — the spend its `monthly_cap_usd` is a cap on. It does not sum to the organization's month and is not drawn as if it did |
 
 `partial_run_count` says how much of any of it is a fact: how many **top-level
@@ -1566,6 +1570,30 @@ New budget and periodic usage notifications retain the reporting quote used when
 Routine monthly limits preserve six USD decimal places. Writes with extra fractional precision are refused before storage. Downgrading to the previous four-decimal routine column is blocked while a limit would be rounded or overflow.
 
 
+## Hidden tool calls { #hidden-tool-calls }
+
+A tool can return what the agent needs and the people in the chat should not read: an account balance, an internal identifier, a lookup in another system. Set **Shown in chat** on the tool in the Builder, or `ui_visibility` in its `tool_overrides` entry, to hide its calls from people who may not view the agent's configuration.
+
+| Setting | What everyone else sees |
+|---|---|
+| Everything (`public`, the default) | The whole call |
+| Name and arguments, no result (`redacted`) | The call's name and arguments. The result reads `[REDACTED]`, and no MCP App page, sources or picture taken from it is shown |
+| Nothing (`private`) | No trace of the call |
+
+The rule applies wherever a person reads a call: the chat socket, stored transcripts and the conversation API, run transcripts and continuations, the website widget, channel replies and their buttons, voice calls, shared drafts, visuals, the delegate panel and the personal data export. It is decided per reader, so two people in one room can see different things. A person who may view the agent's configuration sees every call, marked with a badge.
+
+A delegation follows the call that opened it. When that call is private, nobody else sees the delegate's panel; when it is redacted, the panel shows that the delegate started, waited and finished, without its text, thinking or calls. A coding worker's panel follows its call the same way. A forked conversation keeps each call's setting.
+
+What is stored is not filtered. The model reads every result on replay and on resume, and the run manifest keeps the whole record for an access request or an audit.
+
+A private call that waits for an approval shows as redacted as soon as its approval card names it: live, in a channel, stored, and when it runs after the decision. A private call that runs without a card stays private, because an approval was remembered, the conversation approves everything or an approved plan covered it.
+
+On an agent with a private tool, only somebody who may view its configuration can ask about every tool, because every card would name a private call: to everyone who reads the conversation, not only the person who switched it on. Anybody else finds the choice unavailable, with the reason beside it, and a request for it is refused with the code `ASK_ALL_NEEDS_CONFIGURATION`, never quietly replaced by the agent's own approvals. A redacted tool does not count.
+
+The check runs when the turn starts, and again before the first model call for a tool its toolset makes private at run time. When a parked run continues, it checks the person who turned the mode on, not whoever approved the card, who has seen the call on the card already. If that person has lost the access since, the continuation is refused, the run stays parked, and its turn in the chat says why.
+
+Some cases are fixed. A private call that waits for an answer is left out of the live chat and shows as redacted once it is answered or the chat is reloaded. Output tools and external tools are always shown. Code mode never folds a hidden tool into a script, because a script's calls are shown as one step. A tool from an MCP server has no setting yet.
+
 ## Approvals
 
 In web chat, Activity → Approvals, or Inbox, choose **Reject with feedback** to
@@ -1582,7 +1610,8 @@ a rejected **Call an MCP tool** step still fails without calling the tool.
 
 A gated tool parks the run and waits for a person. The Builder offers **Always ask**
 and **Never ask** for a capability; individual tools can also **Follow the capability**.
-New capabilities added in the Builder start with **Always ask**. Existing bindings,
+The Builder starts **Knowledge search** and **Past conversations** with **Never ask**.
+Other new capabilities start with **Always ask**. Existing bindings,
 including omitted approval and stored `default`, keep their previous policy.
 
 Some tools ask without anyone choosing it:
@@ -1615,7 +1644,11 @@ parks the run until a person decides, as every agent did before the setting
 existed, and is what a spec without it gets. `continue` refuses the call at once
 and the agent carries on: it finishes the rest and puts what the call would have
 sent or saved in its answer, so the person can do it. No card waits and nothing is
-replayed later. A routine's reviewed grant still runs what it names; a call that
+replayed later. The same applies inside every delegate the run starts, and to an
+approval or a question that reaches the end of a step some other way - from an MCP
+server, say: it is refused inside the run, in the same words, rather than leaving
+the run parked. A call the system finishes later, such as an export a job reports
+back on, still waits for it. A routine's reviewed grant still runs what it names; a call that
 always asks is refused. Agents made from a template or with **New agent**,
 AgenticOS included, start with `continue`; the Builder's **Wait for approval when
 nobody is following** switch changes it. Chats, channels, the API and workflow
@@ -1769,7 +1802,7 @@ Five properties worth knowing:
 
 ### How much one conversation wants to be asked
 
-The approval card also offers **Allow this tool in this chat** and **Always allow this tool for this agent**. These remember only the named tool and account, for the consenting person and the published agent version. They require the same permission and organization switch as **Approve everything**. They never authorize a delegate or an unattended run. Changing the agent version requires a new choice. A tool that asks every time, such as `share_memory`, is never remembered and is not answered by **Approve everything**: its card offers neither option, and the server refuses to remember it.
+The approval card also offers **Allow this tool in this chat** and **Always allow this tool for this agent**. These remember only the named tool and account, for the consenting person and the published agent version. They require the same permission and organization switch as **Approve everything**. They never authorize a delegate or an unattended run. Changing the agent version requires a new choice. The server never remembers individual choices for tools such as `share_memory` that require a personal decision.
 
 Remembered choices are stored on the server. **Chat controls → Preferences → Remembered tool approvals → Ask again** withdraws one without erasing the original approval. Current membership, approval permission and organization policy are checked again before each remembered grant. **Ask about everything** overrides remembered choices. Each automatic grant still records who consented and the actual call arguments.
 
@@ -1799,7 +1832,7 @@ override and read into the run:
 | Mode                           | What it does                                                                                                            |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | **Follow the agent** (default) | The spec decides. Exactly the behaviour that existed before the control did, and what a client that sends nothing gets  |
-| **Approve everything**         | Standing consent for this conversation: every gated call is granted without parking — and each one still writes its row |
+| **Approve everything** | The browser saves full consent for your account and organization across chats until you change it. Each call you may approve runs with a recorded decision, including sharing and deletion. Select this mode again after upgrading from the optional-only mode. |
 | **Ask about everything**       | Gate every tool the agent can reach, including the ones the spec left ungated and the ones no capability owns           |
 
 Four things make it a session setting rather than a hole in the model:
@@ -1831,7 +1864,8 @@ Four things make it a session setting rather than a hole in the model:
   the row is where somebody reads them afterwards.
 
 **Ask about everything tightens the session's policy.** Selecting this stricter
-mode needs no special permission. It includes MCP calls handled by the runner, even though those
+mode needs no special permission, except on an agent that
+[hides some of its tool calls](#hidden-tool-calls). It includes MCP calls handled by the runner, even though those
 tools are not declared by capabilities. Connection and binding allowlists control
 which MCP tools are exposed; what holds them for a person is the binding's own
 `approval` policy - `writes` or `all` - which the default **Follow the agent**

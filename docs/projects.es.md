@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "78158e2f9558"
+source_sha: "3205c805c95c"
 ---
 
 # Proyectos { #projects }
@@ -77,8 +77,14 @@ Dos formas de entrar:
 Un chat se queda en el proyecto en el que empezó. En un chat existente, el menú
 **+** nombra el proyecto y lo abre.
 
-La capability **Projects** busca proyectos accesibles, selecciona un ID devuelto y
-lee o escribe sus archivos. AgenticOS y Architect la incluyen. En una conversación
+AgenticOS y Architect usan la conexión integrada de AgenticOS MCP para buscar
+un proyecto, seleccionarlo durante la ejecución y trabajar con sus archivos.
+Si un agente personalizado usaba Projects, activa las herramientas necesarias
+en la conexión MCP y revisa las aprobaciones. La actualización no añade conexiones.
+Usa `agenticos_inspect_current_project_csv` para comprobar la cabecera de un CSV
+y `agenticos_present_project_file` para mostrar un archivo en el chat.
+
+En una conversación
 privada vinculada de Mattermost o Slack puedes pedir usar el proyecto XYZ: el agente
 lo busca y selecciona mediante herramientas; el nombre no concede acceso. Los
 remitentes no vinculados y salas con audiencia no verificada no reciben contexto
@@ -139,11 +145,11 @@ propietario. Reiniciar el exportador invalida los handles NFS: la ejecución se 
 hasta recuperar explícitamente el sistema de archivos del sandbox, conservando su
 workspace propio sin sustituirlo silenciosamente por uno vacío.
 
-Para un escritorio de Computer use conservado por conversación en un workspace Docker
-privado con montaje, la interfaz recibe una ruta de entorno independiente e inmutable
-desde el primer uso. La primera herramienta real de archivos o ejecución del proyecto
-puede preparar el escritorio; ver el chat o iniciar un modelo no lo hace. `PROJECT_DIR`
-indica esa misma ruta antes de abrir una aplicación gráfica desde la shell.
+El agente puede listar, leer y escribir archivos compartidos del proyecto sin iniciar
+su escritorio. En un espacio privado de Docker que monta los archivos del proyecto
+y conserva el escritorio entre turnos, el primer comando en el espacio del agente
+puede preparar el escritorio. La terminal y las aplicaciones gráficas usan la misma
+ruta fija del proyecto en `PROJECT_DIR`.
 
 Terminar la ejecución revoca su concesión independiente, mientras un editor abierto en
 el escritorio activo puede seguir guardando mediante la ruta del entorno. Cada solicitud
@@ -162,7 +168,7 @@ de revertir; la migración lo impide mientras quede un registro de recurso de es
 Vuelve a abrir el escritorio después de actualizar o revertir, en vez de reactivar su
 ruta anterior.
 
-`transfer_project_file` sigue disponible como copia explícita opcional de bytes para
+`agenticos_transfer_project_file` sigue disponible como copia explícita opcional de bytes para
 un resultado separado u otro destino compatible. Admite binarios de hasta 100 MiB y
 devuelve rutas, tamaño y recibo SHA-256. Un destino existente necesita su
 `expected_sha256` actual. A diferencia del montaje en vivo, esta copia no propaga
@@ -455,6 +461,24 @@ La pestaña **Recursos** agrupa agentes, workflows, aplicaciones y tablas existe
 Los vínculos no conceden acceso: cada recurso conserva sus propios permisos, versiones y horarios. Quitar un vínculo o eliminar un proyecto mantiene intacto el recurso original. Eliminar un recurso elimina sus vínculos. Marcar un workflow principal no lo ejecuta.
 
 Un proyecto abre **Chats** por defecto; un enlace a una pestaña concreta sigue abriendo esa pestaña. Usa el signo más junto a un proyecto reciente en la barra lateral del chat para iniciar allí un nuevo chat. Los proyectos de solo lectura no ofrecen esta acción.
+
+## Copiar un proyecto { #copy-a-project }
+
+Abra un proyecto y seleccione **Exportar**. Elija las definiciones vinculadas. Para copiar archivos, elija ZIP y seleccione cada archivo. Revise primero el contenido porque puede incluir información privada.
+
+En **Proyectos**, seleccione **Importar** y revise cada asignación. La copia es privada y usa archivos almacenados. Los agentes y flujos de trabajo nuevos quedan como borradores. Puede copiar las aplicaciones y tablas compatibles, vincular las existentes u omitirlas. Las copias de las aplicaciones son privadas. Para activar las acciones y consultas, revise y restaure la versión con los vínculos. Los permisos, las credenciales, la configuración del entorno aislado y el historial de ejecuciones se quedan en el proyecto original.
+
+Active la opción de versiones publicadas para exportar las configuraciones de agentes y los grafos de flujos publicados. El proyecto conserva su configuración actual. Si inicia la exportación desde un agente o flujo, publíquelo primero.
+
+Los responsables pueden copiar esquemas independientes en tablas privadas
+nuevas. En ZIP, seleccione **Table records** para incluir hasta 10 000 filas
+actuales dentro del límite de 4 MiB del manifiesto. Revise los datos antes de
+compartirlos. Con numeración automática solo se copia el esquema. Asigne las
+tablas con vínculos, personas, agentes, texto enriquecido, plantillas o relleno
+automático a tablas existentes. Las copias tienen nuevos identificadores de
+columnas y opciones. Revise los vínculos de los flujos antes de publicarlos.
+Las celdas vacías se mantienen vacías. Si un registro usa una opción archivada,
+sustitúyala antes de exportar los registros o copie solo el esquema.
 
 ## Libro compartido con una habilidad privada { #private-skill-workbook }
 

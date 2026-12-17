@@ -90,6 +90,8 @@ from app.agents.capabilities.browser_use._plans import plan_key
 from app.agents.capabilities.browser_use._preview import Preview
 from app.agents.capabilities.browser_use._route import BrowserRoute, recheck
 from app.agents.deps import AgentDeps
+from app.agents.model_fallback import inherited_model
+from app.agents.observability import inherited_instrumentation
 from app.core.sanitize import UrlRefusedError
 from app.services import browse_plans, browser_sign_in, live_browse
 
@@ -520,7 +522,7 @@ def build_toolset(
         # `Model`, which `MeteredModel` (a `WrapperModel`) needs. Either way it is
         # metered against the run's budget.
         browser_model = MeteredModel(
-            step_model if step_model is not None else cast(Model, ctx.model)
+            step_model if step_model is not None else cast(Model, inherited_model(ctx))
         )
         # Three tries at a well-formed step: a small model sometimes leaves out a
         # field (a click with no element number), and reading the refusal is
@@ -528,6 +530,7 @@ def build_toolset(
         stepper: Agent[None, Step] = Agent(
             browser_model, output_type=Step, instructions=INSTRUCTIONS, retries={"output": 3}
         )
+        stepper.instrument = inherited_instrumentation(ctx.agent)
 
         async def decide(
             goal: str,

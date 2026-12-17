@@ -72,7 +72,37 @@
     "settings": "Ustawienia",
     "logout": "Wyloguj"
   },
+  "explore": {
+    "title": "Odkrywaj",
+    "description": "Znajdź dostępnych agentów i aplikacje.",
+    "all": "Dostępne",
+    "pinned": "Przypięte",
+    "recent": "Ostatnio używane",
+    "mine": "Moje działy",
+    "organization": "Cała organizacja",
+    "search": "Szukaj agentów i aplikacji",
+    "types": "Wszystkie typy",
+    "agents": "Agenci",
+    "apps": "Aplikacje",
+    "department": "Wszystkie działy",
+    "category": "Wszystkie kategorie",
+    "tag": "Wszystkie tagi",
+    "clear": "Wyczyść filtry",
+    "failed": "Nie udało się wczytać katalogu.",
+    "noPins": "Przypnij agenta lub aplikację, aby zobaczyć je tutaj i na pasku bocznym.",
+    "empty": "Brak wyników",
+    "agent": "Agent",
+    "app": "Aplikacja",
+    "pin": "Przypnij {name}",
+    "unpin": "Odepnij {name}",
+    "appFallback": "Opublikowana aplikacja",
+    "chat": "Rozpocznij czat",
+    "open": "Otwórz",
+    "direct": "Dostęp osobisty",
+    "searchAgents": "Szukaj agentów"
+  },
   "nav": {
+    "explore": "Odkrywaj",
     "accountActivity": "Aktywność kont",
     "members": "Członkowie",
     "roles": "Role",
@@ -379,6 +409,7 @@
       "default": "Domyślny",
       "defaultForNewChats": "Domyślny agent dla nowych czatów",
       "label": "Agent",
+      "loadFailed": "Nie udało się wczytać agentów",
       "loading": "Wczytywanie…",
       "makeDefaultForNewChats": "Ustaw jako domyślny dla nowych czatów",
       "none": "Wybierz agenta",
@@ -410,9 +441,10 @@
       "summarizeDescription": "Podsumuj ten czat",
       "summarizePrompt": "Daj mi zwięzłe podsumowanie naszej dotychczasowej rozmowy - główne tematy, decyzje i otwarte pytania."
     },
-    "compacting": "Podsumowuję dotychczasową rozmowę, żeby zmieściła się w limicie modelu…",
+    "compactingReason": "Rozmowa zbliża się do limitu kontekstu modelu.",
+    "compacting": "Podsumowuję wcześniejsze wiadomości…",
     "sandboxPreparing": "Przygotowuję sandbox. Pierwszy run po aktualizacji go buduje, co może potrwać kilka minut…",
-    "compactingCount": "{count, plural, one {Podsumowuję 1 wcześniejszą wiadomość…} few {Podsumowuję # wcześniejsze wiadomości…} many {Podsumowuję # wcześniejszych wiadomości…} other {Podsumowuję # wcześniejszej wiadomości…}}",
+    "compactingCount": "Wiadomości w kontekście · {count, number}",
     "compactionImpossible": "Zarządzanie kontekstem jest wyłączone: instrukcje i narzędzia zajmują {overhead, number} z {window, number} tokenów okna. Zwiększ okno albo próg w Toolboksie.",
     "personalServices": {
       "intro": "Ten agent pracuje w tych usługach przez Twoje własne konta. Połącz je i zapytaj ponownie.",
@@ -454,12 +486,12 @@
       "moreActions": "Więcej akcji",
       "mode": {
         "follow_agent": "Zgodnie z agentem",
-        "approve_all": "Zatwierdzaj wszystko",
+        "approve_everything": "Zatwierdzaj wszystko",
         "ask_all": "Pytaj o wszystko"
       },
       "modeHint": {
         "follow_agent": "Stosuj reguły zatwierdzania agenta.",
-        "approve_all": "Pomijaj opcjonalne zgody w tym czacie. Obowiązkowe zgody nadal działają.",
+        "approve_everything": "Zatwierdzaj wszystkie dozwolone działania, w tym usuwanie i udostępnianie. Tryb działa też w kolejnych czatach, dopóki go nie zmienisz.",
         "ask_all": "Pytaj przed każdym wywołaniem narzędzia."
       },
       "modelTitle": "Model: {model}",
@@ -565,6 +597,8 @@
       "permissionsSection": "Uprawnienia",
       "waiverPermission": "Ten tryb wymaga uprawnienia do zatwierdzania. Poproś administratora organizacji.",
       "waiverOrg": "Organizacja wyłączyła ten tryb. Można go włączyć w sekcji Budżet i zatwierdzenia.",
+      "askAllLocked": "Ten agent ukrywa część wywołań narzędzi, więc tryb „Pytaj o wszystko” jest tylko dla osób, które mogą zobaczyć jego konfigurację.",
+      "askAllStillWaiting": "Nadal czeka: osoba, która włączyła „Pytaj o wszystko”, nie może już zobaczyć konfiguracji tego agenta, więc zdecydowane wywołania nie mogą być kontynuowane. Zatrzymaj run albo poproś o dostęp do konfiguracji.",
       "waiverUnknown": "Ustawienia zatwierdzeń organizacji nie są jeszcze dostępne. Spróbuj po załadowaniu organizacji.",
       "waiverSettings": "Otwórz ustawienia zatwierdzeń",
       "toolsTab": "Narzędzia i pliki",
@@ -573,7 +607,7 @@
       "activeApprovalMode": "Tryb akceptacji: {mode}",
       "compactMode": {
         "follow_agent": "Zasady agenta",
-        "approve_all": "Zatwierdzaj wszystko",
+        "approve_everything": "Zatwierdzaj wszystko",
         "ask_all": "Zawsze pytaj"
       },
       "afterFirstMessage": "Dostępne po pierwszej wiadomości.",
@@ -958,7 +992,7 @@
     "startNewChat": "Zacznij nowy czat",
     "steps": {
       "awaitingApproval": "czeka na zatwierdzenie",
-      "interrupted": "przerwane",
+      "noResult": "Brak zapisanego wyniku",
       "done": "Gotowe",
       "earlierSteps": "Wcześniejsze kroki: {count}",
       "failed": "Błąd",
@@ -990,6 +1024,9 @@
     "stopUnconfirmed": "Żądanie zatrzymania nie zostało potwierdzone. Sprawdź stan runu w czacie.",
     "stopFollowingNotSent": "Nie udało się wysłać żądania zakończenia obserwowania. Połączenie jest zamknięte.",
     "turnInterrupted": "Połączenie zerwało się w trakcie odpowiedzi. Sprawdź w czacie stan runu i ewentualną zapisaną odpowiedź.",
+    "turnRecentSteps": "Ostatnie kroki · brak wyników",
+    "turnChecked": "Sprawdzono zapisaną rozmowę.",
+    "turnCheckFailed": "Nie udało się sprawdzić rozmowy. Spróbuj ponownie.",
     "turnInterruptedRecheck": "Sprawdź",
     "turnStillArriving": "Wcześniejsza odpowiedź może pojawić się pod pytaniem, które właśnie zadajesz.",
     "turnLeftRunning": "Agent wciąż odpowiadał, gdy rozmowa została opuszczona. Dokończy turę i zapisze ją tutaj.",
@@ -1354,7 +1391,10 @@
       "presentedFile": "Pokazano plik",
       "openingPicture": "Otwieranie obrazu",
       "documentPicture": "Obraz z dokumentu",
-      "documentPictureFrom": "{document}, strona {page}"
+      "documentPictureFrom": "{document}, strona {page}",
+      "resultHidden": "Wynik ukryty",
+      "hiddenFromOthers": "Ukryte przed innymi",
+      "resultHiddenFromOthers": "Wynik ukryty przed innymi"
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
@@ -2373,6 +2413,7 @@
     "uploadFailed": "Przesyłanie nie powiodło się",
     "uploaded": "Przesłano {name}",
     "failedCreateSyncSource": "Nie udało się utworzyć źródła synchronizacji",
+    "pictureRetryQueued": "Dodano brakujące opisy obrazów do kolejki",
     "documentIndexingQueued": "Dodano indeksowanie dokumentu do kolejki"
   },
   "billing": {
@@ -3887,7 +3928,11 @@
       "moreUploads": "{count, plural, one {Jeszcze # plik w kolejce przesyłania} few {Jeszcze # pliki w kolejce przesyłania} many {Jeszcze # plików w kolejce przesyłania} other {Jeszcze # pliku w kolejce przesyłania}}",
       "indexDocument": "Indeksuj",
       "retryDocument": "Ponów",
+      "missingPictures": "Brak opisów obrazów",
       "indexDocumentNamed": "Indeksuj {name}",
+      "retryPictures": "Ponów brakujące opisy",
+      "retryPicturesNamed": "Ponów brakujące opisy obrazów w pliku {name}",
+      "retryPicturesHint": "Zachowamy zapisane opisy i zaktualizujemy indeks, jeśli powstaną nowe. Dostawca może naliczyć opłaty.",
       "retryDocumentNamed": "Ponów {name}",
       "indexDocumentHint": "Indeksuje oryginał z bieżącymi ustawieniami bazy wiedzy i oczekującymi zmianami przesyłania. Mogą wystąpić koszty providera.",
       "revertPendingChanges": "Cofnij",
@@ -4182,6 +4227,12 @@
       "cacheExpired": "cache wygasł",
       "cacheBustDetail": "{missed, number} tokenów z cache nieodczytanych z cache - coś przed nimi w prompcie się zmieniło",
       "cacheExpiredDetail": "{missed, number} tokenów z cache nieodczytanych z cache - cache dostawcy wygasł",
+      "responseIncomplete": "niepełna",
+      "responseIncompleteDetail": "Strumień zakończył się przed końcowym zdarzeniem dostawcy, więc ta odpowiedź może być ucięta. Run działał dalej na jej podstawie.",
+      "responseReplaced": "zastąpiona",
+      "responseReplacedDetail": "Późniejsza próba w tym kroku zastąpiła tę odpowiedź.",
+      "earlierAttempts": "{count, plural, one {# wcześniejsza próba} few {# wcześniejsze próby} many {# wcześniejszych prób} other {# wcześniejszej próby}}",
+      "earlierAttemptDetail": "{model}: {outcome, select, error {błąd {error}} other {odpowiedź odrzucona}}",
       "requestIndex": "#{index}",
       "requests": "{count, plural, =0 {Żądania} one {1 żądanie} few {# żądania} many {# żądań} other {# żądania}}",
       "resizeRunDetail": "Zmień rozmiar szczegółów runu",
@@ -4204,6 +4255,8 @@
       "spend": "Wydatki",
       "spendCouldNotBeRead": "Nie udało się odczytać wydatków",
       "spendFacet": "Podziel wydatki według",
+      "organizationSpendIncludes": "Uwzględnia koszty indeksowania i workflow.",
+      "retainedMonthlySpend": "Kwota obejmuje {amount} za usunięte uruchomienia z całych miesięcy. Koszt wybranego okresu może być niższy.",
       "spendWindow": "Wydatki",
       "started": "Rozpoczęto",
       "status": "Status",
@@ -4406,7 +4459,7 @@
       "undeliveredOther": "Ta odpowiedź nie została dostarczona.",
       "surfaceWhatsapp": "WhatsApp",
       "rag": {
-        "title": "RAG",
+        "title": "RAG i podsumowania",
         "operation": "Operacja",
         "all": "Wszystkie operacje",
         "embedding": "Embeddingi dokumentu",
@@ -4418,10 +4471,13 @@
         "query_filters": "Filtry zapytania",
         "topic_embedding": "Embeddingi tematów",
         "success": "Zakończono",
-        "empty": "Brak wywołań RAG w tym okresie",
-        "hint": "Tu pojawią się wywołania modeli podczas indeksowania i przeszukiwania bazy wiedzy oraz testów embeddingów.",
-        "loadError": "Nie udało się wczytać aktywności RAG",
-        "truncated": "Część danych przekroczyła limit zapisu wynoszący 16 MiB."
+        "empty": "Brak wywołań w tym okresie",
+        "hint": "Tutaj zobaczysz indeksowanie, wyszukiwanie, testy embeddingów i podsumowania rozmów.",
+        "loadError": "Nie udało się wczytać wywołań modeli",
+        "truncated": "Część danych przekroczyła limit zapisu wynoszący 16 MiB.",
+        "agentRuns": "Uruchomienia agentów",
+        "context_summary": "Podsumowanie rozmowy",
+        "accounting": "Koszt podsumowania jest już wliczony w koszt uruchomienia. Kreska oznacza brak danych o zużyciu lub cenie."
       }
     },
     "sandboxes": {
@@ -7944,6 +8000,8 @@
       "sampleMemoryAndCpu": "Próbka pamięci i CPU",
       "scopeAgent": "cały agent",
       "scopeChannel": "jeden kanał",
+      "projectSandbox": "Sandbox projektu",
+      "scopeProject": "członkowie projektu",
       "scopeConversation": "jedna rozmowa",
       "scopeRun": "pojedynczy run",
       "scopeUser": "jedna osoba",
@@ -8086,6 +8144,10 @@
       "improvement-session": {
         "title": "Przejdź przez tę sesję",
         "body": "Zobacz, co zrobił każdy krok: pytania, dzisiejsze odpowiedzi, wynik i co publikacja zmieni tam, gdzie ludzie używają agenta."
+      },
+      "import-project": {
+        "title": "Skopiuj projekt",
+        "body": "Wybierz Importuj projekt, aby utworzyć prywatną kopię z pakietu."
       },
       "create-project-tracker": {
         "title": "Skonfigurować opiekuna projektu?",
@@ -8617,6 +8679,10 @@
         "title": "Połączenia usług",
         "body": "Połączenia usług: punkty końcowe embeddingów i OCR – Ollama, brama zgodna z OpenAI z kluczem z sejfu, serwer OCR – rejestrowane raz i wybierane dla kolekcji."
       },
+      "explore": {
+        "title": "Odkrywaj",
+        "body": "Szukaj według nazwy lub działu. Przypnij agentów i aplikacje do paska bocznego na tym urządzeniu."
+      },
       "artifacts-list": {
         "title": "Opublikowane strony",
         "body": "Raporty i dashboardy opublikowane przez Twoje agenty. Otwórz jeden, żeby go zobaczyć, wybierz wcześniejszą wersję, udostępnij go współpracownikom albo nadaj mu link publiczny."
@@ -8833,6 +8899,10 @@
       "agent-identity": {
         "title": "Nadaj mu rozpoznawalną nazwę",
         "body": "Otwórz menu z trzema kropkami i wybierz Szczegóły, żeby zmienić nazwę, opis, kategorie i tagi. Zmiana nazwy zachowuje identyfikator, którego używają inne agenty."
+      },
+      "projects-import": {
+        "title": "Skopiuj projekt",
+        "body": "Wybierz Importuj projekt, aby utworzyć prywatną kopię z pakietu."
       },
       "projects-new": {
         "title": "Załóż projekt",
@@ -9205,6 +9275,10 @@
       "project-tracking": {
         "title": "Pilnuj projektu",
         "body": "Wybierz Automatyzuj aktualizację zadań. Przejrzyj opublikowanego agenta źródłowego i jego konta, zanim jawnie opublikujesz prywatnego opiekuna, który będzie cyklicznie aktualizował tabelę zadań projektu."
+      },
+      "flow-project-import-review": {
+        "title": "Sprawdź powiązane zasoby",
+        "body": "Wybierz plik ZIP, YAML lub JSON. Przed importem zdecyduj, które zasoby utworzyć, powiązać lub pominąć."
       },
       "flow-project-tracker-create": {
         "title": "Skonfigurować opiekuna projektu?",
@@ -9665,6 +9739,19 @@
     }
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Serwery osobiste",
+      "new": "Nowy serwer",
+      "hint": "Każdy podaje własne dane dostępowe. Zdefiniuj pola i oznacz przynajmniej jedno jako wymagane.",
+      "variable": "Zmienna",
+      "header": "Nagłówek HTTP",
+      "help": "Podpowiedź",
+      "required": "Wymagane",
+      "masked": "Maskowane",
+      "add": "Dodaj pole",
+      "reauthorize": "Zmiana lub usunięcie definicji unieważni dotychczasowe dane dostępowe. Użytkownicy będą musieli połączyć się ponownie.",
+      "publish": "Opublikuj"
+    },
     "onboarding": {
       "browseAll": "Przeglądaj wszystkie usługi",
       "showFeatured": "Wróć do proponowanych usług",
@@ -12324,7 +12411,11 @@
     "attachmentReaderMissing": "Serwer parsera, który nie jest już dostępny",
     "attachmentReaderOrganization": "Tak jak w organizacji",
     "attachmentReaderHint": "Co czyta dokumenty dołączone w czatach tego agenta zamiast wyboru organizacji. Serwer parsera jest sprawdzany przy publikacji agenta.",
-    "profileSettings": "Ustawienia profilu"
+    "profileSettings": "Ustawienia profilu",
+    "callsShown": "Widoczne na czacie",
+    "callsShownAll": "Wszystko",
+    "callsShownArgs": "Nazwa i argumenty, bez wyniku",
+    "callsShownNone": "Nic"
   },
   "steps": {
     "skills-gallery": {
@@ -14405,6 +14496,16 @@
     "dataSourceWhole": "wszystko, co przekazuje",
     "dataSourceInsert": "Wstaw do pola {field} dane z wcześniejszego kroku",
     "dataSourceRead": "Weź {field} z wcześniejszego kroku",
+    "messageButtons": {
+      "title": "Przyciski",
+      "label": "Etykieta",
+      "remove": "Usuń przycisk",
+      "url": "Adres HTTPS",
+      "choice": "Wartość odpowiedzi (opcjonalna)",
+      "reply": "Dodaj odpowiedź",
+      "link": "Dodaj link",
+      "hint": "Pierwsza odpowiedź ustawia choice. Krok czeka do 24 godzin. Bez wartości używa etykiety."
+    },
     "dataSourceClear": "Zamiast tego wpisz {field}",
     "dataSourceGone": "Krok, który nie jest już przed tym",
     "category": {
@@ -14427,6 +14528,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Przekształcenia",
       "model": "Modele",
       "mcp": "Serwery MCP",
@@ -14716,7 +14818,8 @@
     "dataView": {
       "table": "Tabela",
       "json": "JSON",
-      "schema": "Pola"
+      "schema": "Pola",
+      "record": "Rekord"
     },
     "dataEmpty": "Nic tu nie ma",
     "dataMoreRows": "{count, plural, one {Pokaż jeszcze # wiersz} few {Pokaż jeszcze # wiersze} many {Pokaż jeszcze # wierszy} other {Pokaż jeszcze # wiersza}}",
@@ -14762,6 +14865,7 @@
     "stepPinNotObject": "Przypięte dane muszą być obiektem JSON.",
     "stepPinTooLarge": "Dane testowe mogą mieć najwyżej {limit} bajtów.",
     "stepHasPinnedData": "Ma przypięte dane: runy testowe używają ich zamiast uruchamiać krok",
+    "copyFieldReference": "Kopiuj odwołanie {reference}",
     "dataDragHint": "Przeciągnij pole na parametr, żeby go tam użyć.",
     "bindingDropIncompatible": "„{field}” nie jest wartością, jaką może przyjąć {target}.",
     "bindingDropUnreachable": "Ten krok nie może czytać tamtego: nie zawsze działa przed nim.",
@@ -15159,7 +15263,26 @@
     "pickerVersionAlwaysLive": "Zawsze wersja live",
     "stepOpenAgentRun": "Otwórz run agenta",
     "stepErrorReference": "Numer referencyjny błędu",
-    "stepErrorReferenceCopy": "Skopiuj numer referencyjny błędu"
+    "stepErrorReferenceCopy": "Skopiuj numer referencyjny błędu",
+    "dataFind": "Szukaj pól lub ścieżek",
+    "dataPreviousRecord": "Poprzedni rekord",
+    "dataNextRecord": "Następny rekord",
+    "dataNoMatch": "Brak pasujących pól",
+    "dataWholeOutput": "Cały wynik",
+    "testChangeNextRun": "Ta zmiana zadziała przy następnym teście. Trwający test korzysta z wersji roboczej z chwili uruchomienia.",
+    "dataRefine": "Wyświetlono pierwsze {count} wyników. Zawęź wyszukiwanie, aby zobaczyć pozostałe.",
+    "nodeSortBy": "Sortuj według",
+    "nodeSortCreated": "Data utworzenia",
+    "nodeSortUpdated": "Ostatnia aktualizacja",
+    "stepTestRerun": "Wyniki tych kroków są za duże do ponownego użycia. Kroki wykonają się ponownie: {steps}.",
+    "bindingTypes": "Pole {field} wymaga typu {target}. Ścieżka {path} zwraca typ {source}.",
+    "exprAction": "Wyrażenie dla pola {field}",
+    "exprFrom": "Wyrażenie dla kroku {step}",
+    "exprRoot": "Użyj {root}. Pierwszy element listy to {first}.",
+    "exprOutput": "Wpisz @ dla całego wyniku lub podaj ścieżkę. Możesz użyć + - * / %.",
+    "exprWrapper": "@ oznacza cały obiekt wejściowy. Użyj {root}, aby odczytać powiązane dane.",
+    "exprUnknown": "Nie znaleziono ścieżki w dostępnych danych",
+    "exprUnavailable": "Nie udało się sprawdzić wyrażenia."
   },
   "artifacts": {
     "title": "Aplikacje",
@@ -15479,6 +15602,20 @@
     },
     "lightTheme": "Użyj jasnego motywu aplikacji",
     "darkTheme": "Użyj ciemnego motywu aplikacji",
+    "visitorTitle": "Dostęp gości",
+    "visitorEnabled": "Interaktywna",
+    "visitorViewer": "Tylko podgląd",
+    "visitorStop": "Wyłącz uruchamianie",
+    "visitorWarning": "Każdy z linkiem może uruchomić ten workflow z Twoimi uprawnieniami i zobaczyć wynik. Najpierw sprawdź workflow, połączone konta i koszty.",
+    "visitorAction": "Workflow",
+    "visitorRate": "Uruchomienia na minutę",
+    "visitorRetention": "Przechowywanie (godz.)",
+    "visitorUpload": "Zezwól na przesyłanie plików",
+    "visitorTypes": "Rozszerzenia plików",
+    "visitorCount": "Maksymalna liczba plików",
+    "visitorLimit": "Łączny rozmiar (MB)",
+    "visitorResults": "Zezwól na podgląd i pobieranie wyników",
+    "visitorEnable": "Włącz publiczne uruchamianie",
     "linkSettings": "Ustawienia linku",
     "passwordProtected": "Chroniony hasłem",
     "expiresOn": "Wygasa {date}",
@@ -15496,6 +15633,18 @@
       "aProject": "projekt",
       "chooseFiles": "Wybierz pliki",
       "chooseFile": "Wybierz plik",
+      "filing": "Miejsce zapisu w projekcie",
+      "filingWhy": "Utwórz zadanie w projekcie, gdy użytkownik doda pliki do tego przepływu. Opcjonalnie użyj pola wyniku jako nazwy podfolderu.",
+      "manual": "Wybierz zadanie ręcznie",
+      "groupBy": "Pole wyniku (opcjonalne)",
+      "layout": "Układ plików",
+      "flatFiles": "Wszystkie pliki razem",
+      "separateFiles": "Osobne foldery na dane i wyniki",
+      "collision": "Gdy folder już istnieje",
+      "timestamp": "Utwórz podfolder z datą i godziną",
+      "stopCollision": "Przerwij zapis",
+      "saveFiling": "Zapisz ustawienia",
+      "automaticWhy": "Dodanie plików utworzy zadanie w tym projekcie. Przepływ uzupełni nazwę folderu w nawiasach klamrowych.",
       "chooseWhy": "Prosi o to strona. To, co dodasz, zachowa zadanie „{task}” i trafi do jego następnego runu.",
       "fromComputer": "Z komputera",
       "fromProject": "Z projektu",
@@ -17155,14 +17304,6 @@
       "example2": "Kontynuuj nazwaną sesję kolejnym zadaniem",
       "needs": "Aplikacja Desktop, zarejestrowany i zalogowany program ACP oraz folder z zatwierdzonym pełnym dostępem.",
       "never": "Działa z dostępem Twojego konta lokalnego. Bez gwarancji trybu tylko do odczytu i bez przekazywania narzędzi platformy. Włącz zatwierdzanie każdego zadania przez człowieka."
-    },
-    "projects": {
-      "name": "Projekty",
-      "does": "Wyszukuje dostępne projekty, wybiera ich kontekst referencyjny oraz czyta i aktualizuje wspólne pliki tekstowe.",
-      "example1": "Znajdź projekt Atlas i podsumuj jego brief",
-      "example2": "Zaktualizuj uzgodniony raport projektu bez uruchamiania poleceń",
-      "needs": "Aktualny dostęp do projektu i jego plików. Wykonywanie poleceń wymaga osobno Sandboxa i dostępnego środowiska.",
-      "never": "Wybór kontekstu nie przenosi czatu, nie montuje plików w przestrzeni agenta i nie daje prawa do wykonywania poleceń. Uprawnienia i zgody nadal obowiązują."
     },
     "run_limits": {
       "name": "Limity przebiegu",
@@ -23208,6 +23349,10 @@
       "memory_observe": {
         "name": "Zapisz obserwację w pamięci",
         "description": "Zapisz zweryfikowane zdarzenie z datą i dowodem w pamięci organizacji."
+      },
+      "whatsapp_message_send": {
+        "name": "Wyślij wiadomość",
+        "description": "Wyślij wiadomość w ciągu 24 godzin, używając identyfikatora klienta WhatsApp przypisanego do firmy."
       }
     },
     "port": {
@@ -24746,6 +24891,22 @@
           "thread_id": {
             "title": "Wątek",
             "description": "Wątek, w którym odpowiedzieć: znacznik czasu wątku Slack, identyfikator głównego posta Mattermost, temat forum Telegram"
+          },
+          "buttons": {
+            "title": "Przyciski",
+            "description": "Dodaj maksymalnie trzy przyciski. Użyj '{'\"label\":\"Otwórz\",\"url\":\"https://example.org\"'}', aby otworzyć link, lub '{'\"label\":\"Tak\",\"value\":\"yes\"'}', aby poczekać do 24 godzin na wybór."
+          },
+          "buttons__items__label": {
+            "title": "Etykieta",
+            "description": "Krótki tekst widoczny na przycisku"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Link HTTPS. Zostaw puste pole, aby odpowiedzią była etykieta."
+          },
+          "buttons__items__value": {
+            "title": "Wartość",
+            "description": "Wartość zwracana w polu choice. Domyślnie jest to etykieta."
           }
         }
       },
@@ -25155,6 +25316,22 @@
           "reply_to": {
             "title": "Odpowiedz na",
             "description": "Identyfikator pierwszej wiadomości wątku, by odpowiedzieć w tym wątku; puste publikuje nową wiadomość"
+          },
+          "buttons": {
+            "title": "Przyciski",
+            "description": "Dodaj maksymalnie trzy przyciski. Użyj '{'\"label\":\"Otwórz\",\"url\":\"https://example.org\"'}', aby otworzyć link, lub '{'\"label\":\"Tak\",\"value\":\"yes\"'}', aby poczekać do 24 godzin na wybór."
+          },
+          "buttons__items__label": {
+            "title": "Etykieta",
+            "description": "Krótki tekst widoczny na przycisku"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Link HTTPS. Zostaw puste pole, aby odpowiedzią była etykieta."
+          },
+          "buttons__items__value": {
+            "title": "Wartość",
+            "description": "Wartość zwracana w polu choice. Domyślnie jest to etykieta."
           }
         }
       },
@@ -25218,6 +25395,22 @@
           "thread_id": {
             "title": "Wątek",
             "description": "Wątek, w którym odpowiedzieć: znacznik czasu wątku Slack, identyfikator głównego posta Mattermost, temat forum Telegram"
+          },
+          "buttons": {
+            "title": "Przyciski",
+            "description": "Dodaj maksymalnie trzy przyciski. Użyj '{'\"label\":\"Otwórz\",\"url\":\"https://example.org\"'}', aby otworzyć link, lub '{'\"label\":\"Tak\",\"value\":\"yes\"'}', aby poczekać do 24 godzin na wybór."
+          },
+          "buttons__items__label": {
+            "title": "Etykieta",
+            "description": "Krótki tekst widoczny na przycisku"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Link HTTPS. Zostaw puste pole, aby odpowiedzią była etykieta."
+          },
+          "buttons__items__value": {
+            "title": "Wartość",
+            "description": "Wartość zwracana w polu choice. Domyślnie jest to etykieta."
           }
         }
       },
@@ -31036,6 +31229,43 @@
             "description": "Dla Gmaila użyj deadline."
           }
         }
+      },
+      "whatsapp_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "Bot WhatsApp",
+            "description": "Którego bota WhatsApp z organizacji używa ten krok"
+          }
+        },
+        "input": {
+          "channel_id": {
+            "title": "Kanał",
+            "description": "Identyfikator kanału na platformie"
+          },
+          "text": {
+            "title": "Wiadomość"
+          },
+          "thread_id": {
+            "title": "Wątek",
+            "description": "Wątek, w którym odpowiedzieć: znacznik czasu wątku Slack, identyfikator głównego posta Mattermost, temat forum Telegram"
+          },
+          "buttons": {
+            "title": "Przyciski",
+            "description": "Dodaj maksymalnie trzy przyciski. Użyj '{'\"label\":\"Otwórz\",\"url\":\"https://example.org\"'}', aby otworzyć link, lub '{'\"label\":\"Tak\",\"value\":\"yes\"'}', aby poczekać do 24 godzin na wybór."
+          },
+          "buttons__items__label": {
+            "title": "Etykieta",
+            "description": "Krótki tekst widoczny na przycisku"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Link HTTPS. Zostaw puste pole, aby odpowiedzią była etykieta."
+          },
+          "buttons__items__value": {
+            "title": "Wartość",
+            "description": "Wartość zwracana w polu choice. Domyślnie jest to etykieta."
+          }
+        }
       }
     }
   },
@@ -31511,6 +31741,14 @@
     "zipTooLarge": "Pakiety ZIP nie mogą przekraczać 512 MiB.",
     "noTransferSelected": "Nie wybrano transferu",
     "noReviewedTransfer": "Nie wybrano przejrzanego transferu",
+    "exportProjectTitle": "Eksportuj projekt",
+    "importProjectTitle": "Importuj projekt",
+    "openProject": "Otwórz projekt",
+    "exportProjectDescription": "Wybierz zawartość prywatnej kopii projektu.",
+    "projectRootDefinition": "Ustawienia projektu · wymagane",
+    "projectFiles": "Pliki projektu",
+    "projectFilesHint": "Wybierz do 500 plików. Przed eksportem sprawdź, czy zawierają dane poufne.",
+    "projectFilesUnavailable": "Lista plików jest niepełna. Nadal możesz wyeksportować konfigurację.",
     "exportWorkflowTitle": "Eksportuj workflow",
     "exportWorkflowDescription": "Wybierz definicję workflow i powiązane treści do dołączenia.",
     "workflowRootDefinition": "Definicja workflow · wymagana",
@@ -31524,6 +31762,8 @@
     "layerDefinition": "Definicja",
     "layerSkillFiles": "Pliki Skilla",
     "layerContext": "Treść kontekstu",
+    "usePublished": "Użyj opublikowanych wersji agentów i przepływów pracy zamiast szkiców",
+    "layerRecords": "Rekordy tabeli (tylko ZIP)",
     "layerOriginals": "Oryginalne dokumenty",
     "layerParsedText": "Zapisany przetworzony tekst",
     "unavailableLayer": "Niedostępna warstwa treści",

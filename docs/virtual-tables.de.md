@@ -1,5 +1,5 @@
 ---
-source_sha: "21cd00e9f2b7"
+source_sha: "d4d26e7d1cb1"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -96,14 +96,17 @@ Ihrer Sprache vergibt, nummeriert, wenn er vergeben ist. Das Backlog öffnet sei
 **Sprint board**, das in Sprints läuft, neben **Backlog** (Datensätze ohne Sprint),
 **By person**, **Timeline** und **All work**.
 
-**Zuletzt** listet alle Tabellen, die Sie öffnen können, die neueste Änderung zuerst,
-ein geschriebener Eintrag eingeschlossen, mit Zugehörigkeit, Ansichten, Größe und wer
-zuletzt geändert hat, ein Agent als solcher benannt; **Filters** grenzt sie darauf ein,
-wem die Tabellen gehören. Die Suche schränkt die Liste ein und listet über den
-gefundenen Tabellen **Seiten**: Datensätze, deren Titel passt, aus Ihren Tabellen mit
-einer Dokumentspalte, die neueste Änderung zuerst, jeder als [Seite](#record-page) zu öffnen.
+Unter **Tabellen** steht Ihr privates Aufgabenboard an erster Stelle, wenn es
+zur Suche und den Filtern passt. Die übrigen Tabellen folgen nach dem Zeitpunkt
+der letzten Änderung, einschließlich Änderungen an Datensätzen. Jede Karte zeigt
+Eigentümer, Ansichten, Größe und wer die Tabelle zuletzt geändert hat. War es ein
+Agent, sehen Sie seinen Namen. Mit **Filters** filtern Sie nach Eigentümer.
 
-Die Routen dahinter: `GET /tables?scope=` mit `sort=last_change` und den Zählern
+Über den passenden Tabellen zeigt **Seiten** Datensätze mit passenden Titeln an,
+die zuletzt geänderten zuerst. Jeder Treffer öffnet sich als [Seite](#record-page).
+Nur Tabellen mit einer Dokumentspalte liefern Treffer.
+
+Die Routen dahinter: `GET /tables?scope=` mit `sort=home` und den Zählern
 `scopes`, `GET /tables/templates`, `POST /tables` mit `template` sowie `GET /tables/pages?search=` für Seiten nach Titel. Der
 Titel einer Seite ist die erste Textspalte ihrer Tabelle; die Suche liest die 200
 zuletzt geänderten Tabellen.

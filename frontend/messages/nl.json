@@ -1261,7 +1261,11 @@
     "attachmentReaderMissing": "Een parserserver die niet meer beschikbaar is",
     "attachmentReaderOrganization": "Zoals in de organisatie",
     "attachmentReaderHint": "Wat documenten leest die in de chats van deze agent zijn bijgevoegd, in plaats van de keuze van de organisatie. Een parserserver wordt gecontroleerd bij het publiceren.",
-    "profileSettings": "Profielinstellingen"
+    "profileSettings": "Profielinstellingen",
+    "callsShown": "Zichtbaar in chat",
+    "callsShownAll": "Alles",
+    "callsShownArgs": "Naam en argumenten, geen resultaat",
+    "callsShownNone": "Niets"
   },
   "auth": {
     "mfa": {
@@ -1457,6 +1461,7 @@
       "default": "Standaard",
       "defaultForNewChats": "Standaardagent voor nieuwe chats",
       "label": "Agent",
+      "loadFailed": "Agenten laden is mislukt",
       "loading": "Laden…",
       "makeDefaultForNewChats": "Instellen als standaard voor nieuwe chats",
       "none": "Agent kiezen",
@@ -1488,9 +1493,10 @@
       "summarizeDescription": "Deze chat samenvatten",
       "summarizePrompt": "Geef me een beknopte samenvatting van ons gesprek tot nu toe - belangrijkste onderwerpen, beslissingen en openstaande vragen."
     },
-    "compacting": "Het gesprek tot nu toe wordt samengevat, om binnen de limiet van het model te blijven…",
+    "compactingReason": "Het gesprek nadert de contextlimiet van het model.",
+    "compacting": "Eerdere berichten worden samengevat…",
     "sandboxPreparing": "De sandbox wordt voorbereid. De eerste run na een update bouwt hem, wat een paar minuten kan duren…",
-    "compactingCount": "{count, plural, =1 {1 eerder bericht samenvatten…} other {# eerdere berichten samenvatten…}}",
+    "compactingCount": "Berichten in de context · {count, number}",
     "compactionImpossible": "Contextbeheer staat uit: instructies en tools gebruiken {overhead, number} van het venster van {window, number} tokens. Vergroot het venster of de fractie in de Toolbox.",
     "personalServices": {
       "intro": "Deze agent werkt in deze services via je eigen accounts. Koppel ze en vraag het dan opnieuw.",
@@ -1532,12 +1538,12 @@
       "moreActions": "Meer acties",
       "mode": {
         "follow_agent": "De agent volgen",
-        "approve_all": "Alles goedkeuren",
+        "approve_everything": "Alles goedkeuren",
         "ask_all": "Altijd vragen"
       },
       "modeHint": {
         "follow_agent": "De goedkeuringsregels van de agent gebruiken.",
-        "approve_all": "Optionele goedkeuringen in deze chat overslaan. Verplichte goedkeuringen blijven gelden.",
+        "approve_everything": "Keur alle toegestane acties goed, ook verwijderen en delen. Blijft actief in andere chats totdat je de modus wijzigt.",
         "ask_all": "Vragen voor elke toolaanroep."
       },
       "modelTitle": "Model: {model}",
@@ -1643,6 +1649,8 @@
       "permissionsSection": "Rechten",
       "waiverPermission": "Je hebt het recht nodig om over goedkeuringen te beslissen om deze modus te gebruiken. Vraag het aan een beheerder van de organisatie.",
       "waiverOrg": "Je organisatie heeft deze modus uitgeschakeld. Hij kan worden ingeschakeld onder Budget en goedkeuringen.",
+      "askAllLocked": "Deze agent verbergt een deel van zijn toolaanroepen, dus ‘Altijd vragen’ is alleen voor mensen die zijn configuratie mogen bekijken.",
+      "askAllStillWaiting": "Wacht nog: wie ‘Altijd vragen’ aanzette, mag de configuratie van deze agent niet meer bekijken, dus de beslissingen kunnen niet verder. Stop de run of vraag toegang tot de configuratie.",
       "waiverUnknown": "Goedkeuringsinstellingen van de organisatie zijn nog niet beschikbaar. Probeer het opnieuw als de organisatie is geladen.",
       "waiverSettings": "Goedkeuringsinstellingen openen",
       "toolsTab": "Tools en bestanden",
@@ -1651,7 +1659,7 @@
       "activeApprovalMode": "Rechtenmodus: {mode}",
       "compactMode": {
         "follow_agent": "Regels van de agent",
-        "approve_all": "Alles goedkeuren",
+        "approve_everything": "Alles goedkeuren",
         "ask_all": "Altijd vragen"
       },
       "afterFirstMessage": "Beschikbaar na het eerste bericht.",
@@ -2037,7 +2045,7 @@
     "startNewChat": "Start een nieuwe chat om te beginnen",
     "steps": {
       "awaitingApproval": "wacht op goedkeuring",
-      "interrupted": "onderbroken",
+      "noResult": "Geen resultaat vastgelegd",
       "done": "Klaar",
       "earlierSteps": "{count} eerdere stappen",
       "failed": "Mislukt",
@@ -2069,6 +2077,9 @@
     "stopUnconfirmed": "Het stopverzoek is onbevestigd. Controleer de status van de run in de chat.",
     "stopFollowingNotSent": "Het verzoek om te stoppen met volgen kon niet worden verzonden. De verbinding is gesloten.",
     "turnInterrupted": "De verbinding viel weg tijdens het antwoord. Bekijk in deze chat de status van de run en eventuele opgeslagen antwoorden.",
+    "turnRecentSteps": "Recente stappen · resultaten niet beschikbaar",
+    "turnChecked": "Opgeslagen gesprek gecontroleerd.",
+    "turnCheckFailed": "Het gesprek kon niet worden gecontroleerd. Probeer het opnieuw.",
     "turnInterruptedRecheck": "Controleren",
     "turnStillArriving": "Een eerder antwoord kan verschijnen onder de vraag die je zojuist stelde.",
     "turnLeftRunning": "De agent was nog aan het antwoorden toen je wegging. Hij maakt de beurt af en slaat die hier op.",
@@ -2433,7 +2444,10 @@
       "presentedFile": "Bestand getoond",
       "openingPicture": "Afbeelding openen",
       "documentPicture": "Afbeelding uit document",
-      "documentPictureFrom": "{document}, pagina {page}"
+      "documentPictureFrom": "{document}, pagina {page}",
+      "resultHidden": "Resultaat verborgen",
+      "hiddenFromOthers": "Verborgen voor anderen",
+      "resultHiddenFromOthers": "Resultaat verborgen voor anderen"
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",
@@ -5161,6 +5175,7 @@
     "updated": "Kennisbank bijgewerkt",
     "uploadFailed": "Upload mislukt",
     "uploaded": "{name} geüpload",
+    "pictureRetryQueued": "Afbeeldingsbeschrijvingen opnieuw in de wachtrij gezet",
     "documentIndexingQueued": "Documentindexering in de wachtrij geplaatst"
   },
   "layout": {
@@ -5360,6 +5375,19 @@
     "weDoNotTrainOnCustomerData": "<b>We trainen niet op je Klantgegevens.</b> Punt."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Persoonlijke servers",
+      "new": "Nieuwe server",
+      "hint": "Elk lid voert eigen inloggegevens in. Stel de velden in en maak er minstens één verplicht.",
+      "variable": "Variabele",
+      "header": "HTTP-header",
+      "help": "Helptekst",
+      "required": "Verplicht",
+      "masked": "Gemaskerd",
+      "add": "Veld toevoegen",
+      "reauthorize": "Bij wijzigen of verwijderen vervallen de bestaande inloggegevens. Leden moeten opnieuw verbinding maken.",
+      "publish": "Publiceren"
+    },
     "onboarding": {
       "browseAll": "Alle services bekijken",
       "showFeatured": "Terug naar voorgestelde services",
@@ -5557,7 +5585,37 @@
     "title": "Leden",
     "you": "(jij)"
   },
+  "explore": {
+    "title": "Ontdekken",
+    "description": "Vind beschikbare agents en apps.",
+    "all": "Alles",
+    "pinned": "Vastgemaakt",
+    "recent": "Recent gebruikt",
+    "mine": "Mijn afdelingen",
+    "organization": "Hele organisatie",
+    "search": "Agents en apps zoeken",
+    "types": "Alle typen",
+    "agents": "Agents",
+    "apps": "Apps",
+    "department": "Alle afdelingen",
+    "category": "Alle categorieën",
+    "tag": "Alle tags",
+    "clear": "Filters wissen",
+    "failed": "Catalogus laden mislukt.",
+    "noPins": "Maak een agent of app vast voor snelle toegang via de zijbalk.",
+    "empty": "Geen resultaten",
+    "agent": "Agent",
+    "app": "App",
+    "pin": "{name} vastmaken",
+    "unpin": "{name} losmaken",
+    "appFallback": "Gepubliceerde app",
+    "chat": "Chat starten",
+    "open": "Openen",
+    "direct": "Persoonlijke toegang",
+    "searchAgents": "Agents zoeken"
+  },
   "nav": {
+    "explore": "Ontdekken",
     "accountActivity": "Accountactiviteit",
     "members": "Leden",
     "roles": "Rollen",
@@ -5735,6 +5793,10 @@
       "improvement-session": {
         "title": "Deze sessie doorlopen",
         "body": "Bekijk wat elke stap deed: de vragen, de antwoorden van vandaag, het resultaat, en wat publiceren verandert waar mensen de agent gebruiken."
+      },
+      "import-project": {
+        "title": "Project kopiëren",
+        "body": "Kies Project importeren om een privékopie te maken vanuit een pakket."
       },
       "create-project-tracker": {
         "title": "Een projecttracker instellen?",
@@ -6266,6 +6328,10 @@
         "title": "Dienstverbindingen",
         "body": "Dienstverbindingen: embedding- en OCR-eindpunten – een Ollama, een OpenAI-compatibele gateway met zijn Vault-sleutel, een OCR-server – eenmaal geregistreerd en per collectie gekozen."
       },
+      "explore": {
+        "title": "Ontdekken",
+        "body": "Zoek op naam of afdeling. Maak agents en apps vast in de zijbalk op dit apparaat."
+      },
       "artifacts-list": {
         "title": "Gepubliceerde pagina's",
         "body": "Rapporten en dashboards die je agents hebben gepubliceerd. Open er een om hem te bekijken, kies een eerdere versie, deel hem met collega's of geef hem een openbare link."
@@ -6478,6 +6544,10 @@
       "agent-identity": {
         "title": "Geef hem een herkenbare naam",
         "body": "Open het menu met de drie puntjes en kies Details om de naam, beschrijving, categorieën en tags te bewerken. Hernoemen behoudt de handle die andere agents gebruiken."
+      },
+      "projects-import": {
+        "title": "Project kopiëren",
+        "body": "Kies Project importeren om een privékopie te maken vanuit een pakket."
       },
       "projects-new": {
         "title": "Een project starten",
@@ -6834,6 +6904,10 @@
       "project-tracking": {
         "title": "Houd je project op koers",
         "body": "Kies Taken automatisch bijwerken. Bekijk een gepubliceerde bronagent en de accounts voordat je bewust een privétracker publiceert die de takentabel van het project volgens een schema bijwerkt."
+      },
+      "flow-project-import-review": {
+        "title": "Gekoppelde bronnen controleren",
+        "body": "Kies een ZIP-, YAML- of JSON-bestand. Controleer welke bronnen u wilt maken, hergebruiken of overslaan."
       },
       "flow-project-tracker-create": {
         "title": "Een projecttracker instellen?",
@@ -8901,7 +8975,11 @@
       "moreUploads": "{count, plural, one {Nog # bestand in de uploadwachtrij} other {Nog # bestanden in de uploadwachtrij}}",
       "indexDocument": "Indexeren",
       "retryDocument": "Opnieuw",
+      "missingPictures": "Ontbrekende afbeeldingsbeschrijvingen",
       "indexDocumentNamed": "{name} indexeren",
+      "retryPictures": "Ontbrekende beschrijvingen opnieuw proberen",
+      "retryPicturesNamed": "Ontbrekende afbeeldingsbeschrijvingen in {name} opnieuw proberen",
+      "retryPicturesHint": "Opgeslagen beschrijvingen blijven behouden. Nieuwe beschrijvingen werken de index bij. Er kunnen kosten zijn.",
       "retryDocumentNamed": "{name} opnieuw proberen",
       "indexDocumentHint": "Indexeert dit origineel met de huidige kennisbankinstellingen en wachtende uploadwijzigingen. Er kunnen providerkosten gelden.",
       "revertPendingChanges": "Terugdraaien",
@@ -9199,6 +9277,12 @@
       "cacheExpired": "cache verlopen",
       "cacheBustDetail": "{missed, number} gecachete tokens niet uit de cache teruggelezen - iets ervoor in de prompt is veranderd",
       "cacheExpiredDetail": "{missed, number} gecachete tokens niet uit de cache teruggelezen - de cache van de provider was verlopen",
+      "responseIncomplete": "onvolledig",
+      "responseIncompleteDetail": "De stream eindigde vóór de laatste gebeurtenis van de provider, dus dit antwoord is mogelijk afgekapt. De run ging ermee verder.",
+      "responseReplaced": "vervangen",
+      "responseReplacedDetail": "Een latere poging in deze stap heeft dit antwoord vervangen.",
+      "earlierAttempts": "{count, plural, one {# eerdere poging} other {# eerdere pogingen}}",
+      "earlierAttemptDetail": "{model}: {outcome, select, error {mislukt met {error}} other {antwoord afgewezen}}",
       "requestIndex": "#{index}",
       "requests": "{count, plural, =0 {Verzoeken} =1 {1 verzoek} other {# verzoeken}}",
       "resizeRunDetail": "Grootte van de rundetails wijzigen",
@@ -9221,6 +9305,8 @@
       "spend": "Uitgaven",
       "spendCouldNotBeRead": "Uitgaven konden niet worden gelezen",
       "spendFacet": "Uitgaven opdelen per",
+      "organizationSpendIncludes": "Inclusief kosten voor indexering en workflows.",
+      "retainedMonthlySpend": "Inclusief {amount} voor verwijderde runs over hele maanden. De gekozen periode kan minder kosten.",
       "spendWindow": "Uitgaven",
       "started": "Gestart",
       "status": "Status",
@@ -9424,7 +9510,7 @@
       "undeliveredWindowNoTemplate": "Niet afgeleverd. Het 24-uursvenster van WhatsApp is gesloten en er is geen sjabloon voor late antwoorden ingesteld.",
       "undeliveredWindowTemplateFailed": "Niet afgeleverd. Het 24-uursvenster van WhatsApp is gesloten en het bericht met het sjabloon voor late antwoorden kon niet worden verstuurd.",
       "rag": {
-        "title": "RAG",
+        "title": "RAG en samenvattingen",
         "operation": "Bewerking",
         "all": "Alle bewerkingen",
         "embedding": "Documentembeddings",
@@ -9436,10 +9522,13 @@
         "query_filters": "Zoekfilters",
         "topic_embedding": "Onderwerpembeddings",
         "success": "Voltooid",
-        "empty": "Geen RAG-aanroepen in deze periode",
-        "hint": "Hier staan modelaanroepen voor het indexeren of doorzoeken van een kennisbank en het testen van een embeddingmodel.",
-        "loadError": "Kan RAG-activiteit niet laden",
-        "truncated": "Een deel van de gegevens overschreed de opnamelimiet van 16 MiB."
+        "empty": "Geen aanroepen in deze periode",
+        "hint": "Hier staan indexering, zoekopdrachten, embeddingtests en samenvattingen.",
+        "loadError": "Modelaanroepen laden mislukt",
+        "truncated": "Een deel van de gegevens overschreed de opnamelimiet van 16 MiB.",
+        "agentRuns": "Agentuitvoeringen",
+        "context_summary": "Gesprekssamenvatting",
+        "accounting": "Samenvattingen zijn al in de kosten van de uitvoering opgenomen. Een streepje betekent dat gebruik of prijs onbekend is."
       }
     },
     "sandboxes": {
@@ -10735,6 +10824,8 @@
       "sampleMemoryAndCpu": "Geheugen en CPU meten",
       "scopeAgent": "de hele agent",
       "scopeChannel": "één kanaal",
+      "projectSandbox": "Projectsandbox",
+      "scopeProject": "projectleden",
       "scopeConversation": "één gesprek",
       "scopeRun": "één enkele run",
       "scopeUser": "één persoon",
@@ -13474,6 +13565,16 @@
     "dataSourceWhole": "alles wat hij doorgeeft",
     "dataSourceInsert": "Gegevens van een eerdere stap invoegen in {field}",
     "dataSourceRead": "{field} uit een eerdere stap nemen",
+    "messageButtons": {
+      "title": "Knoppen",
+      "label": "Knoptekst",
+      "remove": "Knop verwijderen",
+      "url": "HTTPS-adres",
+      "choice": "Antwoordwaarde (optioneel)",
+      "reply": "Antwoord toevoegen",
+      "link": "Link toevoegen",
+      "hint": "Het eerste antwoord bepaalt choice. De stap wacht maximaal 24 uur. Zonder waarde geldt de knoptekst."
+    },
     "dataSourceClear": "In plaats daarvan {field} typen",
     "dataSourceGone": "Een stap die niet meer voor deze komt",
     "category": {
@@ -13496,6 +13597,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Transformeren",
       "model": "Modellen",
       "mcp": "MCP-servers",
@@ -13779,7 +13881,8 @@
     "dataView": {
       "table": "Tabel",
       "json": "JSON",
-      "schema": "Velden"
+      "schema": "Velden",
+      "record": "Record"
     },
     "dataEmpty": "Er zit niets in",
     "dataMoreRows": "{count, plural, one {Nog # rij tonen} other {Nog # rijen tonen}}",
@@ -13825,6 +13928,7 @@
     "stepPinNotObject": "Vastgezette gegevens moeten een JSON-object zijn.",
     "stepPinTooLarge": "Testgegevens mogen hoogstens {limit} bytes innemen.",
     "stepHasPinnedData": "Heeft testgegevens: testruns gebruiken die in plaats van de stap uit te voeren",
+    "copyFieldReference": "Verwijzing kopiëren {reference}",
     "dataDragHint": "Sleep een veld naar een parameter om het daar te gebruiken.",
     "bindingDropIncompatible": "“{field}” is geen waarde die {target} kan aannemen.",
     "bindingDropUnreachable": "Deze stap kan die niet lezen: die draait niet altijd ervoor.",
@@ -14222,7 +14326,26 @@
     "pickerVersionAlwaysLive": "Altijd de live versie",
     "stepOpenAgentRun": "Agentrun openen",
     "stepErrorReference": "Foutreferentie",
-    "stepErrorReferenceCopy": "Foutreferentie kopiëren"
+    "stepErrorReferenceCopy": "Foutreferentie kopiëren",
+    "dataFind": "Velden of paden zoeken",
+    "dataPreviousRecord": "Vorig record",
+    "dataNextRecord": "Volgend record",
+    "dataNoMatch": "Geen overeenkomende velden",
+    "dataWholeOutput": "Volledige uitvoer",
+    "testChangeNextRun": "Deze wijziging geldt voor de volgende test. De huidige test gebruikt het concept van bij de start.",
+    "dataRefine": "De eerste {count} resultaten worden getoond. Verfijn je zoekopdracht om andere te zien.",
+    "nodeSortBy": "Sorteren op",
+    "nodeSortCreated": "Aangemaakt",
+    "nodeSortUpdated": "Laatst bijgewerkt",
+    "stepTestRerun": "De resultaten van deze stappen zijn te groot. Ze worden opnieuw uitgevoerd: {steps}.",
+    "bindingTypes": "{field} verwacht {target}. {path} geeft {source}.",
+    "exprAction": "Expressie voor {field}",
+    "exprFrom": "Expressie op {step}",
+    "exprRoot": "Gebruik {root}. Lijsten beginnen bij {first}.",
+    "exprOutput": "Gebruik @ voor de uitvoer of vul een pad in. Je kunt + - * / % gebruiken.",
+    "exprWrapper": "@ verwijst naar de container. Gebruik {root} voor de gekoppelde gegevens.",
+    "exprUnknown": "Pad niet gevonden in de beschikbare gegevens",
+    "exprUnavailable": "Kan de expressie niet controleren."
   },
   "artifacts": {
     "title": "Apps",
@@ -14542,6 +14665,20 @@
     },
     "lightTheme": "Licht app-thema gebruiken",
     "darkTheme": "Donker app-thema gebruiken",
+    "visitorTitle": "Toegang voor bezoekers",
+    "visitorEnabled": "Interactief",
+    "visitorViewer": "Alleen bekijken",
+    "visitorStop": "Uitvoeren uitschakelen",
+    "visitorWarning": "Iedereen met de link kan deze workflow met je rechten uitvoeren en het resultaat zien. Controleer eerst de workflow, gekoppelde accounts en kosten.",
+    "visitorAction": "Workflow",
+    "visitorRate": "Uitvoeringen per minuut",
+    "visitorRetention": "Bewaartermijn (uur)",
+    "visitorUpload": "Uploads toestaan",
+    "visitorTypes": "Bestandsextensies",
+    "visitorCount": "Maximaal aantal bestanden",
+    "visitorLimit": "Totale grootte (MB)",
+    "visitorResults": "Voorbeeld en download van resultaten toestaan",
+    "visitorEnable": "Openbare uitvoering inschakelen",
     "linkSettings": "Linkinstellingen",
     "passwordProtected": "Beveiligd met wachtwoord",
     "expiresOn": "Verloopt {date}",
@@ -14559,6 +14696,18 @@
       "aProject": "een project",
       "chooseFiles": "Bestanden kiezen",
       "chooseFile": "Bestand kiezen",
+      "filing": "Projectbestemming",
+      "filingWhy": "Maak een projecttaak als een lid bestanden toevoegt aan deze workflow. Een uitvoerveld kan de submap benoemen.",
+      "manual": "Taak handmatig kiezen",
+      "groupBy": "Uitvoerveld (optioneel)",
+      "layout": "Bestandsindeling",
+      "flatFiles": "Bestanden bij elkaar houden",
+      "separateFiles": "Invoer en resultaten scheiden",
+      "collision": "Als de map bestaat",
+      "timestamp": "Submap met tijdstempel maken",
+      "stopCollision": "Opslaan stoppen",
+      "saveFiling": "Bestemming opslaan",
+      "automaticWhy": "Bestanden toevoegen start een taak in dit project. De workflow vult de mapnaam tussen accolades in.",
       "chooseWhy": "De pagina vraagt erom. Wat je toevoegt, bewaart de taak ‘{task}’ en gaat mee in de volgende run.",
       "fromComputer": "Van je computer",
       "fromProject": "Uit het project",
@@ -16218,14 +16367,6 @@
       "example2": "Een benoemde sessie voortzetten met een andere taak",
       "needs": "De desktop-app, een geregistreerd en ingelogd ACP-programma, en een goedgekeurde map met volledige toegang.",
       "never": "Draait met de toegang van je lokale account. Geen beperking tot alleen lezen en geen doorgifte van platformtools. Zet Menselijke goedkeuring op Altijd vragen om elke taak goed te keuren."
-    },
-    "projects": {
-      "name": "Projecten",
-      "does": "Vindt toegankelijke projecten, kiest hun referentiecontext en leest of wijzigt gedeelde tekstbestanden.",
-      "example1": "Zoek project Atlas en vat de briefing samen",
-      "example2": "Werk het afgesproken projectrapport bij zonder opdrachten uit te voeren",
-      "needs": "Actuele toegang tot het project en de bestanden. Opdrachten vereisen apart Sandbox en een beschikbare uitvoeromgeving.",
-      "never": "Context kiezen verplaatst de chat niet, koppelt geen bestanden aan de agentwerkruimte en staat geen opdrachten toe. Toegang en goedkeuringen blijven gelden."
     },
     "run_limits": {
       "name": "Runlimieten",
@@ -23325,6 +23466,10 @@
       "memory_observe": {
         "name": "Waarneming opslaan",
         "description": "Sla een geverifieerde levering met datum en bewijs op in het organisatiegeheugen."
+      },
+      "whatsapp_message_send": {
+        "name": "Een bericht versturen",
+        "description": "Stuur binnen 24 uur een bericht naar de klant via de WhatsApp-gebruikers-ID die bij je bedrijf hoort."
       }
     },
     "port": {
@@ -24840,6 +24985,22 @@
           "thread_id": {
             "title": "Thread",
             "description": "De thread waarin geantwoord wordt: de tijdstempel van een Slack-thread, de ID van een Mattermost-rootpost, een Telegram-forumonderwerp"
+          },
+          "buttons": {
+            "title": "Knoppen",
+            "description": "Maximaal drie knoppen. Gebruik '{'\"label\":\"Openen\",\"url\":\"https://example.org\"'}' voor een link of '{'\"label\":\"Ja\",\"value\":\"yes\"'}' om maximaal 24 uur op een keuze te wachten."
+          },
+          "buttons__items__label": {
+            "title": "Label",
+            "description": "Korte tekst op de knop"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS-link. Laat het veld leeg om te antwoorden met het label."
+          },
+          "buttons__items__value": {
+            "title": "Waarde",
+            "description": "Waarde die in choice wordt teruggegeven. Standaard is dit het label."
           }
         }
       },
@@ -25249,6 +25410,22 @@
           "reply_to": {
             "title": "Antwoord op",
             "description": "Het id van het eerste bericht van een thread, om in die thread te antwoorden; leeg plaatst een nieuw bericht"
+          },
+          "buttons": {
+            "title": "Knoppen",
+            "description": "Maximaal drie knoppen. Gebruik '{'\"label\":\"Openen\",\"url\":\"https://example.org\"'}' voor een link of '{'\"label\":\"Ja\",\"value\":\"yes\"'}' om maximaal 24 uur op een keuze te wachten."
+          },
+          "buttons__items__label": {
+            "title": "Label",
+            "description": "Korte tekst op de knop"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS-link. Laat het veld leeg om te antwoorden met het label."
+          },
+          "buttons__items__value": {
+            "title": "Waarde",
+            "description": "Waarde die in choice wordt teruggegeven. Standaard is dit het label."
           }
         }
       },
@@ -25312,6 +25489,22 @@
           "thread_id": {
             "title": "Thread",
             "description": "De thread waarin geantwoord wordt: de tijdstempel van een Slack-thread, de ID van een Mattermost-rootpost, een Telegram-forumonderwerp"
+          },
+          "buttons": {
+            "title": "Knoppen",
+            "description": "Maximaal drie knoppen. Gebruik '{'\"label\":\"Openen\",\"url\":\"https://example.org\"'}' voor een link of '{'\"label\":\"Ja\",\"value\":\"yes\"'}' om maximaal 24 uur op een keuze te wachten."
+          },
+          "buttons__items__label": {
+            "title": "Label",
+            "description": "Korte tekst op de knop"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS-link. Laat het veld leeg om te antwoorden met het label."
+          },
+          "buttons__items__value": {
+            "title": "Waarde",
+            "description": "Waarde die in choice wordt teruggegeven. Standaard is dit het label."
           }
         }
       },
@@ -31153,6 +31346,43 @@
             "description": "Gebruik deadline voor Gmail."
           }
         }
+      },
+      "whatsapp_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "WhatsApp-bot",
+            "description": "Als welke WhatsApp-bot van de organisatie deze stap handelt"
+          }
+        },
+        "input": {
+          "channel_id": {
+            "title": "Kanaal",
+            "description": "De kanaal-ID van het platform"
+          },
+          "text": {
+            "title": "Bericht"
+          },
+          "thread_id": {
+            "title": "Thread",
+            "description": "De thread waarin geantwoord wordt: de tijdstempel van een Slack-thread, de ID van een Mattermost-rootpost, een Telegram-forumonderwerp"
+          },
+          "buttons": {
+            "title": "Knoppen",
+            "description": "Maximaal drie knoppen. Gebruik '{'\"label\":\"Openen\",\"url\":\"https://example.org\"'}' voor een link of '{'\"label\":\"Ja\",\"value\":\"yes\"'}' om maximaal 24 uur op een keuze te wachten."
+          },
+          "buttons__items__label": {
+            "title": "Label",
+            "description": "Korte tekst op de knop"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS-link. Laat het veld leeg om te antwoorden met het label."
+          },
+          "buttons__items__value": {
+            "title": "Waarde",
+            "description": "Waarde die in choice wordt teruggegeven. Standaard is dit het label."
+          }
+        }
       }
     }
   },
@@ -31490,6 +31720,14 @@
     "zipTooLarge": "ZIP-bundels mogen niet groter zijn dan 512 MiB.",
     "noTransferSelected": "Geen overdracht geselecteerd",
     "noReviewedTransfer": "Geen gecontroleerde overdracht geselecteerd",
+    "exportProjectTitle": "Project exporteren",
+    "importProjectTitle": "Project importeren",
+    "openProject": "Project openen",
+    "exportProjectDescription": "Kies de inhoud van de privékopie van het project.",
+    "projectRootDefinition": "Projectinstellingen · vereist",
+    "projectFiles": "Projectbestanden",
+    "projectFilesHint": "Selecteer maximaal 500 bestanden. Controleer elk bestand op vertrouwelijke gegevens voor het exporteren.",
+    "projectFilesUnavailable": "De bestandslijst is onvolledig. U kunt de configuratie nog steeds exporteren.",
     "exportWorkflowTitle": "Workflow exporteren",
     "exportWorkflowDescription": "Kies de workflowdefinitie en gekoppelde inhoud.",
     "workflowRootDefinition": "Workflowdefinitie · verplicht",
@@ -31503,6 +31741,8 @@
     "layerDefinition": "Definitie",
     "layerSkillFiles": "Skill-bestanden",
     "layerContext": "Contextinhoud",
+    "usePublished": "Gepubliceerde agents en workflows gebruiken in plaats van concepten",
+    "layerRecords": "Tabelrecords (alleen ZIP)",
     "layerOriginals": "Originele documenten",
     "layerParsedText": "Momentopnamen van verwerkte tekst",
     "unavailableLayer": "Inhoudslaag niet beschikbaar",

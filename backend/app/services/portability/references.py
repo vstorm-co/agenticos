@@ -200,6 +200,17 @@ def schema_resource_pins(
                     )
                 )
             return
+        if declaration.get("x-table-column-id") is True:
+            # Keep the filter intact for a reused table. Rebinding or dropping
+            # this predicate as a resource could widen a query or a trigger.
+            if not isinstance(value, str):
+                raise TypeError("A filter must identify its column")
+            UUID(value)
+            return
+        if declaration.get("x-workflow-node-id") is True:
+            # Node IDs are local to the workflow graph, which retains them.
+            # A different graph missing the step cannot serve this query.
+            return
         if declaration.get("format") == "uuid":
             raise ValueError(f"UUID field {path!r} must declare x-resource metadata")
         if isinstance(value, dict):

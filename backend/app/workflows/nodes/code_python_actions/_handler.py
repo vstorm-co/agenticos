@@ -5,9 +5,11 @@ an action is admitted; the action result is fed into that same call on wake.
 A failed restore must never fall back to running the source from the beginning.
 """
 
+import asyncio
 import base64
 import hashlib
 import logging
+import zlib
 from importlib.metadata import version
 from typing import Literal
 
@@ -35,6 +37,8 @@ from app.workflows.python_actions import PythonActionsConfig
 
 logger = logging.getLogger(__name__)
 _MAX_SNAPSHOT = 512 * 1024
+_MAX_RAW_SNAPSHOT = 4 * 1024 * 1024
+_COMPRESSED = "z1:"
 _RUNTIME = version("pydantic-monty")
 _JSON = TypeAdapter(JsonValue)
 _KWARGS = TypeAdapter(dict[str, JsonValue])
@@ -60,11 +64,36 @@ def _json_output(value: object) -> JsonValue:
     return value
 
 
+def _encode(raw: bytes) -> str | None:
+    """Preserve the original format for small states and the existing storage budget."""
+    if len(raw) > _MAX_RAW_SNAPSHOT:
+        return None
+    compressed = len(raw) > _MAX_SNAPSHOT
+    payload = zlib.compress(raw, level=1) if compressed else raw
+    if len(payload) > _MAX_SNAPSHOT:
+        return None
+    encoded = base64.b64encode(payload).decode("ascii")
+    marker = _COMPRESSED if compressed else ""
+    return f"{_RUNTIME}:{hashlib.sha256(raw).hexdigest()}:{marker}{encoded}"
+
+
 def _decode(checkpoint: str) -> tuple[str, bytes]:
     runtime, digest, encoded = checkpoint.split(":", 2)
+    compressed = encoded.startswith(_COMPRESSED)
+    encoded = encoded.removeprefix(_COMPRESSED)
     if len(encoded) > 4 * ((_MAX_SNAPSHOT + 2) // 3):
         raise ValueError("Incompatible checkpoint")
     raw = base64.b64decode(encoded, validate=True)
+    if len(raw) > _MAX_SNAPSHOT:
+        raise ValueError("Oversized checkpoint")
+    if compressed:
+        decoder = zlib.decompressobj()
+        try:
+            raw = decoder.decompress(raw, _MAX_RAW_SNAPSHOT + 1)
+        except zlib.error as exc:
+            raise ValueError("Damaged checkpoint") from exc
+        if len(raw) > _MAX_RAW_SNAPSHOT or not decoder.eof or decoder.unused_data:
+            raise ValueError("Invalid compressed checkpoint")
     if hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError("Damaged checkpoint")
     return runtime, raw
@@ -89,7 +118,7 @@ async def _segment(
         )
     else:
         try:
-            runtime, raw = _decode(saved.checkpoint)
+            runtime, raw = await asyncio.to_thread(_decode, saved.checkpoint)
             if runtime != _RUNTIME:
                 return _failed(
                     "PYTHON_CHECKPOINT_INVALID",
@@ -157,18 +186,22 @@ async def _segment(
         except ValueError, RecursionError, TypeError:
             return _failed("PYTHON_ACTION_ARGUMENTS", "Action inputs must be JSON values")
         raw = progress.dump()
-        if len(raw) > _MAX_SNAPSHOT:
+        checkpoint = (
+            await asyncio.to_thread(_encode, raw) if len(raw) > _MAX_SNAPSHOT else _encode(raw)
+        )
+        if checkpoint is None:
             return _failed(
-                "PYTHON_CHECKPOINT_TOO_LARGE", "The script state is too large to suspend"
+                "PYTHON_CHECKPOINT_TOO_LARGE",
+                "The script state is too large to suspend. Clear the previous page and keep only "
+                "the fields you need before calling the next action.",
             )
-        encoded = base64.b64encode(raw).decode("ascii")
         return ScriptActionRequest(
             reason="external_event",
             resume_token=str(context.current().node_run_id),
             index=index,
             alias=alias,
             inputs=inputs,
-            checkpoint=f"{_RUNTIME}:{hashlib.sha256(raw).hexdigest()}:{encoded}",
+            checkpoint=checkpoint,
             stdout=stdout,
         )
     try:

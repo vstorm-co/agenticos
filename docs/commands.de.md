@@ -1,5 +1,5 @@
 ---
-source_sha: "ece416bbd1db"
+source_sha: "af3fa17f6986"
 ---
 
 # Befehle { #commands }
@@ -27,6 +27,7 @@ Führen Sie diese aus dem Wurzelverzeichnis des Projekts aus.
 | `make routes` | Alle registrierten API-Routen anzeigen |
 | `make test` | Backend-Suite plus das 100%-Gate auf der Plattformschicht. Läuft über mehrere Worker-Prozesse (`-n auto --maxprocesses 4`); `pytest-cov` führt deren Daten zusammen, das Gate bleibt also unverändert |
 | `make test-cov` | Tests mit Coverage-Bericht ausführen (HTML + Terminal). Läuft über mehrere Worker-Prozesse wie `make test` |
+| `make test-agent-frameworks` | Nur die Verträge mit Pydantic AI, seinem Graphen, Harness und Skills: Code Mode und seine Checkpoints, Guardrails und Reviewer, Skills, verschachtelte Delegation. Ohne Datenbank, unter einer Minute. `.github/workflows/agent-frameworks.yml` führt es gegen das gelockte Tupel und das neueste aus, das das Lock zulässt; siehe [Aktualisierung von Abhängigkeiten](branching.md#dependency-updates) |
 | `make format` | Code automatisch formatieren — ruff im Backend, prettier im Frontend |
 | `make lint` | Jede statische Prüfung: ruff, ruff format, ty, vulture, deptry, eslint, prettier, tsc, die Guard-Skripte (Backtick, i18n, Routen, Banner-Kommentare), knips Abhängigkeitsprüfung und codespell über den gesamten Baum |
 | `make lint-backend` / `make lint-frontend` | Eine Hälfte des Obigen. CI führt sie in zwei verschiedenen Jobs aus, jede lässt sich also einzeln ausführen |

@@ -71,9 +71,10 @@ from app.services.channels.identity_scope import identity_scope, vouch_requires_
 from app.services.channels.ingress import conversation_queue
 from app.services.channels.live_reply import with_preview_links
 from app.services.channels.mentions import drawn_picture
-from app.services.channels.next_steps import offer_after_resume
+from app.services.channels.next_steps import buttons_of, offer_after_resume
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.mcp_catalog import CATALOG
+from app.services.tool_visibility import shown_as
 from app.services.transcript import RecordedToolCall
 from app.worker.jobs import PROCESS_CHANNEL_PRESS, ChannelPress
 
@@ -789,7 +790,9 @@ class ChannelPrompts:
             text="\n\n".join(
                 [
                     await with_preview_links(
-                        said or self._empty_segment(segment.run), segment.run.id
+                        said or self._empty_segment(segment.run),
+                        segment.run.id,
+                        segment.tool_calls,
                     ),
                     *notices,
                 ]
@@ -847,7 +850,13 @@ class ChannelPrompts:
             return
         spawn_after_commit(
             self.db,
-            offer_after_resume(bot.organization_id, run.id, bot.id, platform_chat_id),
+            offer_after_resume(
+                bot.organization_id,
+                run.id,
+                bot.id,
+                platform_chat_id,
+                buttons=buttons_of(segment.tool_calls),
+            ),
             name=f"channel-next-steps:{run.id}",
         )
 
@@ -921,7 +930,10 @@ class ChannelPrompts:
 
     @staticmethod
     def inherited_calls(run: AgentRun | None) -> list[RecordedToolCall]:
-        """The calls a parked run is waiting on, named from its paused transcript."""
+        """The calls a parked run is waiting on, named from its paused transcript.
+
+        Each keeps how its author hid it; one a person was asked about shows redacted.
+        """
         if run is None or run.paused_state is None:
             return []
         state = PausedRunState.model_validate(run.paused_state)
@@ -935,6 +947,10 @@ class ChannelPrompts:
                     part.tool_call_id, ToolIdentity()
                 ).presentation_kind,
                 args=part.args_as_dict(raise_if_invalid=False),
+                ui_visibility=shown_as(
+                    state.tool_identities.get(part.tool_call_id, ToolIdentity()).ui_visibility,
+                    deferred=True,
+                ),
             )
             for message in ModelMessagesTypeAdapter.validate_python(state.messages)
             for part in message.parts

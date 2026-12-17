@@ -253,8 +253,7 @@ workflow, active-version change, promotion, public App link, Inbox settlement, e
 This includes tests, evaluations and improvement steps, ingestion/sync, connection
 tests, automation definitions and immediate routine runs, agent environments,
 profile/model/embedding changes, invitations and administrative/proactivity settings.
-Approve everything, remembered decisions and a routine's **Run freely** setting cannot waive
-these floors. Self-only language and interface preferences remain ungated.
+In web chat, **Approve everything** supplies your decision for each call you may approve, including project file imports. Remembered tool decisions and routine consent cannot do this. Self-only language and interface preferences remain ungated.
 
 In the Builder, use each tool's shield or group control to require approval for a
 default-free operation. `tool_approval`, keyed by the original server tool name,
@@ -391,6 +390,28 @@ Three modes, which is the only thing that really varies between servers.
     generic instructions are the main reason token setup fails.
 
     `PATCH` with `auth_token: ""` clears it.
+
+    If you manage MCP for the organization, choose **Personal servers** in the
+    server list. Enter a name, tool prefix and HTTPS endpoint. Add each variable
+    with its header and label, then choose **Publish**. Members connect from
+    the gallery. Enter only field definitions here. An edit or withdrawal
+    revokes existing grants even if you publish the same definition again.
+
+    For a server that requires several headers, the deployment administrator
+    can add `personal_fields` to a token entry in
+    `backend/app/core/catalog/mcp_servers.json`. Set a fixed HTTPS URL for
+    Streamable HTTP. Each item defines one variable and its destination header.
+    For example, use `{"name":"KEY","label":"API key","header":"X-Service-Key"}`.
+    You can also set `description`, `type` (`text` or `password`), `required` and
+    `sensitive`. Fields default to required, masked passwords. Define up to
+    twelve unique fields and require at least one. Headers start with
+    `X-Service-`, `X-Account-`, `X-API-`, `X-User-`, `X-Client-` or `X-Tenant-`.
+
+    Each member enters their own values. The console sends `auth_fields` and
+    the catalog's `field_revision`. The vault encrypts the whole set, including
+    text fields. Replacing it requires all required values again. A new endpoint
+    or mapping invalidates the previous grant. Requests cannot redirect those
+    headers to another path or host.
 
 === "OAuth 2.1"
 
@@ -1596,8 +1617,7 @@ named after this deployment; switching it on binds it as
   of the person the agent runs for, not of its author - so an agent a Builder
   publishes cannot invite an Admin through an Owner's run unasked. Their shield
   cannot be switched off, and publishing refuses `never` on either. Each call
-  waits for its own answer: neither **Approve all** nor a remembered decision
-  lets one run.
+  accepts your explicit **Approve everything** choice in web chat. A remembered tool decision alone cannot authorize it.
 - **Some of those may run freely in a conversation.** A tool the person can see
   and undo - their own routines and watches, tests, project files, imports,
   syncs, an edit to a skill or a Context file, running an agent or a workflow -
@@ -1696,8 +1716,7 @@ write approvals remain in force.
 
 `update_skill`, `add_skill_resource` and
 `update_context_file` change what live agents read on their next run, so each
-call asks the person first, standing consent included; creating a new skill or
-Context file runs by default.
+call needs your approval unless you selected **Approve everything**. Creating a new skill or Context file runs by default.
 
 ### Connected account source authority
 

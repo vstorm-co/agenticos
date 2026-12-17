@@ -27,7 +27,7 @@ from app.agents.capabilities.knowledge._search import search_knowledge_base
 from app.agents.capabilities.skills import Skills
 from app.agents.capabilities.web_research import WebResearch
 from app.agents.factory import _as_decimal
-from app.agents.model_resolver import ResolvedCredential, build_with_fallbacks
+from app.agents.model_resolver import ProfileFallback, ResolvedCredential, build_with_fallbacks
 from app.core.config import settings as app_settings
 from app.core.exceptions import ConfigurationError, ExternalServiceError
 from app.core.secret_kinds import ApiKeySecret
@@ -602,7 +602,7 @@ class TestModelFallbacks:
         model = build_with_fallbacks(
             (credential, "gpt-4.1"),
             [
-                (
+                ProfileFallback(
                     ResolvedCredential(
                         provider="anthropic", secret=ApiKeySecret(api_key="sk-b-12345")
                     ),

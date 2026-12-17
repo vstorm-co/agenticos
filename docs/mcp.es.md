@@ -1,5 +1,5 @@
 ---
-source_sha: "2834023cea70"
+source_sha: "775a8cfea349"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -278,8 +278,7 @@ promoción, enlace público de App, resolución de Inbox, ejecución u operació
 pago exige una respuesta nueva. Incluye pruebas, evaluaciones y pasos de mejora,
 ingestión/sync, pruebas de conexión, definiciones de automatización y ejecuciones
 inmediatas de rutinas, entornos de agents, cambios de perfil/modelos/embeddings,
-invitaciones y ajustes administrativos/de proactividad. Aprobar todo, decisiones
-recordadas y el ajuste **Run freely** de una rutina no eliminan estos requisitos.
+invitaciones y ajustes administrativos/de proactividad. En el chat web, **Aprobar todo** autoriza cada llamada que puedes aprobar, incluida la importación de archivos del proyecto. Las decisiones recordadas y los permisos de rutinas no lo permiten.
 El idioma propio y las preferencias de interfaz siguen sin necesitar aprobación.
 
 En el Builder, usa el escudo de una herramienta o el control del grupo para exigir
@@ -425,6 +424,29 @@ Tres modos, que es lo único que varía de verdad entre servidores.
     configuración de un token.
 
     `PATCH` con `auth_token: ""` lo borra.
+
+    Si administras MCP para la organización, elige **Personal servers** en la
+    lista de servidores. Introduce el nombre, el prefijo de herramientas y la
+    dirección HTTPS. Añade cada variable con su cabecera y etiqueta, y elige
+    **Publish**. Los miembros se conectan desde la galería. Introduce aquí solo
+    definiciones de campos. Editar o retirar una definición revoca los permisos
+    anteriores, aunque vuelvas a publicar la misma definición.
+
+    Para servidores que requieren varias cabeceras, el administrador de la
+    instalación puede añadir `personal_fields` a una entrada de token en
+    `backend/app/core/catalog/mcp_servers.json`. Indica una URL HTTPS fija para
+    Streamable HTTP. Cada elemento define una variable y una cabecera, por
+    ejemplo `{"name":"KEY","label":"API key","header":"X-Service-Key"}`. También
+    admite `description`, `type` (`text` o `password`), `required` y `sensitive`.
+    Por defecto son campos de contraseña obligatorios y enmascarados. Define
+    hasta doce campos únicos, al menos uno obligatorio. Las cabeceras empiezan
+    por `X-Service-`, `X-Account-`, `X-API-`, `X-User-`, `X-Client-` o `X-Tenant-`.
+
+    Cada miembro introduce sus propios valores. La consola envía `auth_fields`
+    y `field_revision` del catálogo. La bóveda cifra todos los campos, incluidos
+    los de texto. Al sustituirlos, vuelve a rellenar los obligatorios.
+    Un cambio de URL o de asignación invalida el permiso anterior. Una
+    redirección no puede enviar las cabeceras a otra ruta u otro servidor.
 
 === "OAuth 2.1"
 
@@ -1710,9 +1732,7 @@ con los propios registros de la plataforma. En el Builder es la primera tarjeta 
   y se ejecutan con la autoridad de la persona para la que trabaja el agent, no
   de su autor - así que un agent publicado por un Builder no puede invitar a un
   Admin sin preguntar en el run de un Owner. Su escudo no se puede desactivar, y
-  publicar rechaza `never` en cualquiera de las dos. Cada llamada espera su
-  propia respuesta: ni **Aprobar todo** ni una decisión recordada la dejan
-  ejecutarse.
+  publicar rechaza `never` en cualquiera de las dos. **Aprobar todo** permite autorizarlas en el chat web. Una decisión recordada no basta.
 - **Algunas de ellas pueden ejecutarse libremente en una conversación.** Una
   herramienta que la persona ve y puede deshacer - sus propias rutinas y watches,
   pruebas, archivos de proyecto, importaciones, sincronizaciones, un cambio en un
@@ -1823,8 +1843,7 @@ aprobaciones de escritura.
 
 `update_skill`, `add_skill_resource` y
 `update_context_file` cambian lo que leen los agents en uso en su siguiente run,
-así que cada llamada pregunta antes a la persona, también con consentimiento
-permanente; crear un skill o un archivo Context nuevo se ejecuta por defecto.
+así que cada llamada exige tu aprobación salvo que elijas **Aprobar todo**. Crear un skill o un archivo Context nuevo se ejecuta por defecto.
 
 ### Autoridad de origen de las cuentas conectadas { #connected-account-source-authority }
 

@@ -12,6 +12,7 @@ from uuid import uuid4
 import pytest
 from pydantic_ai.messages import ModelMessagesTypeAdapter, ModelRequest, SystemPromptPart
 
+from app.agents.failures import ASK_ALL_OWNER_LOST_CONFIGURATION
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.conversation import ToolCall
@@ -2206,6 +2207,43 @@ class TestSayingATurnWasStopped:
             return items, total
 
     @pytest.mark.anyio
+    @pytest.mark.parametrize("status", ["running", "failed"])
+    async def test_only_the_dangling_question_recovers_steps(
+        self, service: ConversationService, status: str
+    ):
+        from app.agents.failures import REAPED_ERROR
+
+        conv_id, run_id = uuid4(), uuid4()
+        error = REAPED_ERROR if status == "failed" else None
+        with (
+            patch("app.services.conversation.conversation_repo") as repo,
+            patch(
+                "app.services.conversation.live_turn.recent_steps", AsyncMock(return_value=["read"])
+            ) as read,
+        ):
+            repo.get_conversation_by_id = AsyncMock(
+                return_value=MockConversation(id=conv_id, organization_id=TEST_ORG_ID)
+            )
+            repo.favourite_ids = AsyncMock(return_value=set())
+            repo.get_messages_by_conversation = AsyncMock(
+                return_value=[
+                    MockMessage(run_id=run_id),
+                    MockMessage(role="assistant", run_id=run_id),
+                    MockMessage(run_id=run_id),
+                ]
+            )
+            repo.count_messages = AsyncMock(return_value=3)
+            repo.run_outcomes = AsyncMock(
+                return_value={run_id: RunOutcome(status=status, duration_ms=None, error=error)}
+            )
+            repo.conversation_cost = AsyncMock(return_value=None)
+            items, _total = await self._listed(service, conv_id)
+        read.assert_awaited_once_with(conv_id, run_id)
+        assert [item.run_step_names for item in items] == [[], [], ["read"]]
+        if error:
+            assert "Check for changes before retrying" in items[-1].run_error
+
+    @pytest.mark.anyio
     async def test_a_turn_carries_how_its_run_ended(self, service: ConversationService):
         conv_id = uuid4()
         run_id = uuid4()
@@ -2276,6 +2314,38 @@ class TestSayingATurnWasStopped:
         assert items[0].run_error == (
             CONTENT_FILTER_SUMMARY if "ContentFilterError" in stored else None
         )
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("status", "stored", "reason"),
+        [
+            (
+                "awaiting_approval",
+                ASK_ALL_OWNER_LOST_CONFIGURATION,
+                ASK_ALL_OWNER_LOST_CONFIGURATION,
+            ),
+            ("awaiting_approval", None, None),
+            ("awaiting_approval", "Some other note", None),
+            ("failed", ASK_ALL_OWNER_LOST_CONFIGURATION, None),
+        ],
+    )
+    async def test_a_turn_says_why_its_decided_run_still_waits(
+        self, service: ConversationService, status: str, stored: str | None, reason: str | None
+    ):
+        conv_id, run_id = uuid4(), uuid4()
+        with patch("app.services.conversation.conversation_repo") as repo:
+            repo.get_conversation_by_id = AsyncMock(
+                return_value=MockConversation(id=conv_id, organization_id=TEST_ORG_ID)
+            )
+            repo.favourite_ids = AsyncMock(return_value=set())
+            repo.get_messages_by_conversation = AsyncMock(return_value=[MockMessage(run_id=run_id)])
+            repo.count_messages = AsyncMock(return_value=1)
+            repo.run_outcomes = AsyncMock(
+                return_value={run_id: RunOutcome(status=status, duration_ms=10, error=stored)}
+            )
+            repo.conversation_cost = AsyncMock(return_value=None)
+            items, _total = await self._listed(service, conv_id)
+        assert items[0].run_waiting_reason == reason
 
 
 class TestWhatTheThreadCost:

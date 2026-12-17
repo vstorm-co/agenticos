@@ -13,6 +13,7 @@ NavigationEntry = Literal[
     "dashboard",
     "chat",
     "inbox",
+    "explore",
     "allProjects",
     "agents",
     "workflows",

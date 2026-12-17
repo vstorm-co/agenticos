@@ -73,8 +73,13 @@ Two ways in:
 A chat stays in the project it was started in. In an existing chat the **+**
 menu names the project and opens it.
 
-The **Projects** capability lets an agent search accessible projects, select a
-returned ID and read or write their files. AgenticOS and Architect include it.
+AgenticOS and Architect use the built-in AgenticOS MCP connection to find a
+project, select it for the current run and work with its files. If a custom
+agent used Projects, enable the project tools it needs in the MCP connection
+and review its approvals. Upgrading does not add a connection.
+Use `agenticos_inspect_current_project_csv` to check a CSV header and
+`agenticos_present_project_file` to show a file in chat.
+
 In a linked private Mattermost or Slack conversation, ask the agent to use project
 XYZ: it searches and selects through tools, rather than treating a name as access.
 Unlinked senders and rooms with an unverified audience cannot read private project
@@ -131,11 +136,10 @@ A restarted exporter invalidates its NFS handles: execution stops until the sand
 filesystem is explicitly recovered, preserving its own workspace rather than
 silently replacing it with an empty one.
 
-For a conversation-retained Computer use desktop on a mount-enabled private Docker
-conversation workspace, the GUI receives a separate immutable environment path from its
-first use. Its first actual Project file or execute tool can prepare the desktop; merely
-viewing chat or starting a model does not. `PROJECT_DIR` then names the same environment
-path before any shell-launched GUI app opens.
+The agent can list, read and write shared project files without starting its desktop.
+On a private Docker workspace with project mounts and a desktop kept between turns,
+the first command in the agent workspace can prepare the desktop. The shell and GUI
+then use the same fixed project path in `PROJECT_DIR`.
 
 Ending the agent run revokes its separate run lease, while an editor already open in the
 live desktop can still save through the environment path. Every filesystem request
@@ -153,7 +157,7 @@ desktops and drain their cleanup jobs before downgrading; the migration refuses 
 desktop provider journal remains. Reopen the desktop after an upgrade or rollback rather
 than reviving its old path.
 
-`transfer_project_file` remains an optional explicit byte copy for a separate result
+`agenticos_transfer_project_file` remains an optional explicit byte copy for a separate result
 or another supported storage target. It accepts binary files up to 100 MiB and returns
 paths, size and a SHA-256 receipt. An existing destination requires its current
 `expected_sha256`. Unlike live mounted access, this copy does not propagate later
@@ -429,6 +433,23 @@ The **Resources** tab groups existing agents, workflows, apps and tables without
 Links do not grant access: each resource keeps its own permissions, versions and schedules. Removing a link or deleting a project leaves the original resource intact. Deleting a resource removes its links. Marking a main workflow does not run it.
 
 A project opens on **Chats** by default; an explicit tab link still opens that tab. Use the plus beside a recent project in the chat sidebar to start a new chat there. Read-only projects do not offer this action.
+
+## Copy a project { #copy-a-project }
+
+Open a project and select **Export**. Choose the linked definitions to include. To copy files, select ZIP and choose individual files. Review the content first. A file can contain private information.
+
+In **Projects**, select **Import** and review each mapping. The copy is private and uses stored files. New agents and workflows remain drafts. Copy supported Apps and tables, link existing ones or skip them. Copied Apps open privately with actions and queries disabled until you review and restore the version with bindings. Sharing, credentials, sandbox settings and run history stay with the original project.
+
+To export current published agent specifications and workflow graphs, select **Use published agents and workflows instead of drafts**. The project keeps its current settings. Publish the root agent or workflow first if you choose this option.
+
+Table managers can copy standalone schemas to new private tables. Choose
+**Table records** in ZIP for up to 10,000 live rows within the 4 MiB manifest
+limit. Review the data before sharing. Automatic numbers allow schema copies
+only. Map tables with links, people, agents, rich text, templates or automatic
+fills to an existing table instead. Copies get new column and option IDs.
+Check workflow bindings that rely on those IDs before publishing.
+Cleared cells stay empty. If a record still uses an archived option,
+replace it before exporting records or copy only the schema.
 
 ## Generate a shared workbook with a private skill { #private-skill-workbook }
 

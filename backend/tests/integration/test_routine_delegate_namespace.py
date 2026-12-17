@@ -47,7 +47,11 @@ async def test_runner_build_keeps_delegate_policy_and_does_not_mutate_parent_res
     delegation.recorders = []
     delegation.stash = DelegationStash()
     delegation.budget = SimpleNamespace(guard=None)
-    delegation.approvals = None
+    delegation.approvals = runners.ApprovalChannel(
+        organization_id=world.ctx.organization_id,
+        agent_id=world.agent.id,
+        run_id=delegation.run.id,
+    )
     resources = {} if namespace is None else {"routine_behavior_namespace": namespace}
     original = dict(resources)
     agent = runners._delegate_builder(

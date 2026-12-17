@@ -7,6 +7,7 @@ import { KeyRound } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { PublicExecutionSettings } from "@/components/artifacts/public-execution-settings";
 import { CopyButton } from "@/components/chat/copy-button";
 import {
   Badge,
@@ -270,6 +271,12 @@ export function PublicLinkSettings({
               )}
             </div>
           </div>
+          <PublicExecutionSettings
+            link={link}
+            saving={saving}
+            problem={problems.execution}
+            onSave={(execution) => save({ execution })}
+          />
         </fieldset>
       </NativeDisclosure>
       <ConfirmDialog

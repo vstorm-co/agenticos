@@ -17,7 +17,7 @@ import { readProjectDrop } from "@/lib/project-drop";
 import { ProjectFileEditor } from "./project-file-editor";
 import { FileDropZone } from "@/components/rag/file-drop-zone";
 import { UploadProgressList } from "@/components/rag/upload-progress-list";
-import { FileExplorer } from "@/components/sandboxes/workspace-explorer";
+import { FileExplorer, type FolderState } from "@/components/sandboxes/workspace-explorer";
 import {
   Button,
   ConfirmDialog,
@@ -43,20 +43,25 @@ import { useProjectFolder } from "@/hooks/use-project-folder";
 import { ProjectFolderChoice } from "./project-folder-choice";
 import { ProjectFolderExplorer } from "./project-folder-explorer";
 
+interface ProjectFilesProps {
+  project: Project;
+  folders?: FolderState;
+}
+
 /**
  * The project's container, browsable - and, for whoever may work in it, the
  * place to put files and folders every agent in the project then finds.
  */
-export function ProjectFiles({ project }: { project: Project }) {
+export function ProjectFiles({ project, folders }: ProjectFilesProps) {
   const shell = useShell();
   const local = useProjectFolder(project.id);
   if (!project.can_use || !isDesktopShell(shell) || !local.available) {
-    return <SharedProjectFiles project={project} />;
+    return <SharedProjectFiles project={project} folders={folders} />;
   }
-  return <DesktopProjectFiles key={project.id} project={project} />;
+  return <DesktopProjectFiles key={project.id} project={project} folders={folders} />;
 }
 
-function DesktopProjectFiles({ project }: { project: Project }) {
+function DesktopProjectFiles({ project, folders }: ProjectFilesProps) {
   const t = useTranslations("projects.localFolder");
   const local = useProjectFolder(project.id);
   const [choice, setView] = useState<"local" | "shared" | null>(null);
@@ -102,7 +107,7 @@ function DesktopProjectFiles({ project }: { project: Project }) {
         {view === "shared" ? t("sharedHint") : t("privateHint")}
       </p>
       {view === "shared" ? (
-        <SharedProjectFiles project={project} />
+        <SharedProjectFiles project={project} folders={folders} />
       ) : local.target ? (
         <>
           <div className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -134,7 +139,7 @@ function DesktopProjectFiles({ project }: { project: Project }) {
   );
 }
 
-function SharedProjectFiles({ project }: { project: Project }) {
+function SharedProjectFiles({ project, folders }: ProjectFilesProps) {
   const t = useTranslations("projects");
   const tc = useTranslations("common");
   const { files, isLoading, error, upload, uploads, addFolder, move, remove } = useProjectFiles(
@@ -261,6 +266,7 @@ function SharedProjectFiles({ project }: { project: Project }) {
   ) : (
     <div className="flex min-h-0 flex-1 flex-col">
       <FileExplorer
+        folders={folders}
         key={project.id}
         source={source}
         files={files}

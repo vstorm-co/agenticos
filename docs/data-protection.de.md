@@ -1,5 +1,5 @@
 ---
-source_sha: "d35d42dc1cc0"
+source_sha: "c97c42e017eb"
 ---
 
 # Datenschutz { #data-protection }
@@ -26,6 +26,8 @@ Das Capability-Inventar enthält auch den pro Konversation auswählbaren lokalen
 Personendatenexporte enthalten Dateinamen und Patches der Coding-Aufgaben aus den exportierten Unterhaltungen; deren JSON zählt zur vorab geprüften Größenbegrenzung. Das Ende einer Organisationsmitgliedschaft entfernt die persönlichen Coding-Verbindungen in derselben Transaktion. Ein erneuter Beitritt erfordert eine neue Verbindung und Zustimmung; die bisherige Freigabe lebt nicht wieder auf.
 
 Personendatenexporte enthalten auch private Aufgabentafeln, Datensatzwerte, erhaltene Änderungshistorien und Spaltenschemata sowie die Zugriffsprüfungen ihrer Routinen mit der Einstellung jedes Tools. Diese JSON-Daten zählen zum Größenlimit der Exportvorprüfung. Gemeinsame Projekt-, Gruppen- und Organisationstabellen werden nicht allein deshalb exportiert, weil die Person darin eine Aufgabe erstellt hat.
+
+Personendatenexporte zeigen Tool-Aufrufe so, wie eine Person ohne Zugriff auf die Konfiguration des Agents sie im Chat sieht: Ein Aufruf, den sein Agent verbirgt, fehlt, und ein `redacted`-Aufruf behält Name und Argumente ohne sein Ergebnis. Die Organisation erreicht den ganzen Aufruf weiterhin über das Run-Manifest, wenn sie ein Auskunftsersuchen beantwortet. Siehe [Verborgene Tool-Aufrufe](governance.md#hidden-tool-calls).
 
 ## Was standardmäßig das System verlässt { #nothing-leaves-by-default }
 
@@ -412,6 +414,8 @@ Issue ist, ist eine Lücke und steht als solche da.
 | Rechtliche Hinweise | Die eigenen AGB- und Datenschutz-URLs des Deployments ersetzen die eingebauten Seiten | [Das Deployment](deployment.md#identity) |
 
 ### Traces { #traces }
+
+Die Spans eines Agenten enthalten seinen Namen. Bei vollständigen Traces enthält `user.id` die UUID des Mitglieds, das den Lauf gestartet hat, auch bei delegierten Aufrufen. Bei anonymen Besuchern, Läufen im Namen des Agenten und bei `content: none` entfällt das Attribut. AgenticOS ignoriert eingehenden Trace-Kontext und sendet kein Baggage in ausgehenden HTTP-Headern.
 
 `instrument_pydantic_ai()` läuft mit dem Standard der Bibliothek, ein Span hält
 also die Nachricht des Benutzers, die Antwort des Models und jedes Tool-Argument

@@ -43,7 +43,7 @@ export const qk = {
     exportPreview: (
       org: string | null,
       user: string | null,
-      kind: "agent" | "workflow",
+      kind: "agent" | "workflow" | "project",
       id: string,
     ) => ["portability", org, user, kind, id, "export-preview"] as const,
     destinations: (
@@ -694,6 +694,7 @@ export const qk = {
     recent: (limit: number) => ["visuals", "recent", limit] as const,
   },
   artifacts: {
+    explore: (scope: string | null) => ["artifacts", "explore", scope] as const,
     all: () => ["artifacts"] as const,
     list: (query: {
       search: string;
@@ -897,7 +898,8 @@ export const qk = {
     documents: (id: string) => ["kb", id, "documents"] as const,
     // One numbered page of the documents list, beside the per-document keys
     // under the same prefix; `isDocumentsPage` tells the two apart.
-    documentsPage: (id: string, page: number) => ["kb", id, "documents", page] as const,
+    documentsPage: (id: string, page: number, query = "") =>
+      ["kb", id, "documents", page, ...(query ? [query] : [])] as const,
     probeEstimate: (id: string) => ["kb", id, "embedding-probe-estimate"] as const,
     // The three sources feeding a collection, each its own key so a failure in
     // one is that section's rather than the page's. They sit behind

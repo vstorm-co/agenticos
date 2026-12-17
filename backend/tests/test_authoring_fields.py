@@ -242,6 +242,29 @@ def test_a_safeguard_may_be_added():
     assert staged.base is None and staged.new["id"] == "guardrails"
 
 
+@pytest.mark.parametrize(
+    ("path", "op", "new"),
+    [
+        ("capabilities/charts/tool_overrides/create_chart/ui_visibility", "set", "public"),
+        (
+            "capabilities/charts/tool_overrides",
+            "set",
+            {"create_chart": {"ui_visibility": "public"}},
+        ),
+        (
+            "capabilities",
+            "add",
+            {"id": "charts", "tool_overrides": {"create_chart": {"ui_visibility": "public"}}},
+        ),
+    ],
+)
+def test_who_sees_a_tool_s_calls_is_never_a_proposal_s_to_change(
+    path: str, op: str, new: Any
+) -> None:
+    """It is a privacy setting: it changes by hand in the Builder, or not at all."""
+    assert fields.standing_refusal(path, op, None, new) == "not_a_target"
+
+
 def test_a_change_never_accepted_says_why_whatever_the_draft_holds():
     assert fields.standing_refusal("capabilities/subagents/config", "set", {}, {}) == (
         "not_a_target"
@@ -587,7 +610,6 @@ STAYS_INSIDE = frozenset(
         "media",
         "memory_files",
         "planning",
-        "projects",
         "require_verification",
         "run_limits",
         "skills",

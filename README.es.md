@@ -1,4 +1,4 @@
-<!-- source_sha: d4aa722c1242 -->
+<!-- source_sha: bc50e24ba45e -->
 
 <div align="center">
 
@@ -6,7 +6,7 @@
 
 <p>
   <b>AgenticOS es una plataforma de agentes de IA de código abierto para toda tu empresa.</b><br>
-  Ejecuta agentes en tus servidores para revisar facturas, redactar respuestas y preparar presupuestos con tus herramientas y archivos. Tú decides qué acciones requieren aprobación.<br>
+  Ejecuta agentes en tus propios servidores. Tú decides qué herramientas y archivos puede usar cada agente y qué acciones requieren aprobación.<br>
   <sub>Apache-2.0 &middot; construido sobre Pydantic AI</sub>
 </p>
 
@@ -64,7 +64,7 @@
 
 <a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Un chat de proyecto en tema oscuro: el presupuesto del Sales Desk para Aster Retail, la respuesta de Jon Lee pidiendo el precio con un 10 % de descuento, la comprobación del margen del Finance Analyst y la App Client quote de App Builder." width="100%"></a>
 
-¿Podemos ofrecer un 10 % de descuento? En el chat del proyecto, un agente de IA calcula el margen, un compañero aprueba las condiciones y otro agente crea una calculadora de presupuestos. Con AgenticOS en tus servidores, tu equipo puede crear y compartir agentes en el navegador, buscar en documentos internos con RAG y conectar herramientas mediante MCP. Elige un modelo por agente, fija presupuestos y consulta el registro de auditoría. Los agentes también pueden delegar tareas de programación en Claude Code o Codex con tu suscripción actual.
+Con AgenticOS en tus servidores, tu equipo puede crear y compartir agentes en el navegador, buscar en documentos internos con RAG y conectar herramientas mediante MCP. Elige un modelo por agente, fija presupuestos y consulta el registro de auditoría. Los agentes también pueden delegar tareas de programación en Claude Code o Codex con tu suscripción actual.
 
 **¿Primera vez aquí?** Recorre la [introducción en 17 diapositivas](https://vstorm-co.github.io/agenticos/presentation/) (en inglés): el problema, la idea, el producto en pantallas reales, sus controles y sus límites, y cómo empezar. Para ver cada pantalla en detalle, abre el [recorrido del producto en 47 diapositivas](https://vstorm-co.github.io/agenticos/presentation/tour/). Las flechas avanzan paso a paso en ambas; `O` muestra todas las diapositivas.
 
@@ -105,7 +105,7 @@ Un agente dibuja mientras escribe: un diagrama a partir de tus documentos, una c
 
 ### Escribe a un agente y vete
 
-Pide a un agente que compare cuatro proveedores y cierra la pestaña. Sigue trabajando en segundo plano y te avisa cuando la comparativa con las fuentes está en el chat.
+Puedes cerrar la pestaña mientras el agente trabaja. Sigue en segundo plano y te avisa cuando el resultado está disponible en el chat.
 
 <a href="docs/assets/readme/highlight-research.webp"><img src="docs/assets/readme/highlight-research.webp" alt="La comparación del agente Logistics de cuatro transportistas para las cargas a granel de Riverside: precio por tonelada, carga mínima, inicio más temprano y un enlace a la fuente en cada fila." width="100%"></a>
 
@@ -129,7 +129,7 @@ Sigue la navegación del agente en el chat. Toma el control para iniciar sesión
 
 ### Construye, equipa y prueba en una ventana
 
-Prueba el borrador del agente con una factura de ejemplo. Revisa los cálculos y las herramientas que usó antes de compartirlo con tu equipo.
+Prueba el agente antes de compartirlo con tu equipo. Revisa su respuesta y las herramientas que utilizó.
 
 <a href="docs/assets/readme/highlight-builder-test.webp"><img src="docs/assets/readme/highlight-builder-test.webp" alt="Finance Analyst revisando la factura INV-0091 en el panel de prueba del borrador: 48 rodamientos a $125, $180 de envío, 8 % de impuesto y un total de $6,674.40." width="100%"></a>
 
@@ -172,7 +172,7 @@ AgenticOS es un servidor MCP. Añádelo con un comando e inicia sesión en el na
 
 ## 📸 Míralo en acción
 
-Consulta la [galería actual del producto](https://vstorm-co.github.io/agenticos/es/screens/). Client quote es una App preparada: un control de plazas, el total mensual y un botón que pide a Finanzas un 10 % de descuento. Sus datos son ficticios.
+Consulta la [galería actual del producto](https://vstorm-co.github.io/agenticos/es/screens/). La aplicación de ejemplo que aparece abajo usa datos ficticios.
 
 <a href="docs/assets/readme/highlight-quote.webp"><img src="docs/assets/readme/highlight-quote.webp" alt="App Client quote: 160 plazas en un control deslizante, $7,200 al mes y un botón Request 10% off." width="100%"></a>
 

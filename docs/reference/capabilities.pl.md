@@ -1,5 +1,5 @@
 ---
-source_sha: "e48c404cf735"
+source_sha: "ee20b459e399"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -130,7 +130,6 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `knowledge` | Wyszukiwanie wiedzy | wiedza | `search_documents`, `view_picture` | `knowledge:read` | — | bez zmian |
 | `skills` | Skille | wiedza | `read_skill_resource` | `knowledge:read` | — | dostosowana |
 | `context` | Kontekst | wiedza | `list_context`, `read_context` | — | — | bez zmian |
-| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `inspect_current_project_csv`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
 | `memory_files` | Pamięć | wiedza | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | bez zmian |
 | `conversation_search` | Poprzednie rozmowy | wiedza | `search_conversations`, `read_conversation` | `conversations:read` | — | bez zmian |
 | `workflows` | Workflowy | automatyzacja | `list_workflows`, `run_workflow`, `get_workflow_run` | `workflows:run` | — | bez zmian |
@@ -166,7 +165,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `phone_calls` | [Połączenia telefoniczne](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
 | `ask_user` | Pytania do użytkownika | narzędzia | `ask_user_question` | — | — | na ekranie |
 | `drafts` | Wersje robocze | narzędzia | `write_draft` | — | — | niedostępna |
-| `follow_ups` | Następne kroki | narzędzia | `suggest_next_steps`, `propose_setup` | — | — | niedostępna |
+| `follow_ups` | Następne kroki | narzędzia | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | niedostępna |
 
 Siedem z nich celowo nie ma narzędzi. `thinking` zmienia sposób, w jaki model
 pracuje, a nie to, do czego sięga, `clock` wstawia datę do instrukcji,
@@ -238,7 +237,7 @@ wstrzymuje i zapisuje:
 | `drafts` | `write_draft` |
 | `excel` | `excel_append_rows` |
 | `external_acp` | `run_acp_agent`, `inspect_acp_agent` |
-| `follow_ups` | `suggest_next_steps`, `propose_setup` |
+| `follow_ups` | `offer_buttons`, `suggest_next_steps`, `propose_setup` |
 | `gmail` | `gmail_create_draft`, `gmail_modify_labels`, `gmail_send_message` |
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
@@ -259,7 +258,6 @@ wstrzymuje i zapisuje:
 | `outlook_calendar` | `outlook_calendar_create_event`, `outlook_calendar_update_event` |
 | `outlook_mail` | `outlook_mail_create_draft`, `outlook_mail_send_mail` |
 | `phone_calls` | `get_phone_contact_policy`, `list_phone_transfer_contacts`, `call_me`, `transfer_phone_call`, `end_phone_call` |
-| `projects` | `write_project_file`, `transfer_project_file` |
 | `sandbox` | `write_file`, `edit_file`, `execute` |
 | `slack` | `slack_open_dm`, `slack_post_message`, `slack_react` |
 | `teams` | `teams_post_channel`, `teams_post_message` |
@@ -1476,28 +1474,6 @@ jedynymi limitami wartymi ustawienia.
     Autor podnoszący limit dla jednego agenta przetwarzającego dużo danych nie
     powinien potrzebować operatora ani ponownego wdrożenia — a górne granice są
     ograniczone, a nie otwarte.
-
-## Projekty { #projects }
-
-`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `inspect_current_project_csv`,
-`write_project_file` i `present_project_file` działają na projektach dostępnych
-bieżącemu członkowi.
-Capability deklaruje `projects:read` i `projects:write`; run ponownie sprawdza zakres zapisu. Tylko
-`write_project_file` zmienia treść; capability nie daje powłoki.
-
-Narzędzie `inspect_current_project_csv` zwraca nazwy kolumn, rozmiar w bajtach i skrót SHA-256 pliku CSV w kodowaniu UTF-8 z wybranego projektu. Przekaż ten sam separator i skrót do `import_project_csv_batch`, aby zaimportować rekordy bez przekazywania ich zawartości do modelu.
-
-`present_project_file` pokazuje istniejący plik wybranego projektu pod odpowiedzią jako
-kartę z **Open** i **Download**: skoroszyt albo PDF zapisany przez skrypt, bez kopiowania
-i przepisywania. Karta wskazuje zapisany plik projektu, więc każdy czytelnik otwiera go
-ze swoim dostępem do projektu, a karta mówi, gdy plik usunięto albo nie da się go już
-otworzyć.
-
-Wybór nie uruchamia środowiska, trwa jeden run i pokazuje osobny cel poleceń.
-Działa dla połączonych nadawców prywatnych kanałów, ale nie niezweryfikowanej
-publiczności pokoju. Limity tekstu: 100 wpisów katalogu i 256 KB UTF-8. Ścieżki
-zastrzeżone, dowiązania poza projektem i zmiany równoległe po odczycie są odrzucane.
-Wybór środowiska i pochodzenie plików opisują [Projekty](../projects.md).
 
 ## Sandbox { #files-shell }
 
@@ -3106,16 +3082,16 @@ nadpisuje wszystko i jest odpowiedzią na oba — provider publikuje maksimum, d
 którego model _da się_ nakłonić, a deployment ograniczony betą albo poziomem
 abonamentu dostaje mniej.
 
-**Wyzwalacz uwzględnia to, co niesie każde żądanie.** Mierzy części wiadomości; a
-żądanie niesie też instrukcje i schemat każdego narzędzia. Na prawdziwym agencie
-estymator widział 60 tokenów tam, gdzie provider naliczył 3865 — więc narzut jest
-mierzony przy każdej odpowiedzi, a okno wyzwalacza jest o niego obniżane, i to
-właśnie sprawia, że wskaźnik i wyzwalacz opisują jeden sufit, a nie dwa.
+**Wyzwalacz liczy to, co niesie każde żądanie.** Żądanie niesie też instrukcje i
+schemat każdego narzędzia, których same części wiadomości nie pokazują: na
+prawdziwym agencie estymator widział 60 tokenów tam, gdzie provider naliczył 3865.
+Dlatego wyzwalacz mierzy od liczby, którą provider podał dla ostatniego żądania i
+która je obejmuje, a szacuje tylko to, co przyszło później.
 
-Czeka na odpowiedź, z której może zmierzyć, więc pierwsze żądanie w runie odpala się
-na samych wiadomościach. I poddaje się, gdy sam narzut jest już za wyzwalaczem:
-żadne streszczenie nie zejdzie poniżej, schematów nie ma w historii, a poprawione
-okno kupowałoby streszczenie przy każdym żądaniu na zawsze.
+Przed pierwszą odpowiedzią w runie nie ma od czego mierzyć, więc jego pierwsze
+żądanie liczy same wiadomości. I wyzwalacz poddaje się, gdy sam narzut jest już za
+wyzwalaczem: żadne streszczenie nie zejdzie poniżej, bo schematów nie ma w
+historii, a pytanie o nie kupowałoby streszczenie przy każdym żądaniu na zawsze.
 
 **Gdy się poddaje, mówi o tym.** `context_window` mniejsze niż własny narzut agenta
 jest właśnie tym przypadkiem, a niezrobienie z tym niczego wygląda na ekranie tak
@@ -3124,6 +3100,11 @@ jakiego okna go zmierzono, czyli parę, której ktoś potrzebuje, by dobrać dzi
 liczbę. Raz na run, bo opisuje to konfigurację, a nie zdarzenie, i znika w chwili,
 gdy streszczenie naprawdę się wykona.
 
+**Żądanie, które provider odrzuca jako za długie, jest kompaktowane i wysyłane
+jeszcze raz**, niezależnie od tego, co powiedział wyzwalacz, więc okno zawyżone w
+profilu kosztuje jedno kompaktowanie, a nie turę. Żądanie streszczenia liczy się do
+limitu żądań runa.
+
 **Streszczenie mówi, że się dzieje.** To całe żądanie do modelu między dwoma
 żądaniami tury, podczas którego nic innego nie płynie — czat zatrzymywał się na ten
 czas kompletnie, co czyta się jak zepsuty ekran i kończy przeładowaniem strony,
@@ -3131,10 +3112,17 @@ anulującym turę. Czat pokazuje teraz, co jest streszczane w trakcie. Tylko str
 streszczająca: pozostałe edytują listę i wracają.
 
 **Streszczenie jest mierzone.** Strategia pisze je przez agenta, którego buduje
-sama i którego nie opakowuje żaden strażnik budżetu, więc capability mierzy zużycie
-runa w poprzek haka i księguje różnicę w rejestrze runa. Jest to zapisywane, a nie
-blokowane: strażnik odmawia przy _następnym_ żądaniu, więc kompaktowanie, które
-przekracza limit, zatrzymuje run po sobie, a nie w swoim trakcie.
+sama i którego nie opakowuje żaden strażnik budżetu, więc każda odpowiedź, za którą
+ten agent płaci, jest księgowana w rejestrze runa, z rachunkiem samego providera,
+jeśli go podaje. Streszczenie jest pomijane, gdy run jest już na limicie, a takie,
+które limit przekracza, zatrzymuje run, zanim wyjdzie żądanie, dla którego powstało.
+
+**Run zapisuje każde wywołanie narzędzia, które wykonał, niezależnie od kompaktowania.**
+Kompaktowanie w trakcie runa usuwa jego wcześniejsze wiadomości z historii, z którą
+run kończy. Jego transkrypt, jego zatwierdzenia i to, co przekazuje do kroku workflow
+albo do kanału, nadal wymieniają każde jego wywołanie z wynikiem, który zwróciło,
+odczytane z tego, co kompaktowanie zastąpiło. Wywołania z wcześniejszych tur nie są
+zapisywane ponownie.
 
 **Wskaźnik obok nie jest częścią tego powiązania.** To, jak pełne było okno,
 raportuje każdy agent, niezależnie od tego, czy kompaktuje — zobacz
@@ -3767,6 +3755,8 @@ wywołanie pokazuje się jako zwykły krok. Śledzone w
 
 ## Następne kroki { #follow-ups }
 
+W Teams, Slacku, WhatsAppie i Telegramie funkcja **Następne kroki** udostępnia też głównemu agentowi narzędzie `offer_buttons` do konkretnych działań po odpowiedzi. Nie wymaga ono modelu sugestii. Możesz poprosić o maksymalnie trzy przyciski. Link otwiera adres HTTPS. Przycisk odpowiedzi wysyła swoją etykietę jako kolejną wiadomość. Zastępuje to automatyczne sugestie w tej turze. Odpowiedź nie jest zatwierdzeniem.
+
 Przyciski są obsługiwane w czacie konsoli i wymienionych kanałach wiadomości.
 Publiczne widgety, strony hostowane i surowe sockety embed nie obsługują kart
 propozycji, więc nie uruchamiają płatnego przebiegu follow-up. Przed generowaniem
@@ -3829,7 +3819,7 @@ korzystam" i może zmienić cztery rzeczy:
 | `config` | Walidowane wobec schematu tej capability **przy publikacji**, a nie w czasie działania |
 | `approval` | `default` \ | `required` \ | `never` dla każdego narzędzia, które wnosi capability |
 | `tool_approval` | To samo, per narzędzie, nadpisując `approval` |
-| `tool_overrides` | `name` i `description`, które widzi model, per narzędzie |
+| `tool_overrides` | Per narzędzie: `name` i `description`, które widzi model, oraz `ui_visibility`, kto widzi jego wywołania |
 | `secret_id` | Który sekret organizacji spełnia zadeklarowany wymóg klucza |
 | `enabled` | Wyłączenie bez utraty konfiguracji |
 
@@ -3855,6 +3845,8 @@ nikogo; `side_effecting` mówi Builderowi tylko, które narzędzia działają na
 
 odrzucone przy publikacji, i tak samo nazwa, której żaden model nie mógłby zawołać, albo taka, którą ma już inne narzędzie agenta - narzędzie innej capability albo takie, które platforma dodaje sama, jak `request_capability`. Nowa nazwa nie może też zaczynać się od `agenticos_`, którym nazywają się własne narzędzia platformy. To, kto może zatwierdzić wywołanie, nigdy nie zależy od jego nazwy: binding platformy oznacza jej własne narzędzia, a wywołanie zapisuje ten znacznik, gdy czeka na zatwierdzenie.
 
+`ui_visibility` decyduje, co ludzie widzą z wywołań narzędzia; model zawsze czyta cały wynik. `public`, domyślne, pokazuje wszystko. `redacted` pokazuje nazwę i argumenty wywołania, a wynik zastępuje tekstem `[REDACTED]`. `private` pomija wywołanie. Każdy, kto może zobaczyć konfigurację agenta, nadal widzi każde wywołanie, oznaczone plakietką. [Ukryte wywołania narzędzi](../governance.md#hidden-tool-calls) wymienia każdą powierzchnię, której dotyczy to ustawienie.
+
 ## Zakresy { #scopes }
 
 Capability może deklarować zakresy (scopes), które organizacja musi mieć przyznane,
@@ -3868,8 +3860,6 @@ sprawdzane w chwili składania agenta:
 | `web:fetch` | `web_fetch` |
 | `web:browse` | `browser_use` |
 | `code:execute` | `code_execution` |
-| `projects:read` | `projects` |
-| `projects:write` | `projects` |
 | `sandbox:execute` | `sandbox` |
 | `agents:delegate` | `subagents` |
 | `tables:read` | `virtual_tables` i każdy [węzeł workflow dla tabel](workflow-nodes.md#virtual-tables) |

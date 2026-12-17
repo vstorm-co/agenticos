@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "78158e2f9558"
+source_sha: "3205c805c95c"
 ---
 
 # Projekte { #projects }
@@ -78,8 +78,14 @@ Zwei Wege hinein:
 Ein Chat bleibt in dem Projekt, in dem er begonnen wurde. In einem bestehenden
 Chat nennt das **+**-Menü das Projekt und öffnet es.
 
-Die Capability **Projects** sucht zugängliche Projekte, wählt eine zurückgegebene
-ID und liest oder schreibt deren Dateien. AgenticOS und Architect enthalten sie.
+AgenticOS und Architect verwenden die integrierte AgenticOS-MCP-Verbindung,
+um ein Projekt zu suchen, für den aktuellen Lauf auszuwählen und seine Dateien
+zu bearbeiten. Falls ein eigener Agent Projects verwendet hat, aktiviere die
+benötigten Projektwerkzeuge in der MCP-Verbindung und prüfe die Freigaberegeln.
+Das Upgrade fügt keine Verbindung hinzu. Mit `agenticos_inspect_current_project_csv`
+prüfst du die CSV-Kopfzeile und mit `agenticos_present_project_file` zeigst du
+eine Datei im Chat an.
+
 In einer verknüpften privaten Mattermost- oder Slack-Unterhaltung kann der Agent
 Projekt XYZ über Werkzeuge suchen und auswählen; ein Name allein gewährt keinen
 Zugriff. Unverknüpfte Absender und Räume mit ungeprüftem Publikum erhalten keinen
@@ -139,12 +145,11 @@ Eigentümers werden abgelehnt. Ein Exporter-Neustart macht NFS-Handles ungültig
 Ausführung stoppt bis zur expliziten Wiederherstellung des Sandbox-Dateisystems.
 Der eigene Workspace bleibt erhalten und wird nicht still durch einen leeren ersetzt.
 
-Für einen über die Unterhaltung erhaltenen Computer-use-Desktop in einem privaten
-Docker-Unterhaltungs-Workspace mit Mount erhält die GUI ab der ersten Nutzung einen
-eigenen unveränderlichen Umgebungspfad. Das erste tatsächlich verwendete Projektdatei-
-oder Ausführungswerkzeug kann den Desktop vorbereiten; das Anzeigen des Chats oder
-Starten eines Modells tut dies nicht. `PROJECT_DIR` bezeichnet dann denselben
-Umgebungspfad, bevor eine aus der Shell gestartete GUI-App geöffnet wird.
+Der Agent kann gemeinsame Projektdateien auflisten, lesen und schreiben, ohne seinen
+Desktop zu starten. In einem privaten Docker-Workspace mit eingebundenen Projektdateien
+und einem über mehrere Nachrichten hinweg verfügbaren Desktop kann der erste Befehl im
+Workspace des Agenten den Desktop vorbereiten. Shell und grafische Anwendungen nutzen
+dann denselben festen Projektpfad in `PROJECT_DIR`.
 
 Das Laufende widerruft die separate Lauf-Lease, während ein bereits im aktiven Desktop
 geöffneter Editor weiter über den Umgebungspfad speichern kann. Jede Dateisystemanfrage
@@ -163,7 +168,7 @@ abschließen; die Migration verweigert ihn, solange ein Desktop-Ressourcenjourna
 besteht. Öffne den Desktop nach Upgrade oder Rollback neu, statt den alten Pfad
 wiederzubeleben.
 
-`transfer_project_file` bleibt eine optionale explizite Bytekopie für ein getrenntes
+`agenticos_transfer_project_file` bleibt eine optionale explizite Bytekopie für ein getrenntes
 Ergebnis oder ein anderes unterstütztes Speicherziel. Binärdateien bis 100 MiB liefern
 Pfade, Größe und SHA-256-Beleg. Ein vorhandenes Ziel benötigt den aktuellen
 `expected_sha256`. Anders als beim Live-Mount werden spätere Änderungen nicht
@@ -461,6 +466,25 @@ Der Tab **Ressourcen** gruppiert vorhandene Agenten, Workflows, Apps und Tabelle
 Verknüpfungen gewähren keinen Zugriff: Jede Ressource behält ihre Berechtigungen, Versionen und Zeitpläne. Das Entfernen einer Verknüpfung oder Löschen eines Projekts lässt die ursprüngliche Ressource bestehen. Das Löschen einer Ressource entfernt ihre Verknüpfungen. Das Festlegen eines Hauptworkflows führt ihn nicht aus.
 
 Ein Projekt öffnet standardmäßig **Chats**; ein Link mit einem bestimmten Tab öffnet weiterhin diesen Tab. Das Plus neben einem kürzlich verwendeten Projekt in der Chat-Seitenleiste startet dort einen neuen Chat. Schreibgeschützte Projekte bieten diese Aktion nicht an.
+
+## Ein Projekt kopieren { #copy-a-project }
+
+Öffnen Sie ein Projekt und wählen Sie **Exportieren**. Wählen Sie die verknüpften Definitionen aus. Um Dateien zu kopieren, wählen Sie ZIP und die einzelnen Dateien aus. Prüfen Sie zuerst den Inhalt auf private Informationen.
+
+Wählen Sie unter **Projekte** die Option **Importieren** und prüfen Sie jede Zuordnung. Die Kopie ist privat und verwendet gespeicherte Dateien. Neue Agenten und Workflows bleiben Entwürfe. Kopieren Sie unterstützte Apps und Tabellen, verknüpfen Sie vorhandene oder überspringen Sie diese. App-Kopien sind privat. Prüfen Sie die Version mit den Bindungen und stellen Sie diese wieder her, um Aktionen und Abfragen zu aktivieren. Freigaben, Zugangsdaten, Sandbox-Einstellungen und der Ausführungsverlauf bleiben im ursprünglichen Projekt.
+
+Aktivieren Sie beim Export die Option für veröffentlichte Versionen, um die veröffentlichten Agentenkonfigurationen und Workflow-Graphen zu übernehmen. Die Projekteinstellungen bleiben aktuell. Wenn Sie mit einem Agenten oder Workflow beginnen, veröffentlichen Sie ihn vorher.
+
+Tabellenverantwortliche können eigenständige Schemata in neue private
+Tabellen kopieren. Für bis zu 10.000 aktuelle Zeilen innerhalb der Grenze von
+4 MiB für das Manifest im ZIP **Tabellendatensätze** wählen. Prüfen Sie die
+Daten vor der Freigabe. Bei automatischer Nummerierung lässt sich nur das
+Schema kopieren. Ordnen Sie Tabellen mit Verknüpfungen, Personen, Agenten,
+Rich Text, Vorlagen oder automatischer Befüllung vorhandenen Tabellen zu.
+Prüfen Sie vor der Veröffentlichung Workflow-Bindungen an die neuen
+Spalten- und Options-IDs.
+Leere Zellen bleiben leer. Wenn ein Datensatz eine archivierte Option enthält,
+ersetzen Sie die Option vor dem Export oder kopieren Sie nur das Schema.
 
 ## Gemeinsame Arbeitsmappe mit privatem Skill { #private-skill-workbook }
 

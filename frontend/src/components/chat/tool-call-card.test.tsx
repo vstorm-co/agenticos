@@ -183,8 +183,8 @@ describe("a tool call in the transcript", () => {
     expect(screen.getByText("Knowledge Base Search")).toBeInTheDocument();
     expect(screen.queryByText("Running")).toBeNull();
     expect(screen.queryByLabelText("Failed")).toBeNull();
-    // Not a call that worked: the row says the run ended under it.
-    expect(screen.getByText("interrupted")).toBeVisible();
+    expect(screen.getByText("No result recorded")).toBeVisible();
+    expect(screen.queryByText("interrupted")).toBeNull();
   });
 
   it("says why a call failed on its own row", () => {
@@ -542,4 +542,41 @@ it("serializes large result payloads only on explicit expansion", async () => {
   } finally {
     stringify.mockRestore();
   }
+});
+
+describe("a call its agent hides from people", () => {
+  it("says nothing on a call shown to everyone", () => {
+    card();
+    expect(screen.queryByText(/hidden/i)).not.toBeInTheDocument();
+  });
+
+  it("tells someone who may configure the agent that others do not see the call", () => {
+    card({ ui_visibility: "private" });
+    expect(row()).toHaveTextContent("Hidden from others");
+  });
+
+  it("tells them when others see the call without its result", () => {
+    card({ ui_visibility: "redacted" });
+    expect(row()).toHaveTextContent("Result hidden from others");
+  });
+
+  it("tells everyone else the result was withheld, and draws no view of it", async () => {
+    card({ name: "web_search", ui_visibility: "redacted", result: "[REDACTED]" });
+    expect(row()).toHaveTextContent("Result hidden");
+    expect(row()).not.toHaveTextContent("from others");
+    await open();
+    expect(screen.getByText("[REDACTED]")).toBeInTheDocument();
+  });
+});
+
+describe("a redacted call still running", () => {
+  it("says nothing until its result tells the reader which side they are on", () => {
+    card({ ui_visibility: "redacted", status: "running", result: undefined });
+    expect(row()).not.toHaveTextContent(/hidden/i);
+  });
+
+  it("says nothing on a stored redacted call that never returned", () => {
+    card({ ui_visibility: "redacted", status: "unfinished", result: null });
+    expect(row()).not.toHaveTextContent(/hidden/i);
+  });
 });

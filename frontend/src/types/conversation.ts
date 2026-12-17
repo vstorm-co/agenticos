@@ -3,6 +3,7 @@ import {
   RatingValue,
   type ChatMessageFile,
   type ConversationCost,
+  type ToolUIVisibilityStamp,
   type UserRating,
 } from "./chat";
 import type { PartialReason } from "./runs";
@@ -147,9 +148,12 @@ export interface ConversationMessage {
    * a stopped run leaves a half-written answer that reads exactly like a complete
    * one, so without this the reader believes the agent said all it had to say.
    */
+  run_step_names?: string[];
   run_status?: string | null;
   /** Safe failure explanation, never the provider response body. */
   run_error?: string | null;
+  /** Code for why a run still waits after its calls were decided. */
+  run_waiting_reason?: string | null;
   run_started_at?: string | null;
   run_duration_ms?: number | null;
   /** Which configured agent answered. Null for the general assistant. */
@@ -163,6 +167,8 @@ export interface ConversationMessage {
 export interface ConversationToolCall {
   tool_id?: string | null;
   presentation_kind?: "draft" | "generic" | "platform" | null;
+  /** Set when the agent hides this call from people who may not configure it. */
+  ui_visibility?: ToolUIVisibilityStamp | null;
   id: string;
   message_id: string;
   tool_call_id: string;

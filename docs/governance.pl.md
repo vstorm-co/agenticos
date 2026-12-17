@@ -1,5 +1,5 @@
 ---
-source_sha: "59ba9edbc02e"
+source_sha: "7a4c44e4688e"
 ---
 
 # Governance { #governance }
@@ -1154,6 +1154,10 @@ i zagnieżdżanie należy do niego, a nie do jednej szytej na miarę tabeli run�
 
 ### Co pokazuje ekran kosztów { #what-the-cost-screen-shows }
 
+Kwota w zakładce **Koszty** pochodzi z pola `window_cost_usd` dla wybranego okresu. Obejmuje uruchomienia agentów, indeksowanie, bezpośrednie koszty workflow oraz koszty zachowane po usunięciu uruchomień. Średnia i zestawienia szczegółowe dotyczą tylko uruchomień agentów. Suma już uwzględnia podsumowania rozliczone w tych uruchomieniach.
+
+Pole `window_retained_usd` podaje koszt usuniętych uruchomień. Po usunięciu pozostają tylko sumy miesięczne. Dla niepełnych miesięcy widok Aktywność oznacza wynik symbolem ≈ i pokazuje, jaka część pochodzi z sum miesięcznych. Faktyczny koszt może być niższy.
+
 `GET /spend` przyjmuje swoje okno na dwa sposoby, bo strona pyta o oba rodzaje:
 `days` dla presetów _ostatnich N dni_ oraz `from`/`to` dla _tego miesiąca_,
 _poprzedniego miesiąca_ i zakresu z kalendarza. Gdy przychodzą oba, wygrywa
@@ -1176,7 +1180,7 @@ co jest regułą tej strony na całej jej długości:
 
 |  |  |
 | --- | --- |
-| `cost_usd` | Jego udział w oknie, **wyłącznie runy najwyższego poziomu**, więc kolumna sumuje się do sumy nad nią |
+| `cost_usd` | Jego udział w oknie, **wyłącznie runy najwyższego poziomu** |
 | `month_to_date_usd` | Jego **własny** miesiąc kalendarzowy, ze zdelegowanymi wierszami **włącznie** — wydatki, na które `monthly_cap_usd` jest limitem. Nie sumuje się do miesiąca organizacji i nie jest rysowany, jakby się sumował |
 
 `partial_run_count` mówi, ile z tego wszystkiego jest faktem: ilu **runów
@@ -1664,6 +1668,30 @@ Nowe powiadomienia budżetowe i okresowe raporty użycia zachowują kurs raporto
 Miesięczne limity rutyn zachowują sześć miejsc dziesiętnych USD. Zapis z większą precyzją ułamkową jest odrzucany przed bazą. Powrót do poprzedniej kolumny rutyn z czterema miejscami jest blokowany, jeśli limit zostałby zaokrąglony lub przekroczył zakres.
 
 
+## Ukryte wywołania narzędzi { #hidden-tool-calls }
+
+Narzędzie może zwracać coś, czego agent potrzebuje, a czego ludzie na czacie nie powinni czytać: saldo konta, wewnętrzny identyfikator, odczyt z innego systemu. Ustaw **Widoczne na czacie** przy narzędziu w Builderze albo `ui_visibility` w jego wpisie `tool_overrides`, aby ukryć jego wywołania przed osobami, które nie mogą zobaczyć konfiguracji agenta.
+
+| Ustawienie | Co widzą wszyscy pozostali |
+|---|---|
+| Wszystko (`public`, domyślne) | Całe wywołanie |
+| Nazwa i argumenty, bez wyniku (`redacted`) | Nazwę i argumenty wywołania. Wynik brzmi `[REDACTED]`, a strona MCP App, źródła ani obraz z niego wzięte nie są pokazywane |
+| Nic (`private`) | Żadnego śladu wywołania |
+
+Reguła działa wszędzie, gdzie ktoś czyta wywołanie: na sockecie czatu, w zapisanych transkryptach i API rozmów, w transkryptach i kontynuacjach runów, w widżecie na stronie, w odpowiedziach na kanałach i ich przyciskach, w rozmowach głosowych, udostępnionych szkicach, wizualizacjach, panelu delegacji i eksporcie danych osobowych. Decyzja zapada dla każdego czytelnika osobno, więc dwie osoby w jednym pokoju mogą widzieć co innego. Osoba, która może zobaczyć konfigurację agenta, widzi każde wywołanie, oznaczone plakietką.
+
+Delegacja podąża za wywołaniem, które ją otworzyło. Gdy to wywołanie jest prywatne, nikt inny nie widzi panelu delegata; gdy jest `redacted`, panel pokazuje, że delegat zaczął, czekał i skończył, bez jego tekstu, rozumowania i wywołań. Panel workera kodu podąża za swoim wywołaniem tak samo. Rozwidlona rozmowa zachowuje ustawienie każdego wywołania.
+
+To, co zapisane, nie jest filtrowane. Model czyta każdy wynik przy odtworzeniu i wznowieniu, a manifest runa zachowuje cały zapis na potrzeby żądania dostępu lub audytu.
+
+Prywatne wywołanie czekające na zatwierdzenie jest pokazywane jako `redacted`, gdy tylko nazwie je karta zatwierdzenia: na żywo, w kanale, w zapisie i wtedy, gdy wykonuje się po decyzji. Prywatne wywołanie, które wykonuje się bez karty, pozostaje prywatne, bo zatwierdzenie zostało zapamiętane, rozmowa zatwierdza wszystko albo obejmował je zatwierdzony plan.
+
+Przy agencie z prywatnym narzędziem o każde narzędzie może pytać tylko ktoś, kto może zobaczyć jego konfigurację, bo każda karta nazwałaby prywatne wywołanie: dla każdego, kto czyta tę rozmowę, nie tylko dla osoby, która to włączyła. Dla pozostałych ten wybór jest niedostępny, a obok widać powód. Żądanie go jest odrzucane z kodem `ASK_ALL_NEEDS_CONFIGURATION` i nigdy nie jest po cichu zastępowane zatwierdzeniami samego agenta. Narzędzie `redacted` się nie liczy.
+
+Sprawdzenie odbywa się na początku tury i ponownie przed pierwszym wywołaniem modelu, gdy toolset czyni narzędzie prywatnym dopiero w trakcie działania. Gdy wstrzymany run jest kontynuowany, sprawdzana jest osoba, która włączyła ten tryb, a nie ta, która zatwierdziła kartę, bo ta widziała już wywołanie na karcie. Jeśli osoba, która włączyła tryb, straciła od tego czasu ten dostęp, kontynuacja jest odrzucana, run pozostaje wstrzymany, a jego tura w czacie wyjaśnia dlaczego.
+
+Niektóre przypadki są stałe. Prywatne wywołanie czekające na odpowiedź jest pomijane na czacie na żywo, a po odpowiedzi albo przeładowaniu czatu jest pokazywane jako `redacted`. Narzędzia wyjściowe i zewnętrzne są zawsze pokazywane. Code mode nigdy nie składa ukrytego narzędzia do skryptu, bo wywołania skryptu są pokazywane jako jeden krok. Narzędzie z serwera MCP nie ma jeszcze tego ustawienia.
+
 ## Zatwierdzenia { #approvals }
 
 W czacie w przeglądarce, w sekcji Aktywność → Zatwierdzenia lub w Skrzynce
@@ -1681,7 +1709,8 @@ narzędzia.
 
 Narzędzie objęte bramką parkuje run i czeka na osobę. Builder oferuje **Zawsze pytaj**
 i **Nigdy nie pytaj** dla capability; pojedyncze narzędzia mogą też dziedziczyć jej tryb.
-Nowa capability dodana w Builderze zaczyna od **Zawsze pytaj**. Istniejące bindingi,
+W Builderze **Knowledge search** i **Past conversations** mają domyślnie ustawione **Nigdy nie pytaj**.
+Pozostałe nowe capability zaczynają od **Zawsze pytaj**. Istniejące bindingi,
 w tym pominięte approval i zapisane `default`, zachowują wcześniejszą politykę.
 
 Niektóre narzędzia pytają, choć nikt tego nie wybrał:
@@ -1715,6 +1744,11 @@ tak jak każdy agent przed pojawieniem się tego ustawienia; dostaje je specyfik
 bez tego pola. `continue` od razu odrzuca wywołanie, a agent pracuje dalej: kończy
 resztę i umieszcza w odpowiedzi to, co wywołanie by wysłało lub zapisało, żeby osoba
 mogła to zrobić sama. Żadna karta nie czeka i nic nie jest później odtwarzane.
+To samo dotyczy każdego delegata, którego przebieg uruchamia, oraz akceptacji lub
+pytania, które dotrze do końca kroku inną drogą - na przykład z serwera MCP: zostaje
+odrzucone wewnątrz przebiegu, tymi samymi słowami, zamiast zostawiać przebieg
+wstrzymany. Wywołanie, które system kończy później, na przykład eksport, o którego
+wyniku zadanie da znać, nadal na to czeka.
 Przejrzane uprawnienie rutyny nadal uruchamia to, co nazywa; wywołanie, które zawsze
 pyta, zostaje odrzucone. Agenci utworzeni z szablonu lub przez **Nowy agent**, w tym
 AgenticOS, zaczynają od `continue`; zmienia to przełącznik Buildera **Czekaj na
@@ -1879,7 +1913,7 @@ Pięć właściwości, które warto znać:
 
 ### Jak bardzo jedna rozmowa chce być pytana { #how-much-one-conversation-wants-to-be-asked }
 
-Karta akceptacji oferuje również **Zezwalaj na ten tool w tej rozmowie** i **Zawsze zezwalaj na ten tool dla tego agenta**. Zgoda dotyczy tylko wskazanego narzędzia i konta, osoby udzielającej zgody oraz opublikowanej wersji agenta. Wymaga tego samego uprawnienia i przełącznika organizacji co zatwierdzanie wszystkiego. Nie upoważnia delegata ani pracy bez nadzoru. Zmiana wersji agenta wymaga ponownego wyboru. Tool, który pyta za każdym razem, taki jak `share_memory`, nigdy nie jest zapamiętywany i nie odpowiada na niego zatwierdzanie wszystkiego: jego karta nie oferuje żadnej z tych opcji, a serwer odmawia zapamiętania.
+Karta akceptacji oferuje również **Zezwalaj na ten tool w tej rozmowie** i **Zawsze zezwalaj na ten tool dla tego agenta**. Zgoda dotyczy tylko wskazanego narzędzia i konta, osoby udzielającej zgody oraz opublikowanej wersji agenta. Wymaga tego samego uprawnienia i przełącznika organizacji co zatwierdzanie wszystkiego. Nie upoważnia delegata ani pracy bez nadzoru. Zmiana wersji agenta wymaga ponownego wyboru. Serwer nie zapamiętuje pojedynczych decyzji dla narzędzi wymagających osobistej zgody, takich jak `share_memory`.
 
 Wybory są zapisywane na serwerze. **Chat controls → Preferences → Zapamiętane akceptacje tooli → Pytaj ponownie** cofa zgodę bez usuwania historii pierwotnej akceptacji. Przed każdym automatycznym zatwierdzeniem ponownie sprawdzane są członkostwo, uprawnienie do akceptacji i polityka organizacji. Tryb pytania o wszystko ma pierwszeństwo przed zapisanymi zgodami. Każde automatyczne zatwierdzenie nadal zapisuje osobę udzielającą zgody i rzeczywiste argumenty wywołania.
 
@@ -1909,7 +1943,7 @@ modelu, wczytywany do runa:
 | Tryb | Co robi |
 | --- | --- |
 | **Follow the agent** (domyślny) | Rozstrzyga spec. Dokładnie to zachowanie, które istniało, zanim powstała ta kontrolka, i to, co dostaje klient, który nie wysyła niczego |
-| **Approve everything** | Stała zgoda dla tej rozmowy: każde zabramkowane wywołanie jest przyznawane bez parkowania — i każde dalej zapisuje swój wiersz |
+| **Approve everything** | Przeglądarka zachowuje zgodę dla Twojego konta i organizacji w kolejnych czatach do czasu zmiany ustawienia. Każde wywołanie, które wolno Ci zatwierdzić, w tym udostępnianie i usuwanie, otrzymuje zapisaną zgodę. Po aktualizacji wybierz ten tryb ponownie. |
 | **Ask about everything** | Bramkuj każde narzędzie, do którego agent może sięgnąć, łącznie z tymi, których spec nie zabramkował, i z tymi, których nie posiada żadna capability |
 
 Cztery rzeczy czynią z tego ustawienie sesji, a nie dziurę w modelu:
@@ -1942,7 +1976,8 @@ Cztery rzeczy czynią z tego ustawienie sesji, a nie dziurę w modelu:
   wykonały; wiersz jest miejscem, w którym ktoś czyta je potem.
 
 **Ask about everything zaostrza politykę sesji.** Wybranie tego surowszego trybu
-nie wymaga specjalnego uprawnienia. Obejmuje on wywołania MCP obsługiwane przez runner, choć
+nie wymaga specjalnego uprawnienia, chyba że agent
+[ukrywa część wywołań narzędzi](#hidden-tool-calls). Obejmuje on wywołania MCP obsługiwane przez runner, choć
 narzędzia te nie są deklarowane przez capabilities. Listy dozwolonych narzędzi
 na połączeniu i powiązaniu z agentem określają, co jest dostępne; na człowieka
 każe im czekać własna polityka `approval` powiązania - `writes` albo `all` - którą

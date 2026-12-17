@@ -1,4 +1,5 @@
 import { type SettingsGraph, stepSettingsDigest } from "./step-settings";
+import { fieldPathText } from "./template-text";
 import { entryGraph, entryNodes } from "./triggers";
 import {
   outputRefs,
@@ -260,11 +261,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export interface DataTable {
   columns: string[];
   rows: Record<string, unknown>[];
-  /**
-   * Where each column sits in the data, for a column a later step can read -
-   * null when the rows are a list's items, which no single path reaches.
-   */
-  paths: Record<string, string[]> | null;
+  /** A path within the row. For lists, prepend the list key and row index. */
+  paths: Record<string, string[]>;
+  listKey?: string;
 }
 
 /** A row with its nested objects spread into `parent.child` columns, two levels deep. */
@@ -278,7 +277,7 @@ function flatRow(
     const path = [...prefix, key];
     if (isRecord(value) && path.length < 2) Object.assign(flat, flatRow(value, paths, path));
     else {
-      const column = path.join(".");
+      const column = fieldPathText(path);
       flat[column] = value;
       paths[column] = path;
     }
@@ -290,10 +289,14 @@ function flatRow(
  * Columns in the order `order` names them - by their last segment, within the
  * columns sharing a prefix - the rest after, as they came.
  */
-function ordered(columns: string[], order: readonly string[]): string[] {
+function ordered(
+  columns: string[],
+  order: readonly string[],
+  paths: Record<string, string[]>,
+): string[] {
   if (order.length === 0) return columns;
   const rank = (column: string) => {
-    const at = order.indexOf(column.slice(column.lastIndexOf(".") + 1));
+    const at = order.indexOf(paths[column]?.at(-1) ?? column);
     return at < 0 ? order.length : at;
   };
   const groups = new Map<string, string[]>();
@@ -313,15 +316,13 @@ function ordered(columns: string[], order: readonly string[]): string[] {
  * stored data cannot keep: Postgres orders an object's keys by their length.
  */
 export function tableOf(value: Record<string, unknown>, order: readonly string[] = []): DataTable {
-  const lists = Object.values(value).filter(
-    (field): field is Record<string, unknown>[] =>
-      Array.isArray(field) && field.length > 0 && field.every(isRecord),
+  const lists = Object.entries(value).filter(
+    (entry): entry is [string, Record<string, unknown>[]] =>
+      Array.isArray(entry[1]) && entry[1].length > 0 && entry[1].every(isRecord),
   );
   const paths: Record<string, string[]> = {};
-  const listed = lists.length === 1;
-  const rows = (listed ? (lists[0] as Record<string, unknown>[]) : [value]).map((row) =>
-    flatRow(row, paths),
-  );
+  const list = lists.length === 1 ? lists[0] : undefined;
+  const rows = (list?.[1] ?? [value]).map((row) => flatRow(row, paths));
   const columns: string[] = [];
   for (const row of rows.slice(0, SHOWN_ROWS)) {
     for (const key of Object.keys(row)) {
@@ -329,17 +330,18 @@ export function tableOf(value: Record<string, unknown>, order: readonly string[]
     }
   }
   return {
-    columns: ordered(columns, order).slice(0, SHOWN_COLUMNS),
+    columns: ordered(columns, order, paths).slice(0, SHOWN_COLUMNS),
     rows,
-    paths: listed ? null : paths,
+    paths,
+    listKey: list?.[0],
   };
 }
 
 export interface SchemaField {
   path: string;
   type: string;
-  /** The field's place in the data, for a later step to read; null inside a list's items. */
-  segments: string[] | null;
+  /** The concrete path in the sample used to show this field. */
+  segments: string[];
 }
 
 /** A value's JSON type: `string`, `number`, `boolean`, `null`, `array` or `object`. */
@@ -349,24 +351,25 @@ export function typeOf(value: unknown): string {
   return typeof value;
 }
 
-/** Every field of the data, by path, with the type it holds - `items[].name` for a list's. */
+/** Every field of the data, by path, with the type it holds - `items.0.name` for a list's. */
 export function schemaOf(value: Record<string, unknown>): SchemaField[] {
   const fields: SchemaField[] = [];
   const walk = (
     object: Record<string, unknown>,
     prefix: string,
-    segments: string[] | null,
+    segments: string[],
     depth: number,
   ) => {
     for (const [key, field] of Object.entries(object)) {
       if (fields.length >= SHOWN_FIELDS) return;
-      const path = prefix === "" ? key : `${prefix}.${key}`;
-      const here = segments === null ? null : [...segments, key];
+      const part = fieldPathText([key]);
+      const path = prefix === "" ? part : `${prefix}.${part}`;
+      const here = [...segments, key];
       fields.push({ path, type: typeOf(field), segments: here });
       if (depth >= SCHEMA_DEPTH) continue;
       if (isRecord(field)) walk(field, path, here, depth + 1);
       else if (Array.isArray(field) && isRecord(field[0]))
-        walk(field[0], `${path}[]`, null, depth + 1);
+        walk(field[0], `${path}.0`, [...here, "0"], depth + 1);
     }
   };
   walk(value, "", [], 1);
@@ -408,7 +411,28 @@ export function ancestorsOf(graph: WorkflowGraph, nodeId: Uuid): Set<Uuid> {
 export function testEntryGraph(graph: WorkflowGraph, nodeId: Uuid): WorkflowGraph | null {
   for (const entry of entryNodes(graph)) {
     const branch = entryGraph(graph, entry.id);
-    if (branch.nodes.some((node) => node.id === nodeId)) return branch;
+    if (!branch.nodes.some((node) => node.id === nodeId)) continue;
+    // A test stops at its target, keeping every earlier loop's entire body.
+    const kept = ancestorsOf(branch, nodeId).add(nodeId);
+    const children = new Map<Uuid, Uuid[]>();
+    for (const node of branch.nodes) {
+      if (node.scope_id != null) {
+        const body = children.get(node.scope_id) ?? [];
+        body.push(node.id);
+        children.set(node.scope_id, body);
+      }
+    }
+    for (const parent of kept) {
+      for (const child of children.get(parent) ?? []) kept.add(child);
+    }
+    return {
+      ...branch,
+      nodes: branch.nodes.filter((node) => kept.has(node.id)),
+      edges: branch.edges.filter(
+        (edge) => kept.has(edge.source_node_id) && kept.has(edge.target_node_id),
+      ),
+      bindings: branch.bindings.filter((binding) => kept.has(binding.target_node_id)),
+    };
   }
   return null;
 }
@@ -428,6 +452,32 @@ export function knownOutputs(
     if (output != null) outputs[ancestor] = output;
   }
   return outputs;
+}
+
+/** Mirror WorkflowStepTest's compact UTF-8 array of values, including brackets and commas. */
+export function stepTestOutputs(
+  graph: WorkflowGraph,
+  nodeId: Uuid,
+  stepData: Record<Uuid, StepData>,
+  maxBytes = 262_144,
+) {
+  const outputs: Record<Uuid, Record<string, unknown>> = {};
+  const rerun: Uuid[] = [];
+  const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+  let used = 2;
+  for (const [id, output] of Object.entries(knownOutputs(graph, nodeId, stepData))) {
+    const node = nodes.get(id);
+    if (!node || node.disabled || node.pinned_output != null) continue;
+    const bytes = jsonBytes(output);
+    const next = used + (used > 2 ? 1 : 0) + bytes;
+    if (bytes > MAX_PINNED_BYTES || next > maxBytes) {
+      rerun.push(id);
+      continue;
+    }
+    outputs[id] = output;
+    used = next;
+  }
+  return { outputs, rerun };
 }
 
 /** What the trigger handed on as the run's input last time, when that is known. */

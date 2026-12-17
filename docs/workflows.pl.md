@@ -1,5 +1,5 @@
 ---
-source_sha: "c067079c8b4e"
+source_sha: "b353004a29b6"
 ---
 
 # Workflows { #workflows }
@@ -42,6 +42,10 @@ Duplikat to nowy workflow z własnym draftem, nigdy kopia opublikowanej wersji.
     udostępniony Tobie pojawia się na tej samej liście, gdy masz `workflows:view`.
 
 ### Szablony, eksport i import { #templates-exporting-and-importing }
+
+Eksport zachowuje filtry tabel wraz z identyfikatorami kolumn. Jeśli przy imporcie
+wybierzesz inną tabelę, przed publikacją sprawdź kolumny w każdym filtrze. Przy błędnym
+odwołaniu do zasobu komunikat podaje numer i typ kroku.
 
 Szablony z tabelą to **Public API → table** i **Markdown notebook**. Serwer w jednej transakcji przygotowuje tabelę i kompletnie skonfigurowany szkic. Domyślnie są prywatne; jawnie wybrani odbiorcy dotyczą workflow i jego tabeli. Nie trzeba wybierać konta, klucza API ani tabeli. Pierwszy przykład pobiera wpis z [JSONPlaceholder](https://jsonplaceholder.typicode.com/) i zapisuje tytuł oraz treść; drugi zapisuje notatkę Markdown. Kolejne runy używają tej samej tabeli i aktualizują ten sam przykładowy rekord. Utworzenie wymaga uprawnień do tworzenia i edycji tabel. **Starter** i **Two-step sequence** pozostają małymi lokalnymi przykładami.
 
@@ -402,18 +406,34 @@ U wyłączonego kroku, połączonego czy nie, nie sprawdza się wejść ani usta
 czyta ani jednych, ani drugich. Ponowne włączenie to zmiana do opublikowania, a
 publikacja sprawdza je wtedy.
 
-Wyłączony krok bez żadnego połączenia jest odstawiony: może stać obok workflow albo
-wewnątrz pętli - na przykład **Combine lists** z danymi testowymi - bez osiągalności.
-Przebieg go pomija i nie wlicza go do limitu kroków runu. Gdy połączysz go z
-czymkolwiek, znowu musi być osiągalny. Odstawić można każdy krok,
-także taki, który decyduje o drodze, jak **If**: bez połączeń nie ma między czym
-wybierać. Zawsze włączone zostają tylko trigger oraz **Loop item** i **Loop result**
-pętli.
+Możesz odłożyć pojedynczy krok lub grupę kroków, również wewnątrz pętli.
+Wyłącz wszystkie kroki w grupie i odłącz ją od aktywnych kroków. Zachowasz
+połączenia wewnątrz grupy i zapisane powiązania. **Test draft** i uruchomienia
+opublikowanego workflow pominą te kroki, w tym **If** i **Combine lists**.
+Nie wliczają się one do limitu kroków. Po podłączeniu grupy do aktywnego kroku
+musi do niej znów prowadzić ścieżka od wyzwalacza. Wyzwalacze, **Loop item**
+i **Loop result** muszą być zawsze włączone.
 
 
 Wyłączony krok może zachować politykę błędów i powiązania z plikami lub tabelami, nawet gdy zasób nie jest już dostępny. Nie odczytuje ich; po ponownym włączeniu zostaną sprawdzone. Odstawiony krok pojawia się jako **Wyłączony** na karcie kroków przebiegu, bez rekordu wykonania. Przed użyciem **Test step** połącz go z wyzwalaczem.
 
 ### Dane kroku, dane testowe i testowanie jednego kroku { #a-steps-data-pinning-and-testing-one-step }
+
+W obu panelach możesz szukać po nazwie pola lub ścieżce. W widoku **Record** przechodź
+między wierszami, aby przeczytać długie wartości w całości. Przeciągnij uchwyt w nagłówku,
+aby użyć całego wyniku, lub upuść pole w miejscu kursora w tekście. W **Data** i w
+odwołaniach `records.0.fields.number` wybiera kolumnę pierwszego wiersza.
+
+Aby wykonać obliczenie, wybierz **Expression** obok **Data**, wskaż krok źródłowy i wpisz
+`records[0].fields.number + 1`. Ścieżka zaczyna się od wybranego wyniku. Edytor sprawdza
+składnię podczas pisania. W **List records** wybierz kolumnę sortowania lub wpisz jej
+unikalną nazwę. Puste pole oznacza `created_at`.
+
+**Test draft** sprawdza gałąź od wybranego wyzwalacza. **Test step** sprawdza część
+potrzebną do testu. Publikacja nadal sprawdza cały workflow. Jeśli wynik przekroczy 64 000
+bajtów lub suma wyników przekroczyłaby 262 144 bajty, przed potwierdzeniem przeczytaj listę
+kroków. Mogą wykonać się ponownie, także te zapisujące dane. Zmiany przypięć i wyłączanie
+kroków w trakcie testu obowiązują od następnego uruchomienia.
 
 W trakcie edycji okno umieszcza parametry kroku między dwoma panelami. **Input**
 pokazuje, co przekazał jeden wcześniejszy krok, najpierw ten najbliższy; gdy jest ich
@@ -429,10 +449,14 @@ przekazuje, i je także można przeciągać; krok, do którego nic nie prowadzi,
 connected yet**. Tabela pokazuje pierwsze 50 wierszy, dopóki **Show more** nie rozłoży
 reszty, a komórka przycięta do szerokości kolumny pokazuje całą wartość po najechaniu.
 
-Kolumnę albo pole z panelu **Input** można przeciągnąć na parametr, który wtedy czyta je z
-tamtego kroku, tak jakby wybrano je przez **Data** - do tekstu jako placeholder. Pole, które
-nie pasuje, zostaje odrzucone z powodem: typ, którego parametr nie przyjmuje, albo krok,
-który nie zawsze działa przed tym.
+W panelach **Input** i **Output** możesz przeciągnąć pole albo użyć przycisku
+kopiowania obok niego. Wklej odwołanie, np. `{{Manual trigger.payload.thread_id}}`,
+do pasującego parametru, np. wartości filtra `eq`. Przy każdym uruchomieniu
+krok odczyta aktualną wartość. Wyniku z **Output** możesz użyć w kolejnym
+kroku. Krok nie może odczytywać własnego wyniku. Na liście skopiuj lub
+przeciągnij konkretną komórkę. `{{Lookup.records.1.fields.name}}` odczyta
+drugi wiersz w bieżącej kolejności. Jeśli wiersza brakuje, wynikiem jest
+`null`. Wymagane pole może odrzucić taką wartość.
 
 Wewnątrz wartości bez określonego kształtu, takiej jak
 `values` mapowania albo `payload` triggera, typ jest taki, jaki pokazał przebieg.
@@ -1297,7 +1321,7 @@ oraz **Label** dokładnie - uruchamia run jako członek, który opublikował wor
 
 **Check for new mail every** w bloku skrzynki w kroku zmienia ten takt (1, 5, 15, 30 lub 60 minut). To ustawienie skrzynki i dotyczy każdego triggera na niej.
 
-**Use another account** w tym samym bloku podłącza skrzynkę ponownie innym kontem, po potwierdzeniu. Użyj go, gdy podłączone konto nie może otworzyć skrzynki, którą czytają wyzwalacze, na przykład konto gościa. Nowe konto zastępuje stare dla każdego wyzwalacza i kroku na tym portalu. Wymaga uprawnienia do zarządzania połączeniami.
+**Use another account** w tym samym bloku podłącza skrzynkę ponownie innym kontem, po potwierdzeniu. Użyj go, gdy podłączone konto nie może otworzyć skrzynki, którą czytają wyzwalacze, na przykład konto gościa. Nowe konto zastępuje stare dla każdego wyzwalacza i kroku na tym portalu. Wymaga uprawnienia do zarządzania połączeniami. Google prosi o wybór konta, nawet gdy w przeglądarce aktywne jest tylko jedno konto.
 
 **Sender contains** czyta adres nadawcy, nigdy nazwę wyświetlaną: `@acme.com`
 pasuje dokładnie do tej domeny, a nie do jej poddomen, pełny adres pasuje do tego

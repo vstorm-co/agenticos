@@ -110,6 +110,7 @@ export function NodeEditorDialog({
   const tableDrift = useWorkflowEditorStore((state) => state.tableDrift);
   const stepData = useWorkflowEditorStore((state) => state.stepData);
   const graph = store.graph;
+  const editingProblems = useWorkflowEditorStore((state) => state.editingProblems);
   const node = graph?.nodes.find((candidate) => candidate.id === store.editingNodeId) ?? null;
   const catalogIndex: NodeCatalog = useMemo(
     () => ({ items: catalog, total: catalog.length }),
@@ -117,8 +118,12 @@ export function NodeEditorDialog({
   );
   const problems = useMemo(
     () =>
-      graph === null ? [] : withTableDrift(validateGraph(graph, catalogIndex, t), tableDrift, t),
-    [graph, catalogIndex, t, tableDrift],
+      graph === null
+        ? []
+        : editingProblems?.graph === graph
+          ? editingProblems.problems
+          : withTableDrift(validateGraph(graph, catalogIndex, t), tableDrift, t),
+    [graph, catalogIndex, t, tableDrift, editingProblems],
   );
 
   const [tab, setTab] = useState("parameters");

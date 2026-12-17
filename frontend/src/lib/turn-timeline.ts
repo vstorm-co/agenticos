@@ -10,7 +10,9 @@ export function mergeToolCall(previous: ToolCall, incoming: Partial<ToolCall>): 
   if (
     terminal &&
     incoming.status &&
-    ["pending", "running", "awaiting_answer", "awaiting_approval"].includes(incoming.status)
+    ["pending", "running", "awaiting_answer", "awaiting_approval", "unfinished"].includes(
+      incoming.status,
+    )
   )
     return previous;
   const result = incoming.result ?? previous.result;

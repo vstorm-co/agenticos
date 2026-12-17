@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { WorkspaceFiles } from "./workspace-files";
+import { useConversationWorkspace } from "@/hooks/use-conversation-workspace";
 import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspace-context";
 import { useFilePreviewStore } from "@/stores/file-preview-store";
 import { useBrowserPanelStore } from "@/stores/browser-panel-store";
@@ -39,6 +40,11 @@ vi.mock("@/components/chat/markdown-content", () => ({
     <div data-testid="rendered">{content}</div>
   ),
 }));
+
+function FilesWithSummary(props: React.ComponentProps<typeof WorkspaceFiles>) {
+  const { workspace } = useConversationWorkspace(props.conversationId);
+  return <WorkspaceFiles {...props} defaultItems={workspace?.items} />;
+}
 
 function draw(node: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -416,7 +422,7 @@ describe("the workspace panel", () => {
     vi.mocked(apiClient.get).mockImplementation(() => new Promise((resolve) => (answer = resolve)));
 
     draw(
-      <WorkspaceFiles
+      <FilesWithSummary
         buttonSlot={document.body}
         conversationId="c1"
         attachments={[]}
@@ -601,6 +607,44 @@ describe("the workspace panel", () => {
     expect(screen.getByText("The sandbox service is unreachable")).not.toBeVisible();
     await userEvent.click(screen.getByText("Technical details"));
     expect(screen.getByText("The sandbox service is unreachable")).toBeVisible();
+  });
+
+  it("defers file locations and listings across closed turns and refreshes on reopen", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = (revision: number) => (
+      <QueryClientProvider client={client}>
+        <ChatWorkspaceProvider shared>
+          <WorkspaceFiles
+            buttonSlot={document.body}
+            conversationId="c1"
+            revision={revision}
+            attachments={[]}
+          />
+        </ChatWorkspaceProvider>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(view(0));
+    for (let revision = 1; revision <= 5; revision++) rerender(view(revision));
+    expect(readConversationWorkspaceOrigins).not.toHaveBeenCalled();
+    expect(apiClient.get).not.toHaveBeenCalled();
+    await openPanel();
+    expect(await screen.findByText("report.csv")).toBeVisible();
+    expect(readConversationWorkspaceOrigins).toHaveBeenCalledTimes(1);
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard("{Escape}");
+    await screen.findByRole("button", { name: /^Show the files/ });
+    for (let revision = 6; revision <= 10; revision++) rerender(view(revision));
+    expect(readConversationWorkspaceOrigins).toHaveBeenCalledTimes(1);
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    vi.mocked(apiClient.get).mockResolvedValue(
+      workspace({
+        items: [{ path: "/new.csv", size: 2, is_dir: false, modified_at: null }],
+      }),
+    );
+    await openPanel();
+    expect(await screen.findByText("new.csv")).toBeVisible();
+    expect(readConversationWorkspaceOrigins).toHaveBeenCalledTimes(2);
+    expect(apiClient.get).toHaveBeenCalledTimes(2);
   });
 
   it("re-reads when a turn ends", async () => {
@@ -866,7 +910,7 @@ describe("the workspace panel", () => {
 
   it("says on the button how many files there are to see", async () => {
     draw(
-      <WorkspaceFiles
+      <FilesWithSummary
         buttonSlot={document.body}
         conversationId="c1"
         attachments={[]}
@@ -1225,7 +1269,7 @@ describe("the workspace panel", () => {
 
     it("counts them on the button beside the agent's own", async () => {
       draw(
-        <WorkspaceFiles
+        <FilesWithSummary
           buttonSlot={document.body}
           conversationId="c1"
           attachments={[attachment()]}

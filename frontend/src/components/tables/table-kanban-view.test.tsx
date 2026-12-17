@@ -287,8 +287,9 @@ describe("TableKanbanView", () => {
     expect(screen.getByText(/needs a single-select grouping column/i)).toBeInTheDocument();
   });
 
-  it("keeps every lane stretched with a flexible content area even for empty lanes", async () => {
-    mockLanes({ o1: [record("r1", "o1")], o2: [], none: [], archived: [] });
+  it("keeps long and empty lanes in one content-sized row inside the scrolling board", async () => {
+    const cards = Array.from({ length: 25 }, (_, i) => record("task-" + i, "o1"));
+    mockLanes({ o1: cards, o2: [], none: [], archived: [] });
     const { container } = render(
       <TableKanbanView
         tableId="t1"
@@ -301,14 +302,16 @@ describe("TableKanbanView", () => {
       />,
       { wrapper },
     );
-    await screen.findByText("Record r1");
+    const last = await screen.findByText("Record task-24");
     const board = container.querySelector("[data-kanban-board]");
-    expect(board).toHaveClass("flex-1", "items-stretch");
+    expect(board).toHaveClass("grid", "grid-flow-col", "items-stretch", "overflow-auto");
     const lanes = container.querySelectorAll("[data-kanban-lane]");
     expect(lanes).toHaveLength(4);
+    expect(lanes[0]).toContainElement(last);
     for (const lane of lanes) {
-      expect(lane).toHaveClass("min-h-full");
-      expect(lane.children[1]).toHaveClass("flex-1");
+      expect(lane.parentElement).toBe(board);
+      expect(lane).not.toHaveClass("min-h-full");
+      expect(lane.children[1]).toHaveClass("grow");
     }
     expect(await screen.findAllByText("No records")).toHaveLength(3);
   });

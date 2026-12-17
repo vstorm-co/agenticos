@@ -2,7 +2,15 @@
 
 import { Children, useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Check, ChevronDown, ChevronRight, LoaderCircle, X, type LucideIcon } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  EyeOff,
+  LoaderCircle,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 
 import { logoDataUri } from "@/lib/mcp-catalog";
 import { cn } from "@/lib/utils";
@@ -105,7 +113,7 @@ interface AgentStepProps {
   detail?: string | null;
   kind: StepKind;
   icon?: LucideIcon;
-  /** `stopped`: the run ended while this call was still going, so it has no result. */
+  /** `stopped`: the transcript has no outcome for this call. */
   state: "running" | "done" | "error" | "parked" | "stopped";
   /**
    * What a parked step waits for. A question's own label already says it waits
@@ -117,6 +125,8 @@ interface AgentStepProps {
   onToggle?: () => void;
   /** Shown beside the chevron once expanded - the raw view toggle, mainly. */
   actions?: ReactNode;
+  /** Who else sees this step, when that is not everyone who reads the chat. */
+  hiddenNote?: string | null;
   children?: ReactNode;
 }
 
@@ -146,6 +156,7 @@ export function AgentStep({
   expanded,
   onToggle,
   actions,
+  hiddenNote,
   children,
 }: AgentStepProps) {
   const t = useTranslations("chat.steps");
@@ -198,12 +209,18 @@ export function AgentStep({
       </span>
       {state === "stopped" && (
         <span className="text-muted-foreground shrink-0 text-[11px] leading-4">
-          {t("interrupted")}
+          {t("noResult")}
         </span>
       )}
       {state === "parked" && parkedOn === "approval" && (
         <span className="border-border bg-muted text-foreground/80 shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] leading-4">
           {t("awaitingApproval")}
+        </span>
+      )}
+      {hiddenNote !== null && hiddenNote !== undefined && (
+        <span className="border-border text-muted-foreground inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] leading-4">
+          <EyeOff className="size-3" aria-hidden />
+          {hiddenNote}
         </span>
       )}
       {detail !== null && detail !== undefined && (

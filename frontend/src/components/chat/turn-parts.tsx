@@ -6,10 +6,10 @@ import { toolLookupName } from "@/lib/tool-identity";
 
 import { memo, useMemo } from "react";
 import { ChartNoAxesColumn, Lightbulb } from "lucide-react";
-import { personBubble, useBubbleVoice } from "./chat-bubble";
+import { BubbleVoiceProvider, personBubble, useBubbleVoice } from "./chat-bubble";
 import { useTranslations } from "next-intl";
 
-import { useLinger, useSmoothText } from "@/hooks/use-smooth-text";
+import { useSmoothText } from "@/hooks/use-smooth-text";
 import { BROWSER_TOOLS, DESKTOP_TOOLS } from "@/lib/browse";
 import { TurnProducedOutputs, producedCalls } from "./turn-produced-outputs";
 import type { TurnFileSource } from "@/types/chat";
@@ -407,7 +407,9 @@ export function SteerBlock({ text }: { text: string }) {
         </span>
       </div>
       <div className="max-w-[85%]">
-        <TextBubble text={text} showCursor={false} isUser />
+        <BubbleVoiceProvider value={{ kind: "self" }}>
+          <TextBubble text={text} showCursor={false} isUser />
+        </BubbleVoiceProvider>
       </div>
     </div>
   );
@@ -425,9 +427,6 @@ export function SteerBlock({ text }: { text: string }) {
  * its bubble precisely because it is the short one, and the contrast is what makes a
  * long transcript scannable at all.
  */
-/** How long a streamed word takes to fade in - `.stream-word` in globals.css. */
-const WORD_FADE_MS = 700;
-
 export function TextBubble({
   text,
   showCursor,
@@ -452,9 +451,6 @@ export function TextBubble({
   const visible = useSmoothText(text, showCursor && !isUser);
   // The narrow chat beside a page reads at the size of the page around it.
   const compact = useInChatScope();
-  // Words keep their fade-in spans until the last one has finished fading: a fast
-  // model ends its turn while its final words are still surfacing.
-  const flowing = useLinger(showCursor || visible.length < text.length, WORD_FADE_MS);
   const voice = useBubbleVoice();
   if (isUser) {
     // A panel rather than the inverted slab this was, where nothing says whose
@@ -482,9 +478,6 @@ export function TextBubble({
   }
 
   return (
-    // While the turn streams, each new block - a paragraph, a list, a table - rises
-    // into place and each new word fades in, instead of appearing; both come off
-    // when the turn ends, so nothing already read ever animates again.
     <div
       className={cn(
         "prose-sm max-w-none leading-relaxed",
@@ -492,10 +485,9 @@ export function TextBubble({
         // A little more air after the steps than between two rows of them: the
         // answer starts here, and set as tight as a step it read as one more.
         afterWork && !compact && "pt-1",
-        showCursor && "stream-in",
       )}
     >
-      <MarkdownContent content={visible} onCiteClick={onCiteClick} streaming={flowing} />
+      <MarkdownContent content={visible} onCiteClick={onCiteClick} streaming={showCursor} />
       {showCursor && (
         <span className="stream-cursor ml-1 inline-block h-4 w-1.5 animate-pulse rounded-full bg-current" />
       )}

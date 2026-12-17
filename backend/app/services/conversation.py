@@ -26,6 +26,7 @@ from pydantic_ai.messages import (
     ToolAvailabilityDeltaPart,
 )
 from pydantic_ai_harness.media import externalize_media, restore_media
+from sqlalchemy import inspect
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -38,7 +39,7 @@ from app.agents.capabilities.media._store import (
     MediaReadLimitError,
 )
 from app.agents.ephemeral_media import dump_messages
-from app.agents.failures import stored_failure_summary
+from app.agents.failures import REAPED_ERROR, still_waiting_reason, stored_failure_summary
 from app.agents.model_context import ModelContextCheck
 from app.agents.steering import STEER_PREFIX
 from app.agents.untrusted_text import as_data
@@ -72,6 +73,7 @@ from app.schemas.conversation import (
     ConversationCost,
     ConversationCreate,
     ConversationForkOrigin,
+    ConversationReadWithMessages,
     ConversationUpdate,
     HistoryCheckpoint,
     HistoryCheckpointFrontier,
@@ -82,12 +84,13 @@ from app.schemas.conversation import (
     MessageReplyRef,
     ToolCallComplete,
     ToolCallCreate,
+    ToolCallRead,
     WaitingChatQuestion,
     WaitingChatQuestionList,
     WorkStatusFilter,
 )
 from app.schemas.conversation_share import AdminConversationList, AdminConversationRead
-from app.services import chat_room
+from app.services import chat_room, live_turn
 from app.services.access import AGENT, PROJECT, accessible_ids, resolve_access, visible_resource_ids
 from app.services.channels import membership as channel_membership
 from app.services.file_limits import check_chat_files
@@ -104,6 +107,7 @@ from app.services.message_history import (
     without_stored_standing_instructions,
 )
 from app.services.reaction_groups import reactions_by_message
+from app.services.tool_visibility import view_tool_calls
 
 logger = logging.getLogger(__name__)
 
@@ -2648,10 +2652,13 @@ class ConversationService:
         await self._attach_senders(items, conversation)
         if for_model:
             return (
-                [
-                    MessageRead.model_validate(msg).model_copy(update={"reply_to": None})
-                    for msg in items
-                ],
+                await self.shown_calls(
+                    [
+                        MessageRead.model_validate(msg).model_copy(update={"reply_to": None})
+                        for msg in items
+                    ],
+                    ctx,
+                ),
                 total,
                 await self._cost(conversation_id),
             )
@@ -2689,11 +2696,75 @@ class ConversationService:
                     if outcome and outcome.status == "failed"
                     else None
                 )
+                msg_schema.run_waiting_reason = (
+                    still_waiting_reason(outcome.status, outcome.error) if outcome else None
+                )
                 msg_schema.run_duration_ms = outcome.duration_ms if outcome else None
                 msg_schema.run_started_at = outcome.started_at if outcome else None
+                # The last question may outlive the writer that held its reply.
+                # This display-only view never enters history used by a model.
+                if (
+                    not for_model
+                    and msg is items[-1]
+                    and msg_schema.role == "user"
+                    and msg_schema.run_id is not None
+                    and outcome
+                    and (outcome.status == "running" or outcome.error == REAPED_ERROR)
+                ):
+                    msg_schema.run_step_names = await live_turn.recent_steps(
+                        conversation_id, msg_schema.run_id
+                    )
                 enriched.append(msg_schema)
-            return enriched, total, cost
-        return list(items), total, cost
+            return await self.shown_calls(enriched, ctx), total, cost
+        return await self.shown_calls(list(items), ctx), total, cost
+
+    async def as_read(
+        self, conversation: Conversation, ctx: AuthContext | None
+    ) -> ConversationReadWithMessages:
+        """A conversation loaded with its messages, each call as this reader may see it."""
+        read = ConversationReadWithMessages.model_validate(conversation)
+        shown = await self.shown_calls(read.messages, ctx)
+        return read.model_copy(
+            update={
+                "messages": [
+                    item if isinstance(item, MessageRead) else MessageRead.model_validate(item)
+                    for item in shown
+                ]
+            }
+        )
+
+    async def shown_calls(
+        self, items: Sequence[Message | MessageRead], ctx: AuthContext | None
+    ) -> list[Message | MessageRead]:
+        """Each message's tool calls as this reader may see them (:mod:`app.services.tool_visibility`).
+
+        A message with no hidden call is returned as it was, so the common
+        transcript costs no access lookup.
+        """
+        # The registry imports this module.
+        from app.services.agent_registry import AgentRegistryService
+
+        sees: dict[UUID | None, bool] = {}
+        shown: list[Message | MessageRead] = []
+        for item in items:
+            if not any(call.ui_visibility for call in _loaded_calls(item)):
+                shown.append(item)
+                continue
+            if item.agent_id not in sees:
+                sees[item.agent_id] = ctx is not None and await AgentRegistryService(
+                    self.db
+                ).may_see_hidden_calls(ctx, item.agent_id)
+            message = item if isinstance(item, MessageRead) else MessageRead.model_validate(item)
+            shown.append(
+                message.model_copy(
+                    update={
+                        "tool_calls": view_tool_calls(
+                            message.tool_calls, may_see_hidden=sees[item.agent_id]
+                        )
+                    }
+                )
+            )
+        return shown
 
     async def _cost(self, conversation_id: UUID) -> ConversationCost | None:
         """The thread's totals. Unscoped: the caller must have authorized the read."""
@@ -2865,6 +2936,7 @@ class ConversationService:
         mcp_connection_id: UUID | None = None,
         tool_id: str | None = None,
         presentation_kind: Literal["draft", "generic", "platform"] | None = None,
+        ui_visibility: str | None = None,
         mcp_app: Mapping[str, Any] | None = None,
         script_calls: ScriptCalls | None = None,
     ) -> ToolCall:
@@ -2894,6 +2966,7 @@ class ConversationService:
             mcp_connection_id=mcp_connection_id,
             tool_id=tool_id,
             presentation_kind=presentation_kind,
+            ui_visibility=ui_visibility,
             mcp_app=mcp_app,
             script_calls=script_calls,
         )
@@ -3042,3 +3115,11 @@ def _whose(message: Message, people: dict[UUID, User]) -> str:
         return "your earlier answer"
     author = people.get(message.author_user_id) if message.author_user_id else None
     return ChatPerson.of(author).name if author is not None else "an earlier message"
+
+
+def _loaded_calls(item: Message | MessageRead) -> Sequence[ToolCall | ToolCallRead]:
+    """The tool calls a transcript item already holds; none when they were not loaded."""
+    if isinstance(item, MessageRead):
+        return item.tool_calls
+    state = inspect(item, raiseerr=False)
+    return [] if state is not None and "tool_calls" in state.unloaded else item.tool_calls

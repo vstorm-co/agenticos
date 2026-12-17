@@ -1,5 +1,5 @@
 ---
-source_sha: "4b3905ed0d69"
+source_sha: "f4e9665c6f35"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -419,6 +419,8 @@ método `parse_async` que el binding no define.
 
 Un contenedor sandboxd conectado acepta archivos de más de 100 MiB en partes de 8 MiB. Mantén la pestaña abierta. El navegador muestra el progreso y el contenedor publica el archivo tras la última parte. El archivo debe caber en la cuota restante del proyecto o del chat. Si el nombre ya existe, elige otro.
 
+Si el token de acceso caduca durante la carga, la consola actualiza la sesión y vuelve a enviar solo la parte rechazada una vez. Cerrar la pestaña o la sesión interrumpe la transferencia.
+
 En un chat de proyecto, confirma que quieres compartir el archivo con el proyecto. En un chat independiente, inicia primero una conversación con un espacio sandboxd propio. La ruta aparece en el borrador del mensaje. Quitar la ruta o borrar el archivo desde la consola no devuelve la cuota del chat. Procesa los archivos grandes en el contenedor. Los adjuntos normales, la importación a la base de conocimiento, las vistas previas y las descargas tienen límites independientes.
 
 !!! warning "Dos techos, y el navegador tiene su propia copia de uno"
@@ -552,7 +554,9 @@ El modelo de base de datos `ChatFile` registra los archivos subidos:
 
 ## Ingesta de documentos RAG { #rag-document-ingestion }
 
-En [Activity → RAG](console.md#activity), cada lote de fragmentos enviado al modelo de embeddings aparece como una solicitud. Cada descripción de imagen y cada página enviada al analizador visual tienen su propia fila. Una descripción en caché no genera una nueva llamada al modelo. La vista muestra el consumo que comunica el proveedor. La facturación sigue usando los registros de ejecución e indexación.
+En **Documentos**, abre el menú de nombre, analizador o estado para filtrar u ordenar toda la base de conocimiento. Puedes combinar parte del nombre con un analizador y un estado. El filtro de descripciones de imágenes pendientes muestra los archivos procesados con imágenes que puedes volver a describir. Selecciona de nuevo el mismo orden para ver primero los archivos más recientes.
+
+En [Activity → Ejecuciones → RAG y resúmenes](console.md#activity), cada lote de fragmentos enviado al modelo de embeddings aparece como una solicitud. Cada descripción de imagen y cada página enviada al analizador visual tienen su propia fila. Una descripción en caché no genera una nueva llamada al modelo. La vista muestra el consumo que comunica el proveedor. La facturación sigue usando los registros de ejecución e indexación.
 
 Cuando se ingieren documentos en la base de conocimiento RAG (por CLI o por API),
 una pipeline distinta se encarga del parseo, la fragmentación y los embeddings.
@@ -2743,8 +2747,15 @@ misma imagen con otro texto alternativo se describe de nuevo.
 Un documento terminado cuyas imágenes no se describieron todas muestra **Pictures
 not described: 2 of 6** bajo su estado en la página de la base de conocimiento, y
 la API de documentos devuelve `ingestion_warnings.image_description` con `failed`
-y `total`. Un reintento lo borra. Una imagen que un parser nombra pero no pudo
-extraer cuenta como no descrita.
+y `total`. Las imágenes que el analizador no pudo extraer también cuentan como no descritas.
+
+Si puedes editar el documento y se conserva el original, elige **Retry missing
+descriptions** bajo el aviso o llama a `POST /rag/documents/{id}/retry-pictures`.
+El proceso lee el original con los ajustes guardados y reutiliza las descripciones
+existentes. Puede detenerse si cambian las imágenes o faltan descripciones guardadas.
+Si consigue más descripciones, vuelve a indexar el documento y actualiza el contador.
+En caso contrario, se mantienen el índice anterior y el aviso. El proveedor puede
+cobrar por las descripciones y los embeddings.
 
 #### Tamaño mínimo y máximo de imagen { #minimum-and-maximum-picture-size }
 
@@ -2779,8 +2790,10 @@ momento en que el modelo la da. Un documento que falla después, o que se reinte
 o se reindexa, describe solo las imágenes que faltan. Una respuesta se guarda bajo
 los bytes de la imagen, el modelo, el endpoint que lo sirve y el prompt y los
 ajustes del modelo, así que
-cambiar cualquiera de ellos vuelve a describir las imágenes. Las respuestas
-fallidas o vacías nunca se guardan.
+cambiar cualquiera de ellos vuelve a describir las imágenes. Las respuestas fallidas nunca se guardan.
+Si falla la descripción de algunas imágenes, la caché también marca las respuestas
+vacías válidas para omitir esas imágenes en el siguiente intento. Si falla el OCR
+al reintentar, se conserva el índice anterior.
 
 Cada imagen descrita también se guarda en el almacenamiento de archivos del
 despliegue, bajo el id que lleva su etiqueta. La herramienta `view_picture` de la

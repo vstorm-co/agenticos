@@ -790,6 +790,57 @@ describe("server dictation on the page", () => {
   });
 });
 
+describe("a model response replaced while it streamed", () => {
+  function deliver(...frames: [string, Record<string, unknown>][]) {
+    for (const [type, data] of frames) act(() => socket().deliver({ type, data }));
+  }
+
+  it("takes back only what the replaced response wrote", async () => {
+    render(<HostedChat config={config()} />);
+    deliver(
+      ["text_delta", { content: "An earlier turn." }],
+      ["complete", {}],
+      ["model_request_start", {}],
+      ["text_delta", { content: "Before the tool. " }],
+      ["tool_call", { tool_call_id: "c1", tool_name: "search_documents" }],
+      ["model_request_start", {}],
+      ["text_delta", { content: "A draft" }],
+      ["response_replaced", { attempt: 2 }],
+      ["text_delta", { content: "The answer." }],
+    );
+
+    expect(await screen.findByText("An earlier turn.")).toBeInTheDocument();
+    expect(await screen.findByText("Before the tool.")).toBeInTheDocument();
+    expect(await screen.findByText("The answer.")).toBeInTheDocument();
+    expect(screen.queryByText(/A draft/)).not.toBeInTheDocument();
+  });
+
+  it("cuts the text the replaced response extended back to where it began", async () => {
+    render(<HostedChat config={config()} />);
+    deliver(
+      ["text_delta", { content: "Kept. " }],
+      ["model_request_start", {}],
+      ["text_delta", { content: "Replaced." }],
+      ["response_replaced", { attempt: 2 }],
+      ["text_delta", { content: "Fresh." }],
+    );
+
+    expect(await screen.findByText("Kept. Fresh.")).toBeInTheDocument();
+  });
+
+  it("empties a turn whose request began before anything was shown", async () => {
+    render(<HostedChat config={config()} />);
+    deliver(
+      ["text_delta", { content: "Replaced." }],
+      ["response_replaced", { attempt: 2 }],
+      ["text_delta", { content: "Fresh." }],
+    );
+
+    expect(await screen.findByText("Fresh.")).toBeInTheDocument();
+    expect(screen.queryByText(/Replaced/)).not.toBeInTheDocument();
+  });
+});
+
 describe("what the page does with the frames it is sent", () => {
   it("shows the agent's work as a line, named the way the dashboard names it", () => {
     // Through `src/lib/tool-catalog.ts`, not a second table of tool names: the

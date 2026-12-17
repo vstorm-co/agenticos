@@ -1,5 +1,5 @@
 ---
-source_sha: "59ba9edbc02e"
+source_sha: "7a4c44e4688e"
 ---
 
 # Governance { #governance }
@@ -1169,6 +1169,10 @@ pertenece a ese y no a una tabla de runs hecha a medida.
 
 ### Qué muestra la pantalla de coste { #what-the-cost-screen-shows }
 
+El gasto del periodo seleccionado procede de `window_cost_usd`. Incluye las ejecuciones de agentes, la indexación, los costes directos de los workflows y los costes conservados tras eliminar ejecuciones. La media por ejecución y los desgloses solo incluyen ejecuciones de agentes. El total ya incluye los resúmenes cobrados en esas ejecuciones.
+
+El campo `window_retained_usd` indica el coste de las ejecuciones eliminadas. Tras la eliminación solo quedan totales mensuales. Para meses parciales, Actividad marca el total con ≈ y muestra la parte que procede de esos totales mensuales. El coste real puede ser menor.
+
 `GET /spend` toma su ventana de dos maneras, porque la página pide las dos: `days`
 para los preajustes de _últimos N días_, y `from`/`to` para _este mes_, _el mes
 pasado_ y un rango de calendario. `from` gana cuando llegan ambos — un rango
@@ -1190,7 +1194,7 @@ la regla de esta página de principio a fin:
 
 |  |  |
 | --- | --- |
-| `cost_usd` | Su parte de la ventana, **solo runs de nivel superior**, así que la columna suma el total de encima |
+| `cost_usd` | Su parte de la ventana, **solo runs de nivel superior** |
 | `month_to_date_usd` | Su **propio** mes natural, filas delegadas **incluidas** — el gasto del que su `monthly_cap_usd` es tope. No suma el mes de la organización y no se dibuja como si lo hiciera |
 
 `partial_run_count` dice cuánto de todo eso es un hecho: cuántos **runs de nivel
@@ -1675,6 +1679,30 @@ Las nuevas notificaciones de presupuesto e informes periódicos conservan la cot
 Los límites mensuales de rutinas conservan seis decimales USD. Se rechaza una precisión fraccionaria mayor antes de almacenar. Se bloquea la vuelta a la columna anterior de cuatro decimales mientras algún límite se redondearía o excedería su capacidad.
 
 
+## Llamadas de herramientas ocultas { #hidden-tool-calls }
+
+Una herramienta puede devolver lo que el agent necesita y las personas del chat no deberían leer: el saldo de una cuenta, un identificador interno, una consulta en otro sistema. Ajuste **Visible en el chat** en la herramienta dentro del Builder, o `ui_visibility` en su entrada de `tool_overrides`, para ocultar sus llamadas a quien no puede ver la configuración del agent.
+
+| Ajuste | Lo que ven todos los demás |
+|---|---|
+| Todo (`public`, el valor por defecto) | La llamada completa |
+| Nombre y argumentos, sin resultado (`redacted`) | El nombre y los argumentos de la llamada. El resultado dice `[REDACTED]`, y no se muestra ninguna página de MCP App, fuentes ni imagen tomadas de él |
+| Nada (`private`) | Ningún rastro de la llamada |
+
+La regla se aplica allí donde una persona lee una llamada: el socket del chat, las transcripciones guardadas y la API de conversaciones, las transcripciones y continuaciones de runs, el widget del sitio web, las respuestas en canales y sus botones, las llamadas de voz, los borradores compartidos, los visuales, el panel de delegación y la exportación de datos personales. Se decide para cada lector, así que dos personas en una misma sala pueden ver cosas distintas. Quien puede ver la configuración del agent ve todas las llamadas, marcadas con una etiqueta.
+
+Una delegación sigue a la llamada que la abrió. Cuando esa llamada es privada, nadie más ve el panel del delegado; cuando es `redacted`, el panel muestra que el delegado empezó, esperó y terminó, sin su texto, su razonamiento ni sus llamadas. El panel de un worker de código sigue a su llamada de la misma forma. Una conversación bifurcada conserva el ajuste de cada llamada.
+
+Lo guardado no se filtra. El modelo lee cada resultado al reproducir y al reanudar, y el manifiesto del run conserva el registro completo para una solicitud de acceso o una auditoría.
+
+Una llamada privada que espera una aprobación se muestra como `redacted` en cuanto su tarjeta de aprobación la nombra: en vivo, en un canal, guardada y cuando se ejecuta tras la decisión. Una llamada privada que se ejecuta sin tarjeta sigue siendo privada, porque una aprobación se recordó, la conversación lo aprueba todo o la cubría un plan aprobado.
+
+En un agente con una herramienta privada, solo quien puede ver su configuración puede preguntar por cada herramienta, porque cada tarjeta nombraría una llamada privada: a todos los que leen la conversación, no solo a quien lo activó. Para los demás la opción no está disponible, con el motivo al lado. Una solicitud se rechaza con el código `ASK_ALL_NEEDS_CONFIGURATION` y nunca se sustituye en silencio por las aprobaciones del propio agente. Una herramienta `redacted` no cuenta.
+
+La comprobación se hace al empezar el turno y de nuevo antes de la primera llamada al modelo, cuando un toolset hace privada una herramienta en tiempo de ejecución. Cuando un run en pausa continúa, se comprueba a quien activó el modo, no a quien aprobó la tarjeta, que ya ha visto la llamada en ella. Si quien lo activó ha perdido ese acceso desde entonces, la continuación se rechaza, el run sigue en pausa y su turno en el chat explica por qué.
+
+Algunos casos son fijos. Una llamada privada que espera una respuesta se omite en el chat en vivo, y tras la respuesta o al recargar el chat se muestra como `redacted`. Las herramientas de salida y las externas siempre se muestran. Code mode nunca pliega una herramienta oculta en un script, porque las llamadas de un script se muestran como un solo paso. Una herramienta de un servidor MCP aún no tiene este ajuste.
+
 ## Aprobaciones { #approvals }
 
 En el chat web, en Actividad → Aprobaciones o en la bandeja de entrada, elige
@@ -1692,8 +1720,8 @@ MCP rechazado sigue fallando sin invocar la herramienta.
 
 Una herramienta con aprobación aparca el run y espera a una persona. El Builder ofrece
 **Preguntar siempre** y **No preguntar nunca** para una capability; las herramientas
-individuales también pueden seguir su política. Las capabilities nuevas del Builder
-empiezan con **Preguntar siempre**. Los bindings existentes, incluso sin approval o con
+individuales también pueden seguir su política. El Builder configura **Knowledge search** y **Past conversations** con **No preguntar nunca**.
+Las demás capabilities nuevas empiezan con **Preguntar siempre**. Los bindings existentes, incluso sin approval o con
 `default` almacenado, conservan su política anterior.
 
 Algunas herramientas preguntan sin que nadie lo elija:
@@ -1729,7 +1757,12 @@ eventos, una programación o una celda de tabla. `wait` detiene la ejecución ha
 una persona decide, como hacía todo agent antes de este ajuste, y es lo que recibe
 una spec sin el campo. `continue` rechaza la llamada al instante y el agent sigue:
 termina el resto y pone en su respuesta lo que la llamada habría enviado o guardado,
-para que la persona lo haga. Ninguna tarjeta espera y nada se repite después. La
+para que la persona lo haga. Ninguna tarjeta espera y nada se repite después. Lo
+mismo vale dentro de cada delegado que inicia la ejecución, y para una aprobación o
+una pregunta que llegue al final de un paso por otro camino - desde un servidor MCP,
+por ejemplo: se rechaza dentro de la ejecución, con las mismas palabras, en lugar de
+dejar la ejecución detenida. Una llamada que el sistema termina más tarde, como una
+exportación sobre la que informa un trabajo, sigue esperándolo. La
 concesión revisada de una rutina sigue ejecutando lo que nombra; una llamada que
 siempre pregunta se rechaza. Los agents creados desde una plantilla o con **Nuevo
 agent**, AgenticOS incluido, empiezan con `continue`; el interruptor **Esperar
@@ -1896,7 +1929,7 @@ Cinco propiedades que conviene conocer:
 
 ### Cuánto quiere una conversación que se le pregunte { #how-much-one-conversation-wants-to-be-asked }
 
-La tarjeta de aprobación también ofrece permitir esta herramienta en este chat o permitirla siempre para este agente. La elección solo se aplica a la herramienta y cuenta indicadas, a la persona que consiente y a la versión publicada del agente. Requiere el mismo permiso y ajuste de organización que aprobar todas las acciones. No autoriza delegados ni ejecuciones desatendidas. Una nueva versión del agente requiere una nueva elección. Una herramienta que pregunta siempre, como `share_memory`, nunca se recuerda y aprobar todas las acciones no la responde: su tarjeta no ofrece ninguna de las dos opciones y el servidor se niega a recordarla.
+La tarjeta de aprobación también ofrece permitir esta herramienta en este chat o permitirla siempre para este agente. La elección solo se aplica a la herramienta y cuenta indicadas, a la persona que consiente y a la versión publicada del agente. Requiere el mismo permiso y ajuste de organización que aprobar todas las acciones. No autoriza delegados ni ejecuciones desatendidas. Una nueva versión del agente requiere una nueva elección. El servidor nunca guarda decisiones individuales para herramientas como `share_memory` que requieren una autorización personal.
 
 Las elecciones se guardan en el servidor. **Chat controls → Preferences → Remembered tool approvals → Ask again** revoca una elección sin borrar la aprobación original. Antes de cada aprobación automática se vuelven a comprobar la pertenencia, el permiso de aprobación y la política de la organización. El modo de preguntar por todo tiene prioridad sobre las elecciones guardadas. Cada aprobación automática sigue registrando quién consintió y los argumentos reales de la llamada.
 
@@ -1926,7 +1959,7 @@ a la anulación de modelo y leído dentro del run:
 | Modo | Qué hace |
 | --- | --- |
 | **Follow the agent** (por defecto) | Decide el spec. Exactamente el comportamiento que existía antes del control, y lo que obtiene un cliente que no envía nada |
-| **Approve everything** | Consentimiento permanente para esta conversación: cada llamada controlada se concede sin aparcarse — y cada una escribe igualmente su fila |
+| **Approve everything** | El navegador guarda tu consentimiento para tu cuenta y organización entre chats hasta que lo cambies. Se registra cada aprobación que puedes otorgar, incluso para compartir o eliminar. Vuelve a elegir este modo tras la actualización. |
 | **Ask about everything** | Controla cada herramienta que el agent pueda alcanzar, incluidas las que el spec dejó sin controlar y las que no pertenecen a ninguna capability |
 
 Cuatro cosas hacen de esto un ajuste de sesión y no un agujero en el modelo:
@@ -1958,7 +1991,8 @@ Cuatro cosas hacen de esto un ajuste de sesión y no un agujero en el modelo:
   que se ejecutaran; la fila es donde alguien los lee después.
 
 **Ask about everything hace más estricta la política de la sesión.** Seleccionar
-este modo más estricto no requiere permisos especiales. Incluye las llamadas MCP que ejecuta el
+este modo más estricto no requiere permisos especiales, salvo en un agente que
+[oculta algunas de sus llamadas a herramientas](#hidden-tool-calls). Incluye las llamadas MCP que ejecuta el
 runner, aunque sus herramientas no estén declaradas por capabilities. Las listas
 de herramientas permitidas de la conexión y del vínculo con el agente controlan
 qué herramientas MCP están disponibles; lo que las retiene para una persona es la

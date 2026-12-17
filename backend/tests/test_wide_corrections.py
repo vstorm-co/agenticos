@@ -75,7 +75,7 @@ class TestEveryApprovalMode:
         [
             ("follow the agent", False, lambda: _channel()),
             ("ask about everything", True, lambda: _channel()),
-            ("approve everything", False, lambda: _channel(standing_consent_by=uuid.uuid4())),
+            ("legacy optional waiver", False, lambda: _channel(standing_consent_by=uuid.uuid4())),
             (
                 "a remembered always allow",
                 False,

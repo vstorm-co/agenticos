@@ -72,6 +72,7 @@ from app.services.channels.whatsapp_payload import (
     verify_signature,
 )
 from app.services.channels.whatsapp_window import FILES_NOT_DELIVERED, NUDGE_REPLY_ID, NUDGE_THANKS
+from app.services.workflow_execution import channel_buttons
 from app.worker.jobs import (
     PROCESS_WHATSAPP_DELIVERY,
     PROCESS_WHATSAPP_WINDOW_REFUSAL,
@@ -954,6 +955,8 @@ async def process_channel_events_in_order(
                     continue
                 if read_feedback(event.value) is not None:
                     await ChannelFeedback(db).rate(event)
+                elif event.value.startswith(channel_buttons.PREFIX):
+                    await channel_buttons.receive(db, event)
                 elif read_next(event.value) is not None:
                     incoming = await ChannelNextSteps(db).take(event)
                     if incoming is not None:

@@ -816,6 +816,19 @@ describe("ProjectApps", () => {
 });
 
 describe("ProjectSettings", () => {
+  it("groups instructions, details and one Save above the shared workspace", () => {
+    wrap(<ProjectSettings project={aProject()} />);
+    const group = screen.getByRole("group", { name: "Details" });
+    expect(group).toContainElement(screen.getByLabelText("Instructions"));
+    expect(group).toContainElement(screen.getByLabelText("Name"));
+    expect(group).toContainElement(screen.getByRole("button", { name: "Save" }));
+    const workspace = screen.getByText("Shared project workspace");
+    expect(group).not.toContainElement(workspace);
+    expect(
+      group.compareDocumentPosition(workspace) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("marks project deletion and its confirmation red while keeping Cancel neutral", async () => {
     wrap(<ProjectSettings project={aProject()} />);
     const remove = screen.getByRole("button", { name: "Delete" });

@@ -393,6 +393,10 @@ export function TableGridView({
     if (editing?.recordId === record.id && editing.columnId === column.id) {
       return (
         <OnScreen recordId={record.id} columnId={column.id} onShown={setShown}>
+          {/* Keep the value in the auto-layout width calculation during editing. */}
+          <div aria-hidden="true" className="invisible h-0 overflow-hidden">
+            {display(column, record)}
+          </div>
           <InlineCell
             column={column}
             value={editing.refused ? editing.refused.value : value}

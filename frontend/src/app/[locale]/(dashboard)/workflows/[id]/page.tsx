@@ -337,20 +337,16 @@ export default function WorkflowEditorPage({ params }: PageProps) {
       {canEdit && <ConflictBanner workflowId={workflow.id} />}
       <div data-workflow-editor className={WORKFLOW_EDITOR_CANVAS}>
         <div className="relative min-w-0 flex-1">
-          {liveRunId === null ? (
+          {/* Keep the same canvas (and viewport) as the overlay opens, changes run or closes. */}
+          <LiveRun
+            workflowId={workflow.id}
+            runId={liveRunId}
+            catalog={nodes}
+            onClose={() => setLiveRunId(null)}
+            onContinued={startedRun}
+          >
             <WorkflowCanvas workflow={workflow} catalog={nodes} readOnly={!editing} />
-          ) : (
-            <LiveRun
-              key={liveRunId}
-              workflowId={workflow.id}
-              runId={liveRunId}
-              catalog={nodes}
-              onClose={() => setLiveRunId(null)}
-              onContinued={startedRun}
-            >
-              <WorkflowCanvas workflow={workflow} catalog={nodes} readOnly={!editing} />
-            </LiveRun>
-          )}
+          </LiveRun>
         </div>
         <WorkflowSummary workflow={workflow} catalog={nodes} editing={editing} />
       </div>

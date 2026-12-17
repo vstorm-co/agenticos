@@ -1976,6 +1976,30 @@ class TestValidateSpec:
         ]
 
     @pytest.mark.anyio
+    async def test_an_answer_format_the_validator_cannot_check_is_refused_on_its_field(self):
+        spec = _spec(
+            model_profile_id=uuid.uuid4(),
+            output_schema={
+                "type": "object",
+                "properties": {"code": {"type": "string", "pattern": "^(?=A)[A-Z]+$"}},
+            },
+        )
+
+        with (
+            patch(
+                f"{REGISTRY_PATH}.credential_repo.get_profile",
+                new=AsyncMock(return_value=MagicMock()),
+            ),
+            pytest.raises(BadRequestError) as refused,
+        ):
+            await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
+
+        (field,) = refused.value.details["fields"]
+        assert field["field"] == "output_schema"
+        assert "/properties/code" in field["message"]
+        assert refused.value.details["problems"] == [field["message"]]
+
+    @pytest.mark.anyio
     async def test_a_reviewer_on_a_profile_from_nowhere_is_refused_at_publish(self):
         """A reviewer's model is a reference to a profile, like the agent's own (#2106)."""
         spec = _spec(

@@ -16,6 +16,7 @@ off the loop's `body` port, is read through `app.workflows.graph.legacy`.
 import json
 import math
 import re
+from collections.abc import Iterator
 from typing import Any, Literal
 from uuid import UUID
 
@@ -303,6 +304,13 @@ class WorkflowGraph(BaseModel):
                 raise ValueError(f"Duplicate node id: {node.id}")
             seen.add(node.id)
         return self
+
+    def active_bindings(self) -> Iterator[tuple[int, Binding]]:
+        """Only enabled consumers read bindings. Keep the saved indices in errors."""
+        disabled = {node.id for node in self.nodes if node.disabled}
+        for index, binding in enumerate(self.bindings):
+            if binding.target_node_id not in disabled:
+                yield index, binding
 
     @property
     def node_by_id(self) -> dict[UUID, NodeInstance]:

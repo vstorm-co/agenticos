@@ -27,6 +27,7 @@ import { BlockedFold } from "./blocked-fold";
 import { RunFailedNotice } from "./run-failed-notice";
 import { useChatStore, useFilePreviewStore, useWorkingStore } from "@/stores";
 import { useMcpToolServers } from "@/hooks";
+import { ASK_ALL_OWNER_LOST_CONFIGURATION } from "@/hooks/use-saved-chat-controls";
 import { useInChatScope } from "@/stores/chat-scope-context";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import { AnswerContext } from "./answer-context";
@@ -119,7 +120,8 @@ interface MessageItemProps {
   /** The agents the reader can see, which name the one a delegation asked. */
   agents?: readonly DelegateRef[];
   /** The question an answer replied to, when `MessageList` can see it. */
-  asked?: AskedBefore;
+  question?: string;
+  earlier?: boolean;
   /** What the person asked for, on the answer that ends the turn: a skill can be made of it. */
   request?: string;
 }
@@ -156,9 +158,12 @@ export const MessageItem = memo(function MessageItem({
   forkingMessageId = null,
   pins,
   agents = [],
-  asked,
+  question,
+  earlier = false,
   request,
 }: MessageItemProps) {
+  // Passing a new object for every answer on each text delta defeated memo.
+  const asked: AskedBefore | undefined = question === undefined ? undefined : { question, earlier };
   const t = useTranslations("chat");
   const tInput = useTranslations("chat.input");
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -524,6 +529,12 @@ export const MessageItem = memo(function MessageItem({
               end={isUser}
               className="pt-1 pb-0.5"
             />
+          )}
+
+          {!isUser && endsTurn && message.runWaitingReason === ASK_ALL_OWNER_LOST_CONFIGURATION && (
+            <p role="status" className="text-muted-foreground max-w-2xl text-sm">
+              {t("controls.askAllStillWaiting")}
+            </p>
           )}
 
           {!isUser && message.runFailed && endsTurn && (

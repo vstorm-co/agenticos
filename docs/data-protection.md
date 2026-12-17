@@ -21,6 +21,8 @@ Personal-data exports include coding-task filenames and patches from the convers
 
 Personal-data exports also include private task boards, their record values, retained change history and column schemas, plus the access reviews of their routines, with each tool's setting. These JSON payloads count toward the export preflight size limit. Shared project, group and organization task tables are not included merely because the person created a task in them.
 
+Personal-data exports show tool calls as a person outside the agent's configuration sees them in chat: a call its agent hides is left out, and a redacted call keeps its name and arguments without its result. The organization can still reach the whole call through the run manifest when it answers an access request. See [Hidden tool calls](governance.md#hidden-tool-calls).
+
 ## What leaves by default { #nothing-leaves-by-default }
 
 A fresh deployment holds everything in its own PostgreSQL and on its own disk or
@@ -378,6 +380,8 @@ one.
 | Legal notices | The deployment's own Terms and Privacy URLs replace the built-in pages | [The deployment](deployment.md#identity) |
 
 ### Traces
+
+Agent spans carry the agent name. In full traces, `user.id` identifies the member behind a run by UUID, including on delegated calls. Anonymous runs, runs acting as the agent and runs with `content: none` omit that attribute. AgenticOS ignores incoming trace context and keeps baggage out of outgoing HTTP headers.
 
 `instrument_pydantic_ai()` runs with the library's default, so a span holds the
 user's message, the model's answer and every tool argument and result. With

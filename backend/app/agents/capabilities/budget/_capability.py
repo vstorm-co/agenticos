@@ -272,7 +272,7 @@ def _price_lookups(model_name: str, provider: str | None) -> list[tuple[str, str
     priced as OpenAI's own; without a vendor the snapshot cannot place an
     embedding model at all, and every knowledge search was booked at $0.
     """
-    if provider in {"martllm", "requesty", "atlara"}:
+    if provider in {"martllm", "requesty", "atlara", "straitly"}:
         # A gateway can charge a markup or choose a route at a different rate.
         # The model maker's price does not establish the rate the gateway bills.
         return []
@@ -1059,6 +1059,8 @@ class _SentMark(WrapperModel):
 
     def _mark(self, sent: bool) -> None:
         self._guard.attempt_sent = sent
+        if sent and self._guard.serving_provider is not None:
+            self._guard.served_by = self._guard.serving_provider(self.wrapped)
 
     async def request(
         self,
@@ -1128,6 +1130,10 @@ class BudgetGuard(AbstractCapability[Any]):
     guard rather than in a context variable because a streamed request opens in the
     consuming task, which does not inherit the context `wrap_model_request` runs in.
     """
+    serving_provider: Callable[[Model], str | None] | None = field(default=None, repr=False)
+    """The provider of the profile behind a model, for a run that can fall back to another."""
+    served_by: str | None = field(default=None, init=False, repr=False)
+    """The provider of the attempt sent last, which prices the response it returned."""
 
     def get_wrapper_model(self, model: Model) -> Model:
         return _SentMark(model, self)
@@ -1273,6 +1279,7 @@ class BudgetGuard(AbstractCapability[Any]):
         await self.assert_within_budget()
 
         self.attempt_sent = False
+        self.served_by = None
         try:
             with guarded_by(self):
                 response = await handler(request_context)
@@ -1302,13 +1309,35 @@ class BudgetGuard(AbstractCapability[Any]):
         self._record(response)
         return response
 
+    async def prepare_model_request(
+        self, ctx: RunContext[Any], request_context: ModelRequestContext
+    ) -> ModelRequestContext:
+        """Check the budget again before another attempt at the same request.
+
+        `wrap_model_request` checks once per request, before the first attempt; a
+        fallback to another model, or a retry, is another call that can cost.
+
+        Raises:
+            BudgetExceeded: A ceiling this run is under has been reached.
+        """
+        if request_context.attempt > 1:
+            await self.assert_within_budget()
+        return request_context
+
     def _record(self, response: ModelResponse) -> None:
+        for attempt in getattr(response, "failed_attempts", None) or ():
+            # A response a hook rejected was billed though it never answered.
+            if attempt.usage is not None:
+                self.ledger.record(attempt.model_name, attempt.usage, attempt.provider_name)
         model_name = getattr(response, "model_name", None) or "unknown"
         usage = getattr(response, "usage", None)
         if usage is not None:
-            provider = self.provider
+            provider = self.served_by or self.provider
             if (
-                (provider in UNMETERED_PROVIDERS or provider in {"martllm", "requesty", "atlara"})
+                (
+                    provider in UNMETERED_PROVIDERS
+                    or provider in {"martllm", "requesty", "atlara", "straitly"}
+                )
                 and response.provider_name is not None
                 and response.provider_name not in UNMETERED_PROVIDERS
             ):

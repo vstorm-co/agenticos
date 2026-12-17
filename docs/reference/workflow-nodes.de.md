@@ -1,5 +1,5 @@
 ---
-source_sha: "76a950b63a9a"
+source_sha: "fb645448f772"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -398,6 +398,12 @@ Framing, `Content-Type`, `Set-Cookie` sowie die CORS- und Browser-Policy-Header.
 ::: app.workflows.nodes.webhook_respond.WebhookRespondConfig
 
 ## data.map { #data-map }
+
+Ausdrücke unterstützen die Rechenzeichen `+`, `-`, `*`, `/` und `%` sowie Listenausschnitte
+wie `source[1:]`. Map stellt `source` bereit, If und Switch stellen `value` bereit, Filter
+und Edit fields liefern `item` und `index`. In diesen Schritten bezeichnet `@` auf oberster
+Ebene das umschließende Objekt. Mit `length(value) > 0` prüfen Sie, ob Ergebnisse vorliegen.
+Bei einer Ausgabebindung wirkt `expression` auf den mit `field_path` ausgewählten Wert.
 
 Baut aus früheren Ausgaben einen kleinen, typisierten Datensatz. Jedes Mapping
 liest einen Wert mit einem JMESPath-Ausdruck und wandelt ihn in `string`,
@@ -858,6 +864,10 @@ Schritt mit `CHANNEL_SENT_WITHOUT_ID`; antwortet Teams nach dem Senden nicht meh
 scheitert er mit `CHANNEL_SEND_UNCERTAIN`. Prüfen Sie den Kanal, bevor Sie ihn erneut
 ausführen.
 
+Füge in **Nachricht senden** für Teams, Slack, Telegram oder WhatsApp bis zu drei Schaltflächen hinzu. Ein Link öffnet eine HTTPS-Adresse. Bei Antwortoptionen wartet der Schritt auf die erste Auswahl im Chat. Lies im nächsten Schritt über `choice` den Wert oder bei leerem Wert die Beschriftung aus. Alle im Chat können antworten. Nutze für Freigaben einen Genehmigungsschritt.
+
+Bei reinen Links geht es sofort weiter. Ohne Antwort endet der Schritt nach 24 Stunden mit `CHANNEL_CHOICE_TIMEOUT`. Verwende bei `whatsapp.message.send` die unternehmensbezogene Benutzer-ID des Kunden als `channel_id` und lasse den Thread leer. Ohne offenes 24-Stunden-Fenster meldet der Schritt `CHANNEL_WINDOW_CLOSED`. Jeder Link kommt einzeln an.
+
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
 ::: app.workflows.nodes.channel_read._handler.ChannelReadConfig
@@ -934,10 +944,15 @@ Ein Agent mit eigenem Antwortformat gibt sein Objekt als `structured` weiter.
 mit diesem Schema, und eine Antwort, die es verletzt, geht zum Korrigieren an das
 Modell zurück. Das Objekt wird noch einmal geprüft, bevor irgendetwas danach läuft.
 Ein Agent, der nie ein passendes liefert, lässt den Schritt mit `AGENT_RUN_FAILED`
-fehlschlagen, und die Fehlermeldung nennt die Regel, die die letzte Antwort
-verletzt hat, oder sagt, dass das Modell weiter in einer anderen Form antwortete.
-Sie zitiert die Antwort nie. Eine Antwort ohne Objekt, wo eines verlangt war, lässt
-den Schritt mit `STRUCTURED_OUTPUT_MISMATCH` fehlschlagen.
+fehlschlagen, und die Fehlermeldung sagt, dass die letzte Antwort nicht zum Schema
+passte, oder dass das Modell weiter in einer anderen Form antwortete. Sie zitiert
+die Antwort nie. Eine Antwort ohne Objekt, wo eines verlangt war, lässt den Schritt
+mit `STRUCTURED_OUTPUT_MISMATCH` fehlschlagen.
+
+Das Veröffentlichen lehnt ein Schema
+ab, das der Validator nicht prüfen kann, etwa ein Muster mit Lookaround oder
+Rückverweis; ein Schritt, der vor dieser Ablehnung veröffentlicht wurde, läuft mit
+diesem Schlüsselwort ungeprüft.
 
 Ein Modell, das sich beim Denken nicht zu einem Tool-Aufruf zwingen lässt, etwa
 Claude, das ab der 5er-Familie standardmäßig denkt, bekommt das Schema über die
@@ -1514,6 +1529,14 @@ Port, und ein `logic.merge` kann die Zweige wieder zusammenführen.
 
 `table.record.exists` und `table.record.query` akzeptieren in gespeicherten Filtern Optionsnamen von Auswahlspalten sowie IDs. Sie lösen Namen anhand der aktuellen Tabelle vor der Abfrage auf; unbekannte oder mehrdeutige Namen bleiben Validierungsfehler.
 
+Ein Filter kann seinen Wert aus einem früheren Schritt übernehmen. Wähle die
+Spalte und den Operator und dann **Daten** neben **Wert**. Für einen einzelnen
+E-Mail-Verlauf verwende `eq` für die Spalte mit der Thread-ID. Verbinde im Graphen
+`filters/0/value` mit dem Port `out` des manuellen Auslösers und setze `field_path`
+auf `["payload", "thread_id"]`. Die erste Zeile hat den Index 0. Fehlt der Wert,
+hält der Schritt vor der Abfrage an. Text in der Konfiguration gilt wörtlich.
+Filter in einer Python-Aktion bleiben fest.
+
 ::: app.workflows.nodes.table_list._handler.TableListOutput
 
 ::: app.workflows.nodes.table_describe._handler.TableDescribeOutput
@@ -1627,7 +1650,9 @@ Wenn du den Textvergleich als `compare` gespeichert hast, gibt `compare(a=args["
 
 Wenn du eine MCP-Tool-Bindung als `lookup` gespeichert hast, rufst du `lookup(arguments={"hostname": "leaf-01"})` auf und liest das Feld `structured` oder `text`. Schlägt eine Aktion fehl, gilt die Fehlerbehandlung des Workflow-Schritts, nicht eine Python-`except`-Klausel. Für erwartete Verzweigungen verwendest du ein Ergebnis wie die Freigabeentscheidung.
 
-Ein Skript führt bis zu 100 Aufrufe nacheinander aus. Vor jedem Aufruf speichert der Interpreter seine Position (bis zu 512 KiB Zustand). Eine Freigabe gilt nur für diesen Aufruf. Bei einem Schreibvorgang mit ungewissem Ausgang gelten die Wiederherstellungsregeln der Aktion. Beim erneuten Versuch nutzt der Lauf abgeschlossene Aufrufe mit denselben Argumenten und wiederholt einen unbestätigten Schreibvorgang nicht stillschweigend. Auslöser, Verzweigungen und beide Abschlussschritte bleiben auf der Arbeitsfläche.
+Ein Skript führt bis zu 100 Aufrufe nacheinander aus. Vor jedem Aufruf speichert der Interpreter seine Position. Der Interpreter komprimiert Zustände über 512 KiB. Er akzeptiert bis zu 4 MiB vor der Komprimierung und speichert bis zu 512 KiB. Leeren Sie beim seitenweisen Abruf die vorherige Seite und die Schleifenvariablen vor dem nächsten Aufruf.
+
+Eine Freigabe gilt nur für diesen Aufruf. Bei einem Schreibvorgang mit ungewissem Ausgang gelten die Wiederherstellungsregeln der Aktion. Beim erneuten Versuch nutzt der Lauf abgeschlossene Aufrufe mit denselben Argumenten und wiederholt einen unbestätigten Schreibvorgang nicht stillschweigend. Auslöser, Verzweigungen und beide Abschlussschritte bleiben auf der Arbeitsfläche.
 
 Die Wiederverwendung eines gespeicherten Ergebnisses reserviert kein Budget. Erhält dieselbe reine Aktion oder derselbe HTTP-GET-Aufruf beim erneuten Versuch andere Argumente, wird sie bzw. er mit den neuen Werten ausgeführt. Bei einem neuen Versuch darf ein fehlgeschlagener Schreibvorgang erneut laufen, wenn für jeden vorherigen Versuch feststeht, dass nichts gesendet wurde. Nach einer Zeitüberschreitung beim Warten auf die Antwort oder bei einem älteren Versuch ohne diesen Nachweis wird nicht automatisch erneut gesendet.
 
@@ -1643,7 +1668,7 @@ Ein pausierter Schritt **Python mit Aktionen** lässt sich nur mit der Monty-Ver
 | Das Skript wartet gleichzeitig auf mehrere Aufrufe | `PYTHON_ACTION_ASYNC` |
 | Das Skript startet einen 101. Aufruf | `PYTHON_ACTION_LIMIT` |
 | Die Aufrufargumente überschreiten das Byte-Limit für Inline-Daten | `PYTHON_ACTION_INPUT_TOO_LARGE` |
-| Der Interpreterzustand eines Aufrufs überschreitet 512 KiB | `PYTHON_CHECKPOINT_TOO_LARGE` |
+| Der Zustand überschreitet 4 MiB oder nach der Komprimierung noch 512 KiB | `PYTHON_CHECKPOINT_TOO_LARGE` |
 | Der Interpreter kann einen gespeicherten Zustand nicht wiederherstellen | `PYTHON_CHECKPOINT_INVALID`, wird nie umgangen |
 | Eine gebundene Aktion oder ihre Ressourcen stehen dem Lauf nicht mehr zur Verfügung | `SCRIPT_ACTION_UNAVAILABLE`, der Lauf endet |
 | Bei einer Wiederholung lässt sich nicht nachweisen, dass ein früherer Schreibvorgang nicht gesendet wurde | `SCRIPT_ACTION_RETRY_UNSAFE`, der Lauf endet |

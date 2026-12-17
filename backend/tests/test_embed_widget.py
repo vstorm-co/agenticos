@@ -371,3 +371,35 @@ assert.equal(sent.length, 1);
 """.replace("__FOLLOW__", follow).replace("__ASK__", ask)
     result = subprocess.run([node, "-e", script], capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stderr
+
+
+def test_a_replaced_response_takes_back_only_what_it_wrote():
+    """What the turn said before the request began stays; the replaced draft goes."""
+    node = shutil.which("node")
+    if node is None:  # pragma: no cover - CI includes node
+        pytest.skip("node is not installed")
+    handler = RENDERED.split("socket.onmessage = function (event) {", 1)[1].split("\n      };", 1)[
+        0
+    ]
+    script = """
+const assert = require("node:assert/strict");
+var turn = null;
+var drawn = [];
+function current() { if (!turn) turn = { answer: "", chips: {} }; return turn; }
+function draw(t) { drawn.push(t.answer); }
+function settleSteps() {}
+function onmessage(type, data) {
+  var event = { data: JSON.stringify({ type: type, data: data }) };
+  __HANDLER__
+}
+onmessage("model_request_start", {});
+onmessage("text_delta", { content: "Before the tool. " });
+onmessage("model_request_start", {});
+onmessage("text_delta", { content: "A draft" });
+onmessage("response_replaced", { attempt: 2 });
+assert.equal(turn.answer, "Before the tool. ");
+onmessage("text_delta", { content: "The answer." });
+assert.equal(turn.answer, "Before the tool. The answer.");
+""".replace("__HANDLER__", handler)
+    result = subprocess.run([node, "-e", script], capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr

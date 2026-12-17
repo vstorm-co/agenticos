@@ -168,7 +168,7 @@ class TestToolDeclarations:
         # Any object at all: `channel_tools` builds when a run is in a channel
         # and contributes nothing when it is not, and this test is about the
         # names it offers rather than what a platform answers.
-        CHANNEL_DIRECTORY_RESOURCE: SimpleNamespace(),
+        CHANNEL_DIRECTORY_RESOURCE: SimpleNamespace(adapter=SimpleNamespace(platform="slack")),
         "channel_actions": SimpleNamespace(),
         # The folders the runner resolved; one scratch folder needs no credential.
         MIRAGE_MOUNTS_RESOURCE: ResolvedTerminal(
@@ -680,6 +680,7 @@ class TestReadOnlyDeclarations:
             ("image_generation", "generate_image"),
             ("text_to_speech", "generate_speech"),
             ("follow_ups", "suggest_next_steps"),
+            ("follow_ups", "offer_buttons"),
             ("follow_ups", "propose_setup"),
             ("video_generation", "generate_video"),
             ("memory_files", "write_memory"),
@@ -688,8 +689,6 @@ class TestReadOnlyDeclarations:
             ("sandbox", "write_file"),
             ("sandbox", "edit_file"),
             ("sandbox", "execute"),
-            ("projects", "write_project_file"),
-            ("projects", "transfer_project_file"),
             ("visuals", "draw"),
             ("visuals", "revise_visual"),
             ("visuals", "read_visual"),

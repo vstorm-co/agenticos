@@ -12,14 +12,18 @@ renames it on the part's start event, before the console is told about the call;
 :class:`UniqueToolCallIds` renames it on the finished response, for a run that
 did not stream and for a part a later delta reverted. Both pick the same new id
 for the same history, so the console and the transcript agree on it.
+
+A compaction takes messages out of the history a request is sent with, and the
+run still records the calls they held, so an id stays used for the rest of the
+run once a compaction removed it.
 """
 
 from collections.abc import Iterable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from pydantic_ai.capabilities import AbstractCapability
-from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
+from pydantic_ai.messages import CompactionRecord, ModelMessage, ModelResponse, ToolCallPart
 from pydantic_ai.tools import RunContext
 
 from app.agents.deps import AgentDeps
@@ -28,11 +32,15 @@ if TYPE_CHECKING:
     from pydantic_ai.models import ModelRequestContext
 
 
-def used_call_ids(messages: Iterable[ModelMessage]) -> set[str]:
-    """Every tool call id the history already holds."""
+def used_call_ids(
+    messages: Iterable[ModelMessage], compactions: Iterable[CompactionRecord] = ()
+) -> set[str]:
+    """Every tool call id the history holds, or held before this run's compactions."""
+    removed = (message for record in compactions for message in record.replaced or ())
     return {
         part.tool_call_id
-        for message in messages
+        for history in (messages, removed)
+        for message in history
         if isinstance(message, ModelResponse)
         for part in message.parts
         if isinstance(part, ToolCallPart)
@@ -54,7 +62,16 @@ def fresh_call_id(call_id: str, used: set[str]) -> str:
 
 @dataclass
 class UniqueToolCallIds(AbstractCapability[AgentDeps]):
-    """Renames a call whose id the conversation has already used, as the response arrives."""
+    """Renames a call whose id the conversation has already used, as the response arrives.
+
+    Attributes:
+        used: The ids this run has seen, kept per run by :meth:`for_run`.
+    """
+
+    used: set[str] = field(default_factory=set[str])
+
+    async def for_run(self, ctx: RunContext[AgentDeps]) -> AbstractCapability[AgentDeps]:
+        return UniqueToolCallIds(used=used_call_ids(ctx.messages))
 
     async def after_model_request(
         self,
@@ -63,7 +80,8 @@ class UniqueToolCallIds(AbstractCapability[AgentDeps]):
         request_context: ModelRequestContext,
         response: ModelResponse,
     ) -> ModelResponse:
-        used = used_call_ids(request_context.messages)
+        used = self.used
+        used |= used_call_ids(request_context.messages)
 
         def renamed[Part](part: Part) -> Part:
             if not isinstance(part, ToolCallPart):

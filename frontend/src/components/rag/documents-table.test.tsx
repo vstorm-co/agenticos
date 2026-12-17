@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -92,6 +92,8 @@ describe("stored knowledge content", () => {
     show({ onRetry });
     expect(screen.getByText("Stored · not indexed")).toBeInTheDocument();
     const index = screen.getByRole("button", { name: "Index handbook.pdf" });
+    expect(index.parentElement).toHaveClass("items-center", "flex-wrap");
+    expect(index.parentElement).toContainElement(screen.getByText("Stored · not indexed"));
     expect(onRetry).not.toHaveBeenCalled();
     await userEvent.click(index);
     expect(index).toBeDisabled();
@@ -240,6 +242,35 @@ describe("picture description warning", () => {
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 
+  it.each([1, 3])("retries %i missing descriptions on a finished document", async (failed) => {
+    const doc = warned(failed, 8);
+    const onRetry = vi.fn().mockResolvedValue(undefined);
+    show({ documents: [doc], onRetry });
+    const retry = screen.getByRole("button", {
+      name: "Retry missing picture descriptions in handbook.pdf",
+    });
+    await userEvent.click(retry);
+    expect(onRetry).toHaveBeenCalledExactlyOnceWith(doc);
+  });
+
+  it.each([
+    [false, true],
+    [true, false],
+  ])(
+    "keeps the warning without offering an unavailable retry (edit=%s, file=%s)",
+    (mayEdit, hasFile) => {
+      show({ documents: [{ ...warned(1, 8), has_file: hasFile }], mayEdit });
+      expect(screen.getByText("Pictures not described: 1 of 8")).toBeVisible();
+      expect(screen.queryByRole("button", { name: /Retry missing/ })).toBeNull();
+    },
+  );
+
+  it("keeps a failed retry visible and actionable without marking the whole document failed", () => {
+    show({ documents: [{ ...warned(1, 8), error_message: "Previous index kept" }] });
+    expect(screen.getByText("Previous index kept")).toBeVisible();
+    expect(screen.getByRole("button", { name: /Retry missing/ })).toBeEnabled();
+  });
+
   it("is silent without a warning, with none failed, or when the document is not done", () => {
     show({
       documents: [
@@ -273,5 +304,51 @@ describe("paging", () => {
 
     expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Load more/ })).toBeNull();
+  });
+});
+
+describe("document column menus", () => {
+  const open = (name: RegExp) =>
+    userEvent.click(within(screen.getByRole("columnheader", { name })).getByRole("button"));
+  it("combines a name, parser and status with the existing sort", async () => {
+    const onQuery = vi.fn();
+    const query = { sort_by: "filename", direction: "asc", status: "processing" } as const;
+    show({ onQuery, query });
+    await open(/Name/);
+    await userEvent.type(screen.getByRole("searchbox"), "  A_&% B{Enter}");
+    expect(onQuery).toHaveBeenLastCalledWith({ ...query, name_contains: "A_&% B" });
+    await open(/Parsed with/);
+    await userEvent.click(screen.getByRole("button", { name: "pymupdf" }));
+    expect(onQuery).toHaveBeenLastCalledWith({ ...query, parser: "pymupdf" });
+    await open(/Status/);
+    await userEvent.click(screen.getByRole("button", { name: "Missing picture descriptions" }));
+    expect(onQuery).toHaveBeenLastCalledWith({ ...query, status: "missing_pictures" });
+    await open(/Status/);
+    await userEvent.click(screen.getByRole("button", { name: "All" }));
+    expect(onQuery).toHaveBeenLastCalledWith({ ...query, status: undefined });
+  });
+  it("switches the sort column and clears the active order on a second click", async () => {
+    const onQuery = vi.fn();
+    show({ onQuery, query: { sort_by: "parser", direction: "desc", name_contains: "guide" } });
+    await open(/Status/);
+    await userEvent.click(screen.getByRole("button", { name: "Sort ascending" }));
+    expect(onQuery).toHaveBeenLastCalledWith({
+      sort_by: "status",
+      direction: "asc",
+      name_contains: "guide",
+    });
+    await open(/Parsed with/);
+    await userEvent.click(screen.getByRole("button", { name: "Sort descending" }));
+    expect(onQuery).toHaveBeenLastCalledWith({
+      name_contains: "guide",
+      sort_by: undefined,
+      direction: undefined,
+    });
+  });
+  it("offers a reset when no document matches", async () => {
+    const onQuery = vi.fn();
+    show({ onQuery, query: { status: "error" }, documents: [], documentsTotal: 0 });
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(onQuery).toHaveBeenCalledWith({});
   });
 });

@@ -152,6 +152,24 @@ describe("SessionsPanel", () => {
     expect(screen.getByText("Sandboxes: 1 / 5")).toBeVisible();
   });
 
+  it("identifies a shared project in the session list and its activity log", async () => {
+    state.listing = listing([
+      session({
+        session_id: "xp-1",
+        scope: "project",
+        agent_id: null,
+        conversation_id: null,
+        conversation_is_callers: false,
+      }),
+    ]);
+    render(<SessionsPanel connections={[connection()]} />);
+    expect(screen.getByText("Project sandbox")).toBeVisible();
+    expect(screen.getByText("project members")).toBeVisible();
+    expect(screen.queryByText("the whole agent")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Activity of xp-1" }));
+    expect(screen.getByRole("dialog", { name: "Project sandbox" })).toBeVisible();
+  });
+
   it("does not claim zero sessions before the host has answered", () => {
     state.listing = null;
     state.sessionsLoading = true;

@@ -387,6 +387,8 @@ not define.
 
 An attached sandboxd container accepts files above 100 MiB in 8 MiB parts. Keep the tab open. The browser reports progress and the container publishes the file only after the final part. A file must fit within the remaining project or chat quota. Choose a new name if the destination exists.
 
+If the access token expires during an upload, the console refreshes the session and resends only the rejected part once. Closing the tab or signing out interrupts the transfer.
+
 In a project chat, confirm sharing before uploading to the project. In a standalone chat, start a conversation with its own sandboxd workspace first. The composer includes the path in the draft. Removing the path or deleting the file from the shell does not refund the chat quota. To process a large file, read it in the container. Ordinary attachments, knowledge base ingestion, previews and downloads have separate limits.
 
 !!! warning "Two ceilings, and the browser has its own copy of one"
@@ -511,7 +513,9 @@ The `ChatFile` database model tracks uploaded files:
 
 ## RAG document ingestion
 
-In [Activity → RAG](console.md#activity), a batch of chunks sent to the embedding model appears as one request. A picture description or a page sent to a vision parser has its own row. A cached description makes no new model call. Activity shows usage when the provider reports it. The billing totals still come from the run and ingestion records.
+In **Documents**, open **Name**, **Parsed with** or **Status** to filter or sort the whole knowledge base. Combine part of a name with a parser and a status. **Missing picture descriptions** finds completed files with images to retry. Select the same sort direction again to restore the newest files first.
+
+In [Activity → Runs → RAG & summaries](console.md#activity), a batch of chunks sent to the embedding model appears as one request. A picture description or a page sent to a vision parser has its own row. A cached description makes no new model call. Activity shows usage when the provider reports it. The billing totals still come from the run and ingestion records.
 
 When documents are ingested into the RAG knowledge base (via CLI or API), a
 different pipeline handles parsing, chunking, and embedding.
@@ -2523,9 +2527,15 @@ the same picture under other alt text is described again.
 
 A finished document whose pictures were not all described shows **Pictures not
 described: 2 of 6** under its status on the knowledge base page, and the documents
-API returns `ingestion_warnings.image_description` with `failed` and `total`. A
-retry clears it. A picture a parser names but could not extract counts as not
-described.
+API returns `ingestion_warnings.image_description` with `failed` and `total`. A picture the parser found but could not extract also counts as missing.
+
+If you can edit the document and its original is stored, choose **Retry missing
+descriptions** under the warning, or call `POST /rag/documents/{id}/retry-pictures`.
+The worker reads the original with its saved settings and reuses the descriptions
+it has. A changed set of pictures or insufficient cached descriptions can stop
+the retry. If more pictures are described, the worker reindexes the document
+and updates the count. Otherwise the previous index and warning stay in place.
+Model and embedding charges may apply.
 
 #### Minimum and maximum picture size
 
@@ -2558,7 +2568,9 @@ Pictures are described **one after another**, and each description is saved the
 moment the model gives it. A document that fails later, or is retried or
 reindexed, describes only the pictures still missing. An answer is filed under
 the picture's bytes, the model, the endpoint serving it and the prompt and model
-settings, so changing any of them describes the pictures afresh. Failed and empty answers are never kept.
+settings, so changing any of them describes the pictures afresh. Failures are never cached.
+When some pictures fail, the cache also marks successful empty answers so that
+a retry skips those pictures. An OCR failure during a retry keeps the previous index.
 
 Each described picture is also stored, in the deployment's file storage, under
 the id its tag carries. The knowledge capability's `view_picture` tool opens a

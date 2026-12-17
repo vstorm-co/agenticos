@@ -1,5 +1,5 @@
 ---
-source_sha: "11e8756911f8"
+source_sha: "6f31b1046f55"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -316,6 +316,7 @@ Cada frame lleva `{ "type": …, "data": { … } }`.
 | `call_tools_start` | — | El agent va a usar herramientas. |
 | `tool_call` | `tool_call_id`, `tool_name`, `args` | Un paso. `args` solo cuando el operador muestra los resultados. |
 | `tool_call_delta` | `index`, `args_delta` | Los argumentos de una llamada según llegan. |
+| `response_replaced` | `attempt` | Un intento posterior reemplazó la respuesta que se estaba transmitiendo, por ejemplo un guardrail que la detuvo y respondió en su lugar. Descarta todo lo que esta petición transmitió desde `model_request_start`; el reemplazo llega a continuación. Se envía siempre: no lleva contenido. |
 | `tool_result` | `tool_call_id`, `content` | Lo que devolvió el paso. |
 | `sources` | `names` | Los documentos que devolvió una búsqueda en la base de conocimiento, por nombre. **Solo en un widget cuyo operador activó las fuentes**, y nunca los pasajes. |
 | `final_result_start` | `tool_name` | La respuesta la está produciendo una output tool. |
@@ -341,8 +342,8 @@ llama (`app/agents/ask_user.py`) y el modelo sigue adelante y responde sin esa
 entrada — una respuesta degradada, no un run aparcado.
 
 **Un cliente ignora lo que no dibuja**, y `widget.js` es el ejemplo resuelto: lee
-`model_request_start`, `text_delta`, `final_result`, `complete` y `error` para la
-respuesta, `tool_call` y `tool_result` para mostrar cada paso como una etiqueta
+`model_request_start`, `text_delta`, `response_replaced`, `final_result`, `complete`
+y `error` para la respuesta, `tool_call` y `tool_result` para mostrar cada paso como una etiqueta
 (*Buscando en la base de conocimiento*), y `sources` para los documentos que
 nombró una respuesta. Ignora el razonamiento a propósito. Lleva la cara del agent,
 convierte la respuesta de Markdown en nodos y no en HTML, sigue el tema claro u
@@ -373,8 +374,11 @@ Un cliente mínimo:
 ```js
 const socket = new WebSocket(`${BASE}/api/v1/embed/${KEY}/ws`);
 let answer = "";
+let mark = 0;
 socket.onmessage = (event) => {
   const { type, data } = JSON.parse(event.data);
+  if (type === "model_request_start") mark = answer.length;
+  if (type === "response_replaced") render((answer = answer.slice(0, mark)));
   if (type === "text_delta") render((answer += data.content));
   if (type === "final_result" && data.output) render((answer = data.output));
   if (type === "complete") answer = "";
@@ -403,6 +407,8 @@ La última columna es Teams (#1985), en representación de las plataformas de ch
 WhatsApp (#2076) lee y envía archivos y notas de voz, responde en un único mensaje y
 ofrece las aprobaciones y las preguntas como botones: mira [WhatsApp](#whatsapp).
 
+Todas las superficies aplican la misma regla a una llamada de herramienta que su agent oculta, decidiéndola para cada lector: vea [Llamadas de herramientas ocultas](governance.md#hidden-tool-calls). En el socket, los frames de una llamada oculta también llevan `ui_visibility` y `agent_id`.
+
 | | `/chat` (panel) | WebSocket en crudo | La API pública | Teams |
 |---|---|---|---|---|
 | Streaming | sí | sí, filtrado por lo que el operador muestra | **no** — el POST es la vía sin streaming; una variante SSE es otra cuestión | un mensaje reescrito a medida que llega la respuesta |
@@ -411,7 +417,7 @@ ofrece las aprobaciones y las preguntas como botones: mira [WhatsApp](#whatsapp)
 | `environment_id` | sí | **no, deliberadamente** — véase abajo | sí | **no** — lo decide el binding, como en toda plataforma de chat |
 | Anulación del modelo | sí | **no, deliberadamente**: una superficie pública no puede dejar que su visitante elija lo que gasta | **no**: la petición no lleva `model_profile_id`. Qué versión se ejecuta sigue siendo del que llama, por `environment_id`, y un entorno puede fijar una que nunca fue la predeterminada | **no**, como en toda plataforma de chat |
 | `ask_user` | sí | **no, todavía no** — véase abajo | **no, con razón**: nadie espera colgado de una petición HTTP para responder una pregunta | sí, como una Adaptive Card |
-| Aviso de compactación | sí | sí | n/a — no hay nada en streaming a quien decírselo | no — la respuesta llega cuando está lista |
+| Resumen en curso | animación sobre el cuadro de texto | eventos en directo | no disponible para solicitudes síncronas | estado en las respuestas editables y un paso en los flujos de Slack |
 | Frames de delegación | sí | **no, deliberadamente**: enganchar un sink hace que la biblioteca abra una petición *en streaming* por cada hijo, así que un delegado cuyo proveedor no sabe hacer streaming se rompe en cuanto alguien mira | n/a — no hay nada en streaming donde dibujarlos | **no** — la respuesta llega cuando está lista, sin dibujar los pasos |
 | Aprobaciones: aparcan la ejecución | sí | sí | sí | sí |
 | Aprobaciones: un camino hasta la decisión | sí (`/runs`) | una frase, deliberadamente: a un desconocido con un enlace no se le enseña una URL a la consola de otra persona | sí — el resultado lleva `parked`, que nombra qué espera y a qué aprobación enviar la decisión | sí — una Adaptive Card, decidida como el miembro que la pulsa |

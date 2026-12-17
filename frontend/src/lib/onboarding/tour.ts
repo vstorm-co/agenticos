@@ -1177,6 +1177,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     optional: true,
   },
 
+  { id: "explore", page: ROUTES.EXPLORE, target: "explore" },
   // Published artifacts - pages agents wrote. Nothing to create here (a run
   // publishes one), so a single describing stop on the list, view-gated.
   {
@@ -1748,6 +1749,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "projects-new",
     page: ROUTES.PROJECTS,
     target: "projects-new",
+    permission: Perm.projectsEdit,
+  },
+  {
+    id: "projects-import",
+    page: ROUTES.PROJECTS,
+    target: "projects-import",
     permission: Perm.projectsEdit,
   },
   {

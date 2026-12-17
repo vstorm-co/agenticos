@@ -165,6 +165,73 @@ describe("a text parameter", () => {
     expect(onUpsert).toHaveBeenLastCalledWith(templated("Hi ", ref("payload"), "!"));
   });
 
+  it("shows a drop caret on the text layer and inserts at the pointed position", () => {
+    const { onUpsert } = mount([literal("Hi !")]);
+    const box = screen.getByLabelText<HTMLInputElement>("Message");
+    const layer = box.parentElement?.querySelector("[data-template-backdrop] span span");
+    const range = document.createRange();
+    range.setStart(layer?.firstChild as Text, 3);
+    const previous = Object.getOwnPropertyDescriptor(document, "caretRangeFromPoint");
+    Object.defineProperty(document, "caretRangeFromPoint", {
+      configurable: true,
+      value: () => range,
+    });
+    try {
+      const field = carrying({ nodeId: "A", path: ["payload"], type: "object" });
+      fireEvent.dragOver(box, field);
+      expect(box).toHaveFocus();
+      expect(box.selectionStart).toBe(3);
+      fireEvent.drop(box, field);
+      expect(onUpsert).toHaveBeenLastCalledWith(templated("Hi ", ref("payload"), "!"));
+      expect(box.selectionStart).toBe("Hi {{Form.payload}}".length);
+    } finally {
+      if (previous) Object.defineProperty(document, "caretRangeFromPoint", previous);
+      else Reflect.deleteProperty(document, "caretRangeFromPoint");
+    }
+  });
+
+  it("remembers a blurred cursor for Data and for a drop without coordinates", async () => {
+    const { onUpsert } = mount([literal("Hi !")]);
+    const box = screen.getByLabelText<HTMLInputElement>("Message");
+    box.focus();
+    box.setSelectionRange(3, 3);
+    box.blur();
+    fireEvent.drop(box, carrying({ nodeId: "A", path: ["payload"], type: "object" }));
+    expect(onUpsert).toHaveBeenLastCalledWith(templated("Hi ", ref("payload"), "!"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Insert data from an earlier step into Message" }),
+    );
+    await userEvent.click(screen.getByRole("option", { name: "Form" }));
+    await userEvent.click(screen.getByRole("option", { name: /^payload/ }));
+    expect(onUpsert).toHaveBeenLastCalledWith(
+      templated("Hi ", ref("payload"), ref("payload"), "!"),
+    );
+  });
+
+  it("ignores unrelated drags and keeps the last cursor when a drop lands on the label", () => {
+    const { onUpsert } = mount([literal("Hi !")]);
+    const box = screen.getByLabelText<HTMLInputElement>("Message");
+    box.focus();
+    box.setSelectionRange(3, 3);
+    box.blur();
+    onUpsert.mockClear();
+    fireEvent.dragOver(box, { dataTransfer: { types: ["text/plain"] } });
+    const field = carrying({ nodeId: "A", path: ["payload"], type: "object" });
+    fireEvent.dragOver(box, field);
+    expect(box).not.toHaveFocus();
+    expect(onUpsert).not.toHaveBeenCalled();
+    fireEvent.drop(screen.getByText("Message"), field);
+    expect(onUpsert).toHaveBeenLastCalledWith(templated("Hi ", ref("payload"), "!"));
+  });
+
+  it("keeps local edits when the parent confirms the same value", () => {
+    const { rerender } = render(<Mounted bindings={[literal("one")]} />);
+    const box = screen.getByLabelText("Message");
+    fireEvent.change(box, { target: { value: "two" } });
+    rerender(<Mounted bindings={[literal("two")]} />);
+    expect(box).toHaveValue("two");
+  });
+
   it("refuses a dropped field it cannot read, and ignores anything else dropped", () => {
     const { onUpsert } = mount([literal("Hi ")]);
     const box = screen.getByLabelText("Message");
@@ -270,7 +337,12 @@ describe("a text parameter", () => {
   });
 
   it("offers no data to insert when it cannot be edited", () => {
-    mount([literal("x")], undefined, { disabled: true });
+    const { onUpsert } = mount([literal("x")], undefined, { disabled: true });
+    fireEvent.drop(
+      screen.getByLabelText("Message"),
+      carrying({ nodeId: "A", path: ["payload"], type: "object" }),
+    );
+    expect(onUpsert).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: /Insert data/ })).toBeNull();
     expect(screen.getByLabelText("Message")).toBeDisabled();
   });

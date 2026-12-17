@@ -31,14 +31,22 @@ updates:
     open-pull-requests-limit: 5
     labels: [dependencies, backend]
     groups:
-      # The two wildcards are load-bearing; the rest are exact on purpose.
+      # The three dependencies with extras need wildcards. The others match exactly.
       #
-      # A pattern is matched against the dependency as written, and exactly two
-      # of these are written with extras - `pydantic-ai-slim[openrouter,...]`
-      # and `logfire[fastapi,asyncpg,...]`. Without a wildcard they matched
-      # nothing, so this group never opened a single pull request and the
-      # runtime this platform is built on rode in `backend-everything-else`
-      # for months, majors included.
+      # pydantic-ai-slim pins pydantic-graph exactly, and pydantic-ai-harness
+      # pins slim exactly (Harness 0.N needs slim 2.N), so the three resolve
+      # together or not at all and a pull request that moves one of them alone
+      # cannot be locked. pydantic-ai-skills depends on both. pydantic-monty is
+      # left out on purpose, below. `agent-frameworks.yml` tests this group as one
+      # tuple, locked and newest.
+      #
+      # A pattern is matched against the dependency as written, and three of
+      # these are written with extras - `pydantic-ai-slim[openrouter,...]`,
+      # `pydantic-ai-harness[code-mode,...]` and `logfire[fastapi,asyncpg,...]`.
+      # Without a wildcard they match nothing. While slim and logfire had none,
+      # this group never opened a single pull request and the runtime this
+      # platform is built on rode in `backend-everything-else` for months,
+      # majors included.
       #
       # `fastapi` stays exact because it needs no wildcard: it is declared
       # without extras. It used to need to *avoid* one - `fastapi*` also caught
@@ -49,10 +57,19 @@ updates:
         patterns:
           - fastapi
           - pydantic-ai-slim*
+          - pydantic-ai-harness*
           - pydantic-ai-skills
           - pydantic-graph
           - logfire*
           - genai-prices
+      # `fastmcp` holds no code and wraps `fastmcp-slim`, whose exact pin the
+      # override in backend/pyproject.toml replaces, so only a shared group keeps
+      # the two on one release. The slim one is written with extras.
+      mcp-server:
+        applies-to: version-updates
+        patterns:
+          - fastmcp
+          - fastmcp-slim*
       # No `update-types` filter: majors included. Holding one back does not avoid
       # the upgrade, it only delays it until the jump is several versions wide and
       # nobody remembers what changed. CI runs the whole suite on the PR, which is
@@ -60,15 +77,18 @@ updates:
       backend-everything-else:
         applies-to: version-updates
         patterns: ["*"]
-        # Mirror the group above, wildcards included. Keep Monty updates separate
+        # Mirror the groups above, wildcards included. Keep Monty updates separate
         # so releases can account for paused workflow checkpoints.
         exclude-patterns:
           - fastapi
           - pydantic-ai-slim*
+          - pydantic-ai-harness*
           - pydantic-ai-skills
           - pydantic-graph
           - logfire*
           - genai-prices
+          - fastmcp
+          - fastmcp-slim*
           - pydantic-monty
 
   # A week before a release is offered. Nothing here is read the day it lands, so

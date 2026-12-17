@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { KANBAN_GRID, KANBAN_LANE, KANBAN_HEADER } from "./table-layout";
 import { useTableDisplay } from "./table-display-context";
 
 import { useState, type HTMLAttributes } from "react";
@@ -155,10 +156,13 @@ function KanbanLane({
 
   return (
     <div
-      className="bg-foreground/[0.025] data-[drag-over=true]:bg-accent/70 data-[drag-over=true]:ring-ring/40 flex min-h-full w-80 shrink-0 flex-col gap-3 rounded-2xl p-3 transition-colors data-[drag-over=true]:ring-2 data-[drag-over=true]:ring-inset"
+      className={cn(
+        KANBAN_LANE,
+        "data-[drag-over=true]:bg-accent/70 data-[drag-over=true]:ring-ring/40 transition-colors data-[drag-over=true]:ring-2 data-[drag-over=true]:ring-inset",
+      )}
       {...laneDropProps}
     >
-      <div className="flex items-center justify-between gap-3 px-1 py-1.5">
+      <div className={KANBAN_HEADER}>
         {lane.optionId !== null && !lane.archived ? (
           <OptionChip column={groupColumn} optionId={lane.optionId} />
         ) : (
@@ -179,7 +183,7 @@ function KanbanLane({
           />
         </span>
       </div>
-      <div className="min-h-24 flex-1 space-y-2.5">
+      <div className="min-h-24 grow space-y-2.5">
         {isLoading && records.length === 0 && <Skeleton className="h-16 w-full" />}
         {!isLoading && !error && records.length === 0 && (
           <p className="text-muted-foreground border-border/60 flex min-h-24 items-center justify-center rounded-xl border border-dashed px-3 text-xs">
@@ -488,10 +492,9 @@ export function TableKanbanView({
             noValueLabel={t("noValue")}
           />
         ) : (
-          <div
-            data-kanban-board
-            className="flex min-h-0 flex-1 items-stretch gap-4 overflow-auto p-4"
-          >
+          // A single auto-sized grid row stretches every drop target to the tallest
+          // stack of cards, even when it extends below the board viewport.
+          <div data-kanban-board className={KANBAN_GRID}>
             {lanes.map((lane) => (
               <KanbanLane
                 key={lane.archived ? "__archived__" : (lane.optionId ?? NONE)}

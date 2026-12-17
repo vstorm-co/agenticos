@@ -1,5 +1,6 @@
 import { useThemeStore } from "@/stores/theme-store";
-import { useChatControlsStore } from "@/stores/chat-controls-store";
+import { currentChatControlScope, useChatControlsStore } from "@/stores/chat-controls-store";
+import en from "@/../messages/en.json";
 import { projectFolderKey, useProjectFoldersStore } from "@/stores/project-folders-store";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
@@ -304,6 +305,32 @@ describe("useChat - attributing the answer", () => {
 
     const assistant = useChatStore.getState().messages.find((m) => m.role === "assistant");
     expect(assistant?.agentId).toBe("agent-1");
+  });
+
+  it("retries a saved prompt once without posting a second copy of the user's file", () => {
+    useAgentSelectionStore.getState().select("agent-legal");
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    act(() => {
+      result.current.sendMessage("review", ["file-1"], undefined, undefined, "prompt-id");
+      result.current.sendMessage("review", ["file-1"], undefined, undefined, "prompt-id");
+    });
+    expect(frame()).toMatchObject({
+      retry_of: "prompt-id",
+      agent_id: "agent-legal",
+      file_ids: ["file-1"],
+      conversation_id: "c-1",
+    });
+    expect(frame()).not.toHaveProperty("client_message_id");
+    expect(result.current.messages).toHaveLength(0);
+    expect(result.current.queuedMessages).toHaveLength(0);
+    receive("user_prompt", { message_id: "prompt-id" });
+    receive("error", { message: "Model unavailable" });
+    expect(result.current.messages.at(-1)).toMatchObject({
+      role: "assistant",
+      agentId: "agent-legal",
+      runFailed: true,
+      runError: "Model unavailable",
+    });
   });
 
   it("draws the answer of an agent handed the turn as its own bubble", () => {
@@ -731,6 +758,67 @@ describe("useChat - the streamed answer", () => {
     receive("tool_call_delta", { index: 1, args_delta: '{"q":' });
 
     expect(streaming()?.toolCalls?.[0]?.status).toBe("running");
+  });
+
+  it("takes back what a replaced response streamed, and keeps what came before it", () => {
+    useVisualStreamStore.setState({ args: {} });
+    renderHook(() => useChat(), { wrapper });
+    receive("model_request_start", {});
+    receive("text_delta", { index: 0, content: "Before the tool. " });
+    receive("tool_call", { tool_call_id: "tc-0", tool_name: "search", args: {} });
+    receive("model_request_start", {});
+    receive("thinking_delta", { index: 0, content: "A draft's reasoning" });
+    receive("text_delta", { index: 1, content: "A draft" });
+    receive("part_start", {
+      index: 2,
+      part_type: "ToolCallPart",
+      tool_name: "draw",
+      tool_call_id: "tc-draw",
+    });
+    receive("tool_call_delta", { index: 2, args_delta: '{"title": "Draft"' });
+    receive("part_start", {
+      index: 3,
+      part_type: "ToolCallPart",
+      tool_name: "search",
+      tool_call_id: "tc-search",
+    });
+
+    receive("response_replaced", { attempt: 2 });
+    receive("text_delta", { index: 0, content: "The answer." });
+
+    const message = streaming();
+    expect(message?.content).toBe("Before the tool. The answer.");
+    expect(message?.thinking).toBeUndefined();
+    expect(message?.toolCalls?.map((call) => call.id)).toEqual(["tc-0"]);
+    expect(message?.parts?.map((part) => [part.type, part.content])).toEqual([
+      ["text", "Before the tool. "],
+      ["tool", undefined],
+      ["text", "The answer."],
+    ]);
+    expect(useVisualStreamStore.getState().args).toEqual({});
+    // The replaced response's part indices mean nothing to the new one.
+    receive("tool_call_delta", { index: 2, args_delta: '{"q":' });
+    expect(useVisualStreamStore.getState().args).toEqual({});
+  });
+
+  it("ignores a replacement whose message has left the transcript", () => {
+    renderHook(() => useChat(), { wrapper });
+    receive("model_request_start", {});
+    act(() => useChatStore.setState({ messages: [] }));
+
+    receive("response_replaced", { attempt: 2 });
+    receive("model_request_start", {});
+    receive("response_replaced", { attempt: 3 });
+
+    expect(useChatStore.getState().messages).toEqual([]);
+  });
+
+  it("ignores a replacement with no message open", () => {
+    renderHook(() => useChat(), { wrapper });
+
+    receive("response_replaced", { attempt: 2 });
+
+    expect(useChatStore.getState().messages).toEqual([]);
   });
 
   it("ignores the narration frames the server sends around every turn", () => {
@@ -1808,6 +1896,13 @@ describe("useChat - the summary of its own history", () => {
     expect(result.current.compacting).toMatchObject({ messages_before: 62 });
   });
 
+  it("clears an interrupted summary even if the finish frame never arrives", () => {
+    const { result } = renderHook(() => useChat(), { wrapper });
+    receive("compaction_started", { kind: "compaction_started", messages_before: 62 });
+    receive("error", { message: "Run failed" });
+    expect(result.current.compacting).toBeNull();
+  });
+
   it("clears it when the summary finishes", () => {
     const { result } = renderHook(() => useChat(), { wrapper });
     receive("compaction_started", {
@@ -2584,6 +2679,42 @@ describe("useChat - approvals and questions", () => {
       .messages.flatMap((message) => message.parts ?? [])
       .find((part) => part.toolCall?.id === "tc-1");
     expect(parked?.toolCall?.status).toBe("completed");
+  });
+
+  it("replays an approved call in the turn that asked for it, past a later question", () => {
+    const { result } = renderHook(() => useChat(), { wrapper });
+    receive("model_request_start", {});
+    receive("tool_call", { tool_call_id: "tc-1", tool_name: "execute", args: {} });
+    receive("tool_approval_required", {
+      run_id: "r-9",
+      action_requests: [{ id: "ar-1", tool_call_id: "tc-1", tool_name: "execute", args: {} }],
+      review_configs: [],
+    });
+    receive("complete", {});
+    receive("session_ready", {});
+    act(() => result.current.sendMessage("And meanwhile?"));
+    receive("model_request_start", {});
+    receive("text_delta", { index: 0, content: "Waiting on your approval." });
+    receive("complete", {});
+    receive("session_ready", {});
+
+    receive("model_request_start", {});
+    receive("tool_call", {
+      tool_call_id: "tc-1",
+      tool_name: "execute",
+      args: {},
+      ui_visibility: "redacted",
+    });
+    receive("tool_result", { tool_call_id: "tc-1", content: "done" });
+
+    const holding = useChatStore
+      .getState()
+      .messages.filter((message) => message.toolCalls?.some((call) => call.id === "tc-1"));
+    expect(holding).toHaveLength(1);
+    expect(holding[0]?.toolCalls?.find((call) => call.id === "tc-1")).toMatchObject({
+      status: "completed",
+      ui_visibility: "redacted",
+    });
   });
 
   it("marks a refused call refused, on the turn it was drawn in", async () => {
@@ -3650,15 +3781,44 @@ describe("useChat - what goes out with a turn", () => {
 
   it("stops carrying it when the mode goes back to the agent's", () => {
     const { result } = renderHook(() => useChat(), { wrapper });
-    act(() => result.current.setApprovalMode("approve_all"));
+    act(() => result.current.setApprovalMode("approve_everything"));
     act(() => result.current.sendMessage("first"));
-    expect(frame(0)).toMatchObject({ approval_mode: "approve_all" });
+    expect(frame(0)).toMatchObject({ approval_mode: "approve_everything" });
 
     act(() => result.current.setApprovalMode("follow_agent"));
     receive("complete", {});
     receive("session_ready", {});
     act(() => result.current.sendMessage("second"));
 
+    expect(frame(1)).not.toHaveProperty("approval_mode");
+  });
+
+  it("does not ask about everything on an agent that hides calls from this person", () => {
+    useChatControlsStore.getState().update(currentChatControlScope(), { approvalMode: "ask_all" });
+    const { result } = renderHook(() => useChat({ askAllLocked: true }), { wrapper });
+
+    act(() => result.current.sendMessage("first"));
+
+    expect(frame(0)).not.toHaveProperty("approval_mode");
+  });
+
+  it("says why asking about everything was refused and goes back to the agent's approvals", () => {
+    useChatControlsStore.getState().update(currentChatControlScope(), { approvalMode: "ask_all" });
+    const { result } = renderHook(() => useChat(), { wrapper });
+    act(() => result.current.sendMessage("first"));
+    expect(frame(0)).toMatchObject({ approval_mode: "ask_all" });
+
+    receive("error", {
+      code: "ASK_ALL_NEEDS_CONFIGURATION",
+      message: "Only somebody who may view this agent's configuration can ask about every tool.",
+    });
+
+    expect(useChatStore.getState().messages.at(-1)?.runError).toBe(en.chat.controls.askAllLocked);
+    expect(useChatControlsStore.getState().byScope[currentChatControlScope()]?.approvalMode).toBe(
+      "follow_agent",
+    );
+    receive("session_ready", {});
+    act(() => result.current.sendMessage("second"));
     expect(frame(1)).not.toHaveProperty("approval_mode");
   });
 
@@ -3944,6 +4104,41 @@ describe("useChat - a socket that went away mid-answer", () => {
     );
     expect(result.current.interrupted).toBe(false);
     expect(useChatStore.getState().messages.some((m) => m.socketDropped)).toBe(false);
+  });
+
+  it("keeps a partial answer with the server failure and pauses follow-ups after recovery", () => {
+    const { result, rerender } = renderHook(() => useChat(), { wrapper });
+    act(() => result.current.sendMessage("a long question"));
+    receive("user_prompt", { message_id: "saved-question" });
+    receive("model_request_start", {});
+    receive("text_delta", { index: 0, content: "Preparing the agenda" });
+    act(() => result.current.sendMessage("then email it"));
+    socket.isConnected = false;
+    rerender();
+    socket.isConnected = true;
+    rerender();
+    expect(result.current.interrupted).toBe(true);
+    const question = useChatStore.getState().messages.find((m) => m.id === "saved-question")!;
+    act(() =>
+      useChatStore.getState().rereadMessages([
+        {
+          ...question,
+          isTemporaryId: false,
+          runId: "lost",
+          runFailed: true,
+          runError: "Lost contact",
+        },
+      ]),
+    );
+    expect(useChatStore.getState().messages.at(-1)).toMatchObject({
+      role: "assistant",
+      runId: "lost",
+      runFailed: true,
+      runError: "Lost contact",
+      isStreaming: false,
+    });
+    expect(result.current.interrupted).toBe(false);
+    expect(result.current.queuedMessages[0]?.paused).toBe(true);
   });
 
   it("does not mistake a saved question segment for its dropped continuation", () => {
@@ -6205,6 +6400,7 @@ describe("useChat - adding to a running turn (#2087)", () => {
 
     const id = result.current.queuedMessages[0]!.id;
     act(() => result.current.sendQueuedNow(id));
+    expect(result.current.canSteer).toBe(true);
     expect(frame(1)).toEqual({ type: "steer", text: "use the EU numbers" });
     expect(result.current.steers.map((steer) => steer.text)).toEqual(["use the EU numbers"]);
     expect(result.current.queuedMessages).toEqual([]);
@@ -6410,6 +6606,23 @@ describe("useChat - coming back to a turn still being written", () => {
     expect(onTurnInterrupted).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps a followed fragment recoverable when the writer vanishes without an outcome", () => {
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    storedQuestion();
+    receive("turn_attached", { conversation_id: "c-1" });
+    receive("model_request_start", {});
+    receive("text_delta", { index: 0, content: "Updating..." });
+    act(() => result.current.sendMessage("follow up"));
+    receive("turn_followed_to_end", { conversation_id: "c-1" });
+    expect(result.current.isProcessing).toBe(false);
+    expect(result.current.queuedMessages[0]?.paused).toBe(true);
+    expect(useChatStore.getState().messages.at(-1)).toMatchObject({
+      content: "Updating...",
+      isStreaming: false,
+      socketDropped: true,
+    });
+  });
+
   it("ignores a turn of another conversation, and an end it was not following", () => {
     const onTurnInterrupted = vi.fn();
     const { result } = renderHook(() => useChat({ conversationId: "c-1", onTurnInterrupted }), {
@@ -6596,6 +6809,24 @@ describe("useChat - coming back to a turn still being written", () => {
     act(() => result.current.notifyTyping());
     expect(typed()).toBe(1);
   });
+
+  it.each([undefined, "owned-turn"])(
+    "keeps follow-ups in order on a replay socket (%s)",
+    (turnId) => {
+      const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+      storedQuestion();
+      receive("turn_attached", { conversation_id: "c-1", turn_id: turnId });
+      act(() => result.current.sendMessage("first follow-up"));
+      act(() => result.current.sendMessage("second follow-up"));
+      const queue = result.current.queuedMessages;
+      expect(queue).toHaveLength(2);
+      sent.mockClear();
+      act(() => result.current.sendQueuedNow(queue[0]!.id));
+      expect(sent).not.toHaveBeenCalled();
+      expect(result.current.queuedMessages).toEqual(queue);
+      expect(result.current.canSteer).toBe(false);
+    },
+  );
 
   it("stops following rather than stopping a turn this socket does not own", () => {
     const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
@@ -8009,6 +8240,14 @@ it.each(["completed", "awaiting_approval"] as const)(
       finish({
         status,
         output: "Approved and done",
+        steps: [
+          {
+            tool_call_id: "next-call",
+            tool_name: "change_record",
+            args: {},
+            result: status === "completed" ? "saved" : null,
+          },
+        ],
         parked:
           status === "awaiting_approval"
             ? [
@@ -8037,6 +8276,11 @@ it.each(["completed", "awaiting_approval"] as const)(
     expect(
       result.current.messages.filter((message) => message.id === "persisted-resume"),
     ).toHaveLength(1);
+    const next = result.current.messages
+      .find((message) => message.id === "persisted-resume")
+      ?.toolCalls?.find((call) => call.id === "next-call");
+    expect(next?.status).toBe(status);
+    if (status === "completed") expect(next?.result).toBe("saved");
     expect(useWorkingStore.getState().since["c-resume"]).toBeUndefined();
     expect(useWorkingStore.getState().handedOff["c-resume"]).toBeUndefined();
     expect(useWorkingStore.getState().finishedRuns["c-resume"]?.["resume-run"]).toBe(
@@ -8085,6 +8329,44 @@ it("dismisses an obsolete approval when a saved continuation confirms it is comp
     review_configs: [],
   });
   expect(result.current.pendingApproval).toBeNull();
+});
+
+it("recovers a worker's next approval without treating all open steps as interrupted", async () => {
+  useConversationStore.getState().setCurrentConversationId("c-worker");
+  get.mockImplementation(async (url: string) =>
+    url.endsWith("/parked")
+      ? [{ id: "next", tool_call_id: "batch2", tool_name: "import_files", tool_args: {} }]
+      : false,
+  );
+  const { result } = renderHook(() => useChat(), { wrapper: decider });
+  receive("turn_attached", { conversation_id: "c-worker" });
+  receive("background_task_turn", {
+    conversation_id: "c-worker",
+    agent_id: "a-1",
+    resumed_run_id: "r-worker",
+  });
+  receive("model_request_start", {});
+  receive("tool_call", { tool_call_id: "batch1", tool_name: "import_files", args: {} });
+  receive("tool_result", { tool_call_id: "batch1", content: "25" });
+  receive("tool_call", { tool_call_id: "batch2", tool_name: "import_files", args: {} });
+  receive("tool_call", { tool_call_id: "other", tool_name: "import_files", args: {} });
+  receive("message_saved", {
+    message_id: "saved-batches",
+    run_id: "r-worker",
+    run_status: "awaiting_approval",
+  });
+  receive("turn_followed_to_end", { conversation_id: "c-worker", parked: true });
+  await waitFor(() => expect(result.current.pendingApproval?.messageId).toBe("saved-batches"));
+  const segment = result.current.messages.find((message) => message.id === "saved-batches");
+  expect(segment?.toolCalls?.map((call) => call.status)).toEqual([
+    "completed",
+    "awaiting_approval",
+    "unfinished",
+  ]);
+  expect(segment?.parts?.find((part) => part.toolCall?.id === "batch2")?.toolCall?.status).toBe(
+    "awaiting_approval",
+  );
+  expect(get.mock.calls.filter(([url]) => url === "/runs/r-worker/parked")).toHaveLength(1);
 });
 
 it("does not reopen a terminal approval from a late parked-call lookup", async () => {
@@ -8837,4 +9119,24 @@ it("does not replace live activity with an older legacy frame replayed after rec
     navigable: true,
   });
   expect(result.current.workspaceActivity).toBe(current);
+});
+
+it("rechecks the selected live turn without resending a prompt or interrupting a writer", () => {
+  const { result, rerender } = renderHook(() => useChat({ conversationId: "c-check" }), {
+    wrapper,
+  });
+  sent.mockClear();
+  act(() => result.current.recheckTurn());
+  expect(lastFrame()).toEqual({ type: "attach", conversation_id: "c-check" });
+  socket.isConnected = false;
+  rerender();
+  connect.mockClear();
+  act(() => result.current.recheckTurn());
+  expect(connect).toHaveBeenCalledTimes(1);
+  socket.isConnected = true;
+  rerender();
+  receive("turn_attached", { conversation_id: "c-check" });
+  sent.mockClear();
+  act(() => result.current.recheckTurn());
+  expect(sent).not.toHaveBeenCalled();
 });

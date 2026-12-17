@@ -21,6 +21,8 @@ import {
   jsonBytes,
   knownInput,
   knownOutputs,
+  stepTestOutputs,
+  statusWithPythonCall,
   ranIn,
   schemaOf,
   sourcesOf,
@@ -268,12 +270,13 @@ describe("the steps around a step", () => {
 });
 
 describe("data as a table", () => {
-  it("shows a list of records as its rows, which no single path reaches", () => {
+  it("shows a list of records with the key and column paths for addressing each row", () => {
     const table = tableOf({ total: 2, records: [{ id: 1 }, { id: 2, name: "B" }] });
     expect(table).toEqual({
       columns: ["id", "name"],
       rows: [{ id: 1 }, { id: 2, name: "B" }],
-      paths: null,
+      listKey: "records",
+      paths: { id: ["id"], name: ["name"] },
     });
   });
 
@@ -293,6 +296,15 @@ describe("data as a table", () => {
 
   it("keeps the order a column came in when no order is given", () => {
     expect(tableOf({ a: 1, p: { x: 1 }, b: 2 }).columns).toEqual(["a", "p.x", "b"]);
+  });
+
+  it("distinguishes dotted keys from nested fields in table and field views", () => {
+    const data = { "data.name": "A", data: { name: "B" } };
+    expect(tableOf(data).paths).toEqual({
+      "data%2Ename": ["data.name"],
+      "data.name": ["data", "name"],
+    });
+    expect(schemaOf(data).map((f) => f.path)).toEqual(["data%2Ename", "data", "data.name"]);
   });
 
   it("shows at most twelve columns", () => {
@@ -315,7 +327,7 @@ describe("data as its fields", () => {
       { path: "b", type: "object", segments: ["b"] },
       { path: "b.c", type: "string", segments: ["b", "c"] },
       { path: "d", type: "array", segments: ["d"] },
-      { path: "d[].e", type: "number", segments: null },
+      { path: "d.0.e", type: "number", segments: ["d", "0", "e"] },
       { path: "f", type: "array", segments: ["f"] },
     ]);
   });
@@ -499,5 +511,82 @@ describe("stepDataOf with the run's graph", () => {
       stepSettingsDigest(runGraph, "a"),
     );
     expect(stepDataOf("r1", [row])["a"]?.settings).toBeUndefined();
+  });
+});
+
+describe("step test scope and data budget", () => {
+  it("drops downstream bindings before validation", () => {
+    const branch = testEntryGraph(LINE, "b");
+    expect(branch?.nodes.map((n) => n.id)).toEqual(["a", "b"]);
+    expect(branch?.bindings).toEqual([]);
+  });
+
+  it("omits oversized UTF-8 output and counts the compact JSON array", () => {
+    const small = { x: 1 };
+    const data = {
+      a: { runId: "r", output: { x: "ą".repeat(32_000) }, error: null },
+      b: { runId: "r", output: small, error: null },
+    };
+    expect(stepTestOutputs(LINE, "c", data)).toEqual({ outputs: { b: small }, rerun: ["a"] });
+    const both = { a: data.b, b: data.b };
+    expect(stepTestOutputs(LINE, "c", both, 17).rerun).toEqual([]);
+    expect(stepTestOutputs(LINE, "c", both, 16).rerun).toEqual(["a"]);
+  });
+});
+
+describe("the graph and data a step test uses", () => {
+  it("keeps the complete body of upstream loops including nested loops", () => {
+    const source = graph({
+      entry: "start",
+      nodes: [
+        node("start", "core.input"),
+        node("loop", "logic.loop"),
+        { ...node("nested", "logic.loop"), scope_id: "loop" },
+        { ...node("inner", "loop.item"), scope_id: "nested" },
+        { ...node("second", "loop.yield"), scope_id: "loop" },
+        node("test", "core.output"),
+        node("unrelated", "core.output"),
+      ],
+      edges: [
+        edge("first", "start", "out", "loop", "in"),
+        edge("second", "loop", "out", "test", "in"),
+      ],
+    });
+    expect(testEntryGraph(source, "test")?.nodes.map((step) => step.id)).toEqual([
+      "start",
+      "loop",
+      "nested",
+      "inner",
+      "second",
+      "test",
+    ]);
+  });
+
+  it("does not warn about running a pinned or disabled step again", () => {
+    const source = {
+      ...LINE,
+      nodes: LINE.nodes.map((step) =>
+        step.id === "a" ? { ...step, pinned_output: {} } : { ...step, disabled: step.id === "b" },
+      ),
+    };
+    const previous = { runId: "r", output: { x: "x".repeat(64_001) }, error: null };
+    expect(stepTestOutputs(source, "c", { a: previous, b: previous })).toEqual({
+      outputs: {},
+      rerun: [],
+    });
+  });
+
+  it("does not reuse a Python action result as the script output", () => {
+    const child = row({ scope_path: [{ action: "read", index: 0 }], output: { rows: [] } });
+    expect(stepDataOf("r", [child])).toEqual({});
+    expect(iterationDataOf("r", [child])).toEqual({});
+    expect(statusWithPythonCall("waiting", "needs_attention")).toBe("needs_attention");
+    expect(statusWithPythonCall("pending", "running")).toBe("running");
+    expect(statusWithPythonCall("running", "succeeded")).toBe("running");
+    expect(statusWithPythonCall("succeeded", "running")).toBe("succeeded");
+  });
+
+  it("places unlisted columns last", () => {
+    expect(tableOf({ name: "Ada", age: 12 }, ["age"]).columns).toEqual(["age", "name"]);
   });
 });

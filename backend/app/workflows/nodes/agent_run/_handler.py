@@ -51,14 +51,22 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from jsonschema import exceptions as jsonschema_errors
-from jsonschema import validators
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    TypeAdapter,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
+from pydantic_ai import StructuredDict
 from pydantic_ai.messages import BinaryContent
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.guardrails import GuardrailBlocked
 from app.agents.failures import run_failure_summary
+from app.agents.output_schema import runnable_output_schema
 from app.agents.spec import AgentSpec, checked_output_schema
 from app.core.exceptions import AppException, BadRequestError
 from app.core.permissions import AuthContext
@@ -83,7 +91,7 @@ from app.workflows.contracts.results import (
     WorkflowError,
 )
 from app.workflows.nodes._approvals import notify_question
-from app.workflows.nodes._model_step import outcome
+from app.workflows.nodes._model_step import outcome, schema_problems
 
 logger = logging.getLogger(__name__)
 
@@ -223,6 +231,16 @@ async def check_resources(
     return []
 
 
+def check_config(config: BaseModel) -> list[tuple[str, str]]:
+    """Refuse an answer format the validator cannot check, asked for here or by the
+    agent configured here."""
+    if not isinstance(config, AgentRunConfig):
+        return []
+    return schema_problems("structured_output_schema", config.structured_output_schema) + (
+        schema_problems("inline", config.inline.output_schema) if config.inline is not None else []
+    )
+
+
 def _prompt(node_input: AgentRunInput) -> str:
     """The prompt, with its sources appended as numbered context to cite."""
     if not node_input.sources:
@@ -241,20 +259,19 @@ def _prompt(node_input: AgentRunInput) -> str:
 
 
 def _structured(answer: dict[str, Any] | None, schema: dict[str, Any]) -> dict[str, Any] | Failed:
-    """The agent's object if it satisfies `schema`, or why it does not."""
+    """The agent's object if it satisfies `schema`, or why it does not.
+
+    Checked by the validator the run's own answer went through, on the same
+    relaxed copy for a step published before its schema was refused.
+    """
     if answer is None:
         return _mismatch("The agent answered in text, not with an object")
-    error = jsonschema_errors.best_match(
-        validators.validator_for(schema)(schema).iter_errors(answer)
-    )
-    if error is not None:
-        # The path and the rule broken, not the message: it quotes the offending
-        # value, and the value is the agent's answer.
-        return _mismatch(
-            "The answer does not match the schema",
-            path="/".join(str(part) for part in error.absolute_path),
-            rule=str(error.validator),
-        )
+    runnable, _ = runnable_output_schema(schema)
+    try:
+        TypeAdapter(StructuredDict(runnable, validate=True)).validate_python(answer)
+    except ValidationError:
+        # Not the error: it quotes the offending values, and they are the agent's answer.
+        return _mismatch("The answer does not match the schema")
     return answer
 
 

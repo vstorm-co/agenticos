@@ -26,6 +26,8 @@ export interface ChatMessageFile {
  * device so closing the app does not lose it (#2097).
  */
 export interface QueuedMessage {
+  /** Replay this saved prompt without linking its files a second time. */
+  retryOf?: string;
   id: string;
   /** A continuation keeps its requesting agent; undefined follows the current picker. */
   agentId?: string | null;
@@ -87,8 +89,11 @@ export interface ChatMessage {
   runWaitingFor?: "approval" | "answer";
   runStartedAt?: Date;
   runFailed?: boolean;
+  runStepNames?: string[];
   /** Safe run failure explanation, shown separately from the assistant's words. */
   runError?: string;
+  /** Code for why a run did not continue once its calls were decided. */
+  runWaitingReason?: string;
   /** Group ID for related messages in a multi-agent chain. */
   groupId?: string;
   /** IDs of attached files - kept for sending. Use `files` for rendering. */
@@ -180,9 +185,17 @@ export interface ChatMessage {
   usage?: TurnUsage;
 }
 
+/** How a hidden call is shown: name and arguments only, or not at all to most readers. */
+export type ToolUIVisibilityStamp = "redacted" | "private";
+
+/** What a redacted call carries instead of its result for a reader who may not see it. */
+export const REDACTED_RESULT = "[REDACTED]";
+
 export interface ToolCall {
   tool_id?: string | null;
   presentation_kind?: "draft" | "generic" | "platform" | null;
+  /** Set when the agent hides this call from people who may not configure it. */
+  ui_visibility?: ToolUIVisibilityStamp | null;
   id: string;
   name: string;
   args: Record<string, unknown>;
@@ -324,6 +337,7 @@ export type WSEventType =
   | "thinking_delta"
   | "part_start"
   | "tool_call_delta"
+  | "response_replaced"
   | "visual_images"
   | "tool_call"
   | "tool_result"
@@ -810,6 +824,11 @@ export interface Compaction {
   messages_before: number | null;
   /** How many it holds now. Null while it is running, and null if it failed. */
   messages_after: number | null;
+  /**
+   * Why it is compacting: `threshold` at the trigger, `context_overflow` when the
+   * provider refused a request as too long and it is sent again. Not rendered.
+   */
+  reason?: string | null;
   /** On `compaction_impossible`: what every request carries before any message. */
   overhead_tokens?: number | null;
   /** On `compaction_impossible`: the window the trigger was measured against. */

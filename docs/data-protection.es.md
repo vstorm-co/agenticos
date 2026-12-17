@@ -1,5 +1,5 @@
 ---
-source_sha: "d35d42dc1cc0"
+source_sha: "c97c42e017eb"
 ---
 
 # Protección de datos { #data-protection }
@@ -25,6 +25,8 @@ El inventario de capabilities incluye también el coding agent local seleccionab
 Las exportaciones de datos personales incluyen nombres de archivo y parches de tareas de programación de las conversaciones exportadas; su JSON cuenta para el límite de tamaño comprobado previamente. Al terminar la pertenencia a una organización se eliminan las conexiones personales de programación en la misma transacción. Volver a unirse requiere una conexión nueva y consentimiento nuevo; no reactiva el permiso anterior.
 
 La exportación de datos personales también incluye tableros privados de tareas, valores de registros, historial conservado y esquemas de columnas, además de las revisiones de acceso de sus rutinas, con el ajuste de cada herramienta. Estos datos JSON cuentan para el límite previo de exportación. Las tablas compartidas de proyectos, grupos y organizaciones no se incluyen solo porque la persona haya creado una tarea en ellas.
+
+La exportación de datos personales muestra las llamadas de herramientas como las ve en el chat una persona sin acceso a la configuración del agent: una llamada que su agent oculta se omite, y una llamada `redacted` conserva su nombre y sus argumentos sin el resultado. La organización puede seguir accediendo a la llamada completa mediante el manifiesto del run cuando responde a una solicitud de acceso. Vea [Llamadas de herramientas ocultas](governance.md#hidden-tool-calls).
 
 ## Qué sale por defecto { #nothing-leaves-by-default }
 
@@ -400,6 +402,8 @@ una laguna, y así queda dicho.
 | Avisos legales | Las URL de Términos y Privacidad propias del deployment sustituyen a las páginas incorporadas | [El deployment](deployment.md#identity) |
 
 ### Trazas { #traces }
+
+Los spans del agente incluyen su nombre. En las trazas completas, `user.id` indica el UUID del miembro que inició la ejecución, también en las llamadas delegadas. Se omite para visitantes anónimos, ejecuciones en nombre del agente y con `content: none`. AgenticOS ignora el contexto de trazado entrante y omite el baggage en las cabeceras HTTP salientes.
 
 `instrument_pydantic_ai()` se ejecuta con el valor por defecto de la biblioteca,
 así que un span contiene el mensaje del usuario, la respuesta del modelo y cada

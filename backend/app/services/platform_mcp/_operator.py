@@ -834,8 +834,18 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         return await call("PATCH", f"/projects/{project_id}", body=body)
 
     async def list_project_files(project_id: UUID) -> dict[str, JsonValue]:
-        """List the files a project shares with every agent working in it. Needs access to it."""
-        return await call("GET", f"/projects/{project_id}/files")
+        """List the files currently visible in a shared project workspace. Needs access to it.
+
+        Check unreadable_reason and truncated before interpreting the list. Missing
+        paths alone do not prove deletion, a host reset, a move or a backup.
+        """
+        listing = await call("GET", f"/projects/{project_id}/files")
+        if listing.get("unreadable_reason") or listing.get("truncated"):
+            listing["warning"] = (
+                "The listing is incomplete. Check unreadable_reason and truncated. "
+                "Do not conclude that missing files are gone."
+            )
+        return listing
 
     async def read_project_file(project_id: UUID, path: ProjectPath) -> dict[str, JsonValue]:
         """Read one UTF-8 project file up to 1 MiB, with the `revision` to write it back with.

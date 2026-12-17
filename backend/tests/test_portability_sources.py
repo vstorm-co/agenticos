@@ -118,6 +118,12 @@ pytestmark = pytest.mark.anyio
             },
             KnowledgeBaseContent,
         ),
+        (
+            "app",
+            "ArtifactService.get",
+            {"title": "App", "public_key": "POISON", "agent_id": None},
+            type(None),
+        ),
         ("sandbox_connection", "SandboxConnectionService.get", {"name": "Sandbox"}, type(None)),
         (
             "local_service",
@@ -156,6 +162,7 @@ async def test_source_adapters_use_scoped_services_and_never_serialize_storage_r
     if kind == "connected_account":
         assert result.name == (fields["label"] or fields["name"])
         assert not result.copyable
+    assert read.await_args is not None
     if kind == "model_profile":
         assert read.await_args.args[0] == ctx.organization_id
         assert read.await_args.kwargs["profile_id"] == identity
@@ -191,7 +198,7 @@ async def test_configuration_permissions_are_checked_before_the_resource_read(
         ("skill_version", True, "bad"),
         ("agent_version", False, None),
         ("skill_fork", False, None),
-        ("app", False, None),
+        ("channel_bot", False, None),
     ],
 )
 async def test_missing_version_owners_or_unsupported_kinds_are_explicit_refusals(
@@ -277,6 +284,7 @@ async def test_skill_copy_reads_the_exact_snapshot_and_its_file_descriptions(
         assert isinstance(result.content, SkillSnapshotContent)
         assert result.content.skill_id == skill_id
         assert result.parent_id == skill_id
+    assert snapshot.await_args is not None
     assert snapshot.await_args.kwargs["number"] == (3 if kind == "skill_version" else None)
     assert snapshot.await_args.kwargs["fork_id"] == (fork_id if kind == "skill_fork" else None)
 
@@ -555,6 +563,7 @@ async def test_a_reused_table_reports_its_current_schema_version(
         BundleResource(
             key=f"table/{identity}", kind=BundleResourceKind.TABLE, source_id=identity, name="Table"
         ),
+        with_content=False,
     )
     assert source.version_number == 7 and not source.copyable and source.definition is None
 

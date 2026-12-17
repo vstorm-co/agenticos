@@ -67,6 +67,7 @@ from app.schemas.personal_data import (
 from app.schemas.personal_model_key import PersonalModelGenerationRead, PersonalModelKeyRead
 from app.services.dataset import redact_credentials
 from app.services.mfa import require_organization_session
+from app.services.tool_visibility import view_exported_call
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +82,7 @@ _TOOL_CALL_FIELDS = (
     "script_calls",
     "status",
     "started_at",
+    "ui_visibility",
 )
 _RATING_FIELDS = ("id", "message_id", "rating", "comment", "created_at")
 _REACTION_FIELDS = ("id", "message_id", "emoji", "created_at")
@@ -480,12 +482,16 @@ class PersonalDataService:
             profile=profile,
             conversations=personal_data_repo.as_rows(conversations, _CONVERSATION_FIELDS),
             messages=personal_data_repo.as_rows(messages, _MESSAGE_FIELDS),
-            tool_calls=personal_data_repo.as_rows(
-                await personal_data_repo.tool_calls_in(
-                    self.db, [message.id for message in messages]
-                ),
-                _TOOL_CALL_FIELDS,
-            ),
+            tool_calls=[
+                exported
+                for row in personal_data_repo.as_rows(
+                    await personal_data_repo.tool_calls_in(
+                        self.db, [message.id for message in messages]
+                    ),
+                    _TOOL_CALL_FIELDS,
+                )
+                if (exported := view_exported_call(row)) is not None
+            ],
             memberships=await content_mfa.memberships(
                 await personal_data_repo.memberships_of(self.db, user_id)
             ),

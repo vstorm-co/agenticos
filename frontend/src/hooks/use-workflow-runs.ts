@@ -135,16 +135,19 @@ export function useWorkflowRun(runId: string) {
   const live = (run: WorkflowRunRead | undefined) =>
     run !== undefined && !isRunTerminal(run.status);
   const run = useQuery({
+    enabled: runId !== "",
     queryKey: qk.workflows.run(runId),
     queryFn: () => getWorkflowRun(runId),
     refetchInterval: (query) => (live(query.state.data) ? LIVE_POLL_MS : false),
   });
   const nodes = useQuery({
+    enabled: runId !== "",
     queryKey: qk.workflows.runNodes(runId),
     queryFn: () => listWorkflowRunNodes(runId),
     refetchInterval: live(run.data) ? LIVE_POLL_MS : false,
   });
   const files = useQuery({
+    enabled: runId !== "",
     queryKey: qk.workflows.runFiles(runId),
     queryFn: () => listWorkflowRunFiles(runId),
     refetchInterval: live(run.data) ? LIVE_POLL_MS : false,
@@ -168,6 +171,7 @@ export function useWorkflowRun(runId: string) {
   // The lines the steps' quick logs wrote: one per settled step, so a live run's
   // are read with its steps, and once more when its end was seen after them.
   const logs = useQuery({
+    enabled: runId !== "",
     queryKey: qk.workflows.runLogs(runId),
     queryFn: () => listRunLogs(runId),
     refetchInterval: live(run.data) ? LIVE_POLL_MS : false,
@@ -177,6 +181,7 @@ export function useWorkflowRun(runId: string) {
     if (logsBehind) void queryClient.invalidateQueries({ queryKey: qk.workflows.runLogs(runId) });
   }, [logsBehind, queryClient, runId]);
   const graph = useQuery({
+    enabled: runId !== "",
     queryKey: qk.workflows.runGraph(runId),
     queryFn: () => getWorkflowRunGraph(runId),
     staleTime: Infinity,

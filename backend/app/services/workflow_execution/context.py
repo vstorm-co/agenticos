@@ -58,6 +58,14 @@ class ChatSource:
 
 
 @dataclass(frozen=True, slots=True)
+class ButtonWake:
+    """A posted card woke on a reply or on its deadline (choice is None)."""
+
+    choice: str | None
+    message_id: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class DispatchContext:
     """Everything a node handler may need to know about where it is running."""
 
@@ -74,6 +82,7 @@ class DispatchContext:
     `AgentRunnerService` reads this to choose `resume` over `run`: calling
     `run` again on a wake would silently drop an approved call by re-sending
     the original prompt to a fresh agent."""
+    button_wake: ButtonWake | None = None
     script_resume: ScriptResume | None = None
     """Saved state and result for the workflow interpreter after a child action finishes."""
     claim: ClaimState = field(default_factory=ClaimState)

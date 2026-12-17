@@ -63,7 +63,7 @@ from collections.abc import Callable, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from contextlib import AbstractAsyncContextManager
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from fastapi import WebSocket
@@ -83,6 +83,7 @@ from app.services.agent_runner import AgentIteration, AgentRunnerService
 from app.services.conversation import ConversationService
 from app.services.embed_generated_media import signed_media_result
 from app.services.run_stream import RunFrames
+from app.services.tool_visibility import view_frame
 
 logger = logging.getLogger(__name__)
 
@@ -280,6 +281,8 @@ _ALWAYS = frozenset(
         "model_request_start",
         "part_start",
         "text_delta",
+        # Carries no content: it takes back what this socket already sent.
+        "response_replaced",
         "final_result",
         "complete",
         "error",
@@ -791,7 +794,15 @@ class EmbedSession:
         and continuing to write after that hands the visitor a stream with a hole
         in it and no `error` frame to explain it. So the first timeout ends the
         connection, and the run settles the way it does for a closed tab.
+
+        A visitor is never the agent's author, so a call the author hid is shown
+        as everyone but the author sees it (:mod:`app.services.tool_visibility`),
+        before the operator's choices narrow it further.
         """
+        shown = view_frame(kind, payload, may_see_hidden=False)
+        if not isinstance(shown, dict):
+            return
+        payload = cast(dict[str, Any], shown)
         if kind == "tool_result" and "sources" in self.shows:
             names = source_names(payload.get("content"))
             if names:
@@ -1739,14 +1750,18 @@ WIDGET_JS = r"""(function () {
       var token = window.AgenticOSToken;
       if (token) url += "?token=" + encodeURIComponent(token);
       socket = new WebSocket(url);
-      // The dashboard's own frame vocabulary, of which this reads seven: the
+      // The dashboard's own frame vocabulary, of which this reads a few: the
       // answer as it streams, the steps the agent takes ("tool_call", without
       // their arguments), the documents it drew on when the operator shows them,
       // and the frames that end a turn. The reasoning is ignored on purpose.
       socket.onmessage = function (event) {
         var frame = JSON.parse(event.data);
         var data = frame.data || {};
-        if (frame.type === "model_request_start") { current(); return; }
+        if (frame.type === "model_request_start") { var r = current(); r.mark = r.answer.length; return; }
+        if (frame.type === "response_replaced") {
+          if (turn) { turn.answer = turn.answer.slice(0, turn.mark || 0); draw(turn, true); }
+          return;
+        }
         if (frame.type === "tool_call") { step(current(), data); return; }
         if (frame.type === "tool_result") {
           var chip = turn && turn.chips[data.tool_call_id];

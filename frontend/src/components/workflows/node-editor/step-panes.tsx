@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FlaskConical, Pencil, Pin, PinOff, Unplug } from "lucide-react";
+import { placeholderText } from "@/lib/workflows/template-text";
+import { FlaskConical, GripVertical, Pencil, Pin, PinOff, Unplug } from "lucide-react";
 import { pinEdited } from "@/lib/workflows/step-settings";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -20,13 +21,10 @@ import {
   Textarea,
 } from "@/components/ui";
 import { JsonFormatButton, JsonProblemMessage } from "@/components/ui/json-problem-message";
+import { nodeNames } from "@/components/workflows/property-panel/problems";
 import { NodeTile } from "@/components/workflows/node-tile";
 import { StartRunDialog } from "@/components/workflows/runs/start-run-dialog";
-import {
-  availableSourceNodes,
-  validateGraph,
-  withTableDrift,
-} from "@/components/workflows/validation";
+import { availableSourceNodes, testProblems } from "@/components/workflows/validation";
 import { useWorkflowRuns, useWorkflowTable } from "@/hooks";
 import type { EventSample } from "@/lib/event-sources-api";
 import {
@@ -35,7 +33,7 @@ import {
   isInsideALoop,
   jsonBytes,
   knownInput,
-  knownOutputs,
+  stepTestOutputs,
   stepDataAt,
   testEntryGraph,
 } from "@/lib/workflows/step-data";
@@ -50,23 +48,32 @@ import type { NodeDefinition, NodeInstance, WorkflowGraph } from "@/lib/workflow
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
 
 import { ApprovalVerdict } from "./approval-verdict";
-import { DataView, DeclaredOutput } from "./data-view";
+import { DataView, DeclaredOutput, fieldDrag } from "./data-view";
 import { StepTestRun } from "./step-test-run";
 import { WebhookListener } from "./webhook-listener";
 
 function Pane({
   title,
+  whole,
   actions,
   children,
 }: {
   title: string;
+  whole?: { id: string; names: ReadonlyMap<string, string> };
   actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const t = useTranslations("workflows");
   return (
     <section aria-label={title} className="flex min-h-0 flex-col">
       <div className="flex min-h-8 items-center justify-between gap-2 pb-2">
-        <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+        <h3
+          {...(whole &&
+            fieldDrag(whole.id, [], "object", placeholderText(whole.id, [], whole.names)))}
+          title={whole && t("dataWholeOutput")}
+          className="text-muted-foreground flex items-center gap-1 text-xs font-medium tracking-wide uppercase [&[draggable=true]]:cursor-grab"
+        >
+          {whole && <GripVertical className="size-3.5" aria-hidden />}
           {title}
         </h3>
         {actions}
@@ -131,12 +138,15 @@ export function InputPane({
     return instance && definition ? effectiveDefinition(instance, definition) : null;
   };
   /** A step as the picker and the heading draw it: its tile and its name. */
-  const stepLabel = (id: string) => {
+  const stepLabel = (id: string, draggable = false) => {
     const instance = graph.nodes.find((candidate) => candidate.id === id);
     return (
       // `!flex`: inside a Select's trigger, its `[&>span]:line-clamp-1` would
       // stack the tile over the name.
-      <span className="!flex min-w-0 items-center gap-2 text-sm font-medium">
+      <span
+        {...(draggable && fieldDrag(id, [], "object", placeholderText(id, [], names)))}
+        className="!flex min-w-0 items-center gap-2 text-sm font-medium [&[draggable=true]]:cursor-grab"
+      >
         <NodeTile
           definitionId={instance?.definition_id ?? ""}
           category={declared(id)?.category ?? ""}
@@ -167,7 +177,7 @@ export function InputPane({
   const known = output !== null || (definition?.ports ?? []).some((port) => port.kind === "output");
 
   return (
-    <Pane title={t("stepInput")}>
+    <Pane title={t("stepInput")} whole={readOnly || !known ? undefined : { id: source, names }}>
       {/* A run's view has no parameters to drag onto. */}
       {!readOnly && known && <p className="text-muted-foreground text-xs">{t("dataDragHint")}</p>}
       <div className="space-y-2">
@@ -186,7 +196,7 @@ export function InputPane({
               </SelectContent>
             </Select>
           ) : (
-            stepLabel(source)
+            stepLabel(source, !readOnly && known)
           )}
           {pinned != null && <Badge variant="outline">{t("stepPinned")}</Badge>}
         </div>
@@ -194,11 +204,12 @@ export function InputPane({
           <DeclaredOutput
             definition={definition}
             source={source}
+            names={names}
             intro={t("dataDeclared")}
             fallback={<Empty>{t("stepNoDataYet")}</Empty>}
           />
         ) : (
-          <StepDataView node={instance} value={output} source={source} />
+          <StepDataView node={instance} value={output} source={source} names={names} />
         )}
       </div>
     </Pane>
@@ -221,17 +232,19 @@ function StepDataView({
   node,
   value,
   source,
+  names,
 }: {
   node: NodeInstance | undefined;
   value: Record<string, unknown>;
-  source?: string;
+  source: string;
+  names: ReadonlyMap<string, string>;
 }) {
   const { table } = useWorkflowTable(tableIdOf(node));
   const order = useMemo(
     () => table?.columns.flatMap((column) => [column.label, column.id]) ?? [],
     [table],
   );
-  return <DataView value={value} source={source} order={order} />;
+  return <DataView value={value} source={source} names={names} order={order} />;
 }
 
 /**
@@ -258,6 +271,10 @@ export function OutputPane({
 }) {
   const t = useTranslations("workflows");
   const tp = useTranslations("pages.workflows");
+  const names = useMemo(
+    () => nodeNames(graph, { items: catalog, total: catalog.length }),
+    [graph, catalog],
+  );
   const tableDrift = useWorkflowEditorStore((state) => state.tableDrift);
   const stepData = useWorkflowEditorStore((state) => state.stepData);
   const iterationData = useWorkflowEditorStore((state) => state.iterationData);
@@ -281,12 +298,17 @@ export function OutputPane({
 
   const problems = useMemo(
     () =>
-      withTableDrift(
-        validateGraph(graph, { items: catalog, total: catalog.length }, t),
-        tableDrift,
-        t,
-      ),
-    [graph, catalog, t, tableDrift],
+      branch === null
+        ? []
+        : testProblems(branch, { items: catalog, total: catalog.length }, tableDrift, t),
+    [branch, catalog, t, tableDrift],
+  );
+  const { outputs, rerun } = useMemo(
+    () =>
+      branch === null || readOnly
+        ? { outputs: {}, rerun: [] }
+        : stepTestOutputs(branch, node.id, stepData),
+    [branch, node.id, readOnly, stepData],
   );
   const data = stepDataAt(stepData, iterationData, node.id, iteration);
   const pinned = readOnly ? null : (node.pinned_output ?? null);
@@ -312,7 +334,7 @@ export function OutputPane({
         entry_node_id: branch.entry_node_id,
         mode: "test",
         input,
-        step: { node_id: node.id, outputs: knownOutputs(branch, node.id, stepData) },
+        step: { node_id: node.id, outputs },
       },
       {
         onSuccess: (run) => {
@@ -330,7 +352,8 @@ export function OutputPane({
       setAsking(true);
     else test(sampleRunInput(branch));
   };
-  const ask = () => (definition.effect_kind === "write" ? setConfirming(true) : begin());
+  const writes = definition.effect_kind === "write";
+  const ask = () => (writes || rerun.length > 0 ? setConfirming(true) : begin());
   const pinWebhookSample = (delivery: EventSample) => {
     updateNodeDetails(node.id, {
       pinned_output: { body: delivery.body, delivery_id: delivery.delivery_id },
@@ -368,6 +391,7 @@ export function OutputPane({
   return (
     <Pane
       title={t("stepOutput")}
+      whole={readOnly ? undefined : { id: node.id, names }}
       actions={
         readOnly ? undefined : (
           <div className="flex items-center gap-1.5">
@@ -466,13 +490,15 @@ export function OutputPane({
               <MoreOptions label={t("stepOutputFields")}>
                 <DeclaredOutput
                   definition={effectiveDefinition(node, definition)}
+                  source={node.id}
+                  names={names}
                   intro={t("stepOutputDeclared")}
                   fallback={<Empty>{t("stepOutputNone")}</Empty>}
                 />
               </MoreOptions>
             )
           ) : (
-            <StepDataView node={node} value={shown} />
+            <StepDataView node={node} value={shown} source={node.id} names={names} />
           )}
           {canPin && (
             <div className="flex flex-wrap gap-2">
@@ -526,8 +552,14 @@ export function OutputPane({
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title={t("stepTestWriteTitle")}
-        description={t("stepTestWriteDescription")}
+        title={writes ? t("stepTestWriteTitle") : t("stepTest")}
+        description={[
+          writes && t("stepTestWriteDescription"),
+          rerun.length > 0 &&
+            t("stepTestRerun", { steps: rerun.map((id) => names.get(id) ?? id).join(", ") }),
+        ]
+          .filter(Boolean)
+          .join(" ")}
         confirmLabel={t("stepTest")}
         onConfirm={() => {
           setConfirming(false);

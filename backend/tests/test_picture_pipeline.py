@@ -15,7 +15,14 @@ from app.services.rag.image_describer import (
     ImageDescriptionFailed,
     ImageModelUnusable,
 )
-from app.services.rag.models import Document, DocumentImage, DocumentMetadata, DocumentPage
+from app.services.rag.models import (
+    Document,
+    DocumentImage,
+    DocumentMetadata,
+    DocumentPage,
+    PictureFailures,
+)
+from app.services.rag.parser_errors import ParserRefused
 from tests.rag_processing import process
 
 pytestmark = pytest.mark.anyio
@@ -240,3 +247,32 @@ async def test_long_descriptions_split_their_chunk_between_them() -> None:
     assert [c.chunk_num for c in processed.chunked_pages] == list(
         range(len(processed.chunked_pages))
     )
+
+
+@pytest.mark.parametrize("missing", [1, 3])
+async def test_retry_asks_only_for_missing_descriptions(missing: int) -> None:
+    class Describer(_Says):
+        @property
+        def cache_key(self) -> DescriptionKey:
+            return DescriptionKey("vision", "same-settings")
+
+    images = [bytes([index]) for index in range(8)]
+    saved = {hashlib.sha256(data).hexdigest(): "Already saved" for data in images[:-missing]}
+
+    class Cache(_NoCache):
+        async def load(self, key: DescriptionKey, digests: Collection[str]) -> dict[str, str]:
+            return saved.copy()
+
+    model = Describer("Recovered")
+    processor = DocumentProcessor(_settings(), model, description_cache=Cache())
+    processor.retry_failures = PictureFailures(failed=missing, total=8)
+    result = await process(processor, _document(*images))
+    assert model.calls == missing
+    assert result.picture_outcome and result.picture_outcome.failed == 0
+    assert [image.description for image in result.pages[0].images] == (
+        ["Already saved"] * (8 - missing) + ["Recovered"] * missing
+    )
+    saved.clear()
+    with pytest.raises(ParserRefused):
+        await process(processor, _document(*images))
+    assert model.calls == missing

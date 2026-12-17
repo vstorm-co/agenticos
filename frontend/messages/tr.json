@@ -286,7 +286,37 @@
     "releaseCheckUnavailable": "Yeni sürüm kontrol edilemedi. Daha sonra tekrar deneyin.",
     "emailConfirmationRequired": "Devam etmek için e-posta adresinizi doğrulayın. Adresinize gönderilen oturum açma bağlantısını açın."
   },
+  "explore": {
+    "title": "Keşfet",
+    "description": "Kullanabileceğiniz ajanları ve uygulamaları bulun.",
+    "all": "Tümü",
+    "pinned": "Sabitlenenler",
+    "recent": "Son kullanılanlar",
+    "mine": "Bölümlerim",
+    "organization": "Kuruluş genelinde",
+    "search": "Ajan ve uygulama ara",
+    "types": "Tüm türler",
+    "agents": "Ajanlar",
+    "apps": "Uygulamalar",
+    "department": "Tüm bölümler",
+    "category": "Tüm kategoriler",
+    "tag": "Tüm etiketler",
+    "clear": "Filtreleri temizle",
+    "failed": "Katalog yüklenemedi.",
+    "noPins": "Bir ajanı veya uygulamayı buraya ve kenar çubuğuna sabitleyin.",
+    "empty": "Sonuç yok",
+    "agent": "Ajan",
+    "app": "Uygulama",
+    "pin": "{name} sabitle",
+    "unpin": "{name} sabitlemesini kaldır",
+    "appFallback": "Yayınlanan uygulama",
+    "chat": "Sohbet başlat",
+    "open": "Aç",
+    "direct": "Kişisel erişim",
+    "searchAgents": "Ajan ara"
+  },
   "nav": {
+    "explore": "Keşfet",
     "accountActivity": "Hesap etkinliği",
     "members": "Üyeler",
     "roles": "Roller",
@@ -741,6 +771,7 @@
     "updated": "Bilgi tabanı güncellendi",
     "uploadFailed": "Yükleme başarısız oldu",
     "uploaded": "{name} yüklendi",
+    "pictureRetryQueued": "Görsel açıklamaları yeniden denemek için sıraya alındı",
     "documentIndexingQueued": "Belge dizine ekleme işlemi kuyruğa alındı"
   },
   "members": {
@@ -1029,6 +1060,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Dönüştür",
       "model": "Modeller",
       "mcp": "MCP sunucuları",
@@ -1301,7 +1333,8 @@
     "dataView": {
       "table": "Tablo",
       "json": "JSON",
-      "schema": "Alanlar"
+      "schema": "Alanlar",
+      "record": "Kayıt"
     },
     "dataEmpty": "İçinde veri yok",
     "dataMoreRows": "{count, plural, one {# satır daha göster} other {# satır daha göster}}",
@@ -1617,6 +1650,16 @@
     "dataSourceWhole": "aktardığı her şey",
     "dataSourceInsert": "Önceki bir adımdan {field} alanına veri ekle",
     "dataSourceRead": "{field} değerini önceki bir adımdan al",
+    "messageButtons": {
+      "title": "Düğmeler",
+      "label": "Düğme etiketi",
+      "remove": "Düğmeyi kaldır",
+      "url": "HTTPS adresi",
+      "choice": "Yanıt değeri (isteğe bağlı)",
+      "reply": "Yanıt ekle",
+      "link": "Bağlantı ekle",
+      "hint": "İlk yanıt choice değerini belirler. Adım en fazla 24 saat bekler. Değer boşsa etiket kullanılır."
+    },
     "dataSourceClear": "Bunun yerine {field} değerini yaz",
     "dataSourceGone": "Artık bu adımdan önce gelmeyen bir adım",
     "nodeSummaryBranches": "{count, plural, =0 {Yalnızca varsayılan dal} one {# dal ve varsayılan dal} other {# dal ve varsayılan dal}}",
@@ -1776,6 +1819,7 @@
     "shortcutCancel": "Çizilmekte olan bağlantıyı iptal et",
     "shortcutSheet": "Bu kısayolları göster",
     "shortcutOr": "veya",
+    "copyFieldReference": "Başvuruyu kopyala {reference}",
     "dataDragHint": "Bir alanı kullanmak istediğiniz parametreye sürükleyin.",
     "bindingDropIncompatible": "“{field}”, {target} alanının kabul ettiği bir değer değil.",
     "bindingDropUnreachable": "Bu adım diğerinden veri okuyamaz: diğer adım her zaman önce çalışmıyor.",
@@ -1931,7 +1975,26 @@
     "pickerVersionAlwaysLive": "Her zaman canlı sürüm",
     "stepOpenAgentRun": "Agent run’ını aç",
     "stepErrorReference": "Hata referansı",
-    "stepErrorReferenceCopy": "Hata referansını kopyala"
+    "stepErrorReferenceCopy": "Hata referansını kopyala",
+    "dataFind": "Alan veya yol ara",
+    "dataPreviousRecord": "Önceki kayıt",
+    "dataNextRecord": "Sonraki kayıt",
+    "dataNoMatch": "Eşleşen alan yok",
+    "dataWholeOutput": "Çıktının tamamı",
+    "testChangeNextRun": "Bu değişiklik bir sonraki testte geçerli olacak. Mevcut test, başlatıldığı anda geçerli olan taslağı kullanır.",
+    "dataRefine": "İlk {count} sonuç gösteriliyor. Diğer sonuçlar için aramanızı daraltın.",
+    "nodeSortBy": "Sıralama ölçütü",
+    "nodeSortCreated": "Oluşturulma",
+    "nodeSortUpdated": "Son güncelleme",
+    "stepTestRerun": "Bu adımların sonuçları çok büyük. Yeniden çalıştırılacak adımlar: {steps}.",
+    "bindingTypes": "{field} alanı {target} bekliyor. {path} sonucu {source}.",
+    "exprAction": "{field} için ifade",
+    "exprFrom": "{step} için ifade",
+    "exprRoot": "{root} kullanın. Listeler {first} ile başlar.",
+    "exprOutput": "Çıktı için @ kullanın veya bir yol girin. + - * / % kullanabilirsiniz.",
+    "exprWrapper": "@ kapsayıcıyı belirtir. Bağlı veriler için {root} kullanın.",
+    "exprUnknown": "Kullanılabilir verilerde yol bulunamadı",
+    "exprUnavailable": "İfade kontrol edilemedi."
   },
   "tables": {
     "cells": {
@@ -3060,6 +3123,20 @@
     },
     "lightTheme": "Açık uygulama temasını kullan",
     "darkTheme": "Koyu uygulama temasını kullan",
+    "visitorTitle": "Ziyaretçi erişimi",
+    "visitorEnabled": "Etkileşimli",
+    "visitorViewer": "Yalnızca görüntüle",
+    "visitorStop": "Çalıştırmayı devre dışı bırak",
+    "visitorWarning": "Bağlantıya sahip herkes bu iş akışını izinlerinizle çalıştırabilir ve sonucu görebilir. Önce iş akışını, bağlı hesapları ve maliyetleri kontrol edin.",
+    "visitorAction": "İş akışı",
+    "visitorRate": "Dakikadaki çalıştırma sayısı",
+    "visitorRetention": "Saklama (saat)",
+    "visitorUpload": "Dosya yüklemeye izin ver",
+    "visitorTypes": "Dosya uzantıları",
+    "visitorCount": "En fazla dosya sayısı",
+    "visitorLimit": "Toplam boyut (MB)",
+    "visitorResults": "Sonuçları önizlemeye ve indirmeye izin ver",
+    "visitorEnable": "Herkese açık çalıştırmayı etkinleştir",
     "linkSettings": "Bağlantı ayarları",
     "passwordProtected": "Parola korumalı",
     "expiresOn": "Bitiş: {date}",
@@ -3077,6 +3154,18 @@
       "aProject": "bir proje",
       "chooseFiles": "Dosya seçin",
       "chooseFile": "Bir dosya seçin",
+      "filing": "Proje hedefi",
+      "filingWhy": "Üye bu iş akışına dosya eklediğinde proje görevi oluşturun. İsterseniz alt klasörü bir çıktı alanıyla adlandırın.",
+      "manual": "Görevi elle seç",
+      "groupBy": "Çıktı alanı (isteğe bağlı)",
+      "layout": "Dosya düzeni",
+      "flatFiles": "Dosyaları bir arada tut",
+      "separateFiles": "Girdileri ve sonuçları ayır",
+      "collision": "Klasör varsa",
+      "timestamp": "Zaman damgalı alt klasör oluştur",
+      "stopCollision": "Teslimi durdur",
+      "saveFiling": "Hedefi kaydet",
+      "automaticWhy": "Dosya eklemek bu projede bir görev başlatır. İş akışı süslü parantezdeki klasör adını sağlar.",
       "chooseWhy": "Sayfa bunu istiyor. Eklediğiniz şey \"{task}\" görevinde tutulur ve sonraki çalıştırmaya gider.",
       "fromComputer": "Bilgisayarınızdan",
       "fromProject": "Projeden",
@@ -3732,7 +3821,11 @@
       "moreUploads": "Yükleme kuyruğunda {count, plural, one {# dosya daha} other {# dosya daha}}",
       "indexDocument": "Dizine ekle",
       "retryDocument": "Yeniden dene",
+      "missingPictures": "Eksik resim açıklamaları",
       "indexDocumentNamed": "{name} dosyasını dizine ekle",
+      "retryPictures": "Eksik açıklamaları yeniden dene",
+      "retryPicturesNamed": "{name} dosyasındaki eksik görsel açıklamalarını yeniden dene",
+      "retryPicturesHint": "Kayıtlı açıklamalar korunur. Yeni açıklamalar dizini günceller. Ücret alınabilir.",
       "retryDocumentNamed": "{name} dosyasını yeniden dene",
       "indexDocumentHint": "Bu aslı güncel bilgi tabanı ayarları ve bekleyen yükleme değişiklikleriyle indeksler. Sağlayıcı maliyetleri oluşabilir.",
       "revertPendingChanges": "Geri al",
@@ -5896,6 +5989,12 @@
       "cacheExpired": "önbellek süresi doldu",
       "cacheBustDetail": "Önbellekteki {missed, number} token okunmadı; promptun öncesindeki bir şey değişti.",
       "cacheExpiredDetail": "Önbellekteki {missed, number} token okunmadı; provider önbelleğinin süresi dolmuştu.",
+      "responseIncomplete": "eksik",
+      "responseIncompleteDetail": "Akış, provider'ın son olayından önce sona erdi; bu yanıt kesik olabilir. Run bu yanıtla devam etti.",
+      "responseReplaced": "değiştirildi",
+      "responseReplacedDetail": "Bu adımdaki sonraki bir deneme bu yanıtın yerini aldı.",
+      "earlierAttempts": "{count, plural, one {# önceki deneme} other {# önceki deneme}}",
+      "earlierAttemptDetail": "{model}: {outcome, select, error {{error} hatası} other {yanıt reddedildi}}",
       "requestIndex": "#{index}",
       "requests": "{count, plural, =0 {İstekler} =1 {1 istek} other {# istek}}",
       "resizeRunDetail": "Run ayrıntıları panelini yeniden boyutlandır",
@@ -5918,6 +6017,8 @@
       "spend": "Harcama",
       "spendCouldNotBeRead": "Harcama okunamadı",
       "spendFacet": "Harcamayı gruplandır",
+      "organizationSpendIncludes": "Dizin oluşturma ve iş akışı ücretleri dahildir.",
+      "retainedMonthlySpend": "Silinen çalıştırmaların tam aylara ait {amount} tutarındaki maliyeti dahildir. Seçilen dönemin maliyeti daha düşük olabilir.",
       "spendWindow": "Harcama",
       "started": "Başlangıç",
       "status": "Durum",
@@ -6071,7 +6172,7 @@
       "outcomes": "Sonuçlar",
       "outcomeVerdict": "{verdict, select, good {iyi} bad {kötü} other {nötr}}",
       "rag": {
-        "title": "RAG",
+        "title": "RAG ve özetler",
         "operation": "İşlem",
         "all": "Tüm işlemler",
         "embedding": "Belge vektörleri",
@@ -6083,10 +6184,13 @@
         "query_filters": "Sorgu filtreleri",
         "topic_embedding": "Konu vektörleri",
         "success": "Tamamlandı",
-        "empty": "Bu dönemde RAG çağrısı yok",
-        "hint": "Bilgi tabanını dizine eklerken, arama yaparken veya bir vektör modelini test ederken yapılan model çağrıları burada görünür.",
-        "loadError": "RAG etkinliği yüklenemedi",
-        "truncated": "Verilerin bir kısmı 16 MiB kayıt sınırını aştı."
+        "empty": "Bu dönemde çağrı yok",
+        "hint": "Dizinleme, arama, gömme testleri ve özetler burada görünür.",
+        "loadError": "Model çağrıları yüklenemedi",
+        "truncated": "Verilerin bir kısmı 16 MiB kayıt sınırını aştı.",
+        "agentRuns": "Ajan çalıştırmaları",
+        "context_summary": "Konuşma özeti",
+        "accounting": "Özet maliyeti çalıştırmaya dahildir. Çizgi, kullanım veya fiyatın bilinmediğini gösterir."
       }
     },
     "adminSettingsLayout": {
@@ -6103,6 +6207,19 @@
     }
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Kişisel sunucular",
+      "new": "Yeni sunucu",
+      "hint": "Her üye kendi kimlik bilgilerini girer. Alanları tanımlayın ve en az birini zorunlu yapın.",
+      "variable": "Değişken",
+      "header": "HTTP üst bilgisi",
+      "help": "Yardım metni",
+      "required": "Zorunlu",
+      "masked": "Gizli",
+      "add": "Alan ekle",
+      "reauthorize": "Bu tanımı değiştirmek veya silmek mevcut kimlik bilgilerini iptal eder. Üyelerin yeniden bağlanması gerekir.",
+      "publish": "Yayımla"
+    },
     "accessToken": "Access token",
     "accountsOnThisServer": "Bu sunucuya bağlı her hesap ve nerelerde kullanılabileceği.",
     "addCustomServer": "Özel server ekle",
@@ -6428,6 +6545,8 @@
       "sampleMemoryAndCpu": "Bellek ve CPU'yu örnekle",
       "scopeAgent": "Agent'ın tamamı",
       "scopeChannel": "tek kanal",
+      "projectSandbox": "Proje sandbox’ı",
+      "scopeProject": "proje üyeleri",
       "scopeConversation": "tek konuşma",
       "scopeRun": "tek run",
       "scopeUser": "tek kişi",
@@ -8018,14 +8137,6 @@
       "needs": "Desktop uygulaması, kayıtlı ve oturum açılmış bir ACP programı ve tam erişimi onaylanmış bir klasör.",
       "never": "Yerel hesabınızın erişimiyle çalışır. Salt okunur yalıtım veya platform araçlarının iletimi yoktur. Her görev için insan onayını etkinleştirin."
     },
-    "projects": {
-      "name": "Projeler",
-      "does": "Erişilebilir projeleri bulur, referans bağlamlarını seçer ve paylaşılan metin dosyalarını okur veya günceller.",
-      "example1": "Atlas projesini bul ve özetini çıkar",
-      "example2": "Kararlaştırılan proje raporunu komut çalıştırmadan güncelle",
-      "needs": "Projeye ve dosyalarına güncel erişim. Komut çalıştırmak ayrıca Sandbox ve kullanılabilir bir yürütme ortamı gerektirir.",
-      "never": "Bağlam seçmek sohbeti taşımaz, dosyaları agent çalışma alanına bağlamaz veya komut yetkisi vermez. Erişim kuralları ve onaylar geçerliliğini korur."
-    },
     "run_limits": {
       "name": "Run sınırları",
       "does": "Agent’ın adım sınırına ulaştığında elindekiyle yanıt vermesini sağlar, kaç adımı kaldığını söyler ve bir aracı ne sıklıkla kullanabileceğini sınırlayabilir.",
@@ -9253,7 +9364,11 @@
     "attachmentReaderMissing": "Artık kullanılamayan bir ayrıştırıcı sunucusu",
     "attachmentReaderOrganization": "Kuruluştaki gibi",
     "attachmentReaderHint": "Kuruluşun seçimi yerine bu ajanın sohbetlerine eklenen belgeleri okuyan şey. Ayrıştırıcı sunucusu ajan yayımlanırken denetlenir.",
-    "profileSettings": "Profil ayarları"
+    "profileSettings": "Profil ayarları",
+    "callsShown": "Sohbette görünür",
+    "callsShownAll": "Her şey",
+    "callsShownArgs": "Ad ve argümanlar, sonuç yok",
+    "callsShownNone": "Hiçbir şey"
   },
   "dashboard": {
     "edit": {
@@ -10281,6 +10396,10 @@
     "offer": {
       "accept": "Evet, rehberlik et",
       "decline": "Şimdi değil",
+      "import-project": {
+        "title": "Projeyi kopyala",
+        "body": "Paketten özel bir kopya oluşturmak için Projeyi içe aktar seçeneğini kullanın."
+      },
       "create-agent": {
         "title": "İlk agent’ınızı oluşturalım mı?",
         "body": "Bir agent; talimatlar, bir model ve araçlardan oluşur. İlk agent’ınızı birlikte oluşturalım mı? Kuruluşunuzda nelerin zaten bulunduğunu kontrol edip yalnızca gerektiği yerde duracağız."
@@ -10851,6 +10970,10 @@
         "title": "Hizmet bağlantıları",
         "body": "Hizmet bağlantıları: gömme ve OCR uç noktaları – bir Ollama, kasa anahtarlı OpenAI uyumlu bir ağ geçidi, bir OCR sunucusu – bir kez kaydedilir ve koleksiyon başına seçilir."
       },
+      "explore": {
+        "title": "Keşfet",
+        "body": "Ada veya bölüme göre arayın. Ajanları ve uygulamaları bu cihazın kenar çubuğuna sabitleyin."
+      },
       "artifacts-list": {
         "title": "Yayımlanmış sayfalar",
         "body": "Agent’larınızın yayımladığı raporlar ve dashboard’lar. Görüntülemek için açın, önceki bir sürümü seçin, iş arkadaşlarınızla paylaşın veya herkese açık bağlantı oluşturun."
@@ -10930,6 +11053,10 @@
       "agent-identity": {
         "title": "Kolay tanınan bir ad verin",
         "body": "Adı, açıklamayı, kategorileri ve etiketleri düzenlemek için üç nokta menüsünden Ayrıntılar’ı seçin. Adı değiştirmek, diğer agent’ların kullandığı tanıtıcıyı değiştirmez."
+      },
+      "projects-import": {
+        "title": "Projeyi kopyala",
+        "body": "Paketten özel bir kopya oluşturmak için Projeyi içe aktar seçeneğini kullanın."
       },
       "projects-new": {
         "title": "Bir proje başlatın",
@@ -11251,6 +11378,10 @@
         "title": "Projeyi takip edin",
         "body": "Görev güncellemelerini otomatikleştir seçeneğini seçin. Projenin görev tablosunu zamanlanmış olarak güncelleyen özel takip ajanını açıkça yayımlamadan önce yayımlanmış kaynak ajanı ve hesaplarını inceleyin."
       },
+      "flow-project-import-review": {
+        "title": "Bağlı kaynakları inceleyin",
+        "body": "ZIP, YAML veya JSON dosyası seçin. İçe aktarmadan önce hangi kaynakların oluşturulacağını, yeniden kullanılacağını veya atlanacağını inceleyin."
+      },
       "flow-project-tracker-create": {
         "title": "Proje takibini yapılandırın",
         "body": "Görev güncellemelerini otomatikleştir seçeneğini seçin. Düzenleyebildiğiniz yayımlanmış ajanı ve hesaplarını inceleyin, ardından bu projenin görev tablosunu zamanlanmış olarak denetleyen özel takip ajanını açıkça yayımlayın."
@@ -11325,6 +11456,7 @@
       "default": "Varsayılan",
       "defaultForNewChats": "Yeni chat'ler için varsayılan Agent",
       "label": "Agent",
+      "loadFailed": "Ajanlar yüklenemedi",
       "loading": "Yükleniyor…",
       "makeDefaultForNewChats": "Yeni chat'ler için varsayılan yap",
       "none": "Agent seçin",
@@ -11356,9 +11488,10 @@
       "summarizeDescription": "Bu sohbeti özetle",
       "summarizePrompt": "Lütfen şu ana kadarki konuşmamızı ana konular, kararlar ve açık sorularla birlikte kısa biçimde özetle."
     },
-    "compacting": "Modelin sınırını aşmamak için şu ana kadarki konuşma özetleniyor…",
+    "compactingReason": "Sohbet, modelin bağlam sınırına yaklaşıyor.",
+    "compacting": "Önceki mesajlar özetleniyor…",
     "sandboxPreparing": "Sandbox hazırlanıyor. Güncellemeden sonraki ilk run sandbox'ı oluşturur; bu birkaç dakika sürebilir…",
-    "compactingCount": "{count, plural, =1 {1 önceki mesaj özetleniyor…} other {# önceki mesaj özetleniyor…}}",
+    "compactingCount": "Bağlamdaki mesaj sayısı · {count, number}",
     "compactionImpossible": "Bağlam yönetimi kapalı: talimatlar ve araçlar {window, number} token’lık pencerenin {overhead, number} kadarını kullanıyor. Toolbox’ta pencereyi veya oranı artırın.",
     "personalServices": {
       "intro": "Bu Agent bu hizmetlerde sizin hesaplarınız üzerinden çalışır. Hesapları bağlayıp yeniden sorun.",
@@ -11400,12 +11533,12 @@
       "moreActions": "Diğer işlemler",
       "mode": {
         "follow_agent": "Agent'ı izle",
-        "approve_all": "Her şeye izin ver",
+        "approve_everything": "Her şeye izin ver",
         "ask_all": "Her işlem için sor"
       },
       "modeHint": {
         "follow_agent": "Agent’ın onay kurallarını kullan.",
-        "approve_all": "Bu sohbette isteğe bağlı onayları atla. Zorunlu onaylar geçerliliğini korur.",
+        "approve_everything": "Silme ve paylaşma dahil, izin verebildiğiniz tüm işlemleri onaylayın. Siz değiştirene kadar diğer sohbetlerde de etkin kalır.",
         "ask_all": "Her araç çağrısından önce sor."
       },
       "modelTitle": "Model: {model}",
@@ -11511,6 +11644,8 @@
       "permissionsSection": "İzinler",
       "waiverPermission": "Bu modu kullanmak için onaylara karar verme izni gerekir. Kuruluş yöneticisinden isteyin.",
       "waiverOrg": "Kuruluşunuz bu modu devre dışı bırakmış. Budget ve approvals bölümünden etkinleştirilebilir.",
+      "askAllLocked": "Bu agent bazı araç çağrılarını gizler; bu yüzden “Her işlem için sor” yalnızca yapılandırmasını görebilen kişiler içindir.",
+      "askAllStillWaiting": "Hâlâ bekliyor: “Her işlem için sor”u açan kişi artık bu agent'ın yapılandırmasını göremiyor, bu yüzden karar verilen çağrılar devam edemez. Run'ı durdurun veya yapılandırma erişimi isteyin.",
       "waiverUnknown": "Kuruluşun onay ayarları henüz kullanılamıyor. Kuruluş yüklendikten sonra yeniden deneyin.",
       "waiverSettings": "Onay ayarlarını aç",
       "toolsTab": "Tool'lar ve dosyalar",
@@ -11519,7 +11654,7 @@
       "activeApprovalMode": "Onay modu: {mode}",
       "compactMode": {
         "follow_agent": "Agent kuralları",
-        "approve_all": "Tümünü onayla",
+        "approve_everything": "Tümünü onayla",
         "ask_all": "Her zaman sor"
       },
       "afterFirstMessage": "İlk mesajdan sonra kullanılabilir.",
@@ -11892,7 +12027,7 @@
     "startNewChat": "Başlamak için yeni chat açın",
     "steps": {
       "awaitingApproval": "onay bekliyor",
-      "interrupted": "yarıda kesildi",
+      "noResult": "Kayıtlı sonuç yok",
       "done": "Tamamlandı",
       "earlierSteps": "Önceki {count} adım",
       "failed": "Başarısız oldu",
@@ -11924,6 +12059,9 @@
     "stopUnconfirmed": "Durdurma isteği onaylanmadı. Run durumunu sohbetten kontrol edin.",
     "stopFollowingNotSent": "Takibi bırakma isteği gönderilemedi. Bağlantı kapalı.",
     "turnInterrupted": "Yanıt sırasında bağlantı kesildi. Run durumunu ve varsa kaydedilen yanıtı bu sohbetten kontrol edin.",
+    "turnRecentSteps": "Son adımlar · sonuçlar mevcut değil",
+    "turnChecked": "Kayıtlı konuşma kontrol edildi.",
+    "turnCheckFailed": "Konuşma kontrol edilemedi. Tekrar deneyin.",
     "turnInterruptedRecheck": "Yanıtı kontrol et",
     "turnStillArriving": "Önceki bir yanıt az önce sorduğunuz sorunun altında görünebilir.",
     "turnLeftRunning": "Siz ayrıldığınızda Agent yanıt vermeyi sürdürüyordu. Turu tamamlayıp yanıtı buraya kaydeder.",
@@ -12267,7 +12405,10 @@
       "presentedFile": "Dosya gösterildi",
       "openingPicture": "Görsel açılıyor",
       "documentPicture": "Belge görseli",
-      "documentPictureFrom": "{document}, sayfa {page}"
+      "documentPictureFrom": "{document}, sayfa {page}",
+      "resultHidden": "Sonuç gizli",
+      "hiddenFromOthers": "Diğerlerinden gizli",
+      "resultHiddenFromOthers": "Sonuç diğerlerinden gizli"
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",
@@ -18214,6 +18355,10 @@
       "memory_observe": {
         "name": "Belleğe gözlem kaydet",
         "description": "Doğrulanmış bir olayı tarihi ve kanıtıyla kuruluş belleğine kaydedin."
+      },
+      "whatsapp_message_send": {
+        "name": "Mesaj gönder",
+        "description": "24 saat içinde müşterinin işletmenize özel WhatsApp kullanıcı kimliğini kullanarak mesaj gönderin."
       }
     },
     "port": {
@@ -19752,6 +19897,22 @@
           "thread_id": {
             "title": "İleti dizisi",
             "description": "Yanıtın verileceği ileti dizisi: bir Slack ileti dizisinin zaman damgası, bir Mattermost kök gönderisinin kimliği, bir Telegram forum konusu"
+          },
+          "buttons": {
+            "title": "Düğmeler",
+            "description": "En fazla üç düğme ekleyin. Bağlantı için '{'\"label\":\"Aç\",\"url\":\"https://example.org\"'}', seçim için 24 saate kadar beklemek üzere '{'\"label\":\"Evet\",\"value\":\"yes\"'}' kullanın."
+          },
+          "buttons__items__label": {
+            "title": "Etiket",
+            "description": "Düğmede gösterilen kısa metin"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS bağlantısı. Etiketle yanıt vermek için boş bırakın."
+          },
+          "buttons__items__value": {
+            "title": "Değer",
+            "description": "choice alanında döndürülen değer. Varsayılan olarak etiket kullanılır."
           }
         }
       },
@@ -20161,6 +20322,22 @@
           "reply_to": {
             "title": "Yanıtlanan",
             "description": "Bir ileti dizisinin ilk mesajının kimliği, o dizide yanıtlamak için; boş bırakılırsa yeni bir mesaj gönderilir"
+          },
+          "buttons": {
+            "title": "Düğmeler",
+            "description": "En fazla üç düğme ekleyin. Bağlantı için '{'\"label\":\"Aç\",\"url\":\"https://example.org\"'}', seçim için 24 saate kadar beklemek üzere '{'\"label\":\"Evet\",\"value\":\"yes\"'}' kullanın."
+          },
+          "buttons__items__label": {
+            "title": "Etiket",
+            "description": "Düğmede gösterilen kısa metin"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS bağlantısı. Etiketle yanıt vermek için boş bırakın."
+          },
+          "buttons__items__value": {
+            "title": "Değer",
+            "description": "choice alanında döndürülen değer. Varsayılan olarak etiket kullanılır."
           }
         }
       },
@@ -20224,6 +20401,22 @@
           "thread_id": {
             "title": "İleti dizisi",
             "description": "Yanıtın verileceği ileti dizisi: bir Slack ileti dizisinin zaman damgası, bir Mattermost kök gönderisinin kimliği, bir Telegram forum konusu"
+          },
+          "buttons": {
+            "title": "Düğmeler",
+            "description": "En fazla üç düğme ekleyin. Bağlantı için '{'\"label\":\"Aç\",\"url\":\"https://example.org\"'}', seçim için 24 saate kadar beklemek üzere '{'\"label\":\"Evet\",\"value\":\"yes\"'}' kullanın."
+          },
+          "buttons__items__label": {
+            "title": "Etiket",
+            "description": "Düğmede gösterilen kısa metin"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS bağlantısı. Etiketle yanıt vermek için boş bırakın."
+          },
+          "buttons__items__value": {
+            "title": "Değer",
+            "description": "choice alanında döndürülen değer. Varsayılan olarak etiket kullanılır."
           }
         }
       },
@@ -26042,6 +26235,43 @@
             "description": "Gmail için deadline kullanın."
           }
         }
+      },
+      "whatsapp_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "WhatsApp botu",
+            "description": "Bu adımın kuruluşun hangi WhatsApp botu olarak işlem yapacağı"
+          }
+        },
+        "input": {
+          "channel_id": {
+            "title": "Kanal",
+            "description": "Platformdaki kanal kimliği"
+          },
+          "text": {
+            "title": "Mesaj"
+          },
+          "thread_id": {
+            "title": "İleti dizisi",
+            "description": "Yanıtın verileceği ileti dizisi: bir Slack ileti dizisinin zaman damgası, bir Mattermost kök gönderisinin kimliği, bir Telegram forum konusu"
+          },
+          "buttons": {
+            "title": "Düğmeler",
+            "description": "En fazla üç düğme ekleyin. Bağlantı için '{'\"label\":\"Aç\",\"url\":\"https://example.org\"'}', seçim için 24 saate kadar beklemek üzere '{'\"label\":\"Evet\",\"value\":\"yes\"'}' kullanın."
+          },
+          "buttons__items__label": {
+            "title": "Etiket",
+            "description": "Düğmede gösterilen kısa metin"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS bağlantısı. Etiketle yanıt vermek için boş bırakın."
+          },
+          "buttons__items__value": {
+            "title": "Değer",
+            "description": "choice alanında döndürülen değer. Varsayılan olarak etiket kullanılır."
+          }
+        }
       }
     }
   },
@@ -28495,6 +28725,14 @@
     "zipTooLarge": "ZIP paketleri 512 MiB boyutunu aşamaz.",
     "noTransferSelected": "Aktarım seçilmedi",
     "noReviewedTransfer": "İncelenmiş bir aktarım seçilmedi",
+    "exportProjectTitle": "Projeyi dışa aktar",
+    "importProjectTitle": "Projeyi içe aktar",
+    "openProject": "Projeyi aç",
+    "exportProjectDescription": "Özel proje kopyasının içeriğini seçin.",
+    "projectRootDefinition": "Proje ayarları · gerekli",
+    "projectFiles": "Proje dosyaları",
+    "projectFilesHint": "En fazla 500 dosya seçin. Dışa aktarmadan önce her dosyada gizli veri olup olmadığını kontrol edin.",
+    "projectFilesUnavailable": "Dosya listesi eksik. Yapılandırmayı yine de dışa aktarabilirsiniz.",
     "exportWorkflowTitle": "İş akışını dışa aktar",
     "exportWorkflowDescription": "İş akışı tanımını ve bağlı içerikleri seçin.",
     "workflowRootDefinition": "İş akışı tanımı · gerekli",
@@ -28508,6 +28746,8 @@
     "layerDefinition": "Tanım",
     "layerSkillFiles": "Skill dosyaları",
     "layerContext": "Bağlam içeriği",
+    "usePublished": "Taslaklar yerine yayınlanan ajanları ve iş akışlarını kullan",
+    "layerRecords": "Tablo kayıtları (yalnızca ZIP)",
     "layerOriginals": "Özgün belgeler",
     "layerParsedText": "İşlenmiş metin kopyaları",
     "unavailableLayer": "İçerik katmanı kullanılamıyor",

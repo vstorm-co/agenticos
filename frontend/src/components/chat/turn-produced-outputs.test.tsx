@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { MediaSurfaceContext } from "@/lib/generated-media";
 import { useOrgStore } from "@/stores/org-store";
 import type { ToolCall } from "@/types";
-import { TurnProducedOutputs } from "./turn-produced-outputs";
+import { producedCalls, TurnProducedOutputs } from "./turn-produced-outputs";
 vi.mock("./tool-results/workspace", () => ({
   WorkspaceFileCard: ({ path }: { path: string }) => <span>{path}</span>,
 }));
@@ -323,24 +323,37 @@ vi.mock("@/components/files", () => ({
   PresentedFileCard: ({ file }: { file: { path: string } }) => <span>presented:{file.path}</span>,
 }));
 
-it("draws a presented file once, and no card for a refusal", () => {
-  const presented = JSON.stringify({
-    presented_file: {
-      origin: { kind: "project", project_id: "p-1" },
-      path: "Quotes/proposal.xlsx",
-      name: "proposal.xlsx",
-      size: 10,
-    },
-    note: "shown",
-  });
-  render(
-    <TurnProducedOutputs
-      calls={[
-        call("present_file", presented, { id: "a" }),
-        call("present_project_file", presented, { id: "b" }),
-        call("present_file", "No file exists at that path.", { id: "c" }),
-      ]}
-    />,
-  );
-  expect(screen.getAllByText("presented:Quotes/proposal.xlsx")).toHaveLength(1);
-});
+it.each(["present_project_file", "agenticos_present_project_file"])(
+  "draws a file from %s once, and no card for a refusal",
+  (tool) => {
+    const presented = JSON.stringify({
+      presented_file: {
+        origin: { kind: "project", project_id: "p-1" },
+        path: "Quotes/proposal.xlsx",
+        name: "proposal.xlsx",
+        size: 10,
+      },
+      note: "shown",
+    });
+    const fromPlatform = tool === "agenticos_present_project_file";
+    const presentation_kind = fromPlatform ? "platform" : null;
+    if (fromPlatform) {
+      expect(
+        producedCalls([
+          call(tool, presented),
+          call(tool, presented, { presentation_kind: "generic" }),
+        ]),
+      ).toEqual([]);
+    }
+    render(
+      <TurnProducedOutputs
+        calls={[
+          call(tool, presented, { id: "a", presentation_kind }),
+          call(tool, presented, { id: "b", presentation_kind }),
+          call("present_file", "No file exists at that path.", { id: "c" }),
+        ]}
+      />,
+    );
+    expect(screen.getAllByText("presented:Quotes/proposal.xlsx")).toHaveLength(1);
+  },
+);
