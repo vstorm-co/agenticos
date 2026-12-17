@@ -1,5 +1,5 @@
 ---
-source_sha: "e4c2570c1374"
+source_sha: "ace8f4e91586"
 ---
 
 # Conceptos { #concepts }
@@ -632,6 +632,10 @@ versión. Ver [Agents remotos por A2A](reference/capabilities.md#remote-agents).
 Un tercer tipo se sitúa por debajo del inline: un **especialista dinámico**,
 inventado por el modelo en tiempo de ejecución bajo
 [`allow_dynamic`](reference/capabilities.md#delegation).
+
+El encargo que el modelo escribe para él llega al especialista como la petición del
+usuario, por debajo de las instrucciones propias de la plataforma, nunca como su prompt
+del sistema ([autoridad de las instrucciones](security.md#instruction-authority)).
 
 Es un especialista que ni siquiera está escrito en el spec de un padre, y no se
 persiste en ninguna parte — guardar uno significaría publicar un agent, y

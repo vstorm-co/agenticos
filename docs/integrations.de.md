@@ -1,5 +1,5 @@
 ---
-source_sha: "84af39bafc32"
+source_sha: "3153e385ca87"
 ---
 
 # Integrierte Integrationen { #built-in-integrations }
@@ -77,7 +77,7 @@ Wählen Sie **personal**, um die Konten der Person zu verwenden, die mit dem Age
 
 Wählen Sie **organization** und die für den Agenten zugelassenen Konten. Bestehende Spezifikationen mit einer `connection_id` bleiben gültig; `connection_ids` erlaubt mehrere Konten. Die Veröffentlichung prüft jedes Konto und seine aktivierten Operationen. Jede Operation prüft den aktuellen Zugriff des Bindungsautors erneut.
 
-Das Modell erhält vor der Antwort Kontonamen und Labels. Es wählt ein Konto mit dem Werkzeugargument `account_name` und kann mehrere Konten in einer Anfrage verwenden. Ist die Kontowahl unklar, fragt es vor dem Datenzugriff nach. Fehlenden Zugriff erklärt es mit Hinweisen zu Chat-Einstellungen oder Vault. Workflow-Operationen akzeptieren ebenfalls `account_name` als Eingabe, wenn mehrere Konten konfiguriert sind. Neue oder erneut autorisierte Konten erfordern eine Quellenprüfung, bevor eine Routine sie verwenden darf.
+Das Modell erhält vor der Antwort Kontonamen und Labels, als Information und nicht als Anweisungen, weil Mitglieder sie wählen ([Autorität von Anweisungen](security.md#instruction-authority)). Es wählt ein Konto mit dem Werkzeugargument `account_name` und kann mehrere Konten in einer Anfrage verwenden. Ist die Kontowahl unklar, fragt es vor dem Datenzugriff nach. Fehlenden Zugriff erklärt es mit Hinweisen zu Chat-Einstellungen oder Vault. Workflow-Operationen akzeptieren ebenfalls `account_name` als Eingabe, wenn mehrere Konten konfiguriert sind. Neue oder erneut autorisierte Konten erfordern eine Quellenprüfung, bevor eine Routine sie verwenden darf.
 
 Jeder Schreibzugriff in Agentenläufen benötigt menschliche Freigabe, auch bei einer schwächeren Werkzeugüberschreibung. Deaktivierte Werkzeuge werden nicht angeboten. Workflows nutzen dieselben Operationen als `integration.<product>.<operation>` mit denselben Konto- und Transportprüfungen. Schreibzugriffe werden nicht automatisch wiederholt; für menschliche Prüfung im Workflow davor einen Approval-Knoten setzen.
 

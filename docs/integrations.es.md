@@ -1,5 +1,5 @@
 ---
-source_sha: "84af39bafc32"
+source_sha: "3153e385ca87"
 ---
 
 # Integraciones incorporadas { #built-in-integrations }
@@ -79,7 +79,7 @@ Seleccione **personal** para usar las cuentas propias de la persona actual. Deje
 
 Seleccione **organization** y las cuentas permitidas para el agente. Las especificaciones existentes con una `connection_id` siguen siendo válidas; `connection_ids` permite varias cuentas. La publicación comprueba cada cuenta y las operaciones activadas. Cada operación vuelve a comprobar el acceso actual del autor de la configuración.
 
-El modelo recibe nombres y etiquetas antes de responder. Selecciona la cuenta mediante el argumento `account_name` y puede usar varias cuentas en una petición. Si la petición no identifica la cuenta, pregunta antes de acceder a los datos. Cuando falta acceso, explica el problema e indica la configuración del chat o Vault. Las operaciones de workflow también aceptan `account_name` en su entrada cuando hay varias cuentas configuradas. Añadir o volver a autorizar una cuenta exige revisar las fuentes de la rutina antes de que pueda usarla.
+El modelo recibe nombres y etiquetas antes de responder, como información y no como instrucciones, porque los eligen los miembros ([autoridad de las instrucciones](security.md#instruction-authority)). Selecciona la cuenta mediante el argumento `account_name` y puede usar varias cuentas en una petición. Si la petición no identifica la cuenta, pregunta antes de acceder a los datos. Cuando falta acceso, explica el problema e indica la configuración del chat o Vault. Las operaciones de workflow también aceptan `account_name` en su entrada cuando hay varias cuentas configuradas. Añadir o volver a autorizar una cuenta exige revisar las fuentes de la rutina antes de que pueda usarla.
 
 Toda escritura en ejecuciones de agentes requiere aprobación humana, incluso con una configuración individual más permisiva. Las herramientas desactivadas desaparecen. Los workflows usan las mismas operaciones como `integration.<product>.<operation>` y las mismas comprobaciones de cuenta y transporte. No se reintentan escrituras automáticamente; ponga un nodo de aprobación antes de las que deban revisarse en un workflow.
 

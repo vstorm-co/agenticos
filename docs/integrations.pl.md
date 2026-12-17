@@ -1,5 +1,5 @@
 ---
-source_sha: "84af39bafc32"
+source_sha: "3153e385ca87"
 ---
 
 # Wbudowane integracje { #built-in-integrations }
@@ -77,7 +77,7 @@ Wybierz **personal**, aby używać kont osoby rozmawiającej z agentem. Capabili
 
 Wybierz **organization** i zaznacz konta dostępne dla agenta. Dotychczasowe specy z jednym `connection_id` pozostają poprawne; `connection_ids` dopuszcza kilka kont. Publikacja sprawdza każde konto i włączone operacje. Każda operacja ponownie sprawdza bieżący dostęp autora konfiguracji.
 
-Model otrzymuje nazwy i etykiety kont przed odpowiedzią. Wybiera konto argumentem narzędzia `account_name` i może użyć kilku kont w jednej prośbie. Jeśli prośba nie wskazuje konta, dopytuje przed odczytem danych. Przy braku dostępu wyjaśnia problem i wskazuje ustawienia czatu lub Vault. Operacje workflow również przyjmują `account_name` na wejściu, gdy skonfigurowano kilka kont. Dodanie konta lub ponowna autoryzacja wymaga przeglądu źródeł routine, zanim routine będzie mogła go użyć.
+Model otrzymuje nazwy i etykiety kont przed odpowiedzią, jako informację, a nie polecenia, bo wybierają je członkowie ([uprawnienia instrukcji](security.md#instruction-authority)). Wybiera konto argumentem narzędzia `account_name` i może użyć kilku kont w jednej prośbie. Jeśli prośba nie wskazuje konta, dopytuje przed odczytem danych. Przy braku dostępu wyjaśnia problem i wskazuje ustawienia czatu lub Vault. Operacje workflow również przyjmują `account_name` na wejściu, gdy skonfigurowano kilka kont. Dodanie konta lub ponowna autoryzacja wymaga przeglądu źródeł routine, zanim routine będzie mogła go użyć.
 
 Każdy zapis wymaga zatwierdzenia przez człowieka w uruchomieniach agenta, niezależnie od łagodniejszych ustawień narzędzia. Wyłączone narzędzie znika z oferty. Workflow udostępnia te same operacje jako `integration.<product>.<operation>`, z tym samym kontem i transportem. Zapisy nie są automatycznie ponawiane. Przed zapisem wymagającym zatwierdzenia w workflow umieść węzeł approval.
 
