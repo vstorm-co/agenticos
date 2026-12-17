@@ -148,9 +148,13 @@ def test_a_no_op_run_span_does_not_inherit_the_callers_trace(
         assert trace.get_current_span() is request
 
 
-@pytest.mark.parametrize("content_free", [False, True])
-def test_deployment_without_exporters_has_no_run_trace(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, content_free: bool
+@pytest.mark.parametrize(
+    ("content_free", "console_enabled"),
+    [(False, False), (True, False), (False, True)],
+    ids=["no-exporters", "no-exporters-content-free", "console-only"],
+)
+def test_deployment_run_trace_depends_on_exporter_configuration(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, content_free: bool, console_enabled: bool
 ) -> None:
     for name in (
         "LOGFIRE_TOKEN",
@@ -164,7 +168,7 @@ def test_deployment_without_exporters_has_no_run_trace(
         local=True,
         data_dir=tmp_path,
         send_to_logfire="if-token-present",
-        console=False,
+        console=logfire.ConsoleOptions() if console_enabled else False,
         additional_span_processors=[SecretPathRedactionProcessor()],
     )
     provider = instance.config.get_tracer_provider()
@@ -175,10 +179,17 @@ def test_deployment_without_exporters_has_no_run_trace(
             patch.object(trace, "get_tracer", provider.get_tracer),
             provider.get_tracer(__name__).start_as_current_span("request") as request,
         ):
-            assert current_trace_id() is not None
-            with run_span(uuid.uuid4(), instrument, traceparent=current_traceparent()):
-                assert current_trace_id() is None
-                assert current_traceparent() is None
+            request_trace_id = current_trace_id()
+            request_traceparent = current_traceparent()
+            assert request_trace_id is not None
+            assert request_traceparent is not None
+            with run_span(uuid.uuid4(), instrument, traceparent=request_traceparent):
+                assert current_trace_id() == (request_trace_id if console_enabled else None)
+                run_traceparent = current_traceparent()
+                if console_enabled:
+                    assert run_traceparent is not None and run_traceparent != request_traceparent
+                else:
+                    assert run_traceparent is None
             assert trace.get_current_span() is request
     finally:
         instance.shutdown()
