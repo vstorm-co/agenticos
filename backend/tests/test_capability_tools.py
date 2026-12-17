@@ -14,6 +14,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
+import httpx
 import pytest
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
@@ -938,6 +939,43 @@ async def test_workspace_read_file_keeps_native_pdf(path: str, companion: str | 
     [part] = _pdf_parts(await _read_workspace_pdf(document_workspace(document), path))
 
     assert part.data == pdf
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("error", [PermissionError, FileNotFoundError, httpx.ReadError])
+async def test_workspace_read_file_falls_back_when_companion_cannot_be_opened(
+    monkeypatch: pytest.MonkeyPatch,
+    error: type[OSError | httpx.ReadError],
+) -> None:
+    document = StateBackend()
+    path = "uploads/report.pdf"
+    document.write_bytes(path, b"%PDF-1.7\n")
+    document.write_bytes(f"{path}.txt", b"unreadable")
+    workspace = document_workspace(document)
+    read = Workspace.read_bytes
+    denied: list[str] = []
+
+    async def restricted(self: Workspace, filename: str) -> bytes:
+        if filename.endswith(".txt"):
+            denied.append(filename)
+            raise error(filename)
+        return await read(self, filename)
+
+    monkeypatch.setattr(Workspace, "read_bytes", restricted)
+    request = await _read_workspace_pdf(workspace, path)
+    assert denied
+    [part] = _pdf_parts(request)
+    assert part.data == b"%PDF-1.7\n"
+
+
+@pytest.mark.anyio
+async def test_workspace_read_file_preserves_ordinary_text() -> None:
+    document = StateBackend()
+    path = "uploads/report.txt"
+    document.write_bytes(path, b"first\nsecond\n")
+    request = await _read_workspace_pdf(document_workspace(document), path)
+    [returned] = [part for part in request.parts if isinstance(part, ToolReturnPart)]
+    assert isinstance(returned.content, str) and "second" in returned.content
 
 
 @pytest.mark.anyio

@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from httpx import HTTPError
-from pydantic_ai import RunContext
+from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.capabilities import CombinedCapability, Toolset
 from pydantic_ai.toolsets import AbstractToolset, WrapperToolset
 from pydantic_ai.toolsets.abstract import ToolsetTool
@@ -147,9 +147,14 @@ class _UploadedPDFReads(WrapperToolset[object]):
             try:
                 companion = await self._text_companion(ctx.workspace, path)
                 if companion is not None:
-                    tool_args = {**tool_args, "path": companion}
-            except OSError, WorkspaceError, HTTPError, ValueError:
-                # Let the console handle the original read when the probe fails.
+                    result = await super().call_tool(
+                        name, {**tool_args, "path": companion}, ctx, tool
+                    )
+                    # The console returns read failures as text. Successful reads are line-numbered.
+                    if not (isinstance(result, str) and result.startswith("Error")):
+                        return result
+            except OSError, WorkspaceError, HTTPError, ValueError, ModelRetry:
+                # Let the console handle the original when the companion is unavailable.
                 pass
         return await super().call_tool(name, tool_args, ctx, tool)
 

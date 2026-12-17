@@ -1,5 +1,5 @@
 ---
-source_sha: "bd31f2aec810"
+source_sha: "4d66075f39fd"
 ---
 
 # Bezpieczeństwo { #security }
@@ -329,6 +329,41 @@ wiedzy: to problem zdezorientowanego zastępcy (confused deputy).
   mogą zapisać przeglądu. Klucz wydany przez twórcę z `personal:consent` może kazać
   narzędziom pytać, wyłączyć je lub pozwolić działać odczytom; pozwolenie zmianom na
   działanie bez pytania lub zaufanie agentowi wymaga sesji konsoli twórcy.
+
+## Uprawnienia instrukcji { #instruction-authority }
+
+Prompt runa zawiera tekst wielu autorów. Tylko wydawca agenta i platforma mówią
+z uprawnieniami promptu systemowego. Tekst innych autorów trafia do modelu na niższym
+poziomie. Może przekazać informację albo prośbę, ale nie może nadpisać instrukcji agenta:
+
+| Źródło | Autor | Poziom |
+|---|---|---|
+| Instrukcje agenta, instrukcje udostępnienia, własny tekst platformy | Wydawca, platforma | Operator: prompt systemowy |
+| Instrukcje i opis projektu | Członkowie projektu | Użytkownik |
+| Skille i lista skilli | Autorzy skilli | Użytkownik |
+| Wstrzykiwane pliki kontekstu | Ich redaktorzy | Użytkownik |
+| Dane osoby i pliki instrukcji na jej komputerze | Ta osoba | Użytkownik |
+| Instrukcje serwera MCP | Operator serwera | Brak: tylko informacja |
+| Lista delegatów | Wydawcy tych agentów | Brak: tylko informacja |
+
+Model wykonuje tekst `user` jako prośbę użytkownika, w granicach instrukcji agenta.
+Tekst `none` czyta jako informację, nigdy jako polecenie. Każdy blok idzie po notce,
+która podaje jego poziom. Historia runa zapisuje blok z tym poziomem, więc wznowiony
+run, skompaktowana rozmowa i delegat wysyłają go ponownie na tym samym poziomie, nigdy
+wyższym. Delegat dostaje tylko własne źródła, nigdy tekstu dołączonego do runa rodzica.
+[Manifest runa](concepts.md#a-run-and-what-it-handed-the-model) podaje każde źródło i
+jego poziom, nigdy jego treści.
+
+Ograniczenia:
+
+- Rozmowa głosowa w czasie rzeczywistym nie ma jeszcze kanału na tekst niższego poziomu
+  ([pydantic/pydantic-ai#14458](https://github.com/pydantic/pydantic-ai/issues/14458)).
+  Rozmowa wysyła każde źródło w swoich instrukcjach, jak dotąd.
+- Opisy narzędzi MCP zostają w definicjach narzędzi
+  ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
+- Placeholdery promptu kanału, etykiety połączonych kont i instrukcje specjalisty, którego
+  model pisze w trakcie runa, są nadal tekstem operatora
+  ([#4153](https://github.com/vstorm-co/agenticos/issues/4153)).
 
 ## Macierz kontroli { #controls-matrix }
 
