@@ -1,5 +1,5 @@
 ---
-source_sha: "ee20b459e399"
+source_sha: "d7818c22c1bc"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -171,7 +171,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `follow_ups` | Follow-ups | utility | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | no disponible |
 
 Siete de ellas no tienen herramientas a propósito. `thinking` cambia cómo trabaja
-el modelo, no qué puede alcanzar, `clock` pone la fecha en las instrucciones,
+el modelo, no qué puede alcanzar, `clock` añade el día de la semana, la fecha y la hora a las instrucciones,
 `tool_search` aporta su función de búsqueda solo cuando envuelve un toolset con
 herramientas diferidas — por sí sola no declara nada —, `guardrails` inspecciona y
 reescribe el texto que circula por un run, `compaction` reescribe el historial que

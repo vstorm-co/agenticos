@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Agents with **Date and time** enabled now receive the weekday alongside
+  the date and time in their configured time zone.
+
 ## [1.126.0] - 2026-12-16
 
 ### Added

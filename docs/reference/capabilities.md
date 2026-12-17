@@ -161,7 +161,7 @@ across the sandbox boundary.
 | `follow_ups` | Follow-ups | utility | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | not available |
 
 Seven of those have no tools on purpose. `thinking` changes how the model runs
-rather than what it can reach, `clock` puts the date in the instructions,
+rather than what it can reach, `clock` adds the weekday, date and time to the instructions,
 `tool_search` contributes its search function only once it wraps a toolset that
 has deferred tools — in isolation it declares nothing — `guardrails` inspects and
 rewrites the text flowing through a run, `compaction` rewrites the history a

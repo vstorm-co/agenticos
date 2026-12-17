@@ -1,5 +1,5 @@
 ---
-source_sha: "ee20b459e399"
+source_sha: "d7818c22c1bc"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -171,7 +171,7 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `follow_ups` | Nächste Schritte | utility | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | nicht verfügbar |
 
 Sieben davon haben absichtlich keine Tools. `thinking` verändert, wie das Modell
-arbeitet, statt was es erreichen kann, `clock` schreibt das Datum in die
+arbeitet, statt was es erreichen kann, `clock` schreibt Wochentag, Datum und Uhrzeit in die
 Instruktionen, `tool_search` steuert seine Suchfunktion erst bei, sobald es ein
 Toolset umschließt, das zurückgestellte Tools enthält — für sich allein deklariert
 es nichts —, `guardrails` prüft und überschreibt den Text, der durch einen Run

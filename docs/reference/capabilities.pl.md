@@ -1,5 +1,5 @@
 ---
-source_sha: "ee20b459e399"
+source_sha: "d7818c22c1bc"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -168,7 +168,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `follow_ups` | Następne kroki | narzędzia | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | niedostępna |
 
 Siedem z nich celowo nie ma narzędzi. `thinking` zmienia sposób, w jaki model
-pracuje, a nie to, do czego sięga, `clock` wstawia datę do instrukcji,
+pracuje, a nie to, do czego sięga, `clock` dodaje do instrukcji dzień tygodnia, datę i godzinę,
 `tool_search` wnosi swoją funkcję wyszukiwania dopiero wtedy, gdy opakuje zestaw
 narzędzi zawierający narzędzia odroczone — w izolacji nie deklaruje niczego —
 `guardrails` bada i przepisuje tekst płynący przez run, `compaction` przepisuje
