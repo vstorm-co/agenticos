@@ -922,6 +922,20 @@ class TestATurnThatFinished:
         assert chat.answer.await_args.kwargs["run_id"] == turn.run_id
         assert chat.runner.run.await_args.kwargs["prompt_message_id"] == prompt_message_id
 
+    async def test_the_turn_hands_the_runner_where_unreachable_services_and_skills_are_said(
+        self,
+    ):
+        """The frames are sent by these sinks; a turn that did not pass them would
+        brief the model and leave the person with nothing on screen."""
+        session = _session()
+
+        with _chat(AsyncMock(return_value=_finished_turn())) as chat:
+            await session.process_message(_message())
+
+        handed = chat.runner.run.await_args.kwargs
+        assert handed["on_personal_gaps"] == session._personal_gaps_event
+        assert handed["on_unavailable_skills"] == session._unavailable_skills_event
+
     async def test_a_turn_in_an_existing_conversation_does_not_announce_one(self):
         """The client creates a thread in its sidebar on this frame, so a second
         one for a conversation it is already in would duplicate the entry."""
