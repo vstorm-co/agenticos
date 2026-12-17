@@ -87,6 +87,7 @@ from app.services.dataset import DatasetService
 from app.services.scorers import JUDGE_PROMPT_VERSION
 from app.services.scoring import STARTING_CRITERION, ScoringService
 from app.services.system_agents import SystemAgentService
+from tests.authority_blocks import typed_prompts
 
 pytestmark = pytest.mark.anyio
 
@@ -121,7 +122,7 @@ class Judge:
     def model(self) -> FunctionModel:
         async def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
             self.calls += 1
-            prompt = str(messages[0].parts[-1].content)  # type: ignore[union-attr]
+            prompt = typed_prompts(messages[:1])[-1]
             self.asked.append((info.instructions, prompt))
             ids = re.findall(r"^- (\w+) \(", prompt, flags=re.MULTILINE)
             grades = [

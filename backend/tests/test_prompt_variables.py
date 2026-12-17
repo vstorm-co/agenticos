@@ -3,6 +3,7 @@
 import uuid
 from dataclasses import replace
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -204,6 +205,16 @@ async def test_the_builder_is_offered_every_system_variable() -> None:
     assert "language" in names
 
 
+def _person(rendering: Any) -> str | None:
+    """The person's section a run's own agent is sent, at `user` authority, or `None`."""
+    texts = rendering.person_text()
+    if not texts:
+        return None
+    [text] = texts
+    assert text.source == "person"
+    return text.text
+
+
 class TestTheRunnersFacts:
     """Whose name a run's instructions may carry."""
 
@@ -251,8 +262,10 @@ class TestTheRunnersFacts:
             )
 
         template = _spec("{{user_name}} {{user_email}} {{channel}} {{groups}}", time_zone="user")
-        assert rendering.for_the_run(template).instructions == (
-            "ada@example.com ada@example.com the Acme AI console Finance, Sales\n\n"
+        assert rendering.variables(template).instructions == (
+            "ada@example.com ada@example.com the Acme AI console Finance, Sales"
+        )
+        assert _person(rendering) == (
             "# The person you are talking to\n\n"
             "- Their account language is English, a fallback for an ambiguous message with no "
             "established conversation language.\n"
@@ -262,10 +275,6 @@ class TestTheRunnersFacts:
             "output do not set the reply language. Do not search memory, call tools or save a "
             "preference just to match a reply language.\n"
             "- Their time zone is Europe/Warsaw; read and state times in it."
-        )
-        # A delegate reads the same variables and is not told it talks to the person.
-        assert rendering.variables(template).instructions == (
-            "ada@example.com ada@example.com the Acme AI console Finance, Sales"
         )
 
     async def test_a_person_is_described_from_their_account(self) -> None:
@@ -303,9 +312,9 @@ class TestTheRunnersFacts:
                 person_time_zone=None,
             )
 
-        spec = rendering.for_the_run(_spec("Help."))
-        assert spec.instructions == (
-            "Help.\n\n# The person you are talking to\n\n"
+        assert rendering.variables(_spec("Help.")).instructions == "Help."
+        assert _person(rendering) == (
+            "# The person you are talking to\n\n"
             "- Their account language is Polish, a fallback for an ambiguous message with no "
             "established conversation language.\n"
             "- Respect explicit agent language requirements and user requests in their normal "
@@ -343,8 +352,9 @@ class TestTheRunnersFacts:
                 person_time_zone=None,
             )
 
-        spec = rendering.for_the_run(_spec("{{user_name}}|{{user_email}}|{{groups}}|{{language}}"))
+        spec = rendering.variables(_spec("{{user_name}}|{{user_email}}|{{groups}}|{{language}}"))
         assert spec.instructions == "a visitor|||English"
+        assert _person(rendering) is None
         lookup.assert_not_awaited()
 
     async def test_each_run_and_its_delegates_read_the_subjects_current_saved_language(
@@ -393,7 +403,7 @@ class TestTheRunnersFacts:
         template = _spec("{{language}}")
         assert first.variables(template).instructions == "Polish"
         assert second.variables(template).instructions == "German"
-        assert "account language is German" in second.for_the_run(_spec("Help.")).instructions
+        assert "account language is German" in (_person(second) or "")
 
     async def test_an_unattended_run_with_no_person_uses_english_without_looking_up_a_publisher(
         self,
@@ -414,7 +424,8 @@ class TestTheRunnersFacts:
                 person_time_zone=None,
             )
         assert rendering.variables(_spec("{{language}}")).instructions == "English"
-        assert rendering.for_the_run(_spec("Help.")).instructions == "Help."
+        assert rendering.variables(_spec("Help.")).instructions == "Help."
+        assert _person(rendering) is None
         lookup.assert_not_awaited()
 
 

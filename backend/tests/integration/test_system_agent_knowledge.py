@@ -43,6 +43,7 @@ from app.services.scorers import CaseView, ScoredAnswer
 from app.services.scoring import ScoringService
 from app.services.system_agent_runner import SystemAgentRunner
 from app.services.system_agents import SystemAgentService
+from tests.authority_blocks import typed_prompts
 from tests.integration.test_system_agent_isolation import _owner
 
 pytestmark = pytest.mark.anyio
@@ -88,7 +89,7 @@ class Script:
             )
             if SEARCH in names and (self.forever or not searched):
                 return ModelResponse(parts=[ToolCallPart(SEARCH, {"query": "refund window"})])
-            prompt = str(messages[0].parts[-1].content)  # type: ignore[union-attr]
+            prompt = typed_prompts(messages[:1])[-1]
             # The answer is the output tool's call: a system agent answers in its schema.
             return ModelResponse(
                 parts=[ToolCallPart(info.output_tools[0].name, self.answer(prompt))]
