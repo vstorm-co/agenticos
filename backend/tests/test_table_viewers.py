@@ -84,6 +84,18 @@ class _Store:
         held = self.hashes.get(key, {})
         return sum(held.pop(field, None) is not None for field in fields)
 
+    async def eval(self, script: str, keys: int, key: str, *pairs: str) -> int:
+        """`table_viewers._FORGET_UNCHANGED`: delete each field still holding its value."""
+        self._check()
+        assert keys == 1 and script == table_viewers._FORGET_UNCHANGED
+        held = self.hashes.get(key, {})
+        dropped = 0
+        for field, value in zip(pairs[::2], pairs[1::2], strict=True):
+            if held.get(field) == value:
+                del held[field]
+                dropped += 1
+        return dropped
+
     async def hgetall(self, key: str) -> dict[str, str]:
         self._check()
         return dict(self.hashes.get(key, {}))
@@ -199,6 +211,32 @@ async def test_entries_long_gone_or_unreadable_are_dropped_as_the_table_is_read(
     assert list(store.hashes[key]) == [f"{anna}:s1"]
 
 
+async def test_a_tab_that_wakes_up_while_the_table_is_read_is_not_dropped(
+    store: _Store, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Codex on #3945: a suspended tab's entry is old enough to drop when the read
+    takes its snapshot, and its heartbeat lands before the drop; only the entry as
+    it was read may go, so the renewed one stays."""
+    anna = uuid4()
+    await _view(anna, "asleep", record_id=RECORD, column_id=COLUMN)
+    store.now += table_viewers.FORGOTTEN_AFTER + 1
+    read = store.hgetall
+
+    async def read_then_wake(key: str) -> dict[str, str]:
+        snapshot = await read(key)
+        await _view(anna, "asleep", record_id=RECORD, column_id=COLUMN)
+        return snapshot
+
+    monkeypatch.setattr(store, "hgetall", read_then_wake)
+
+    assert await table_viewers.viewers(TABLE) == []
+
+    monkeypatch.setattr(store, "hgetall", read)
+    assert await table_viewers.viewers(TABLE) == [
+        Viewing(user_id=anna, record_id=RECORD, column_id=COLUMN)
+    ]
+
+
 async def test_a_socket_only_just_stale_is_kept_for_its_heartbeat_to_come_back(
     store: _Store,
 ) -> None:
@@ -218,7 +256,7 @@ async def test_dropping_old_entries_failing_still_answers_who_is_here(
     await _view(anna, "dead")
     store.now += table_viewers.FORGOTTEN_AFTER + 1
     await _view(anna, "live")
-    monkeypatch.setattr(store, "hdel", AsyncMock(side_effect=ConnectionError("redis went away")))
+    monkeypatch.setattr(store, "eval", AsyncMock(side_effect=ConnectionError("redis went away")))
 
     assert [viewing.user_id for viewing in await table_viewers.viewers(TABLE)] == [anna]
 

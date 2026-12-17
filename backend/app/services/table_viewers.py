@@ -166,7 +166,7 @@ async def viewers(table_id: UUID) -> list[Viewing]:
     cutoff = now - VIEWING_FOR
     shown: dict[UUID, tuple[float, UUID | None, UUID | None]] = {}
     spoke: dict[UUID, float] = {}
-    gone: list[str] = []
+    gone: dict[str, str] = {}
     for entry, value in seen.items():
         place = _place(str(value))
         try:
@@ -174,7 +174,7 @@ async def viewers(table_id: UUID) -> list[Viewing]:
         except ValueError:
             person = None
         if person is None or place is None or place[0] < now - FORGOTTEN_AFTER:
-            gone.append(str(entry))
+            gone[str(entry)] = str(value)
             continue
         if place[0] < cutoff:
             continue
@@ -189,12 +189,34 @@ async def viewers(table_id: UUID) -> list[Viewing]:
     ]
 
 
-async def _forget(table_id: UUID, entries: list[str]) -> None:
-    """Drop entries no socket will speak for again. Never raises: the next read tries again."""
+_FORGET_UNCHANGED = """
+local dropped = 0
+for i = 1, #ARGV, 2 do
+  if redis.call('HGET', KEYS[1], ARGV[i]) == ARGV[i + 1] then
+    dropped = dropped + redis.call('HDEL', KEYS[1], ARGV[i])
+  end
+end
+return dropped
+"""
+"""Delete each field only if it still holds the value read, in one step on the server."""
+
+
+async def _forget(table_id: UUID, entries: dict[str, str]) -> None:
+    """Drop entries no socket will speak for again, each as it was read.
+
+    A tab suspended past `FORGOTTEN_AFTER` may wake and heartbeat between the read
+    and the drop; its renewed entry holds a new value, so it stays. Never raises:
+    the next read tries again.
+    """
     assert _redis is not None
     try:
         async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
-            await _redis.raw.hdel(_key(table_id), *entries)
+            await _redis.raw.eval(
+                _FORGET_UNCHANGED,
+                1,
+                _key(table_id),
+                *(part for pair in entries.items() for part in pair),
+            )
     except Exception as error:
         redis_view.failed(logger, "table_viewers_prune_failed", error)
 
