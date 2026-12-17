@@ -1,5 +1,5 @@
 ---
-source_sha: "38759dd0829e"
+source_sha: "175b4b430d43"
 ---
 
 # Datenschutz { #data-protection }
@@ -447,7 +447,9 @@ Aufbewahrung ist [#1420](https://github.com/vstorm-co/agenticos/issues/1420).
 | Ein Dokument oder eine Collection löschen | Die Zeilen, die Vektortabelle (oder nur die Chunks der Collection, solange eine andere Collection oder Chunks, die keiner Collection gehören, die Tabelle halten) und die gespeicherte Datei, über einen dauerhaften Flow nach dem Commit; die Parse-Kopie unter `_rag_tmp`, wenn das Dokument gelöscht wird oder sein Ingest-Job das nächste Mal läuft, sonst durch den stündlichen Sweep, sobald die Kopie eine Stunde alt ist - binnen etwa zwei Stunden nach dem Upload. Eine Kopie bleibt, solange ihr Dokument noch verarbeitet wird | Nichts, sobald der Flow gelaufen ist, außer Alt-Chunks ohne vermerkte Collection, die bis zum Löschen der Tabelle bleiben können, solange eine andere Collection oder Inhalt eines Operators sie hält; die Zählstände in `sync_logs` bleiben |
 | Eine Organisation löschen | Alles, was auf sie gescoped ist, mit demselben aufgeschobenen Abbau - ihre erzeugten Medien per Präfix, einschließlich der Dateien, die geschrieben wurden, bevor sie erfasst wurden | Persönliche Collections, die die Id lediglich mitführten |
 
-Ein Raum lässt sich nicht löschen; sein Eigentümer archiviert ihn. Seine Nachrichten, Lesemarken und was Agents über ihn behalten haben (Memory mit dem Schlüssel `room:web:<Raum-Id>`) bleiben, archiviert oder nicht, bis die Organisation gelöscht wird. Das Löschen eines Kontos nimmt die Person zuerst aus jedem Raum: Ein Raum, dessen Eigentümer sie war, geht an die Person, die nach ihr als Erste beigetreten ist, oder wird archiviert, wenn niemand mehr darin ist. Was sie in einem Raum geschrieben hat, bleibt und wird als Nachricht eines ehemaligen Mitglieds gezeigt.
+Ein Raum lässt sich nicht löschen; sein Eigentümer archiviert ihn. Seine Nachrichten, Lesemarken und was Agents über ihn behalten haben (Memory mit dem Schlüssel `room:web:<Raum-Id>`) bleiben, archiviert oder nicht, bis die [Aufbewahrung](governance.md#retention) der Organisation sie wegen ihres Alters löscht, wie andere Conversations und Agent-Memory, oder bis die Organisation gelöscht wird.
+
+Das Löschen eines Kontos nimmt die Person zuerst aus jedem Raum: Ein Raum, dessen Eigentümer sie war, geht an die Person, die nach ihr als Erste beigetreten ist, oder wird archiviert, wenn niemand mehr darin ist. Was sie in einem Raum geschrieben hat, bleibt und wird als Nachricht eines ehemaligen Mitglieds gezeigt.
 
 Kanalnachrichten speichern nur den Text des Absenders. Autorenbezeichnungen werden unmittelbar vor der Modellanfrage aus Kanalidentitäten aufgelöst, außerhalb der Systemanweisungen. Konsole, Kopieren, Anheften und Kurzbefehle erhalten den reinen Text. Gespeicherte Verläufe und pausierte Runs behalten opake Identitätsreferenzen; Manifeste lassen die eingefügten Kanalreferenzteile aus. Die Kontolöschung entfernt dessen Kanalidentitäten, sodass spätere Anfragen die Plattformbezeichnungen der Person nicht mehr auflösen können. Geteilte Nachrichtentexte bleiben erhalten.
 
@@ -637,8 +639,8 @@ für jedes Deployment, bis jede von ihnen geschlossen ist.
   Volume-Verschlüsselung - oder gar nichts.
 - **Ein Raum lässt sich nicht löschen.** Archivieren blendet ihn aus, löscht
   aber nichts: Seine Nachrichten und was Agents über ihn behalten haben, bleiben,
-  bis die Organisation gelöscht wird
-  ([#3902](https://github.com/vstorm-co/agenticos/issues/3902)).
+  bis die Aufbewahrungsfrist der Organisation sie löscht oder die
+  Organisation gelöscht wird ([#3902](https://github.com/vstorm-co/agenticos/issues/3902)).
 
 **Geschlossen, und oben statt hier beantwortet:** der Manipulationsnachweis der
 Audit-Spur (#1622, #1648), der Trace-Inhaltsmodus je Agent und sein Erben durch Spezialisten (#1413, #1699), das Tracing in dem Prozess, der einen

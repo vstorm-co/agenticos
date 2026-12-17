@@ -410,7 +410,9 @@ retention is [#1420](https://github.com/vstorm-co/agenticos/issues/1420).
 | Deleting a document or a collection | The rows, the vector table (or only the collection's chunks, while another collection or chunks no collection owns keep the table) and the stored file, through a durable flow after commit; the parse copy under `_rag_tmp`, when the document is deleted or its ingest job next runs, and otherwise by the hourly sweep once the copy is an hour old - within about two hours of the upload. A copy is kept while its document is still processing | Nothing, once the flow has run, except legacy chunks with no collection recorded on them, which can stay until the table is dropped while another collection or an operator's content keeps it; `sync_logs` counts remain |
 | Deleting an organization | Everything scoped to it, with the same deferred teardown - its generated media by prefix, including files written before they were recorded | Personal collections that merely carried the id |
 
-A room cannot be deleted; its owner archives it. Its messages, read markers and what agents remember of it (memory keyed `room:web:<room id>`) stay, archived or not, until the organization is deleted. Deleting an account takes the person out of every room first: a room they owned goes to whoever joined it first after them, or is archived when nobody is left. What they wrote in a room stays, drawn as a former member's.
+A room cannot be deleted; its owner archives it. Its messages, read markers and what agents remember of it (memory keyed `room:web:<room id>`) stay, archived or not, until the organization's [retention](governance.md#retention) removes them for age, as it removes other conversations and agent memory, or the organization is deleted.
+
+Deleting an account takes the person out of every room first: a room they owned goes to whoever joined it first after them, or is archived when nobody is left. What they wrote in a room stays, drawn as a former member's.
 
 Channel messages store only the sender’s text. Author labels are resolved from channel identities immediately before model dispatch, outside system instructions. The console and copy, pin and shortcut actions receive the plain body. Persisted histories and paused runs keep opaque identity references, and manifests omit the injected channel reference parts. Deleting an account removes its channel identities, so future requests cannot resolve that person’s platform labels; shared message bodies remain.
 
@@ -582,8 +584,9 @@ deployment until each closes.
   store that encrypts them server-side, but the database and the media volume
   are protected by disk or volume encryption or not at all.
 - **A room cannot be deleted.** Archiving hides it but erases nothing: its
-  messages and what agents remember of it stay until the organization is
-  deleted ([#3902](https://github.com/vstorm-co/agenticos/issues/3902)).
+  messages and what agents remember of it stay until the organization's
+  retention period removes them or the organization is deleted
+  ([#3902](https://github.com/vstorm-co/agenticos/issues/3902)).
 
 **Closed, and answered above rather than here:** the audit trail's tamper
 evidence (#1622, #1648), the per-agent trace content mode and its inheritance by

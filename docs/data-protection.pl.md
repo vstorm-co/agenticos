@@ -1,5 +1,5 @@
 ---
-source_sha: "38759dd0829e"
+source_sha: "175b4b430d43"
 ---
 
 # Ochrona danych { #data-protection }
@@ -423,7 +423,9 @@ harmonogramu to [#1420](https://github.com/vstorm-co/agenticos/issues/1420).
 | Usunięcie dokumentu albo kolekcji | Wiersze, tabelę wektorową (albo tylko chunki kolekcji, dopóki tabelę zachowuje inna kolekcja lub chunki, których nie posiada żadna kolekcja) i zapisany plik, przez trwały flow po commicie; kopię do parsowania pod `_rag_tmp`, gdy dokument zostaje usunięty albo gdy następnym razem uruchomi się jego zadanie ingestu, a w przeciwnym razie przez cogodzinny sweep, gdy kopia ma już godzinę - w ciągu około dwóch godzin od wgrania. Kopia zostaje, dopóki jej dokument jest jeszcze przetwarzany | Nic, gdy flow już przebiegł, poza historycznymi chunkami bez zapisanej kolekcji, które mogą zostać do usunięcia tabeli, dopóki zachowuje ją inna kolekcja albo treść operatora; liczniki `sync_logs` zostają |
 | Usunięcie organizacji | Wszystko do niej ograniczone, tym samym odroczonym rozmontowaniem - jej wygenerowane media po prefiksie, łącznie z plikami zapisanymi, zanim zaczęto je rejestrować | Kolekcje osobiste, które jedynie niosły to id |
 
-Pokoju nie można usunąć; jego właściciel może go zarchiwizować. Jego wiadomości, znaczniki przeczytania i to, co agenci zapamiętali o pokoju (pamięć z kluczem `room:web:<id pokoju>`), zostają, zarchiwizowane czy nie, do usunięcia organizacji. Usunięcie konta najpierw wyprowadza osobę z każdego pokoju: pokój, którego była właścicielem, przechodzi na osobę, która dołączyła najwcześniej po niej, albo jest archiwizowany, gdy nikt w nim nie zostaje. To, co napisała w pokoju, zostaje, oznaczone jako wiadomości byłego członka.
+Pokoju nie można usunąć; jego właściciel może go zarchiwizować. Jego wiadomości, znaczniki przeczytania i to, co agenci zapamiętali o pokoju (pamięć z kluczem `room:web:<id pokoju>`), zostają, zarchiwizowane czy nie, dopóki nie usunie ich [retencja](governance.md#retention) organizacji, tak jak inne rozmowy i pamięć agentów, albo do usunięcia organizacji.
+
+Usunięcie konta najpierw wyprowadza osobę z każdego pokoju: pokój, którego była właścicielem, przechodzi na osobę, która dołączyła najwcześniej po niej, albo jest archiwizowany, gdy nikt w nim nie zostaje. To, co napisała w pokoju, zostaje, oznaczone jako wiadomości byłego członka.
 
 Wiadomości kanałowe zapisują wyłącznie tekst nadawcy. Etykiety autora są odczytywane z tożsamości kanałowych tuż przed wysłaniem zapytania do modelu, poza instrukcjami systemowymi. Konsola oraz kopiowanie, przypinanie i skróty otrzymują samą treść. Zapisana historia i wstrzymane runy przechowują niejawne odwołania do tożsamości, a manifesty pomijają dopisane części kontekstu kanałowego. Usunięcie konta usuwa jego tożsamości, więc kolejne zapytania nie odczytają etykiet tej osoby; treść wspólnych wiadomości zostaje.
 
@@ -598,8 +600,9 @@ wdrożenia, dopóki każdy z nich się nie zamknie.
   który szyfruje je po swojej stronie, ale baza i wolumen mediów są chronione
   szyfrowaniem dysku albo wolumenu — albo wcale.
 - **Pokoju nie można usunąć.** Archiwizacja go ukrywa, ale niczego nie
-  kasuje: wiadomości i to, co agenci o nim zapamiętali, zostają do usunięcia
-  organizacji ([#3902](https://github.com/vstorm-co/agenticos/issues/3902)).
+  kasuje: wiadomości i to, co agenci o nim zapamiętali, zostają, dopóki nie
+  usunie ich okres retencji organizacji albo do usunięcia organizacji
+  ([#3902](https://github.com/vstorm-co/agenticos/issues/3902)).
 
 **Zamknięte i opisane wyżej, a nie tutaj:** dowód nienaruszalności śladu
 audytowego (#1622, #1648), tryb treści trace'u per agent i jego dziedziczenie przez specjalistów (#1413, #1699), trace'owanie w procesie wykonującym

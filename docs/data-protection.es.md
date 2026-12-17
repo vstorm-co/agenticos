@@ -1,5 +1,5 @@
 ---
-source_sha: "38759dd0829e"
+source_sha: "175b4b430d43"
 ---
 
 # Protección de datos { #data-protection }
@@ -434,7 +434,9 @@ programada es [#1420](https://github.com/vstorm-co/agenticos/issues/1420).
 | Borrar un documento o una colección | Las filas, la tabla vectorial (o solo los chunks de la colección, mientras otra colección o chunks que no son de ninguna colección conserven la tabla) y el archivo almacenado, mediante un flow duradero tras el commit; la copia de parseo bajo `_rag_tmp`, cuando se borra el documento o cuando su job de ingesta vuelve a correr, y si no, mediante el sweep horario cuando la copia tiene una hora - en unas dos horas desde la subida. Una copia se conserva mientras su documento se sigue procesando | Nada, una vez que el flow ha corrido, salvo chunks antiguos sin colección registrada, que pueden quedarse hasta que se elimine la tabla mientras otra colección o contenido de un operador la conserve; los recuentos de `sync_logs` permanecen |
 | Borrar una organización | Todo lo acotado a ella, con el mismo desmontaje diferido - sus medios generados por prefijo, incluidos los archivos escritos antes de que se registraran | Las colecciones personales que solo llevaban el id |
 
-Una sala no se puede borrar; su propietario la archiva. Sus mensajes, sus marcas de lectura y lo que los agents recuerdan de ella (memoria con la clave `room:web:<id de la sala>`) se quedan, archivada o no, hasta que se borra la organización. Borrar una cuenta saca primero a la persona de todas sus salas: una sala de la que era propietaria pasa a quien se unió primero después de ella, o se archiva cuando no queda nadie. Lo que escribió en una sala se queda, mostrado como de un antiguo miembro.
+Una sala no se puede borrar; su propietario la archiva. Sus mensajes, sus marcas de lectura y lo que los agents recuerdan de ella (memoria con la clave `room:web:<id de la sala>`) se quedan, archivada o no, hasta que la [retención](governance.md#retention) de la organización los borra por antigüedad, como a las demás conversaciones y a la memoria de los agents, o hasta que se borra la organización.
+
+Borrar una cuenta saca primero a la persona de todas sus salas: una sala de la que era propietaria pasa a quien se unió primero después de ella, o se archiva cuando no queda nadie. Lo que escribió en una sala se queda, mostrado como de un antiguo miembro.
 
 Los mensajes de canal guardan solo el texto del remitente. Las etiquetas del autor se resuelven desde las identidades de canal justo antes de enviar la solicitud al modelo, fuera de las instrucciones del sistema. La consola y las acciones de copiar, fijar y crear atajos reciben el texto original. Los historiales guardados y las ejecuciones pausadas conservan referencias opacas; los manifiestos omiten las partes de referencia del canal añadidas. Al eliminar la cuenta se borran sus identidades, por lo que las solicitudes futuras no pueden resolver sus etiquetas; se conservan los mensajes compartidos.
 
@@ -624,8 +626,9 @@ cualquier deployment hasta que cada una se cierre.
   datos y el volumen de medios los protege el cifrado de disco o de volumen, o
   nada.
 - **Una sala no se puede borrar.** Archivarla la oculta, pero no borra nada:
-  sus mensajes y lo que los agents recuerdan de ella se quedan hasta que se borra
-  la organización ([#3902](https://github.com/vstorm-co/agenticos/issues/3902)).
+  sus mensajes y lo que los agents recuerdan de ella se quedan hasta que
+  los borra el periodo de retención de la organización o se borra la
+  organización ([#3902](https://github.com/vstorm-co/agenticos/issues/3902)).
 
 **Cerradas, y respondidas arriba en vez de aquí:** la prueba de no manipulación
 del rastro de auditoría (#1622, #1648), el modo de contenido de trazas por agent
