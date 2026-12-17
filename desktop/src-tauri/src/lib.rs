@@ -1079,11 +1079,15 @@ async fn fetch_oauth_endpoints(discovery_url: Url) -> Option<EndpointsAnswer> {
     response.json().await.ok()
 }
 
-type OAuthNavigationRetries = Arc<Mutex<HashSet<(String, Url)>>>;
+#[derive(Default)]
+struct OAuthNavigation {
+    latest_attempt: u64,
+    retries: HashSet<(String, Url)>,
+}
 
 fn oauth_navigation<F: Future<Output = Option<EndpointsAnswer>> + Send + 'static>(
     url: &Url,
-    retries: &OAuthNavigationRetries,
+    navigation: &Arc<Mutex<OAuthNavigation>>,
     connection: impl Fn() -> Option<(Url, String)> + Send + 'static,
     discover: impl FnOnce(Url) -> F + Send + 'static,
     open_browser: impl FnOnce(Url, String) + Send + 'static,
@@ -1095,6 +1099,14 @@ fn oauth_navigation<F: Future<Output = Option<EndpointsAnswer>> + Send + 'static
     let Some((console, revision)) = connection() else {
         return true;
     };
+    let retry = (revision.clone(), url.clone());
+    let mut state = navigation.lock().expect("OAuth navigation");
+    if state.retries.remove(&retry) {
+        return true;
+    }
+    state.latest_attempt += 1;
+    let attempt = state.latest_attempt;
+
     let handoff = |url: &Url| {
         let nonce = mint_nonce();
         open_browser(external_sign_in_url(url, &nonce), nonce);
@@ -1103,20 +1115,23 @@ fn oauth_navigation<F: Future<Output = Option<EndpointsAnswer>> + Send + 'static
         handoff(url);
         return false;
     }
-    let retry = (revision.clone(), url.clone());
-    if retries.lock().expect("OAuth navigation retries").remove(&retry) {
-        return true;
-    }
+    drop(state);
 
     // Cancel this navigation now. A verified login goes to the browser, and
     // an unrelated URL gets one pass through the callback when we resume it.
-    let retries = Arc::clone(retries);
+    let navigation = Arc::clone(navigation);
     let url = url.clone();
     tauri::async_runtime::spawn(async move {
         let api = discover(Endpoints::discovery_url(&console))
             .await
             .and_then(|answer| browser_consent_url(&answer.api_url).ok());
         if connection() != Some((console.clone(), revision)) {
+            return;
+        }
+        // Hold the lock through hand-off so a newer attempt cannot register
+        // between this check and storing the verifier.
+        let mut state = navigation.lock().expect("OAuth navigation");
+        if state.latest_attempt != attempt {
             return;
         }
         let Some(api) = api else {
@@ -1126,9 +1141,11 @@ fn oauth_navigation<F: Future<Output = Option<EndpointsAnswer>> + Send + 'static
         if is_desktop_oauth_start(&console, Some(&api), &url) {
             handoff(&url);
         } else {
-            retries.lock().expect("OAuth navigation retries").insert(retry.clone());
+            state.retries.insert(retry.clone());
+            // Resuming can invoke the navigation callback again.
+            drop(state);
             if !resume(url) {
-                retries.lock().expect("OAuth navigation retries").remove(&retry);
+                navigation.lock().expect("OAuth navigation").retries.remove(&retry);
             }
         }
     });
@@ -1137,7 +1154,7 @@ fn oauth_navigation<F: Future<Output = Option<EndpointsAnswer>> + Send + 'static
 
 fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow> {
     let handle = app.clone();
-    let oauth_retries = OAuthNavigationRetries::default();
+    let oauth_state = Arc::new(Mutex::new(OAuthNavigation::default()));
     let appearance = settings::current(app).appearance;
     let version = app.package_info().version.to_string();
     let mut builder = webview_profile::window(app, WINDOW, url)?
@@ -1160,7 +1177,7 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
             let window_handle = handle.clone();
             oauth_navigation(
                 url,
-                &oauth_retries,
+                &oauth_state,
                 move || {
                     let settings = settings::current(&settings_handle);
                     settings.server_url.map(|url| (url, settings.connection_revision))
@@ -2059,24 +2076,32 @@ mod tests {
 
         let console = Url::parse("https://console.example.test/pl/").unwrap();
         let login = Url::parse("https://api.example.test/api/v1/oauth/microsoft/login?invitation_handle=abc").unwrap();
-        let (respond, ready) = tokio::sync::oneshot::channel();
+        let older_login = login.join("?invitation_handle=older").unwrap();
+        let navigation = Default::default();
         let (opened, browser) = mpsc::channel();
 
-        assert!(!super::oauth_navigation(
-            &login,
-            &Default::default(),
-            move || Some((console.clone(), "connection".into())),
-            move |url| async move {
-                assert_eq!(url.as_str(), "https://console.example.test/api/public/endpoints");
-                ready.await.unwrap();
-                Some(super::EndpointsAnswer {
-                    api_url: "https://api.example.test".into(),
-                    ws_url: "wss://api.example.test".into(),
-                })
-            },
-            move |url, verifier| opened.send((url, verifier)).unwrap(),
-            |_| panic!("A verified login must stay out of the WebView"),
-        ));
+        let start = |login: &Url, opened: mpsc::Sender<_>| {
+            let (respond, ready) = tokio::sync::oneshot::channel();
+            let console = console.clone();
+            assert!(!super::oauth_navigation(
+                login,
+                &navigation,
+                move || Some((console.clone(), "connection".into())),
+                move |url| async move {
+                    assert_eq!(url.as_str(), "https://console.example.test/api/public/endpoints");
+                    ready.await.unwrap();
+                    Some(super::EndpointsAnswer {
+                        api_url: "https://api.example.test".into(),
+                        ws_url: "wss://api.example.test".into(),
+                    })
+                },
+                move |url, verifier| opened.send((url, verifier)).unwrap(),
+                |_| panic!("A verified login must stay out of the WebView"),
+            ));
+            respond
+        };
+        let respond_older = start(&older_login, opened.clone());
+        let respond = start(&login, opened);
         // Discovery can only complete after the native callback returns.
         respond.send(()).unwrap();
         let (opened, verifier) = browser.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -2084,6 +2109,13 @@ mod tests {
         assert_eq!(
             opened.as_str(),
             format!("{login}&client=desktop&desktop_nonce={challenge}")
+        );
+        // Release the older response after the newer hand-off. The sender is
+        // dropped when that task finishes without opening a second browser URL.
+        respond_older.send(()).unwrap();
+        assert_eq!(
+            browser.recv_timeout(Duration::from_secs(5)),
+            Err(mpsc::RecvTimeoutError::Disconnected)
         );
     }
 
@@ -2093,11 +2125,11 @@ mod tests {
 
         let connection = || Some((Url::parse("https://console.example.test").unwrap(), "connection".into()));
         let login = Url::parse("https://other.example.test/api/v1/oauth/microsoft/login").unwrap();
-        let retries = super::OAuthNavigationRetries::default();
+        let navigation = Default::default();
         let (resume, resumed) = mpsc::channel();
         assert!(!super::oauth_navigation(
             &login,
-            &retries,
+            &navigation,
             connection,
             |_| async {
                 Some(super::EndpointsAnswer {
@@ -2111,7 +2143,7 @@ mod tests {
         assert_eq!(resumed.recv_timeout(Duration::from_secs(5)).unwrap(), login);
         assert!(super::oauth_navigation(
             &login,
-            &retries,
+            &navigation,
             connection,
             |_| async { panic!("Resuming navigation must not repeat discovery") },
             |_, _| panic!("An unrelated URL must stay in the WebView"),
@@ -2122,7 +2154,7 @@ mod tests {
         let (resume, resumed) = mpsc::channel();
         assert!(!super::oauth_navigation(
             &login,
-            &retries,
+            &navigation,
             connection,
             |_| async { None },
             move |url, _| open.send(url).unwrap(),
