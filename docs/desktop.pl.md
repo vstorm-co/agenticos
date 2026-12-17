@@ -1,5 +1,5 @@
 ---
-source_sha: "858eb18f25bc"
+source_sha: "7e697c2b1c26"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -521,7 +521,8 @@ Co się dzieje, po kolei:
    przeczytać ciasteczko httpOnly z przygotowanym zaproszeniem i je dołączyć.
 2. Okno widzi wtedy nawigację do `/api/v1/oauth/<provider>/login` _wdrożenia_,
    przekazuje ją systemowej przeglądarce z dopisanymi `client=desktop` i świeżo
-   wybitym `desktop_nonce` i nie idzie za nią.
+   wybitym `desktop_nonce` i nie idzie za nią. Gdy API i konsola działają pod
+   różnymi adresami, aplikacja desktopowa pobiera z konsoli adres publicznego API wdrożenia.
 3. Logujesz się tam, w prawdziwej przeglądarce z własnymi hasłami, własnymi
    rozszerzeniami i jakimkolwiek drugim składnikiem.
 4. Callback wdrożenia widzi, że ta próba była desktopowa - zapisane w sesji na

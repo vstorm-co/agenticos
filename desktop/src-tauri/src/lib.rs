@@ -68,8 +68,10 @@ use std::net::{TcpStream, ToSocketAddrs};
 use std::sync::{mpsc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use agenticos_shell_core::device::{Endpoints, EndpointsAnswer};
 use agenticos_shell_core::{
-    browser_consent_url, external_sign_in_url, is_oauth_start, mint_nonce, parse_server_url, PendingSignIn, SignInProof,
+    browser_consent_url, external_sign_in_url, is_oauth_login_path, mint_nonce, parse_server_url, PendingSignIn,
+    SignInProof,
 };
 use base64::Engine;
 
@@ -1049,6 +1051,43 @@ fn console_popup_web_url(url: &Url) -> Option<&str> {
         .then(|| url.as_str())
 }
 
+fn is_desktop_oauth_candidate(url: &Url) -> bool {
+    matches!(url.scheme(), "http" | "https")
+        && is_oauth_login_path(url)
+        && url.username().is_empty()
+        && url.password().is_none()
+}
+
+fn is_desktop_oauth_start(console: &Url, api: Option<&Url>, url: &Url) -> bool {
+    is_desktop_oauth_candidate(url)
+        && (url.origin() == console.origin() || api.is_some_and(|api| url.origin() == api.origin()))
+}
+
+async fn fetch_oauth_api_url(discovery_url: Url) -> Option<Url> {
+    let client = reqwest::Client::builder()
+        .timeout(PROBE_DEADLINE)
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .ok()?;
+    let response = client.get(discovery_url).send().await.ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    let answer: EndpointsAnswer = response.json().await.ok()?;
+    browser_consent_url(&answer.api_url).ok()
+}
+
+fn discover_oauth_api_url(console: &Url) -> Option<Url> {
+    // The WebView needs its navigation decision synchronously. Run the request
+    // on the native runtime and wait only for the probe deadline.
+    let discovery_url = Endpoints::discovery_url(console);
+    let (send, receive) = mpsc::channel();
+    tauri::async_runtime::spawn(async move {
+        let _ = send.send(fetch_oauth_api_url(discovery_url).await);
+    });
+    receive.recv_timeout(PROBE_DEADLINE).ok().flatten()
+}
+
 fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow> {
     let handle = app.clone();
     let appearance = settings::current(app).appearance;
@@ -1070,9 +1109,22 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
         // The one navigation this window refuses. Everything else - including
         // the provider's *return* to the console - loads here as it always did.
         .on_navigation(move |url| {
-            let server = settings::current(&handle).server_url;
-            if !is_oauth_start(server.as_ref(), url) {
+            let before = settings::current(&handle);
+            let Some(console) = before.server_url.as_ref() else {
                 return true;
+            };
+            if !is_desktop_oauth_start(console, None, url) {
+                if !is_desktop_oauth_candidate(url) {
+                    return true;
+                }
+                let api = discover_oauth_api_url(console);
+                let current = settings::current(&handle);
+                if current.server_url.as_ref() != Some(console)
+                    || current.connection_revision != before.connection_revision
+                    || !is_desktop_oauth_start(console, api.as_ref(), url)
+                {
+                    return true;
+                }
             }
             if let Err(error) = handle.state::<SignInProof>().clear() {
                 eprintln!("Could not start sign-in: {error}");
@@ -1952,6 +2004,48 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::{zoom_step, ACTUAL_SIZE, ZOOM_IN, ZOOM_OUT, ZOOM_RESET, ZOOM_STEPS};
+
+    #[test]
+    fn split_origin_microsoft_login_is_handed_to_the_browser() {
+        let console = Url::parse("https://console.example.test").unwrap();
+        let api = Url::parse("https://api.example.test").unwrap();
+        let login = api.join("/api/v1/oauth/microsoft/login?invitation_handle=abc").unwrap();
+
+        assert!(super::is_desktop_oauth_start(&console, Some(&api), &login));
+
+        let verifier = super::mint_nonce();
+        let opened = super::external_sign_in_url(&login, &verifier);
+        let challenge = agenticos_shell_core::sign_in_challenge(&verifier);
+        assert_eq!(
+            opened.as_str(),
+            format!("{login}&client=desktop&desktop_nonce={challenge}")
+        );
+    }
+
+    #[test]
+    fn desktop_oauth_handoff_checks_the_deployments_origins() {
+        let console = Url::parse("https://console.example.test").unwrap();
+        let api = Url::parse("https://api.example.test").unwrap();
+        let path = "/api/v1/oauth/microsoft/login";
+        assert!(super::is_desktop_oauth_start(
+            &console,
+            None,
+            &console.join(path).unwrap()
+        ));
+        assert!(!super::is_desktop_oauth_start(&console, None, &api.join(path).unwrap()));
+
+        for url in [
+            console.join("/api/oauth/microsoft/login?flow=abc").unwrap(),
+            api.join("/api/v1/oauth/microsoft/callback?code=abc").unwrap(),
+            Url::parse(&format!("https://api.example.test.other.test{path}")).unwrap(),
+            Url::parse(&format!("https://api.example.test:444{path}")).unwrap(),
+            Url::parse(&format!("http://api.example.test{path}")).unwrap(),
+            Url::parse(&format!("https://user@api.example.test{path}")).unwrap(),
+            Url::parse(&format!("https://:password@console.example.test{path}")).unwrap(),
+        ] {
+            assert!(!super::is_desktop_oauth_start(&console, Some(&api), &url), "{url}");
+        }
+    }
 
     #[test]
     fn zoom_moves_one_step_and_stops_at_either_end() {

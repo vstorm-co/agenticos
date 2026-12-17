@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Fix desktop Microsoft sign-in when the console and API use separate origins (#4196).
+
 ## [1.126.0] - 2026-12-16
 
 ### Added
