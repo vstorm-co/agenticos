@@ -193,6 +193,18 @@ approval, rather than claiming a result first. A visitor's call is told nothing
 about approvals; the agent is told instead to say plainly what it cannot do on
 the call. The agent's own voice note follows it.
 
+**Text from other authors.** A text run sends text that the agent's publisher did
+not write at a lower level (see
+[instruction authority](security.md#instruction-authority)). A realtime session
+has no channel for that level yet, so a call handles that text differently:
+
+- Project instructions, skills, context files, the person's details and the
+  labels of connected accounts stay in the call's instructions, with the
+  publisher's authority. The call needs them to do its work.
+- An MCP server's instructions are left out of the call. The server's tools stay
+  available. If the agent needs a rule from those instructions in calls, put the
+  rule in the agent's own instructions.
+
 Over WebRTC the agent is resolved twice, once to answer the offer and once for
 the sideband. MCP servers are connected twice and dynamic instructions run
 twice, so a memory lookup is paid twice; both are metered on the run.
