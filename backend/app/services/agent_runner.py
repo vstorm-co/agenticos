@@ -270,7 +270,7 @@ from app.agents.mcp_apps import McpAppRecord
 from app.agents.model_context import ModelContextCheck, checking_model_context
 from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
 from app.agents.native_model_spec import NATIVE_RUNTIME_LABELS, NativeModelSpec
-from app.agents.observability import current_trace_id
+from app.agents.observability import current_trace_id, current_traceparent, run_span
 from app.agents.person_briefing import Person, person_briefing
 from app.agents.routine_actions import RoutineToolCheck
 from app.agents.routine_authority import RoutineCheck, guard_for
@@ -447,6 +447,7 @@ from app.services.channels.formatting import (
     for_stranger,
     house_style,
     runtime_context,
+    screen_channel_reference,
 )
 from app.services.channels.handback import (
     STOPPED_NOTICE,
@@ -1292,6 +1293,7 @@ class PausedRunState(BaseModel):
     tool_call_ids: dict[str, str] = Field(
         description="Approval id -> the tool call it parked, so a decision can be replayed"
     )
+    traceparent: str | None = Field(default=None, exclude_if=lambda value: value is None)
     guardrail_revision: int | None = Field(
         default=None, ge=0, exclude_if=lambda value: value is None
     )
@@ -2442,15 +2444,13 @@ class PreparedRun:
         if not self.channel_authors:
             self.channel_authors.update(channel_author_references(list(history or [])))
         if not (
-            self.channel_context
-            or self.channel_author_context
+            self.channel_author_context
             or self.run.channel_identity_id is not None
             or self.channel_authors
         ):
             return []
         return [
             ChannelReference(
-                self.channel_context,
                 author_context=self.channel_author_context,
                 author_identity_id=self.run.channel_identity_id,
                 screen=input_screen_for(self.spec),
@@ -3445,22 +3445,32 @@ def _with_personal_service_gaps(
     return spec.model_copy(update={"instructions": f"{spec.instructions}\n\n{added}"})
 
 
-def _with_account_notes(spec: AgentSpec, notes: Sequence[AccountNote]) -> AgentSpec:
-    """The spec told which account each prefix reaches, where a service has several.
+ACCOUNT_NOTES_RULE = (
+    "Some services are reached through several accounts, and the account notes say "
+    "which tool prefix acts as which account. Use the account the person means; if it "
+    "is unclear which, ask before acting."
+)
+
+
+def _with_account_notes(
+    spec: AgentSpec, notes: Sequence[AccountNote]
+) -> tuple[AgentSpec, list[StandingText]]:
+    """The spec told how to choose an account, and the notes saying which prefix is which.
 
     Two Outlook accounts are `outlook_send` and `outlook_info_send` to the
     model, and nothing in those names says which one is the company mailbox -
     so the run names each account beside its prefix and asks the model to use
     the one the person means (#2125). Per run, like the gaps: which accounts a
-    person holds is true of this message, not of the published version.
+    person holds is true of this message, not of the published version. The
+    labels are members' writing, so the notes are a standing text of their own.
     """
     if not notes:
-        return spec
+        return spec, []
     services: dict[str, list[AccountNote]] = {}
     for note in notes:
         services.setdefault(note.service, []).append(note)
     lines = [
-        f"You reach {service} through {len(held)} accounts: "
+        f"{service} is reached through {len(held)} accounts: "
         + "; ".join(
             f"tools starting `{note.prefix}_` act as "
             + (
@@ -3470,11 +3480,13 @@ def _with_account_notes(spec: AgentSpec, notes: Sequence[AccountNote]) -> AgentS
             )
             for note in held
         )
-        + ". Use the account the person means; if it is unclear which, ask before acting."
+        + "."
         for service, held in services.items()
     ]
-    added = "\n\n".join(lines)
-    return spec.model_copy(update={"instructions": f"{spec.instructions}\n\n{added}"})
+    return (
+        spec.model_copy(update={"instructions": f"{spec.instructions}\n\n{ACCOUNT_NOTES_RULE}"}),
+        [StandingText("account_labels", "\n\n".join(lines))],
+    )
 
 
 def _connect_on_use(
@@ -4112,6 +4124,13 @@ def _delegate_builder(
     return build
 
 
+SPECIALIST_FRAME = (
+    "You are a specialist another agent created for one task. Its brief for you is "
+    "attached below as the user's: carry it out within these instructions."
+)
+"""A dynamic specialist's own instructions; the brief its parent's model wrote is sent at `user`."""
+
+
 def _dynamic_builder(
     delegation: _Delegation,
     *,
@@ -4156,7 +4175,7 @@ def _dynamic_builder(
             # run's prompts should start leaving from.
             spec=AgentSpec(
                 name=name,
-                instructions=instructions,
+                instructions=SPECIALIST_FRAME,
                 model_profile_id=profiles[model].profile_id,
                 model_credential_mode="personal" if personal else "organization",
                 observability=trace_content_block(trace_content),
@@ -4169,6 +4188,7 @@ def _dynamic_builder(
                 "kb_vector_scopes": {},
                 "skills": [],
                 CONTEXT_FILES_RESOURCE: [],
+                STANDING_TEXTS_RESOURCE: [StandingText("specialist_instructions", instructions)],
             },
             secrets={},
             extra_toolsets=[],
@@ -5925,7 +5945,8 @@ class AgentRunnerService:
             if isinstance(gap, UnavailablePersonalService)
         ]
         unavailable_services = UnavailableServices(missing_services) if missing_services else None
-        spec = _with_account_notes(spec, resolved.accounts)
+        spec, account_notes = _with_account_notes(spec, resolved.accounts)
+        resources[STANDING_TEXTS_RESOURCE] += account_notes
         if routine is not None and routine.routine_kind == "trigger":
             assert routine.source_policy is not None
             # A trusting routine leaves out the creator's own accounts nobody
@@ -6961,6 +6982,21 @@ class AgentRunnerService:
                         desktop_environment.finish
                     )
 
+        # Resolved once per run; a resumed run keeps the snapshot its first turn read.
+        channel_context = (
+            restored_channel_context
+            if existing_run is not None
+            else ""
+            if channel_directory is None
+            else await resolve_prompt_variables(CHANNEL_CONTEXT, channel_directory)
+        )
+        if channel_context:
+            resources[STANDING_TEXTS_RESOURCE].append(
+                StandingText(
+                    "channel_context",
+                    screen_channel_reference(channel_context, input_screen_for(spec)),
+                )
+            )
         built = build_agent(
             spoken_spec if voice is not None else spec,
             model_spec,
@@ -7059,13 +7095,7 @@ class AgentRunnerService:
             mcp_origins=resolved.origins,
             workspace_at_start=started_with,
             automatic_outbound=surface not in _CHANNEL_SURFACES and channel_directory is None,
-            channel_context=(
-                restored_channel_context
-                if existing_run is not None
-                else ""
-                if channel_directory is None
-                else await resolve_prompt_variables(CHANNEL_CONTEXT, channel_directory)
-            ),
+            channel_context=channel_context,
             history_provenance=history_provenance,
             shared_history=audience.room_key is not None or audience.shared_transcript,
             channel_authors=dict(restored_channel_authors or {}),
@@ -7934,7 +7964,9 @@ class AgentRunnerService:
             sender_present=delegation.sender_present,
             stranger=delegation.runs_as_agent,
         )
-        runnable = _with_account_notes(runnable, resolved.accounts)
+        runnable, account_notes = _with_account_notes(runnable, resolved.accounts)
+        if account_notes:
+            delegate_resources[STANDING_TEXTS_RESOURCE] = account_notes
         secrets = await self.secrets.resolve_for_bindings(
             ctx, _secret_ids(runnable), addresses=_secret_addresses(runnable)
         )
@@ -8733,6 +8765,7 @@ class AgentRunnerService:
         budget_scope: BudgetScope | None = None,
         budget: BudgetExceeded | None = None,
         partial_reason: PartialReason | None = None,
+        capture_trace: bool = True,
     ) -> AgentRun:
         """Record what the run consumed and how it ended.
 
@@ -8742,11 +8775,10 @@ class AgentRunnerService:
         reached however the run ended, and the run somebody most wants a trace for
         is the one that failed.
 
-        The id is read here rather than accepted as a parameter, which is what it
-        used to be. No caller ever passed one, so the write was guarded by a
-        condition that was always false and `AgentRunRead.logfire_trace_id` -
-        documented as a deep link into the trace - was null on every row ever
-        written (#206).
+        The execution scope keeps the span current here. If a checkpoint has no
+        saved parent, a traced resume saves its new trace ID and, if it parks
+        again, the parent for the next segment.
+        Set `capture_trace=False` when settling before execution begins.
 
         `paused_state` is what a parked run is resumed from. Passing nothing
         clears it, which is what makes a finished run un-resumable rather than
@@ -8889,6 +8921,9 @@ class AgentRunnerService:
             await agent_run_repo.record_workspace_origins(
                 self.db, run=prepared.run, origins=origins
             )
+        active_trace_id = current_trace_id() if capture_trace else None
+        if parked is not None and active_trace_id is not None:
+            parked.traceparent = current_traceparent()
         finished = await agent_run_repo.finish_run(
             self.db,
             run=prepared.run,
@@ -8902,7 +8937,8 @@ class AgentRunnerService:
             ended_at=datetime.now(UTC),
             error=error,
             partial_reason=partial_reason if status == RunStatus.COMPLETED else None,
-            logfire_trace_id=current_trace_id(),
+            # A missing ID leaves both fields untouched, including a previous segment's destination.
+            logfire_trace_id=active_trace_id,
             logfire_project_url=prepared.built.logfire_project_url,
             paused_state=None if parked is None else parked.model_dump(mode="json"),
             # Added to what the run's earlier segments counted: a resumed run is
@@ -10099,6 +10135,7 @@ class AgentRunnerService:
                     on_run_open=opened,
                     check_model_request=check_model_request,
                     stream=frames.drive if frames is not None else None,
+                    traceparent=state.traceparent,
                 )
                 if await self._settle_unrun_approvals(run, plan.results):
                     await self.db.commit()
@@ -10117,7 +10154,9 @@ class AgentRunnerService:
             # Cancellation may arrive while the trace opens, before `_run`
             # takes responsibility for terminal accounting and workspace cleanup.
             if run.status == RunStatus.RUNNING.value:
-                await self.finish(prepared, status=RunStatus.CANCELLED, paused_state=None)
+                await self.finish(
+                    prepared, status=RunStatus.CANCELLED, paused_state=None, capture_trace=False
+                )
                 await self.db.commit()
             if await self._settle_unrun_approvals(run, plan.results):
                 await self.db.commit()
@@ -10870,6 +10909,7 @@ class AgentRunnerService:
         on_run_open: Callable[[AgentRun], Awaitable[None]] | None = None,
         check_model_request: Callable[[AsyncSession], Awaitable[None]] | None = None,
         on_segment: Callable[[RunSegment], Awaitable[None]] | None = None,
+        traceparent: str | None = None,
     ) -> RunSegment:
         """Execute the agent and account for it, however it ends.
 
@@ -10948,288 +10988,302 @@ class AgentRunnerService:
         model_content = (
             None if said is None else screened_copy(said, attachment_context, input_edge)
         )
-        try:
-            message_history = await ConversationService(self.db).history_for_provenance(
-                message_history, prepared.history_provenance
-            )
-            message_history = screen_history(message_history, input_edge)
-            prepared.model_context_check = model_context_check(
-                prepared.run.conversation_id, message_history, check_model_request
-            )
-            if isinstance(message_history, ModelHistory):
-                await check_history_snapshot(self.db, prepared.run.conversation_id, message_history)
-            if on_run_open is not None:
-                await on_run_open(prepared.run)
-            await self.db.commit()
-            await change_feed.publish_run(
-                prepared.run, "created" if deferred_tool_results is None else "updated"
-            )
-            # Stamped alive while the model works, so a process dying under it
-            # is noticed in minutes (`app.services.run_heartbeat`).
-            async with (
-                run_heartbeat(prepared.run.id),
-                task_execution(
-                    prepared.admitted_as.conversation_task_id,
-                    prepared.run.organization_id,
-                    prepared.run.id,
-                ),
-            ):
-                result = await self._answer(
-                    prepared,
-                    user_prompt=user_prompt,
-                    message_history=message_history,
-                    deferred_tool_results=deferred_tool_results,
-                    stream=stream,
+        with run_span(prepared.run.id, prepared.built.agent.instrument, traceparent=traceparent):
+            try:
+                message_history = await ConversationService(self.db).history_for_provenance(
+                    message_history, prepared.history_provenance
                 )
-            # `new_messages`, not `all_messages`: a resumed run is handed
-            # everything up to the park as history, and the wider list would
-            # write the first attempt's calls again under the same run.
-            if not isinstance(result.output, DeferredToolRequests) and not prepared.shared_history:
-                # A room or edit-shared chat may expose the visible answer, but
-                # its next author must not inherit this person's private tool data.
-                # Offloaded before it is stored, if the agent asked for it. The
-                # chat runner does the same with the same helper: hooking one of
-                # the two gave the capability to the WebSocket chat and to
-                # nothing else (#55).
-                history_snapshot = bounded_stored_history(
-                    await offloaded_history(
-                        prepared.built.capabilities,
-                        dump_messages(
-                            without_standing_instructions(
-                                result.all_messages(), channel_authors=prepared.channel_authors
-                            )
-                        ),
+                message_history = screen_history(message_history, input_edge)
+                prepared.model_context_check = model_context_check(
+                    prepared.run.conversation_id, message_history, check_model_request
+                )
+                if isinstance(message_history, ModelHistory):
+                    await check_history_snapshot(
+                        self.db, prepared.run.conversation_id, message_history
                     )
+                if on_run_open is not None:
+                    await on_run_open(prepared.run)
+                await self.db.commit()
+                await change_feed.publish_run(
+                    prepared.run, "created" if deferred_tool_results is None else "updated"
                 )
-            new_messages = run_messages(result)
-            called = tool_calls_in(
-                new_messages,
-                identities=prepared.built.deps.tool_identities,
-                definitions=prepared.built.deps.tool_definitions,
-                scripts=prepared.built.deps.code_continuations.script_calls,
-                omitted_scripts=prepared.built.deps.code_continuations.omitted_script_calls,
-            )
-            # And what the *inherited* calls returned. On a resume the approved
-            # call was made by the previous execution, so only its return is new -
-            # `tool_calls_in` has nothing to hang it on and drops it, which left
-            # the one call a person reviewed as the one call with no recorded
-            # output anywhere (agenticos#506).
-            settled = settled_calls_in(new_messages)
-            settled_apps = settled_apps_in(new_messages)
-            status, output, structured, paused = _classify_output(
-                result,
-                parked=prepared.checkpointed_approvals(),
-                history_revision=message_history.revision
-                if isinstance(message_history, ModelHistory)
-                else None,
-                history_frontier=message_history.frontier
-                if isinstance(message_history, ModelHistory)
-                else None,
-                history_provenance=prepared.history_provenance,
-                live=prepared.stash.live,
-            )
-            if status is RunStatus.COMPLETED:
-                partial_reason = _partial_reason(result, prepared.stash.live)
-            if paused is not None:
-                paused.tool_identities = {
-                    call.tool_call_id: ToolIdentity(
-                        call.tool_id, call.presentation_kind, call.ui_visibility
-                    )
-                    for call in called
-                }
-                logger.info(
-                    "Run %s parked on %d approval(s)", prepared.run.id, len(paused.tool_call_ids)
-                )
-            finished_cleanly = True
-        except ChannelTurnStopped as exc:
-            if exc.reason == "lease_lost":
-                terminal_owned = False
-                raise asyncio.CancelledError("Channel execution lease lost") from exc
-            status = RunStatus.CANCELLED
-            error = str(exc)
-            finished_cleanly = True
-        except ConversationTaskStopped:
-            status = RunStatus.CANCELLED
-            error = "This background topic is no longer active."
-            finished_cleanly = True
-        except asyncio.CancelledError:
-            # The caller went away, or a delegation this run sits under was
-            # stopped. Cancelled is not failed, and the tokens spent up to here
-            # were still spent.
-            status = RunStatus.CANCELLED
-            logger.info("Run %s cancelled", prepared.run.id)
-            raise
-        except BudgetExceeded as exc:
-            # Not a malfunction - the platform working. Recorded separately so
-            # an operator filtering for problems does not wade through it.
-            status = RunStatus.BUDGET_EXCEEDED
-            error = str(exc)
-            budget_scope = exc.scope
-            budget = exc
-            logger.info("Run %s stopped by budget: %s", prepared.run.id, exc)
-            finished_cleanly = True
-        except GuardrailBlocked as exc:
-            # A refusal, not a malfunction - its own status for the same reason
-            # `BUDGET_EXCEEDED` is. The message names the edge and the refusal, not
-            # the content that tripped it, so it is safe to store on the row.
-            status = RunStatus.GUARDRAIL_BLOCKED
-            error = str(exc)
-            logger.info("Run %s blocked by a %s guardrail", prepared.run.id, exc.edge)
-            finished_cleanly = True
-        except ToolLoopStopped as exc:
-            # The guard warned the model and it looped again - the platform
-            # stopping a run that was spending for nothing, not a malfunction.
-            status = RunStatus.LOOP_STOPPED
-            error = str(exc)
-            logger.info("Run %s stopped for looping: %s", prepared.run.id, exc)
-            finished_cleanly = True
-        except Exception as exc:
-            error = run_failure_summary(exc)
-            logger.exception("Agent run %s failed", prepared.run.id)
-            raise
-        finally:
-            # None of this terminal-persistence sequence may replace the
-            # exception that ended the run. A `stop` cancels the turn, and any of
-            # these writes raising - a serialization failure, a constraint the
-            # delegation savepoints did not catch, a connection dropped mid-turn -
-            # would otherwise surface as a failed turn instead of a cancelled one
-            # (#235); the commit is only the last of them, and `finish`/`record`
-            # hit the same connection first. If the run ended cleanly there is
-            # nothing else wrong, so a persistence failure does surface. Committed
-            # here rather than left to the session context: that exit rolls back
-            # on any exception and is skipped entirely by a cancellation, so a run
-            # that failed, was stopped or ran out of budget would otherwise vanish
-            # from the history somebody opens.
-            if not terminal_owned:
-                await self.db.rollback()
-            else:
-                try:
-                    await self.finish(
+                # Stamped alive while the model works, so a process dying under it
+                # is noticed in minutes (`app.services.run_heartbeat`).
+                async with (
+                    run_heartbeat(prepared.run.id),
+                    task_execution(
+                        prepared.admitted_as.conversation_task_id,
+                        prepared.run.organization_id,
+                        prepared.run.id,
+                    ),
+                ):
+                    result = await self._answer(
                         prepared,
-                        status=status,
-                        error=error,
-                        paused_state=paused,
-                        budget_scope=budget_scope,
-                        budget=budget,
-                        partial_reason=partial_reason,
+                        user_prompt=user_prompt,
+                        message_history=message_history,
+                        deferred_tool_results=deferred_tool_results,
+                        stream=stream,
                     )
-                    if prepared.run.status == RunStatus.FAILED.value:
-                        status = RunStatus.FAILED
-                        paused = None
-                    # So a run that failed, parked or was stopped still says what was
-                    # asked and what it managed to do.
-                    message_id = await self.transcript.record(
-                        prepared.run,
-                        prompt=said,
-                        model_content=model_content,
-                        answer=output,
-                        attachments=attachments,
-                        steers=None if status is RunStatus.GUARDRAIL_BLOCKED else steers,
-                        # Replayed after the prompt on every later turn, where the input
-                        # edge no longer looks: a refused turn keeps none of it (#2578).
-                        attachment_context=(
-                            None if status is RunStatus.GUARDRAIL_BLOCKED else attachment_context
-                        ),
-                        tool_calls=called,
-                        settled=settled,
-                        settled_apps=settled_apps,
-                        scripts=prepared.built.deps.code_continuations.script_calls,
-                        omitted_scripts=prepared.built.deps.code_continuations.omitted_script_calls,
-                        # So the step the run stopped on reads "awaiting approval" when
-                        # the conversation is read back, not as a call that ran (#601).
-                        parked=frozenset(paused.tool_call_ids.values()) if paused else frozenset(),
-                        question_tool_call_ids=paused.questions if paused else (),
-                        model_label=prepared.built.model_label,
-                        mcp_origins=prepared.mcp_origins,
-                        draft_tools=draft_tool_names(prepared.spec),
-                        # The last request's own size, for the anchor a replayed history
-                        # is measured against - see `build_message_history`.
-                        context_used_tokens=prepared.built.context.latest,
-                    )
-                    # After the rows, because what is stored beside a summary is how
-                    # far it reaches: recorded before them it would stop short of this
-                    # turn and replay it twice. A channel thread is long-lived and
-                    # never rolls over, so without this every message past the window
-                    # buys its own summary of a history one turn longer (#49).
-                    if prepared.run.conversation_id is not None:
-                        conversations = ConversationService(self.db)
-                        if history_snapshot is not None and message_id is not None:
-                            await conversations.keep_summary(
-                                prepared.run.conversation_id,
-                                history_snapshot,
-                                expected_revision=message_history.revision
-                                if isinstance(message_history, ModelHistory)
-                                else None,
-                                expected_frontier=message_history.frontier
-                                if isinstance(message_history, ModelHistory)
-                                else None,
-                                through_message_id=str(message_id),
-                                provenance=prepared.history_provenance,
-                            )
-                        # On every turn, not only a summarising one: it is what the
-                        # *next* turn needs before it has a response of its own.
-                        if prepared.built.context.overhead is not None:
-                            await conversations.keep_overhead(
-                                prepared.run.conversation_id, prepared.built.context.overhead
-                            )
-                        # How far the reminder cadence advanced this turn, so the next
-                        # one resumes it. Only when the counter has moved off zero,
-                        # which it does exactly when a reminders capability ran this
-                        # turn or a previous one recorded it - so an agent that has
-                        # none never writes an empty blob, and `keep_reminder_state`
-                        # skips a value unchanged since it was seeded.
-                        if prepared.built.reminder_state.request_count:
-                            await conversations.keep_reminder_state(
-                                prepared.run.conversation_id,
-                                prepared.built.reminder_state.snapshot(),
-                            )
-                        await self.keep_plan(prepared, status=status)
-                    if deferred_tool_results is not None:
-                        from app.services.routine_delivery import RoutineDeliveryService
-
-                        await RoutineDeliveryService(self.db).queue(prepared.run, answer=output)
-
-                    # Persist required handback in the same transaction as this segment,
-                    # including failures and cancellations. Delivery never replays tools.
-                    if on_segment is not None:
-                        await on_segment(
-                            RunSegment(
-                                output=output,
-                                channel_destination=prepared.channel_destination,
-                                run=prepared.run,
-                                tool_calls=called,
-                                settled=settled,
-                                settled_visibility=_settled_visibility(
-                                    settled, prepared.built.deps.tool_identities
-                                ),
-                                structured=structured,
-                                delegations=tuple(prepared.delegations),
-                                generated_files=frozenset(prepared.built.deps.generated_files),
-                                outbound=tuple(prepared.outbound),
-                            )
+                # `new_messages`, not `all_messages`: a resumed run is handed
+                # everything up to the park as history, and the wider list would
+                # write the first attempt's calls again under the same run.
+                if (
+                    not isinstance(result.output, DeferredToolRequests)
+                    and not prepared.shared_history
+                ):
+                    # A room or edit-shared chat may expose the visible answer, but
+                    # its next author must not inherit this person's private tool data.
+                    # Offloaded before it is stored, if the agent asked for it. The
+                    # chat runner does the same with the same helper: hooking one of
+                    # the two gave the capability to the WebSocket chat and to
+                    # nothing else (#55).
+                    history_snapshot = bounded_stored_history(
+                        await offloaded_history(
+                            prepared.built.capabilities,
+                            dump_messages(
+                                without_standing_instructions(
+                                    result.all_messages(), channel_authors=prepared.channel_authors
+                                )
+                            ),
                         )
-                    await self.db.commit()
-                    await change_feed.publish_run(prepared.run, "updated")
-                except Exception:
-                    if finished_cleanly:
-                        raise
-                    logger.exception(
-                        "Could not persist the terminal state of run %s", prepared.run.id
                     )
+                new_messages = run_messages(result)
+                called = tool_calls_in(
+                    new_messages,
+                    identities=prepared.built.deps.tool_identities,
+                    definitions=prepared.built.deps.tool_definitions,
+                    scripts=prepared.built.deps.code_continuations.script_calls,
+                    omitted_scripts=prepared.built.deps.code_continuations.omitted_script_calls,
+                )
+                # And what the *inherited* calls returned. On a resume the approved
+                # call was made by the previous execution, so only its return is new -
+                # `tool_calls_in` has nothing to hang it on and drops it, which left
+                # the one call a person reviewed as the one call with no recorded
+                # output anywhere (agenticos#506).
+                settled = settled_calls_in(new_messages)
+                settled_apps = settled_apps_in(new_messages)
+                status, output, structured, paused = _classify_output(
+                    result,
+                    parked=prepared.checkpointed_approvals(),
+                    history_revision=message_history.revision
+                    if isinstance(message_history, ModelHistory)
+                    else None,
+                    history_frontier=message_history.frontier
+                    if isinstance(message_history, ModelHistory)
+                    else None,
+                    history_provenance=prepared.history_provenance,
+                    live=prepared.stash.live,
+                )
+                if status is RunStatus.COMPLETED:
+                    partial_reason = _partial_reason(result, prepared.stash.live)
+                if paused is not None:
+                    paused.tool_identities = {
+                        call.tool_call_id: ToolIdentity(
+                            call.tool_id, call.presentation_kind, call.ui_visibility
+                        )
+                        for call in called
+                    }
+                    logger.info(
+                        "Run %s parked on %d approval(s)",
+                        prepared.run.id,
+                        len(paused.tool_call_ids),
+                    )
+                finished_cleanly = True
+            except ChannelTurnStopped as exc:
+                if exc.reason == "lease_lost":
+                    terminal_owned = False
+                    raise asyncio.CancelledError("Channel execution lease lost") from exc
+                status = RunStatus.CANCELLED
+                error = str(exc)
+                finished_cleanly = True
+            except ConversationTaskStopped:
+                status = RunStatus.CANCELLED
+                error = "This background topic is no longer active."
+                finished_cleanly = True
+            except asyncio.CancelledError:
+                # The caller went away, or a delegation this run sits under was
+                # stopped. Cancelled is not failed, and the tokens spent up to here
+                # were still spent.
+                status = RunStatus.CANCELLED
+                logger.info("Run %s cancelled", prepared.run.id)
+                raise
+            except BudgetExceeded as exc:
+                # Not a malfunction - the platform working. Recorded separately so
+                # an operator filtering for problems does not wade through it.
+                status = RunStatus.BUDGET_EXCEEDED
+                error = str(exc)
+                budget_scope = exc.scope
+                budget = exc
+                logger.info("Run %s stopped by budget: %s", prepared.run.id, exc)
+                finished_cleanly = True
+            except GuardrailBlocked as exc:
+                # A refusal, not a malfunction - its own status for the same reason
+                # `BUDGET_EXCEEDED` is. The message names the edge and the refusal, not
+                # the content that tripped it, so it is safe to store on the row.
+                status = RunStatus.GUARDRAIL_BLOCKED
+                error = str(exc)
+                logger.info("Run %s blocked by a %s guardrail", prepared.run.id, exc.edge)
+                finished_cleanly = True
+            except ToolLoopStopped as exc:
+                # The guard warned the model and it looped again - the platform
+                # stopping a run that was spending for nothing, not a malfunction.
+                status = RunStatus.LOOP_STOPPED
+                error = str(exc)
+                logger.info("Run %s stopped for looping: %s", prepared.run.id, exc)
+                finished_cleanly = True
+            except Exception as exc:
+                error = run_failure_summary(exc)
+                logger.exception("Agent run %s failed", prepared.run.id)
+                raise
+            finally:
+                # None of this terminal-persistence sequence may replace the
+                # exception that ended the run. A `stop` cancels the turn, and any of
+                # these writes raising - a serialization failure, a constraint the
+                # delegation savepoints did not catch, a connection dropped mid-turn -
+                # would otherwise surface as a failed turn instead of a cancelled one
+                # (#235); the commit is only the last of them, and `finish`/`record`
+                # hit the same connection first. If the run ended cleanly there is
+                # nothing else wrong, so a persistence failure does surface. Committed
+                # here rather than left to the session context: that exit rolls back
+                # on any exception and is skipped entirely by a cancellation, so a run
+                # that failed, was stopped or ran out of budget would otherwise vanish
+                # from the history somebody opens.
+                if not terminal_owned:
+                    await self.db.rollback()
+                else:
+                    try:
+                        await self.finish(
+                            prepared,
+                            status=status,
+                            error=error,
+                            paused_state=paused,
+                            budget_scope=budget_scope,
+                            budget=budget,
+                            partial_reason=partial_reason,
+                        )
+                        if prepared.run.status == RunStatus.FAILED.value:
+                            status = RunStatus.FAILED
+                            paused = None
+                        # So a run that failed, parked or was stopped still says what was
+                        # asked and what it managed to do.
+                        message_id = await self.transcript.record(
+                            prepared.run,
+                            prompt=said,
+                            model_content=model_content,
+                            answer=output,
+                            attachments=attachments,
+                            steers=None if status is RunStatus.GUARDRAIL_BLOCKED else steers,
+                            # Replayed after the prompt on every later turn, where the input
+                            # edge no longer looks: a refused turn keeps none of it (#2578).
+                            attachment_context=(
+                                None
+                                if status is RunStatus.GUARDRAIL_BLOCKED
+                                else attachment_context
+                            ),
+                            tool_calls=called,
+                            settled=settled,
+                            settled_apps=settled_apps,
+                            scripts=prepared.built.deps.code_continuations.script_calls,
+                            omitted_scripts=prepared.built.deps.code_continuations.omitted_script_calls,
+                            # So the step the run stopped on reads "awaiting approval" when
+                            # the conversation is read back, not as a call that ran (#601).
+                            parked=frozenset(paused.tool_call_ids.values())
+                            if paused
+                            else frozenset(),
+                            question_tool_call_ids=paused.questions if paused else (),
+                            model_label=prepared.built.model_label,
+                            mcp_origins=prepared.mcp_origins,
+                            draft_tools=draft_tool_names(prepared.spec),
+                            # The last request's own size, for the anchor a replayed history
+                            # is measured against - see `build_message_history`.
+                            context_used_tokens=prepared.built.context.latest,
+                        )
+                        # After the rows, because what is stored beside a summary is how
+                        # far it reaches: recorded before them it would stop short of this
+                        # turn and replay it twice. A channel thread is long-lived and
+                        # never rolls over, so without this every message past the window
+                        # buys its own summary of a history one turn longer (#49).
+                        if prepared.run.conversation_id is not None:
+                            conversations = ConversationService(self.db)
+                            if history_snapshot is not None and message_id is not None:
+                                await conversations.keep_summary(
+                                    prepared.run.conversation_id,
+                                    history_snapshot,
+                                    expected_revision=message_history.revision
+                                    if isinstance(message_history, ModelHistory)
+                                    else None,
+                                    expected_frontier=message_history.frontier
+                                    if isinstance(message_history, ModelHistory)
+                                    else None,
+                                    through_message_id=str(message_id),
+                                    provenance=prepared.history_provenance,
+                                )
+                            # On every turn, not only a summarising one: it is what the
+                            # *next* turn needs before it has a response of its own.
+                            if prepared.built.context.overhead is not None:
+                                await conversations.keep_overhead(
+                                    prepared.run.conversation_id, prepared.built.context.overhead
+                                )
+                            # How far the reminder cadence advanced this turn, so the next
+                            # one resumes it. Only when the counter has moved off zero,
+                            # which it does exactly when a reminders capability ran this
+                            # turn or a previous one recorded it - so an agent that has
+                            # none never writes an empty blob, and `keep_reminder_state`
+                            # skips a value unchanged since it was seeded.
+                            if prepared.built.reminder_state.request_count:
+                                await conversations.keep_reminder_state(
+                                    prepared.run.conversation_id,
+                                    prepared.built.reminder_state.snapshot(),
+                                )
+                            await self.keep_plan(prepared, status=status)
+                        if deferred_tool_results is not None:
+                            from app.services.routine_delivery import RoutineDeliveryService
 
-        return RunSegment(
-            output=output,
-            channel_destination=prepared.channel_destination,
-            run=prepared.run,
-            tool_calls=called,
-            settled=settled,
-            settled_visibility=_settled_visibility(settled, prepared.built.deps.tool_identities),
-            structured=structured,
-            delegations=tuple(prepared.delegations),
-            generated_files=frozenset(prepared.built.deps.generated_files),
-            message_id=message_id,
-            outbound=tuple(prepared.outbound),
-        )
+                            await RoutineDeliveryService(self.db).queue(prepared.run, answer=output)
+
+                        # Persist required handback in the same transaction as this segment,
+                        # including failures and cancellations. Delivery never replays tools.
+                        if on_segment is not None:
+                            await on_segment(
+                                RunSegment(
+                                    output=output,
+                                    channel_destination=prepared.channel_destination,
+                                    run=prepared.run,
+                                    tool_calls=called,
+                                    settled=settled,
+                                    settled_visibility=_settled_visibility(
+                                        settled, prepared.built.deps.tool_identities
+                                    ),
+                                    structured=structured,
+                                    delegations=tuple(prepared.delegations),
+                                    generated_files=frozenset(prepared.built.deps.generated_files),
+                                    outbound=tuple(prepared.outbound),
+                                )
+                            )
+                        await self.db.commit()
+                        await change_feed.publish_run(prepared.run, "updated")
+                    except Exception:
+                        if finished_cleanly:
+                            raise
+                        logger.exception(
+                            "Could not persist the terminal state of run %s", prepared.run.id
+                        )
+
+            return RunSegment(
+                output=output,
+                channel_destination=prepared.channel_destination,
+                run=prepared.run,
+                tool_calls=called,
+                settled=settled,
+                settled_visibility=_settled_visibility(
+                    settled, prepared.built.deps.tool_identities
+                ),
+                structured=structured,
+                delegations=tuple(prepared.delegations),
+                generated_files=frozenset(prepared.built.deps.generated_files),
+                message_id=message_id,
+                outbound=tuple(prepared.outbound),
+            )
 
     async def run_chat_askers(
         self, ctx: AuthContext, run_ids: Sequence[UUID]
