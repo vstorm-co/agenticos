@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Gmail thread and message reads accept `format`, `metadataHeaders` and
+  `fields`. Fetch headers first and request the body of just the message
+  you need (#4210).
+
 ### Changed
 
 - Text the agent's publisher did not write can no longer override the agent's

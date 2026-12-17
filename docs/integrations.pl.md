@@ -1,5 +1,5 @@
 ---
-source_sha: "3eb665eb35d0"
+source_sha: "84af39bafc32"
 ---
 
 # Wbudowane integracje { #built-in-integrations }
@@ -66,6 +66,8 @@ Przed zapisaniem triggera, watcha lub źródła wiedzy Slack AgenticOS sprawdza 
 ## Uprawnienia agenta { #choose-what-an-agent-can-do }
 
 Produkty Google: Gmail (wyszukiwanie, odczyt, etykiety, szkice i wysyłka), Calendar (wydarzenia i dostępność), Drive (wyszukiwanie, metadane, odczyt, upload i kopie), Docs, Sheets i Slides (odczyt, tworzenie i edycja). Sheets obejmuje zakresy, dopisywanie wierszy i aktualizację komórek.
+
+W długim wątku wywołaj `gmail_read_thread` z parametrami `format=metadata`, `metadataHeaders=From,Subject` i `fields=messages(id,payload/headers)` w `query`. Potem użyj `gmail_read_message` dla wybranego identyfikatora. Obie operacje obsługują `minimal`, `metadata` i domyślne `full`. Nazwy nagłówków rozdzielaj przecinkami i podawaj tylko przy `metadata`.
 
 Produkty Microsoft: Outlook mail, Calendar, pliki OneDrive/SharePoint, Excel, dokumenty Word oraz rozmowy i kanały Teams. Slack oferuje wyszukiwanie, wzmianki o mnie, historię i wątki, kanały i użytkowników, publikację, odpowiedzi, DM i reakcje. IMAP wyszukuje i czyta wiadomości bez oznaczania ich jako przeczytane.
 

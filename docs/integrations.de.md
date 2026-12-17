@@ -1,5 +1,5 @@
 ---
-source_sha: "3eb665eb35d0"
+source_sha: "84af39bafc32"
 ---
 
 # Integrierte Integrationen { #built-in-integrations }
@@ -66,6 +66,8 @@ Vor dem Speichern eines Slack-Triggers, Watches oder einer Wissensquelle prüft 
 ## Was ein Agent tun darf { #choose-what-an-agent-can-do }
 
 Google: Gmail (Suche, Lesen, Labels, Entwurf/Versand), Calendar (Termine und Verfügbarkeit), Drive (Suche, Metadaten, Lesen, Upload und Kopien), Docs, Sheets und Slides (Lesen/Erstellen/Ändern). Sheets bietet Bereiche, angehängte Zeilen und Zelländerungen.
+
+Rufe bei langen Threads `gmail_read_thread` mit `format=metadata`, `metadataHeaders=From,Subject` und `fields=messages(id,payload/headers)` in `query` auf. Lies dann mit `gmail_read_message` eine einzelne ID. Beide Aufrufe unterstützen `minimal`, `metadata` und `full` (Standard). Gib durch Kommas getrennte Headernamen nur bei `metadata` an.
 
 Microsoft: Outlook-Mail, Calendar, OneDrive/SharePoint-Dateien, Excel, Word-Dokumente sowie Teams-Chats und -Kanäle. Slack bietet Suche, eigene Erwähnungen, Verlauf/Threads, Kanäle/Benutzer, Nachschlagen, Beiträge/Antworten, DMs und Reaktionen. IMAP liest und sucht, ohne Nachrichten als gelesen zu markieren.
 

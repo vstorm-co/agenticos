@@ -1,5 +1,5 @@
 ---
-source_sha: "3eb665eb35d0"
+source_sha: "84af39bafc32"
 ---
 
 # Integraciones incorporadas { #built-in-integrations }
@@ -68,6 +68,8 @@ Antes de guardar un trigger, watch o fuente de conocimiento Slack, AgenticOS com
 ## Qué puede hacer un agente { #choose-what-an-agent-can-do }
 
 Google: Gmail (búsqueda, lectura, etiquetas, borradores/envío), Calendar (eventos y disponibilidad), Drive (búsqueda, metadatos, lectura, subida y copia), Docs, Sheets y Slides (lectura/creación/edición). Sheets incluye rangos, añadir filas y actualizar celdas.
+
+Para hilos largos, llama a `gmail_read_thread` con `format=metadata`, `metadataHeaders=From,Subject` y `fields=messages(id,payload/headers)` en `query`. Luego usa `gmail_read_message` para un solo ID. Ambas operaciones admiten `minimal`, `metadata` y `full` (predeterminado). Indica los nombres de cabecera separados por comas solo con `metadata`.
 
 Microsoft: correo Outlook, Calendar, archivos OneDrive/SharePoint, Excel, documentos Word y chats/canales Teams. Slack ofrece búsqueda, mis menciones, historial/hilos, canales/usuarios, consultas, publicaciones/respuestas, DM y reacciones. IMAP busca y lee sin marcar mensajes como leídos.
 
