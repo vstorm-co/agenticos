@@ -3789,8 +3789,8 @@ class McpConnectionService:
             organization_id=ctx.organization_id,
             action="mcp_template.published" if candidate else "mcp_template.removed",
             target_type="mcp_template",
-            target_id=key,
-            details={"slug": slug},
+            target_id=str(ctx.organization_id),
+            details={"slug": slug, "key": key},
         )
         return response
 
