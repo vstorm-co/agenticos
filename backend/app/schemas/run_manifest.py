@@ -200,6 +200,35 @@ class ManifestCodeRun(BaseSchema):
     omitted_calls: int = 0
 
 
+class ManifestInstructionSource(BaseSchema):
+    """A source of the run's instructions that reached the model below operator authority.
+
+    The agent's published instructions are the operator speaking. Text a member,
+    the person or a third party wrote is sent below that, so it can never outrank
+    them; this names each such source and its level, and never its text.
+
+    Attributes:
+        kind: What the source is: `project`, `person`, `local_instructions`,
+            `skills`, `skill_catalog`, `context_files`, `mcp_server` or `delegates`.
+        authority: The level it was sent at: `user`, followed as the user's
+            request, or `none`, read as information.
+        name: Which one, where a run can have several of a kind: the MCP server's name.
+    """
+
+    kind: Literal[
+        "project",
+        "person",
+        "local_instructions",
+        "skills",
+        "skill_catalog",
+        "context_files",
+        "mcp_server",
+        "delegates",
+    ]
+    authority: Literal["user", "none"]
+    name: str | None = None
+
+
 class ManifestRelaxedKeyword(BaseSchema):
     """A keyword of the agent's answer schema this run could not enforce.
 
@@ -239,6 +268,8 @@ class RunManifestRead(BaseSchema):
             transport metadata. Channel author references remain opaque.
         relaxed_output_schema: Keywords of the answer schema the run could not
             enforce, on a version published before they were refused.
+        instruction_sources: The sources sent below operator authority, with
+            their level and without their text.
         truncated: Whether the record was trimmed to fit its size ceiling. A
             reader must be able to tell a run that sent little from a record that
             was cut.
@@ -261,4 +292,5 @@ class RunManifestRead(BaseSchema):
     reviews: list[ManifestReview] = Field(default_factory=list)
     code_runs: list[ManifestCodeRun] = Field(default_factory=list)
     relaxed_output_schema: list[ManifestRelaxedKeyword] = Field(default_factory=list)
+    instruction_sources: list[ManifestInstructionSource] = Field(default_factory=list)
     truncated: bool = False
