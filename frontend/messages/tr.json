@@ -9733,6 +9733,23 @@
         "unchecked": "henüz kontrol edilmedi",
         "description": "Bağlı MCP sunucularının yanıt vermeye devam edip etmediği. Yanıt vermeyi sessizce bırakan sunucu, onu kullanan her agentın araçlarını devre dışı bırakır."
       },
+      "reachable": {
+        "title": "Kimlere ulaşılabilir",
+        "description": "Kuruluşta şu anda kime ulaşılabildiği ve diğerlerinin nerede olduğu.",
+        "unit": "{count, plural, one {kişi şu anda müsait} other {kişi şu anda müsait}}",
+        "nobody": "Şu anda başka kimse müsait değil.",
+        "empty": {
+          "title": "Yalnızca siz",
+          "description": "Kimlere ulaşılabildiğini görmek için birini davet edin."
+        },
+        "states": {
+          "available": "Müsait",
+          "meeting": "Toplantıda",
+          "focus": "Odak",
+          "away": "Uzakta",
+          "offline": "Çevrimdışı"
+        }
+      },
       "members": {
         "empty": {
           "description": "Birini davet edin; kullanım için insan gerekir.",

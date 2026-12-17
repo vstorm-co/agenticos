@@ -3480,6 +3480,23 @@
         "unchecked": "chưa thăm dò",
         "description": "Các máy chủ MCP đã kết nối có còn phản hồi hay không. Một máy chủ ngừng âm thầm sẽ làm mọi agent đang dùng nó mất các công cụ của nó."
       },
+      "reachable": {
+        "title": "Ai có thể liên lạc",
+        "description": "Ai trong tổ chức có thể liên lạc ngay bây giờ, và những người khác đang ở đâu.",
+        "unit": "{count, plural, other {người sẵn sàng lúc này}}",
+        "nobody": "Hiện không có ai khác sẵn sàng.",
+        "empty": {
+          "title": "Chỉ có bạn",
+          "description": "Mời ai đó để xem ai có thể liên lạc."
+        },
+        "states": {
+          "available": "Sẵn sàng",
+          "meeting": "Đang họp",
+          "focus": "Tập trung",
+          "away": "Vắng mặt",
+          "offline": "Ngoại tuyến"
+        }
+      },
       "members": {
         "empty": {
           "description": "Hãy mời ai đó - việc áp dụng cần có người.",

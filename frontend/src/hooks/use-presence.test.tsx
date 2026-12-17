@@ -7,6 +7,7 @@ import {
   PRESENCE_REFRESH_MS,
   reachableFirst,
   usePeoplePresence,
+  usePeoplePresenceRead,
   usePresence,
 } from "./use-presence";
 import type { PersonPresence } from "@/lib/presence-api";
@@ -113,5 +114,38 @@ describe("reachableFirst", () => {
     ]);
 
     expect(reachableFirst(people, (id) => id, presence)).toEqual(["anna", "ewa", "ola", "kacper"]);
+  });
+});
+
+describe("usePeoplePresenceRead", () => {
+  it("says it is still asking, then who is where", async () => {
+    const { result } = renderHook(() => usePeoplePresenceRead(["anna", "kacper"]), { wrapper });
+
+    expect(result.current.pending).toBe(true);
+    await waitFor(() => expect(result.current.pending).toBe(false));
+    expect(result.current.failed).toBe(false);
+    expect(result.current.presence).toEqual(
+      new Map<string, PersonPresence>([
+        ["anna", ANNA],
+        ["kacper", KACPER],
+      ]),
+    );
+  });
+
+  it("says when it could not ask, and asks again on retry", async () => {
+    // Kacper is already known and still fresh, so only Anna's read fails and only
+    // hers is asked again.
+    client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    });
+    client.setQueryData(qk.presence.person("org-1", "kacper", "me"), KACPER);
+    http.get.mockRejectedValueOnce(new Error("offline"));
+    const { result } = renderHook(() => usePeoplePresenceRead(["anna", "kacper"]), { wrapper });
+
+    await waitFor(() => expect(result.current.failed).toBe(true));
+    result.current.retry();
+
+    await waitFor(() => expect(result.current.presence.get("anna")).toEqual(ANNA));
+    expect(result.current.failed).toBe(false);
   });
 });

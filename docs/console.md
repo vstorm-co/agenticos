@@ -1249,6 +1249,8 @@ A person's face carries a dot that says whether they can be reached now. Green m
 
 The dot appears on the faces at the top of a shared chat, on the face of a message's author, in the `@` menu, on a project's chats, on a table record written by a person, on the face in a person's card and on your own face at the foot of the sidebar. In the `@` menu the available people come first. An arrival or a status change shows at once; going offline shows within a minute. Agents keep the dot described in [Your agents in the sidebar](#agents-sidebar).
 
+The dashboard widget **Who can be reached**, for members who may see the organization's members, counts who is available now, splits everybody else between a meeting, Focus, Away and offline, and shows the available people's faces. You are not counted.
+
 Set your own status from **Status** in the account menu at the foot of the sidebar. **Focus for an hour** and **Away until** nine tomorrow morning take one click, on your own clock. **Custom…** opens a dialog for Focus or Away, an end time in your time zone and a line of text such as "Back at 3".
 
 Focus lasts at most 24 hours and Away at most 30 days. While your Focus runs, a push telling you someone mentioned you still arrives, but without a sound or vibration; other pushes are unchanged. **Clear status** removes a status before it ends. A status belongs to the organization you have open, and the item shows the one colleagues see now.

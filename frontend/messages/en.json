@@ -3519,6 +3519,23 @@
         "unchecked": "not probed yet",
         "description": "Whether connected MCP servers are still answering. One that stops quietly takes its tools from every agent using it."
       },
+      "reachable": {
+        "title": "Who can be reached",
+        "description": "Who in the organization can be reached now, and where everybody else is.",
+        "unit": "{count, plural, one {person available now} other {people available now}}",
+        "nobody": "Nobody else is available right now.",
+        "empty": {
+          "title": "Just you",
+          "description": "Invite somebody to see who can be reached."
+        },
+        "states": {
+          "available": "Available",
+          "meeting": "In a meeting",
+          "focus": "Focus",
+          "away": "Away",
+          "offline": "Offline"
+        }
+      },
       "members": {
         "empty": {
           "description": "Invite somebody - adoption needs people.",

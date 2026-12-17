@@ -50,6 +50,32 @@ export function usePeoplePresence(userIds: string[]): Map<string, PersonPresence
   });
 }
 
+/** Several people's presence, with whether it is still being asked for or could not be. */
+export interface PeoplePresenceRead {
+  presence: Map<string, PersonPresence>;
+  pending: boolean;
+  failed: boolean;
+  /** Ask again for whoever could not be read. */
+  retry: () => void;
+}
+
+/** `usePeoplePresence` for a view that draws its own loading and failure, such as a card. */
+export function usePeoplePresenceRead(userIds: string[]): PeoplePresenceRead {
+  const organizationId = useOrgStore((state) => state.activeOrgId);
+  const subjectId = useAuthStore((state) => state.sessionOwnerId);
+  return useQueries({
+    queries: userIds.map((userId) => presenceQuery(organizationId, subjectId, userId)),
+    combine: (results) => ({
+      presence: byPerson(results),
+      pending: results.some((result) => result.isPending),
+      failed: results.some((result) => result.isError),
+      retry: () => {
+        for (const result of results) if (result.isError) void result.refetch();
+      },
+    }),
+  });
+}
+
 /**
  * The available people first, everybody else after them in the order they came:
  * whoever names somebody with `@` usually wants an answer now.

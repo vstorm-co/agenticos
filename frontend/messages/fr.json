@@ -3435,6 +3435,23 @@
         "unchecked": "pas encore sondé",
         "description": "Si les serveurs MCP connectés répondent toujours. Un serveur qui s’arrête discrètement retire ses outils à chaque agent qui l’utilise."
       },
+      "reachable": {
+        "title": "Qui est joignable",
+        "description": "Qui est joignable maintenant dans l'organisation, et où sont les autres.",
+        "unit": "{count, plural, one {personne disponible maintenant} other {personnes disponibles maintenant}}",
+        "nobody": "Personne d'autre n'est disponible pour le moment.",
+        "empty": {
+          "title": "Vous seul",
+          "description": "Invitez quelqu'un pour voir qui est joignable."
+        },
+        "states": {
+          "available": "Disponible",
+          "meeting": "En réunion",
+          "focus": "Concentration",
+          "away": "Absent",
+          "offline": "Hors ligne"
+        }
+      },
       "members": {
         "empty": {
           "description": "Invitez quelqu’un : l’adoption a besoin de monde.",

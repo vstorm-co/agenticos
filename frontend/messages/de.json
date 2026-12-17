@@ -3499,6 +3499,23 @@
         "unchecked": "noch nicht geprüft",
         "description": "Ob verbundene MCP-Server noch antworten. Einer, der still ausfällt, nimmt jedem Agent, der ihn nutzt, seine Tools."
       },
+      "reachable": {
+        "title": "Wer erreichbar ist",
+        "description": "Wer in der Organisation jetzt erreichbar ist und wo alle anderen sind.",
+        "unit": "{count, plural, one {Person jetzt verfügbar} other {Personen jetzt verfügbar}}",
+        "nobody": "Gerade ist sonst niemand verfügbar.",
+        "empty": {
+          "title": "Nur Sie",
+          "description": "Laden Sie jemanden ein, um zu sehen, wer erreichbar ist."
+        },
+        "states": {
+          "available": "Verfügbar",
+          "meeting": "In einer Besprechung",
+          "focus": "Fokus",
+          "away": "Abwesend",
+          "offline": "Offline"
+        }
+      },
       "members": {
         "empty": {
           "description": "Laden Sie jemanden ein – Akzeptanz braucht Menschen.",

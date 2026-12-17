@@ -6417,6 +6417,23 @@
         },
         "description": "Czy podłączone serwery MCP nadal odpowiadają. Taki, który przestanie, po cichu zabiera swoje narzędzia każdemu agentowi, który z niego korzysta."
       },
+      "reachable": {
+        "title": "Kto jest osiągalny",
+        "description": "Kto w organizacji jest teraz osiągalny i gdzie są pozostali.",
+        "unit": "{count, plural, one {osoba dostępna teraz} few {osoby dostępne teraz} many {osób dostępnych teraz} other {osoby dostępnej teraz}}",
+        "nobody": "Nikt inny nie jest teraz dostępny.",
+        "empty": {
+          "title": "Tylko ty",
+          "description": "Zaproś kogoś, aby zobaczyć, kto jest osiągalny."
+        },
+        "states": {
+          "available": "Dostępni",
+          "meeting": "Na spotkaniu",
+          "focus": "Skupienie",
+          "away": "Nieobecni",
+          "offline": "Offline"
+        }
+      },
       "members": {
         "title": "Członkowie",
         "roles": {

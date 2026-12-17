@@ -3519,6 +3519,23 @@
         "unchecked": "ainda não verificado",
         "description": "Se os servidores MCP conectados continuam respondendo. Um que para silenciosamente remove suas ferramentas de todos os agentes que o usam."
       },
+      "reachable": {
+        "title": "Quem está acessível",
+        "description": "Quem na organização está acessível agora, e onde estão os demais.",
+        "unit": "{count, plural, one {pessoa disponível agora} other {pessoas disponíveis agora}}",
+        "nobody": "Ninguém mais está disponível agora.",
+        "empty": {
+          "title": "Só você",
+          "description": "Convide alguém para ver quem está acessível."
+        },
+        "states": {
+          "available": "Disponível",
+          "meeting": "Em reunião",
+          "focus": "Foco",
+          "away": "Ausente",
+          "offline": "Offline"
+        }
+      },
       "members": {
         "empty": {
           "description": "Convide alguém - a adoção depende de pessoas.",

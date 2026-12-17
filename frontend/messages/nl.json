@@ -3519,6 +3519,23 @@
         "unchecked": "nog niet gecontroleerd",
         "description": "Of gekoppelde MCP-servers nog antwoorden. Een server die stilletjes stopt, neemt zijn tools weg bij elke agent die hem gebruikt."
       },
+      "reachable": {
+        "title": "Wie bereikbaar is",
+        "description": "Wie in de organisatie nu bereikbaar is, en waar de rest is.",
+        "unit": "{count, plural, one {persoon nu beschikbaar} other {personen nu beschikbaar}}",
+        "nobody": "Er is nu verder niemand beschikbaar.",
+        "empty": {
+          "title": "Alleen jij",
+          "description": "Nodig iemand uit om te zien wie bereikbaar is."
+        },
+        "states": {
+          "available": "Beschikbaar",
+          "meeting": "In een vergadering",
+          "focus": "Focus",
+          "away": "Afwezig",
+          "offline": "Offline"
+        }
+      },
       "members": {
         "empty": {
           "description": "Nodig iemand uit - adoptie heeft mensen nodig.",
