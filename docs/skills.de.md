@@ -1,5 +1,5 @@
 ---
-source_sha: "2782e98a54d7"
+source_sha: "3a9f05466066"
 ---
 
 # Skills { #skills }
@@ -288,8 +288,11 @@ mehr Arbeit bekommen statt mehr Information.
 Vorschläge aus dem Workspace haben dieselben Metadatenlimits wie gespeicherte
 Skills: 1–64 Zeichen für den Namen und höchstens 500 für die Beschreibung.
 Änderungen außerhalb dieser Grenzen werden mit einer Warnung übersprungen;
-die ursprünglichen Dateien bleiben erhalten. Ein Savepoint schützt den Lauf:
-ein abgelehnter Vorschlag verhindert weder Status- noch Kostenaufzeichnung.
+die ursprünglichen Dateien bleiben erhalten. Eine Datei, die der Workspace
+auflistet, aber nicht lesen lässt, wird mit einer Warnung ausgelassen; die
+Änderungen der übrigen Skills kommen trotzdem zurück. Ein Savepoint schützt den
+Lauf: ein abgelehnter Vorschlag verhindert weder Status- noch
+Kostenaufzeichnung.
 
 Eine Änderung hält fest, für welche Version des Skills sie geschrieben wurde:
 bei einem Run die Version, die dieser Run bekommen hat, und ein späterer Turn,
@@ -1202,8 +1205,17 @@ Die Alternative ist auf zwei konkrete Weisen schlechter:
 
 Skills haben keinen eigenen Aktivierungsschalter: Ein Agent kann seine gebundenen
 Skills verwenden. Entfernen Sie die Bindung und veröffentlichen Sie den Agenten,
-um einen Skill nicht mehr zu verwenden. Ein nach der Veröffentlichung gelöschter
-Skill wird mit einer Warnung übersprungen, ohne den Run abzubrechen.
+um einen Skill nicht mehr zu verwenden.
+
+Ein gebundener Skill, der nach der Veröffentlichung gelöscht wird oder dessen
+angeheftete Version oder gefolgter Fork gelöscht wird, bricht den Run nicht ab.
+Der Agent antwortet ohne ihn, und seine Anweisungen nennen den fehlenden Skill
+und den Grund, damit er es der Person sagt, statt das Verfahren zu improvisieren.
+Im Chat sagt ein Hinweis dasselbe. Er nennt den Skill nur einer Person, die ihn
+sehen darf; alle anderen lesen, dass ein Skill des Agenten nicht verfügbar ist,
+und warum. Runs über API, Widget und Kanäle erhalten die Anweisungen und einen
+Logeintrag `bound_skill_unavailable`. Veröffentlichen Sie den Agenten erneut, um
+die Bindung zu entfernen, oder binden Sie eine andere Version.
 
 ## Zusammenfassung { #recap }
 

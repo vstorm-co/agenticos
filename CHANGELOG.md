@@ -19,6 +19,19 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- A skill bound to a published agent that was deleted, or whose pinned version
+  or followed fork was deleted, no longer disappears silently. The agent is
+  told which skill is missing and why, chat shows a notice that names the skill
+  to people who may view it, and other surfaces log `bound_skill_unavailable`.
+  The run still continues without it. (#3572)
+
+### Fixed
+
+- One unreadable file in a run's materialised skills no longer discards every
+  skill's proposed edit for that turn; only that file is left out. (#3572)
+
 ## [1.126.0] - 2026-12-16
 
 ### Added
