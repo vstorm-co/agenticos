@@ -1,5 +1,5 @@
 ---
-source_sha: "e199282269a5"
+source_sha: "b84cb30c19e8"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1288,7 +1288,7 @@ Pokój to rozmowa, którą ludzie dzielą przez członkostwo. Sekcja **Pokoje** 
 - **Przeglądaj pokoje** pokazuje otwarte pokoje, w których cię nie ma, z opisem i liczbą osób. **Dołącz** dodaje cię do pokoju i go otwiera.
 - Menu pokoju na liście ma **Członkowie**: wszystkich w pokoju i **Opuść pokój**. Właściciel dodaje tam i usuwa osoby, a w **Ustawieniach** zmienia nazwę, opis i widoczność albo archiwizuje pokój.
 
-Pokój czytają tylko osoby, które w nim są, niezależnie od roli, więc administrator spoza prywatnego pokoju go nie widzi. Gdy właściciel wychodzi, właścicielem zostaje osoba, która dołączyła najwcześniej po nim; gdy wychodzi ostatnia osoba, pokój jest archiwizowany. Kto opuszcza organizację, opuszcza też jej pokoje.
+Pokój czytają tylko osoby, które w nim są, niezależnie od roli, więc administrator spoza prywatnego pokoju go nie widzi. Gdy właściciel wychodzi, właścicielem zostaje osoba, która dołączyła najwcześniej po nim; gdy wychodzi ostatnia osoba, pokój jest archiwizowany. Kto opuszcza organizację albo usuwa swoje konto, opuszcza też jej pokoje.
 
 Otwarty pokój ma nagłówek z nazwą, opisem i liczbą osób i agentów, przy czym agenci to ci, którzy w nim odpowiadali. Twarze otwierają okno **Członkowie**, a **Dodaj agenta** wstawia `@` w pole wiadomości, żebyś mógł wskazać agenta, którego chcesz zapytać.
 
@@ -1302,7 +1302,7 @@ Gdy agent zapytany w pokoju czeka na [zatwierdzenie](governance.md#approvals), w
 
 **Odpowiedz** przy wiadomości w pokoju otwiera jej wątek obok pokoju, a w pokoju możesz dalej pisać, gdy wątek jest otwarty. Wiadomość pokazuje, ile odpowiedzi jest pod nią, kto je napisał i kiedy przyszła ostatnia. Odpowiedź na odpowiedź zostaje w tym samym wątku. W wątku pod odpowiedzią agenta każda odpowiedź znów pyta tego agenta i nie trzeba go wskazywać. W wątku, który zaczęła osoba, ludzie piszą do siebie, a agenta pytają, wskazując go przez `@`. Agent odpowiadający w wątku czyta ten wątek i pokój do wiadomości, od której wątek się zaczął, nigdy inny wątek.
 
-Wiersz pokoju na liście liczy wiadomości, których nie przeczytałeś od ostatniego otwarcia, ze znakiem `@`, gdy któraś cię wskazuje; otwarcie pokoju oznacza je jako przeczytane. Wiadomość w pokoju to sam tekst, bez załączników.
+Wiersz pokoju na liście liczy wiadomości, których nie przeczytałeś od ostatniego otwarcia, ze znakiem `@`, gdy któraś cię wskazuje; otwarcie pokoju oznacza je jako przeczytane. Wiadomość w pokoju to sam tekst, bez załączników. Karta **Pokoje** na pulpicie pokazuje pokoje, w których jesteś; na górze te, w których ktoś Cię wspomniał, i te z największą liczbą nieprzeczytanych wiadomości.
 
 ## Aktywność { #activity }
 

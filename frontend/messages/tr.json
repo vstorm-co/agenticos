@@ -9670,6 +9670,14 @@
         "untitled": "Adsız konuşma",
         "description": "Son konuşmalarınızdan birine kaldığınız yerden devam edin."
       },
+      "rooms": {
+        "title": "Odalar",
+        "description": "Odalarınız; sizden bahsedenler ve en çok okunmamış mesajı olanlar en üstte.",
+        "empty": {
+          "title": "Henüz oda yok",
+          "description": "Sohbette bir oda oluşturun ya da orada açık bir odaya katılın."
+        }
+      },
       "health": {
         "empty": {
           "description": "Sistem durumu kontrolü henüz yanıt vermedi.",

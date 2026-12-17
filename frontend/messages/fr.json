@@ -3393,6 +3393,14 @@
         "untitled": "Conversation sans titre",
         "description": "Reprenez un chat récent là où vous l’aviez laissé."
       },
+      "rooms": {
+        "title": "Salons",
+        "description": "Vos salons, avec en tête ceux où l'on vous mentionne et ceux qui ont le plus de messages non lus.",
+        "empty": {
+          "title": "Aucun salon pour l'instant",
+          "description": "Créez un salon dans le chat, ou rejoignez-y un salon ouvert."
+        }
+      },
       "health": {
         "empty": {
           "description": "La sonde de santé n’a pas encore répondu.",

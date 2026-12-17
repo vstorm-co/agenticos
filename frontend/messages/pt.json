@@ -3477,6 +3477,14 @@
         "untitled": "Conversa sem título",
         "description": "Retome um chat recente de onde você parou."
       },
+      "rooms": {
+        "title": "Salas",
+        "description": "As suas salas, com as que o mencionam e as que têm mais mensagens não lidas no topo.",
+        "empty": {
+          "title": "Ainda sem salas",
+          "description": "Crie uma sala no chat ou junte-se lá a uma sala aberta."
+        }
+      },
       "health": {
         "empty": {
           "description": "A verificação de saúde ainda não respondeu.",

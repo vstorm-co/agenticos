@@ -22,12 +22,12 @@ import type { RoomCreate, RoomUpdate } from "@/types/room";
 /** The reader's rooms and the open ones they may join, in the active organization. */
 export function useRooms({ enabled = true }: { enabled?: boolean } = {}) {
   const orgId = useOrgStore((state) => state.activeOrgId);
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.rooms.list(orgId),
     queryFn: listRooms,
     enabled,
   });
-  return { rooms: data?.items ?? [], isLoading, error };
+  return { rooms: data?.items ?? [], isLoading, error, refetch };
 }
 
 /** Who is in a room. Its dialog mounts only while open, so there is always a room to ask about. */

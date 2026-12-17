@@ -6375,6 +6375,14 @@
         },
         "description": "Wróć do niedawnej rozmowy w miejscu, w którym ją przerwano."
       },
+      "rooms": {
+        "title": "Pokoje",
+        "description": "Twoje pokoje; na górze te, w których ktoś Cię wspomniał, i te z największą liczbą nieprzeczytanych.",
+        "empty": {
+          "title": "Nie jesteś jeszcze w żadnym pokoju",
+          "description": "Utwórz pokój w czacie albo dołącz tam do otwartego."
+        }
+      },
       "health": {
         "title": "Zdrowie usług",
         "status": {

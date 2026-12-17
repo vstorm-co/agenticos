@@ -3477,6 +3477,14 @@
         "untitled": "Untitled conversation",
         "description": "Pick up a recent chat where you left off."
       },
+      "rooms": {
+        "title": "Rooms",
+        "description": "Your rooms, with the ones that mention you and the most unread on top.",
+        "empty": {
+          "title": "No rooms yet",
+          "description": "Create a room in Chat, or join an open one there."
+        }
+      },
       "health": {
         "empty": {
           "description": "The health probe has not answered yet.",

@@ -3457,6 +3457,14 @@
         "untitled": "Unterhaltung ohne Titel",
         "description": "Einen kürzlichen Chat dort aufnehmen, wo Sie aufgehört haben."
       },
+      "rooms": {
+        "title": "Räume",
+        "description": "Ihre Räume, oben die, in denen Sie erwähnt werden, und die mit den meisten ungelesenen Nachrichten.",
+        "empty": {
+          "title": "Noch keine Räume",
+          "description": "Erstellen Sie im Chat einen Raum oder treten Sie dort einem offenen bei."
+        }
+      },
       "health": {
         "empty": {
           "description": "Die Zustandsprüfung hat noch nicht geantwortet.",

@@ -1,5 +1,5 @@
 ---
-source_sha: "e199282269a5"
+source_sha: "b84cb30c19e8"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1369,7 +1369,7 @@ Ein Raum ist ein Gespräch, das Personen über ihre Mitgliedschaft teilen. **Rä
 - **Räume durchsuchen** listet die offenen Räume, in denen Sie nicht sind, mit ihrem Zweck und der Zahl ihrer Mitglieder. **Beitreten** nimmt Sie in den Raum auf und öffnet ihn.
 - Das Menü eines Raums in der Liste hat **Mitglieder**: alle darin, und **Raum verlassen**. Sein Eigentümer fügt dort auch Personen hinzu und entfernt sie und ändert unter **Einstellungen** Namen, Beschreibung und Sichtbarkeit oder archiviert ihn.
 
-Einen Raum lesen nur die Personen darin, unabhängig von ihrer Rolle; ein Administrator, der nicht in einem privaten Raum ist, sieht ihn also nicht. Verlässt der Eigentümer den Raum, wird die Person Eigentümer, die nach ihm als Erste beigetreten ist; verlässt ihn die letzte Person, wird er archiviert. Wer die Organisation verlässt, verlässt auch ihre Räume.
+Einen Raum lesen nur die Personen darin, unabhängig von ihrer Rolle; ein Administrator, der nicht in einem privaten Raum ist, sieht ihn also nicht. Verlässt der Eigentümer den Raum, wird die Person Eigentümer, die nach ihm als Erste beigetreten ist; verlässt ihn die letzte Person, wird er archiviert. Wer die Organisation verlässt oder sein Konto löscht, verlässt auch ihre Räume.
 
 Ein geöffneter Raum hat eine Kopfzeile mit seinem Namen, seinem Zweck und der Zahl der Personen und Agenten darin; Agenten sind die, die dort geantwortet haben. Die Gesichter öffnen **Mitglieder**, und **Agent hinzufügen** setzt ein `@` in das Nachrichtenfeld, damit Sie den Agenten nennen können, den Sie fragen möchten.
 
@@ -1383,7 +1383,7 @@ Wartet ein in einem Raum gefragter Agent auf eine [Freigabe](governance.md#appro
 
 **Antworten** an einer Nachricht im Raum öffnet ihren Thread neben dem Raum, und Sie können im Raum weiterschreiben, während der Thread offen ist. Die Nachricht zeigt, wie viele Antworten darunter stehen, wer sie geschrieben hat und wann die letzte kam. Eine Antwort auf eine Antwort bleibt im selben Thread. Im Thread unter der Antwort eines Agenten fragt jede Antwort diesen Agenten erneut, ohne dass Sie ihn nennen müssen. In einem Thread, den eine Person begonnen hat, schreiben die Menschen einander und nennen einen Agenten mit `@`, um ihn zu fragen. Ein Agent, der in einem Thread antwortet, liest diesen Thread und den Raum bis zu der Nachricht, mit der der Thread begann, nie einen anderen Thread.
 
-Die Zeile eines Raums in der Liste zählt die Nachrichten, die Sie seit dem letzten Öffnen nicht gelesen haben, mit einem `@`, wenn eine davon Sie nennt; das Öffnen des Raums liest sie. Eine Nachricht im Raum ist nur Text, ohne Anhänge.
+Die Zeile eines Raums in der Liste zählt die Nachrichten, die Sie seit dem letzten Öffnen nicht gelesen haben, mit einem `@`, wenn eine davon Sie nennt; das Öffnen des Raums liest sie. Eine Nachricht im Raum ist nur Text, ohne Anhänge. Die Karte **Räume** auf dem Dashboard zeigt die Räume, in denen Sie sind, oben die, in denen Sie erwähnt werden, und die mit den meisten ungelesenen Nachrichten.
 
 ## Aktivität { #activity }
 

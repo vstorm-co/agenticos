@@ -3477,6 +3477,14 @@
         "untitled": "Gesprek zonder titel",
         "description": "Pak een recente chat op waar je was gebleven."
       },
+      "rooms": {
+        "title": "Ruimtes",
+        "description": "Je ruimtes, met bovenaan die waarin je genoemd wordt en die met de meeste ongelezen berichten.",
+        "empty": {
+          "title": "Nog geen ruimtes",
+          "description": "Maak een ruimte aan in de chat, of word daar lid van een open ruimte."
+        }
+      },
       "health": {
         "empty": {
           "description": "De gezondheidscontrole heeft nog niet geantwoord.",

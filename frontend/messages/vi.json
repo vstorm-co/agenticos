@@ -3438,6 +3438,14 @@
         "untitled": "Hội thoại chưa có tiêu đề",
         "description": "Tiếp tục một cuộc trò chuyện gần đây từ chỗ bạn đã dừng."
       },
+      "rooms": {
+        "title": "Phòng",
+        "description": "Các phòng của bạn, phòng nhắc đến bạn và phòng có nhiều tin chưa đọc nhất ở trên cùng.",
+        "empty": {
+          "title": "Chưa có phòng nào",
+          "description": "Tạo một phòng trong Chat, hoặc tham gia một phòng mở ở đó."
+        }
+      },
       "health": {
         "empty": {
           "description": "Thăm dò sức khoẻ chưa có phản hồi.",
