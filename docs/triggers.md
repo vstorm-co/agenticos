@@ -332,6 +332,8 @@ a different source is a new trigger: delete this one, create that.
 
 ## Gmail (~1 minute, and no secret anywhere)
 
+Set **Message body limit** (`event_config.body_limit`) to send 1–20,000 characters from the triggering message. Standard prompts get 2,000 by default. Larger values use more of the run budget. Inline fields keep their own size limits. Mail comes from an outside sender, so event runs cannot use personal integration accounts, even when they run as the creator.
+
 Gmail is polled, so the setup is a consent screen and nothing else.
 
 1. **Connect the account.** *Routines → New event trigger → Gmail → Connect account*.

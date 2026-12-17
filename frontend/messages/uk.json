@@ -12378,6 +12378,7 @@
     "githubAppInstallTitle": "З’єднати GitHub App",
     "githubAppInstallHelp": "Налаштуйте додаток у своїх репозиторіях, а потім введіть його ідентифікатор установки з установки GitHub URL.",
     "installationIdLabel": "ІД встановлення",
+    "gmailBodyLimit": "Обмеження тексту листа в символах (1–20 000)",
     "mailLabelFilter": "Ідентифікатор мітки Gmail",
     "mailFolderFilter": "Тека поштової скриньки",
     "sharedMailboxFilter": "Спільна поштова скринька",
