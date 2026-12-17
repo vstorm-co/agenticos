@@ -1,5 +1,5 @@
 ---
-source_sha: "29a5025adbeb"
+source_sha: "99048c10a82b"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -38,7 +38,7 @@ konfigurieren wäre.
 | `auth_token` | Im [Vault](secrets.md) versiegelt, von keinem Endpunkt je zurückgegeben |
 | `allowed_tools` | Eine Allowlist, oder null für „alles, was der Server anbietet“. Ein Binding grenzt darin weiter ein — siehe unten |
 | `is_enabled` | Aus, ohne die Zugangsdaten zu verlieren |
-| `include_instructions` | Sendet die eigenen `initialize`-Anweisungen des Servers an das Modell. Sie gehen als Information, auf der Stufe `none`, nie als Anweisungen ([Autorität von Anweisungen](security.md#instruction-authority)). Standardmäßig aus - es ist der Text des Serverbetreibers - und im Edit-Dialog der Verbindung eingeschaltet |
+| `include_instructions` | Sendet die eigenen `initialize`-Anweisungen des Servers an das Modell. Sie gehen als Information, auf der Stufe `none`, nie als Anweisungen ([Autorität von Anweisungen](security.md#instruction-authority)). Ein [Sprachanruf](voice.md#what-a-call-can-use) lässt sie weg. Standardmäßig aus - es ist der Text des Serverbetreibers - und im Edit-Dialog der Verbindung eingeschaltet |
 | `mcp_apps` | Zeigt die Seite, die ein Tool mitbringt ([MCP Apps](#pages-a-tool-comes-with)), im Web-Chat unter der Antwort an und lässt sie die Tools dieses Servers aufrufen. Standardmäßig aus - die Seite ist Code des Serverbetreibers - und im Edit-Dialog der Verbindung eingeschaltet |
 | `last_status` | Was die letzte Prüfung ergeben hat, und wann |
 
