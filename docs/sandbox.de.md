@@ -1,5 +1,5 @@
 ---
-source_sha: "be720216b670"
+source_sha: "d4b284a854cc"
 ---
 
 # Der Sandbox { #the-sandbox }
@@ -617,7 +617,7 @@ Was hält:
   ausgelieferten Runtimes tun das;
 - 2 CPUs, 512 Prozesse und ein 64 MiB großes `tmpfs` unter `/tmp` pro Sandbox, dazu
   `SANDBOXD_EXECUTE_TIMEOUT` (300 s) auf jedem Befehl und `SANDBOXD_MAX_READ_BYTES`
-  (8 MiB) auf jedem Lesevorgang;
+  (100 MiB mit Compose) auf jedem Lesevorgang;
 - `SANDBOXD_SANDBOX_UID: 10001` — ein Sandbox läuft als unprivilegierter Nutzer und
   nicht als root, und jede Datei, die ein Agent schreibt, gehört auf dem Host dieser
   uid. Sie **muss die eigene uid des Services sein**: das Öffnen einer Session führt
@@ -768,7 +768,7 @@ ausgelassen und mit dem Grund, den der Host nennt, in einer `NOT-INCLUDED.txt` i
 obersten Ordner des Zips genannt (`_NOT-INCLUDED.txt`, wenn der Ordner eine Datei
 dieses Namens hat). Das ist eine Datei, die seit der Auflistung gelöscht wurde, oder
 eine, die größer ist als die eigene Lesegrenze des Hosts (`SANDBOXD_MAX_READ_BYTES`,
-standardmäßig 8 MiB). Antwortet der Host nicht mehr oder wachsen die Dateien nach
+standardmäßig 100 MiB mit Compose). Antwortet der Host nicht mehr oder wachsen die Dateien nach
 der Auflistung über die Byte-Grenze, bricht der Stream ab, und der Download ist
 unvollständig und lässt sich nicht öffnen.
 
@@ -950,10 +950,11 @@ Ein berechtigter Browser-Betrachter passt eine inaktive Seite an die tatsächlic
 
 Ein beibehaltener Sandbox-Desktop benötigt einen containerbasierten Executor im Gesprächs-, Benutzer-, Agenten- oder Projektbereich. Bestehende Desktops mit Laufzeit pro Ausführung und kurzlebigen run/channel-Executoren behalten ihre bisherige Factory pro Ausführung; sie lassen sich zwischen Ausführungen nicht manuell öffnen. End und das Leerlaufende schließen die eigene Ansicht und Steuerungssitzung. Sie zerstören keinen gemeinsam genutzten Daemon oder Workspace-Container, dessen Lebenszyklus einer eigenen Konfiguration folgt. Eigene Browserkontexte und separate E2B-Desktops werden entfernt.
 
-Ein erhaltener privater Docker-Desktop kann nach dem Agentenlauf einen eigenen
-[Projektdateipfad](projects.de.md#what-an-agent-gets-in-a-project) behalten. Das erste
-tatsächliche Projektwerkzeug kann diesen Desktop vorbereiten. Dateizugriffe verlängern
-den Leerlauf nicht; das Beenden der Umgebung widerruft den Pfad.
+Ein privater Docker-Desktop kann nach einem Agentenlauf einen eigenen [Projektdateipfad](projects.de.md#what-an-agent-gets-in-a-project)
+behalten. Ein Befehl im Workspace des Agenten kann den Desktop vorbereiten.
+Die Werkzeuge für Projektdateien funktionieren auch bei geschlossenem Desktop.
+Dateizugriffe verlängern die Leerlauffrist nicht. Mit dem Ende der Desktop-Sitzung
+erlischt der Zugriff auf den Pfad.
 
 ## Zustand nach dem Ruhezustand von Browser und Desktop { #state-after-browser-and-desktop-sleep }
 

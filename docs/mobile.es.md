@@ -1,5 +1,5 @@
 ---
-source_sha: "13443307b29e"
+source_sha: "76f2a27835c6"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -107,7 +107,7 @@ notificaciones, un botón abre los ajustes del sistema; al volver se revisa el p
 **Ajustes → Aplicación móvil → Cambiar servidor** abre las conexiones guardadas.
 Asigna un nombre, escanea otro código o introduce una dirección. Se guardan hasta
 20 servidores. La dirección existente se migra automáticamente. Volver abre el
-panel con su sesión persistente. Las cookies y los datos sin conexión no se copian
+chat con su sesión persistente. Las cookies y los datos sin conexión no se copian
 entre orígenes; cerrar sesión o cambiar de cuenta sigue borrando su caché del
 dispositivo. Cada servidor debe tener un nombre de host diferente: los puertos no
 aíslan cookies. Quitar una entrada no borra los datos del navegador; cierra sesión
@@ -157,7 +157,8 @@ un permiso del sistema denegado. No se añade Firebase.
 | Un navegador, o la consola añadida a la pantalla de inicio | Web Push, con la clave propia del despliegue | Ajustes → Notificaciones |
 
 Las notificaciones de cada evento - correo, push - se eligen por evento en Ajustes
-→ Notificaciones. Una notificación abre su página a través del bloqueo de la app.
+→ Notificaciones, donde el encabezado de columna de un canal también lo activa o
+desactiva para todos los eventos a la vez. Una notificación abre su página a través del bloqueo de la app.
 
 El push registrado por un inicio de sesión se detiene cuando la sesión se revoca
 o caduca. Un token vinculado solo recibe mensajes si su sesión pertenece al
@@ -183,9 +184,11 @@ notificación permanente en Android - muestran lo que está en marcha para ti:
 - una llamada de voz en curso, con su reloj, que avisa cuando el agent pregunta
   algo.
 
-Los enlaces de actividad abren la cola de aprobaciones. Nunca aprueban ni
-rechazan una herramienta por sí solos: revisa los argumentos y decide en la app.
-Los enlaces antiguos de aprobación o rechazo también abren la revisión sin decidir.
+Después de desbloquear la app, **Revisar aprobación** abre esa solicitud en la
+cola. La app comprueba que sigue pendiente y muestra los argumentos. Elige
+Aprobar o Rechazar en la app. Si la solicitud ya no está disponible, cierra
+el aviso para volver a la lista. Los enlaces antiguos abren la cola sin tomar
+una decisión.
 
 **Widgets.** El widget de resumen cuenta las aprobaciones que te esperan y tus runs
 en curso, con la hora del recuento, y la parte del budget mensual de la
@@ -204,7 +207,8 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
 
 ## Dentro de la app { #in-the-app }
 
-- **Chat en el móvil.** Usa `+` para abrir Cámara, Fotos o Archivos. En el iPhone, el selector de fotos del sistema solo comparte los elementos que elijas. Toca un adjunto para ver su vista previa. El micrófono dicta en el borrador. Si el agente admite llamadas, el botón principal inicia una llamada con el borrador vacío y cambia a Enviar cuando añades texto o un adjunto. La bandeja de entrada y las sugerencias se ocultan al enfocar el editor.
+- **Chat en el móvil.** Usa `+` para abrir Cámara, Fotos o Archivos. En iPhone y Android se abre directamente la opción elegida. Si falla, puedes volver a intentarlo sin perder el borrador. Toca un adjunto para ver su vista previa. El micrófono dicta en el borrador. Si el agente admite llamadas, el botón principal inicia una llamada con el borrador vacío y cambia a Enviar cuando añades texto o un adjunto. Desliza el dedo en horizontal para ver los elementos de la bandeja de entrada de uno en uno. Toca el campo de mensaje para ocultar la bandeja y las sugerencias. Al enviar el mensaje, el teclado se cierra.
+- **Controles táctiles.** En pantallas estrechas, abre el menú de zoom del flujo de trabajo para ordenar el grafo. Los botones de mano, selección y ajuste de vista y las acciones de cada caso del conjunto de datos tienen zonas táctiles separadas.
 - **Gestos.** Desliza una aprobación pendiente a la derecha para aprobarla o a la
   izquierda para rechazarla, y tira de una página hacia abajo para volver a leerla,
   con una vibración cuando soltar va a actuar.
@@ -219,10 +223,11 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
 - **Un título que sigue a la vista.** Cuando el título de una página sube por
   debajo de la barra superior, la barra lo muestra. Un interruptor da una vibración
   bajo el dedo al cambiar.
-- **Menú deslizando.** Desliza desde el borde izquierdo para abrir la
-  navegación y de vuelta para cerrarla. El menú sigue al dedo; suéltalo pasada
-  la mitad, o deslízalo rápido, y termina el movimiento. El lienzo de workflows
-  y todo lo que está desplazado hacia un lado conservan su propio arrastre.
+- **Menú deslizando.** Desliza el dedo hacia la derecha desde cerca del borde
+  izquierdo para abrir el menú y hacia la izquierda para cerrarlo. El menú
+  sigue al dedo y completa el movimiento si deslizas rápido o lo sueltas pasada
+  la mitad del recorrido. La bandeja de entrada, las aprobaciones, el lienzo de
+  workflows y el contenido desplazado en horizontal conservan sus propios gestos.
 - **Consentimiento antes del primer mensaje.** La app del móvil pregunta una
   vez por cuenta, antes de enviar nada a un modelo. La pregunta nombra los
   proveedores de IA y los modelos configurados en tu organización. El campo de
@@ -254,10 +259,13 @@ dashboard. La copia está sellada con una clave que ningún script puede leer y 
 borra al cerrar sesión o al cambiar de organización; una pestaña normal del
 navegador no guarda nada.
 
-Sin red, la consola muestra esa copia bajo un aviso que dice cuándo se guardó. Un
-mensaje escrito sin conexión espera sobre el campo de mensaje, sobrevive a cerrar
-la app y se envía cuando vuelve la conexión; uno que el servidor rechaza vuelve
-marcado «No enviado» con el motivo.
+Sin red, la consola muestra la copia guardada y la hora en que se guardó.
+Los mensajes de la cola se conservan al cerrar la app. El chat abierto envía
+los mensajes pendientes al recuperar la conexión. Pulsa **Ver cola** para
+consultar el número de mensajes de cada chat y abre los demás chats uno a uno
+para enviarlos. Puedes reanudar los envíos en pausa en el chat. Si el servidor
+rechaza un mensaje, se muestra «No enviado» con el motivo hasta que lo reenvíes
+o lo elimines.
 
 ## Instalar la consola en su lugar { #installing-the-console-instead }
 

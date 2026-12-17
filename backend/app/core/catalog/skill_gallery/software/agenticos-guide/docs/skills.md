@@ -52,7 +52,7 @@ In the Agent Builder, open **Skills → New skill** to write a skill without lea
 
 In **Skills → Import package**, choose a folder or a ZIP containing a root `SKILL.md`, optionally inside one enclosing folder. The preview shows the skill name, description, resource paths, binary/text formats and byte totals. **Import skill** creates a private skill and its complete immutable first version; an existing name is refused rather than overwritten. Preview creates no rows. Applying reparses the original bytes and verifies the preview fingerprint.
 
-The package may contain scripts, reference documents, images and binary templates. Import only stores files: it never executes scripts or tests, downloads dependencies or installs packages. Limits are 8 MiB per file, 32 MiB per package and 1,024 members; ZIP limits apply before and after decompression. Traversal, absolute paths, links, special files, duplicates and unsupported/encrypted archives are refused.
+The package may contain scripts, reference documents, images and binary templates. Import only stores files: it never executes scripts or tests, downloads dependencies or installs packages. Limits are 100 MiB per file, 100 MiB per package and 1,024 members; ZIP limits apply before and after decompression. Traversal, absolute paths, links, special files, duplicates and unsupported/encrypted archives are refused.
 
 `name`, `description` and instructions become the skill's owned fields. Remaining frontmatter is versioned inert JSON metadata. Rendering `SKILL.md` uses canonical safe YAML, so comments and original formatting are not retained. Unsafe tags, aliases, duplicate/non-text keys, non-JSON values and unbounded nesting are refused. `allowed-tools` is preserved as metadata and grants no platform tools or approval exemption.
 
@@ -694,10 +694,14 @@ Platform MCP can discover/create/edit Context files, bind their `context_ids` to
 an agent draft, and read/edit skills or add text resources. Context supports
 `inject` for standing prompt material and `link` for on-demand reading. Editing a
 bound file takes effect on the next run; changing a draft binding still requires
-publication. Resource writes keep normal permissions and approval gates. Editing a
+publication. Resource writes keep normal permissions and approval gates.
+
+Editing a
 skill, adding a resource to it and editing a Context file always ask the person
 first: every agent on the skill's line, or bound to the file, reads the change on
-its next run.
+its next run. A binding may set editing a skill or a Context file to run freely
+in a conversation with the person ([how](mcp.md)); AgenticOS does, and confirms
+in chat first unless the person clearly asked for that change.
 
 The document-production skill includes LaTeX starter sources and a build/render
 procedure. HTML Apps and browser decks remain distinct from compiled PDF or

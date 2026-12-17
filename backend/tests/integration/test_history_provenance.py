@@ -32,6 +32,9 @@ async def test_private_tools_follow_the_resolved_destination_across_real_runs(
         return ModelResponse(parts=[TextPart("VISIBLE_ANSWER")])
 
     monkeypatch.setattr(ModelRequestSpec, "build", lambda self: FunctionModel(respond))
+    monkeypatch.setattr(
+        "app.agents.model_fallback.build_model", lambda *_args: FunctionModel(respond)
+    )
     tenant = await _tenant(db, name="History destinations")
     model = await _keyed_model_profile(db, tenant)
     agent = await _published_agent(

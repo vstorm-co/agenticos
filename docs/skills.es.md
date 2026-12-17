@@ -1,5 +1,5 @@
 ---
-source_sha: "c92eb3a635a5"
+source_sha: "2782e98a54d7"
 ---
 
 # Skills { #skills }
@@ -59,7 +59,7 @@ En Agent Builder, **Skills → New skill** permite escribir un skill sin salir d
 
 En **Skills → Importar paquete**, elige una carpeta o ZIP con un `SKILL.md` raíz, opcionalmente dentro de una carpeta envolvente. La vista previa muestra nombre, descripción, rutas, formatos binarios/de texto y bytes. Importar crea una habilidad privada con su primera versión inmutable completa. Un nombre existente se rechaza sin sobrescribir. La vista previa no crea filas; aplicar vuelve a validar los bytes originales y la huella revisada.
 
-Los scripts, documentos, imágenes y plantillas binarias solo se almacenan. Importar nunca ejecuta scripts o pruebas ni descarga o instala dependencias. Límites: 8 MiB por archivo, 32 MiB por paquete y 1.024 entradas; ZIP también tras descomprimir. Se rechazan traversal, rutas absolutas, enlaces, archivos especiales, duplicados y archivos cifrados o no compatibles.
+Los scripts, documentos, imágenes y plantillas binarias solo se almacenan. Importar nunca ejecuta scripts o pruebas ni descarga o instala dependencias. Límites: 100 MiB por archivo, 100 MiB por paquete y 1.024 entradas; ZIP también tras descomprimir. Se rechazan traversal, rutas absolutas, enlaces, archivos especiales, duplicados y archivos cifrados o no compatibles.
 
 `name`, `description` e instrucciones pasan a campos propios; el resto del frontmatter son metadatos JSON inertes y versionados. La representación YAML segura y canónica no conserva comentarios ni formato original. Se rechazan etiquetas inseguras, alias, claves duplicadas/no textuales, valores ajenos a JSON y profundidad excesiva. `allowed-tools` no concede herramientas ni exenciones de aprobación.
 
@@ -733,10 +733,15 @@ El MCP de plataforma permite buscar, crear y editar Context, vincular
 `context_ids` a un borrador y leer/editar skills o añadir recursos de texto.
 Context admite `inject` para material permanente y `link` para lectura bajo
 demanda. Editar un archivo vinculado afecta al siguiente uso; cambiar el vínculo
-del borrador requiere publicación. Se mantienen permisos y aprobaciones. Editar un
+del borrador requiere publicación. Se mantienen permisos y aprobaciones.
+
+Editar un
 skill, añadirle un recurso y editar un archivo Context siempre preguntan antes a la
 persona: cada agent de la línea del skill, o con el archivo vinculado, lee el
-cambio en su siguiente run.
+cambio en su siguiente run. Un binding puede configurar la edición de un skill o
+un archivo Context para ejecutarse libremente en una conversación con la persona
+([cómo](mcp.md)); AgenticOS lo hace y confirma antes en el chat, salvo que la
+persona haya pedido claramente ese cambio.
 
 El skill documental incluye fuentes iniciales LaTeX y un proceso de compilación,
 renderizado y revisión. Apps HTML y diapositivas web no equivalen a PDF compilado

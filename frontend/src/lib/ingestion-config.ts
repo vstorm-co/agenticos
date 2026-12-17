@@ -39,10 +39,15 @@ import type {
  */
 export const DEFAULT_IMAGE_PROMPT =
   // i18n-exempt: see above.
-  "Describe this image in detail. Focus on any text, data, charts, diagrams, " +
-  "or visual information that would be useful for document search and retrieval. " +
-  // i18n-exempt: see above.
-  "Be concise but comprehensive.";
+  [
+    "Describe this image for a search index, so that someone who cannot see it learns everything it shows. Describe every detail you can see, and leave nothing out because it looks minor.",
+    "1. Say what kind of image it is (photo, chart, table, diagram, schematic, screenshot, map, drawing, logo) and what it shows as a whole.",
+    "2. Transcribe all visible text exactly as written, in its original language: titles, labels, legends, axis names and ticks, units, numbers, footnotes, codes, part numbers and the text of screenshots.",
+    "3. For a chart or table, give every value you can read with its label and unit, then the trends, highest and lowest values it shows. Write a table row by row as column: value pairs separated by semicolons.",
+    "4. For a diagram, schematic or flow, name every element and say how the elements connect: what leads to what, in which direction, and with which label or value.",
+    "5. For a photo or drawing, describe the objects, people, setting, positions, colours, quantities and any visible condition or defect.",
+    "Write only what is visible. Where something cannot be read, say so instead of guessing. Put the most important information first and keep the rest dense, within 4,000 characters, because a longer description is cut at its end. Start directly with the description, without a preamble or a comment on image quality unless it hides content. Write plain sentences without Markdown, headings or lists: the description is stored as one line of text. Write in the language of the text in the image, or in English when it has none.",
+  ].join("\n");
 
 /**
  * The defaults a collection gets when nobody chooses.
@@ -91,6 +96,28 @@ export const DEFAULT_INGESTION_CONFIG: IngestionConfig = {
     max_image_area_percent: 90,
   },
 };
+
+/**
+ * What the form for a new knowledge base starts from: the defaults, with pictures
+ * described and scanned pages read by a model.
+ *
+ * Both on because a base that skips them leaves a diagram's labels and a scan's
+ * every word out of the index, and nobody finds out until a search misses. Not
+ * the API's defaults: there is no model to read with until somebody picks one,
+ * and the form cannot pick for them - no profile says it reads images - so it
+ * asks, and a client posting no configuration gets text alone rather than a
+ * refusal.
+ */
+export const NEW_KB_INGESTION_CONFIG: IngestionConfig = {
+  ...DEFAULT_INGESTION_CONFIG,
+  ocr: true,
+  describe_images: true,
+};
+
+/** Whether `config` sends something to a model without naming the model. */
+export function readingModelUnchosen(config: IngestionConfig): boolean {
+  return readsWithModel(config) && config.image_description.model_profile_id === null;
+}
 
 /**
  * One option in a menu, as keys under `kb`.

@@ -78,3 +78,12 @@ it("retries a failed board lookup instead of calling the project empty", async (
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(state.refetch).toHaveBeenCalledOnce();
 });
+
+it("holds lanes in place while the boards load, neither empty nor a start", () => {
+  state.loading = true;
+  render(<ProjectTasks project={{ ...project, can_use: true }} />);
+  const loading = screen.getByRole("status", { name: "Loading" });
+  expect(loading.querySelectorAll(".grid-flow-col .w-80")).toHaveLength(6);
+  expect(screen.queryByText("No tasks here yet")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button")).not.toBeInTheDocument();
+});

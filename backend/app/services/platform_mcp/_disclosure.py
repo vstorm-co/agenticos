@@ -325,6 +325,40 @@ def _open_handle(handle: str, caller: str | None) -> _Continuation:
     return ticket
 
 
+def node_contract(result: dict[str, JsonValue]) -> dict[str, JsonValue]:
+    """Index node-local contracts without repeating every nested JSON schema."""
+    index: dict[str, JsonValue] = {}
+    for section in ("config", "input", "output"):
+        root = section + "_schema"
+        if root not in result:
+            continue
+        schema = result[root]
+        fields = schema.get("properties") if isinstance(schema, dict) else None
+        summary: dict[str, JsonValue] = {
+            "fields": list(fields) if isinstance(fields, dict) else [],
+            "required": schema.get("required", []) if isinstance(schema, dict) else [],
+        }
+        if isinstance(fields, dict):
+            filters = fields.get("filters")
+            if isinstance(filters, dict) and isinstance(
+                example := filters.get("x-binding-example"), str
+            ):
+                summary["binding_examples"] = [example]
+        definitions = schema.get("$defs") if isinstance(schema, dict) else None
+        if isinstance(definitions, dict):
+            summary["definitions"] = list(definitions)
+            summary["reference_root"] = f"/{root}/$defs"
+        index[section] = summary
+    ports = result.get("ports")
+    if isinstance(ports, list):
+        index["ports"] = [
+            {"id": port.get("id"), "kind": port.get("kind")}
+            for port in ports
+            if isinstance(port, dict)
+        ]
+    return index
+
+
 def protect[**P](
     name: str,
     function: Callable[P, Awaitable[object]],
@@ -338,6 +372,10 @@ def protect[**P](
         if isinstance(result, dict) and len(encoded(result).encode()) <= MAX_RESPONSE_BYTES:
             return result
         receipt = metadata(result)
+        if name == "get_workflow_node" and isinstance(result, dict) and isinstance(receipt, dict):
+            contract = node_contract(result)
+            if len(encoded(contract).encode()) <= 4000:
+                receipt["contract"] = contract
         # Preserve interactive state when it fits; an output allowance never
         # authorizes answering a person's questions or approving an action.
         if writes and isinstance(result, dict) and isinstance(receipt, dict):

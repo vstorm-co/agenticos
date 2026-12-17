@@ -324,9 +324,9 @@ class SlackSurfaces:
                     },
                     {
                         "type": "button",
-                        "action_id": "open_architect",
-                        "text": {"type": "plain_text", "text": "Ask the Architect"},
-                        "url": f"{console}/chat",
+                        "action_id": "open_agenticos",
+                        "text": {"type": "plain_text", "text": "Ask AgenticOS"},
+                        "url": f"{console}/chat?new=slack&answerer=agenticos",
                     },
                 ],
             }

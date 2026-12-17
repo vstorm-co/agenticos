@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { toast } from "sonner";
 
+import * as workspaceUpload from "@/lib/workspace-upload";
 import { messageOf } from "./composer-editor";
 import { MainChatContext } from "./main-chat-context";
 import { ChatInput, type ComposerDictation } from "./chat-input";
@@ -275,6 +276,23 @@ describe("ChatInput paste", () => {
 
     expect(onSend).toHaveBeenCalledWith("why does this fail?", ["f-1"], [uploaded()], undefined);
   });
+
+  it("sends a paste on its own as the request, not as a file to analyse", async () => {
+    const onSend = vi.fn();
+    render(<ChatInput onSend={onSend} />);
+
+    await userEvent.click(screen.getByRole("textbox"));
+    await userEvent.paste(LONG);
+    await screen.findByText("pasted-2026-08-08.txt");
+    await userEvent.click(screen.getByRole("button", { name: "Send message" }));
+
+    expect(onSend).toHaveBeenCalledWith(
+      "The pasted text is my request - do what it asks.",
+      ["f-1"],
+      [uploaded()],
+      undefined,
+    );
+  });
 });
 
 /**
@@ -367,8 +385,8 @@ describe("ChatInput attachments", () => {
       read_status: "pending",
     });
     state.upload.mockResolvedValueOnce(pdf);
-    state.info.mockResolvedValueOnce(pdf);
-    state.info.mockResolvedValue({ ...pdf, read_status: "ready", preview: "# Contract" });
+    const parsed = Promise.withResolvers<FileUploadResponse>();
+    state.info.mockResolvedValueOnce(pdf).mockReturnValue(parsed.promise);
     const { container } = render(<ChatInput onSend={vi.fn()} agentId="agent-1" />);
 
     await userEvent.upload(
@@ -383,9 +401,60 @@ describe("ChatInput attachments", () => {
     // The agent decides which reader reads it.
     expect(state.upload).toHaveBeenCalledWith(expect.any(File), "agent-1", false);
 
+    parsed.resolve({ ...pdf, read_status: "ready", preview: "# Contract" });
     await waitFor(() => expect(screen.queryByText("Reading…")).toBeNull());
     expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
     expect(state.info).toHaveBeenCalledWith("f-pdf");
+  });
+
+  it("keeps a slow poll alive while another upload completes and retries a missed read", async () => {
+    const first = uploaded({ id: "first", filename: "first.pdf", read_status: "pending" });
+    const second = uploaded({ id: "second", filename: "second.pdf", read_status: "pending" });
+    state.upload.mockResolvedValueOnce(first).mockResolvedValueOnce(second);
+    const slow = Promise.withResolvers<FileUploadResponse>();
+    state.info.mockImplementation((id) => {
+      if (id === first.id) return slow.promise;
+      if (state.info.mock.calls.length === 2) return Promise.reject(new Error("offline"));
+      return Promise.resolve({ ...second, read_status: "failed" });
+    });
+    const { container } = render(<ChatInput onSend={vi.fn()} />);
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await userEvent.upload(input, new File(["a"], first.filename, { type: "application/pdf" }));
+    await waitFor(() => expect(state.info).toHaveBeenCalledWith(first.id));
+    await userEvent.upload(input, new File(["b"], second.filename, { type: "application/pdf" }));
+    expect(await screen.findByText("Could not be read")).toBeVisible();
+    expect(screen.getByText("Reading…")).toBeVisible();
+    expect(state.info.mock.calls.map(([id]) => id)).toEqual(["first", "second", "second"]);
+    slow.resolve({ ...first, read_status: "ready" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled());
+  });
+
+  it("checks straight away on reconnect and stops checking a removed file", async () => {
+    const file = uploaded({ filename: "brief.pdf", read_status: "pending" });
+    state.upload.mockResolvedValueOnce(file);
+    const slow = Promise.withResolvers<FileUploadResponse>();
+    state.info.mockResolvedValueOnce(file).mockReturnValue(slow.promise);
+    const { container } = render(<ChatInput onSend={vi.fn()} />);
+    await act(async () => {
+      pick(
+        container.querySelector<HTMLInputElement>('input[type="file"]')!,
+        new File(["a"], file.filename, { type: "application/pdf" }),
+      );
+    });
+    expect(state.info).toHaveBeenCalledTimes(1);
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    fireEvent(document, new Event("visibilitychange"));
+    expect(state.info).toHaveBeenCalledTimes(1);
+    hidden.mockRestore();
+    fireEvent(document, new Event("visibilitychange"));
+    // The online event often follows tab activation before the first response.
+    fireEvent(window, new Event("online"));
+    expect(state.info).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: /remove.*brief.pdf/i }));
+    await act(async () => slow.resolve(file));
+    fireEvent(window, new Event("online"));
+    expect(state.info).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("Reading…")).toBeNull();
   });
 
   it("says a file the parser could not read failed, with the reason on hover", async () => {
@@ -456,6 +525,41 @@ describe("ChatInput attachments", () => {
     expect(screen.queryByText("pasted-2026-08-08.txt")).toBeNull();
     expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
   });
+  it("sends a large file to the attached chat container and puts only the path in the composer", async () => {
+    const send = vi.fn();
+    const file = new File([], "archive.bin");
+    Object.defineProperty(file, "size", { value: 3 * 1024 ** 3 });
+    const { container } = render(<ChatInput onSend={send} containerConversationId="chat" />);
+    const uploader = vi
+      .spyOn(workspaceUpload, "uploadWorkspaceFile")
+      .mockImplementation(async (url, _file, path, progress) => {
+        expect(url).toBe("/conversations/chat/workspace/parts");
+        expect(path).toBe(file.name);
+        progress.onPercent(40);
+        return "uploads/ref_archive.bin";
+      });
+    await userEvent.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, file);
+    await waitFor(() =>
+      expect(messageOf(screen.getByRole("textbox"))).toContain("uploads/ref_archive.bin"),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Send message" }));
+    expect(send.mock.calls[0]?.[0]).toBe('"uploads/ref_archive.bin"');
+    expect(state.upload).not.toHaveBeenCalled();
+    uploader.mockRestore();
+  });
+
+  it("keeps a large file out of a shared project when sharing is declined", async () => {
+    const consent = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const file = new File([], "private.bin");
+    Object.defineProperty(file, "size", { value: 3 * 1024 ** 3 });
+    const { container } = render(<ChatInput onSend={vi.fn()} containerProjectId="project" />);
+    await userEvent.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, file);
+    expect(consent).toHaveBeenCalledOnce();
+    expect(state.upload).not.toHaveBeenCalled();
+    expect(messageOf(screen.getByRole("textbox"))).toBe("");
+    consent.mockRestore();
+  });
+
   it("refuses a file over the chat ceiling without uploading it", async () => {
     // #498. The composer checked against a default of 50MB while the server
     // refused at 10, so a 20MB file passed here, was read, was sent in full and
@@ -1091,6 +1195,40 @@ it("keeps the composer's layout when it is focused, and an unsent draft when foc
   expect(onSend).toHaveBeenCalledWith("Phone draft", undefined, undefined, undefined);
 });
 
+it.each([true, false])(
+  "dismisses only the touch keyboard after each send (touch=%s)",
+  async (touch) => {
+    const media = window.matchMedia("");
+    const match = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...media,
+      media: query,
+      matches: touch && query === "(pointer: coarse)",
+    }));
+    try {
+      const onSend = vi.fn();
+      render(<ChatInput onSend={onSend} />);
+      const editor = screen.getByRole("textbox");
+      const form = editor.closest("form");
+      if (!form) throw new Error("Missing composer form");
+      await userEvent.click(editor);
+      fireEvent.submit(form);
+      expect(editor).toHaveFocus();
+      expect(onSend).not.toHaveBeenCalled();
+      for (const text of ["First", "Second"]) {
+        await userEvent.type(editor, text);
+        expect(editor).toHaveFocus();
+        // The chat dock prevents mousedown from moving focus to Send.
+        fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+        expect(onSend).toHaveBeenLastCalledWith(text, undefined, undefined, undefined);
+        expect(document.activeElement === editor).toBe(!touch);
+      }
+      expect(onSend).toHaveBeenCalledTimes(2);
+    } finally {
+      match.mockRestore();
+    }
+  },
+);
+
 it("does not take touch-keyboard focus on arrival or when a reply finishes", async () => {
   const originalMatchMedia = window.matchMedia;
   const original = originalMatchMedia("");
@@ -1336,4 +1474,59 @@ describe("the empty box", () => {
     render(<ChatInput onSend={vi.fn()} />);
     expect(screen.getByRole("textbox", { name: "Message your agent" })).toBeInTheDocument();
   });
+});
+
+describe("draft recovery", () => {
+  it("preserves an attached file while waiting for the picker and restores only text after send", async () => {
+    const file = uploaded({ filename: "notes.txt", size: 2 });
+    state.upload.mockResolvedValue(file);
+    const onSend = vi.fn();
+    const { container, rerender } = render(<ChatInput onSend={onSend} missingRecipient />);
+    pick(
+      container.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(["hi"], "notes.txt", { type: "text/plain" }),
+    );
+    await screen.findByText("notes.txt");
+    const editor = screen.getByRole("textbox");
+    await userEvent.type(editor, "first{Enter}");
+    expect(screen.getByText("notes.txt")).toBeVisible();
+    expect(onSend).not.toHaveBeenCalled();
+    rerender(<ChatInput onSend={onSend} agentId="a-1" />);
+    fireEvent.keyDown(editor, { key: "Enter" });
+    expect(onSend).toHaveBeenCalledWith("first", [file.id], [file], undefined);
+    fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
+    expect(messageOf(editor)).toBe("first");
+    expect(screen.queryByText("notes.txt")).toBeNull();
+  });
+
+  it("keeps a list editable until a recipient is available", async () => {
+    const onSend = vi.fn();
+    const { rerender } = render(<ChatInput onSend={onSend} missingRecipient />);
+    const editor = screen.getByRole("textbox");
+    await userEvent.type(editor, "- one{Shift>}{Enter}{/Shift}two{Enter}");
+    expect(messageOf(editor)).toBe("- one\n- two");
+    expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
+    expect(onSend).not.toHaveBeenCalled();
+    rerender(<ChatInput onSend={onSend} agentId="a-1" />);
+    fireEvent.keyDown(editor, { key: "Enter" });
+    expect(onSend.mock.calls[0]?.[0]).toBe("- one\n- two");
+    expect(messageOf(editor)).toBe("");
+  });
+
+  it.each([{ metaKey: true }, { ctrlKey: true }])(
+    "restores cleared text once in the same conversation with %j",
+    async (modifier) => {
+      const onSend = vi.fn();
+      const { rerender } = render(<ChatInput onSend={onSend} undoScope="c-1" />);
+      const editor = screen.getByRole("textbox");
+      await userEvent.type(editor, "first{Enter}");
+      fireEvent.keyDown(editor, { key: "z", ...modifier });
+      expect(messageOf(editor)).toBe("first");
+      expect(onSend).toHaveBeenCalledOnce();
+      fireEvent.keyDown(editor, { key: "Enter" });
+      rerender(<ChatInput onSend={onSend} undoScope="c-2" />);
+      fireEvent.keyDown(editor, { key: "z", ...modifier });
+      expect(messageOf(editor)).toBe("");
+    },
+  );
 });

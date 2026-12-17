@@ -21,7 +21,7 @@ from uuid import uuid4
 import pytest
 
 from app.core.config import settings
-from app.core.exceptions import AlreadyExistsError, BadRequestError
+from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
 from app.repositories import rag_document_repo
 from app.repositories import sync_log as sync_log_repo
@@ -303,6 +303,7 @@ async def test_an_uploaded_document_is_queued_for_parsing_on_the_session_that_wr
     storage = SimpleNamespace(save=AsyncMock(return_value="rag/handbooks/policy.txt"))
     monkeypatch.setattr("app.services.rag_document.get_file_storage", lambda: storage)
 
+    monkeypatch.setattr(session, "scalar", AsyncMock(return_value=None))
     accepted = await RAGDocumentService(session).dispatch_upload(
         ctx=AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
         collection=collection,
@@ -663,3 +664,50 @@ async def test_a_scheduled_runs_log_is_opened_with_nothing_queued(session, monke
     assert create.await_args.kwargs["triggered_by_user_id"] is None
     assert create.await_args.kwargs["collection_name"] == "handbooks"
     queued.assert_not_awaited()
+
+
+async def test_picture_retry_preserves_settings_warning_and_dispatches_once(
+    session, queued, monkeypatch, tmp_path: Path
+) -> None:
+    document = _failed_document()
+    document.status = "done"
+    document.vector_document_id = "published"
+    document.ingestion_warnings = {"image_description": {"failed": 1, "total": 8}}
+    document.ingestion_config = {"describe_images": True, "chunk_size": 713}
+    monkeypatch.setattr(settings, "MEDIA_DIR", str(tmp_path))
+    monkeypatch.setattr(rag_document_repo, "get_by_id", AsyncMock(return_value=document))
+    claim = AsyncMock(side_effect=[document, None])
+    monkeypatch.setattr(rag_document_repo, "update_status", claim)
+    monkeypatch.setattr(rag_document_repo, "is_parsing", AsyncMock(return_value=False))
+    storage = SimpleNamespace(load=AsyncMock(return_value=b"original"))
+    monkeypatch.setattr("app.services.rag_document.get_file_storage", lambda: storage)
+    service = RAGDocumentService(session)
+    take_settings = AsyncMock()
+    monkeypatch.setattr(service, "_take_current_settings", take_settings)
+
+    await service.retry_ingestion(str(document.id), pictures_only=True)
+    with pytest.raises(NotFoundError):
+        await service.retry_ingestion(str(document.id), pictures_only=True)
+    take_settings.assert_not_awaited()
+    assert claim.await_args is not None
+    assert claim.await_args.kwargs["clear_ingestion_warnings"] is False
+    assert claim.await_args.kwargs["expected_attempt"] == 1
+    assert claim.await_args.kwargs["ingestion_config"] == document.ingestion_config
+    [(_, task, payload, _)] = queued
+    assert task == jobs.INGEST_DOCUMENT
+    assert isinstance(payload, jobs.IngestDocument)
+    assert payload.retry_pictures and payload.attempt == 2
+
+
+@pytest.mark.parametrize(("status", "failed"), [("done", 0), ("error", 1), ("processing", 1)])
+async def test_picture_retry_requires_a_finished_index_with_gaps(
+    session, queued, monkeypatch, status: str, failed: int
+) -> None:
+    doc = _failed_document()
+    doc.status = status
+    doc.vector_document_id = "published"
+    doc.ingestion_warnings = {"image_description": {"failed": failed, "total": 2}}
+    monkeypatch.setattr(rag_document_repo, "get_by_id", AsyncMock(return_value=doc))
+    with pytest.raises(BadRequestError):
+        await RAGDocumentService(session).retry_ingestion(str(doc.id), pictures_only=True)
+    assert not queued

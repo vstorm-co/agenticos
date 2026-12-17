@@ -139,6 +139,16 @@ for (const theme of ["light", "dark"] as const) {
               .toBeGreaterThanOrEqual(43.5);
           }
           await expect(composer.locator('[data-tour="chat-workspace-open"]')).toHaveCount(0);
+          // With the buttons in the top bar the answer gets both margins back.
+          const transcript = scroller.locator("[data-main-transcript]");
+          await expect
+            .poll(() =>
+              transcript.evaluate((element) => {
+                const style = getComputedStyle(element);
+                return style.paddingInlineStart === style.paddingInlineEnd;
+              }),
+            )
+            .toBe(true);
           // Approvals stay in sight in the composer's row, never behind the menu.
           await expect(actions.getByRole("button", { name: /^Permission mode:/ })).toBeVisible();
           await controls.click();
@@ -247,10 +257,9 @@ for (const theme of ["light", "dark"] as const) {
         await expect.poll(async () => (await receipt.boundingBox())?.y).toBeCloseTo(revealed.y, 0);
         await expect(receipt).toContainText("List");
         await expect(receipt).toContainText("Short");
-        await expect(page.getByRole("button", { name: /Thought/ }).first()).toHaveAttribute(
-          "aria-expanded",
-          "false",
-        );
+        // A turn that only thought, asked and answered leaves no thinking line
+        // over its answer: the answer is what came of it.
+        await expect(page.getByText(/^Thought/)).toHaveCount(0);
         await expect
           .poll(async () => (await composer.boundingBox())?.y)
           .toBeCloseTo(inputBefore.y, 0);
@@ -260,10 +269,7 @@ for (const theme of ["light", "dark"] as const) {
         await expect(receipt).toContainText("List");
         await expect(receipt).toContainText("Short");
         await expect(page.locator("[data-question-pending]")).toHaveCount(0);
-        await expect(page.getByRole("button", { name: /Thought/ }).first()).toHaveAttribute(
-          "aria-expanded",
-          "false",
-        );
+        await expect(page.getByText(/^Thought/)).toHaveCount(0);
         await expect(page.locator("html")).toHaveClass(theme === "dark" ? /\bdark\b/ : /\blight\b/);
       } finally {
         const removed = await page.request.delete(`/api/conversations/${conversationId}`);
@@ -463,8 +469,17 @@ for (const theme of ["light", "dark"] as const) {
     const secondFinding = inbox.getByText("Review useful Inbox finding 2", { exact: true });
     await expect(inbox).toHaveAttribute("aria-busy", "false");
     await expect(inbox.locator("li")).toHaveCount(2);
-    await expect(firstFinding).toBeVisible();
-    await expect(secondFinding).toBeHidden();
+    const track = inbox.locator("ul");
+    await expect(track).toHaveCSS("overflow-y", "hidden");
+    await expect(track).toHaveCSS("overscroll-behavior-x", "none");
+    await expect(track).toHaveCSS("touch-action", /pan-x/);
+    await expect(firstFinding).toBeInViewport();
+    await expect(secondFinding).not.toBeInViewport();
+    await track.evaluate((list) => list.scrollTo({ left: list.clientWidth, behavior: "instant" }));
+    await expect(secondFinding).toBeInViewport();
+    await expect(firstFinding).not.toBeInViewport();
+    await track.evaluate((list) => list.scrollTo({ left: 0, behavior: "instant" }));
+    await expect(firstFinding).toBeInViewport();
     const controls = page
       .locator("[data-phone-chat-bar]")
       .getByRole("button", { name: "Chat controls", exact: true });
@@ -484,13 +499,16 @@ for (const theme of ["light", "dark"] as const) {
     await expect(settings).toBeVisible();
     await settings.getByRole("button", { name: "Close", exact: true }).click();
     await expect(settings).toHaveCount(0);
-    const populated = await composer.boundingBox();
+    // The text the person writes in stays put; an empty inbox only leaves its
+    // line's room above the box.
+    const editor = page.locator(".chat-input-editor");
+    const populated = await editor.boundingBox();
     const input = page.getByRole("textbox", { name: /^Message / });
     await input.focus();
     await expect(input).toBeFocused();
     await expect(firstFinding).toBeVisible();
-    await expect(secondFinding).toBeHidden();
-    expect((await composer.boundingBox())?.y).toBeCloseTo(populated?.y ?? -1, 0);
+    await expect(secondFinding).not.toBeInViewport();
+    expect((await editor.boundingBox())?.y).toBeCloseTo(populated?.y ?? -1, 0);
     showInbox = false;
     const suggestionsLoaded = page.waitForResponse(
       (response) => response.url().endsWith("/api/me/suggestions") && response.ok(),
@@ -498,9 +516,9 @@ for (const theme of ["light", "dark"] as const) {
     await page.reload();
     await suggestionsLoaded;
     await expect(inbox).toHaveCount(0);
-    await expect(page.locator("[data-chat-welcome-notice]")).toHaveCount(0);
+    await expect(page.locator("[data-chat-home-inbox] li")).toHaveCount(0);
     await expect
-      .poll(async () => (await composer.boundingBox())?.y)
+      .poll(async () => (await editor.boundingBox())?.y)
       .toBeCloseTo(populated?.y ?? -1, 0);
     const before = await composer.boundingBox();
     await page.getByRole("textbox", { name: /^Message / }).fill("An editable draft");

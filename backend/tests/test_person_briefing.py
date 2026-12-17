@@ -5,6 +5,8 @@ The runner's wiring - which account, which zone wins - is
 and the account fields it is written from.
 """
 
+import zoneinfo
+
 import pytest
 from pydantic import ValidationError
 
@@ -80,6 +82,16 @@ class TestTheAccountFields:
     def test_a_zone_is_kept_when_it_exists(self):
         assert UserUpdate(time_zone="Europe/Warsaw").time_zone == "Europe/Warsaw"
         assert UserUpdate(time_zone=None).time_zone is None
+
+    def test_a_legacy_alias_a_browser_reports_is_kept_without_the_systems_zones(self):
+        """The slim trixie image's tzdata lacks `Asia/Saigon`; the `tzdata` package has it."""
+        zoneinfo.ZoneInfo.clear_cache()
+        zoneinfo.reset_tzpath(to=[])
+        try:
+            assert UserUpdate(time_zone="Asia/Saigon").time_zone == "Asia/Saigon"
+        finally:
+            zoneinfo.reset_tzpath()
+            zoneinfo.ZoneInfo.clear_cache()
 
     @pytest.mark.parametrize("zone", ["Europe/Nowhere", "../etc/passwd", ""])
     def test_a_zone_that_does_not_exist_is_refused_rather_than_read_wrong_every_run(self, zone):

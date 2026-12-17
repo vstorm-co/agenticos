@@ -363,7 +363,8 @@ def build_artifacts_toolset(
         (`window.mermaid`) for diagrams; three.js as ES modules through an import map
         (`"three": "./lib/three-0.186.0/three.module.js"`, with
         `lib/three-0.186.0/three.core.js` beside it and
-        `lib/three-0.186.0/addons/controls/OrbitControls.js` under `three/addons/`);
+        `lib/three-0.186.0/addons/controls/OrbitControls.js` under `three/addons/`, the
+        only addon served);
         a map through `lib/leaflet-1.9.4/leaflet.css`, `lib/leaflet-1.9.4/leaflet.js`
         and `lib/agenticos-map-2.js` (`AOMap.itinerary`: numbered pins in order, on the
         deployment's map tiles or as an outline without them - its own layout, so no

@@ -1,5 +1,5 @@
 ---
-source_sha: "75bae4cfb6e0"
+source_sha: "1476ac6b0e64"
 title: "Datasets"
 description: "Datasets enthalten die Fragen, an denen ein Agent getestet wird: versionierte Fälle, von Hand geschrieben, aus CSV oder JSONL importiert oder aus einer bewerteten Antwort übernommen."
 ---
@@ -160,7 +160,7 @@ Stoppen Sie alte API- und Worker-Prozesse vor Migration `0374_case_from_conversa
 als eine neue Version hinzu. Der Import gilt ganz oder gar nicht: Ist eine Zeile
 ungültig, wird keine hinzugefügt, und die Ablehnung nennt jede ungültige Zeile,
 damit Sie die Datei korrigieren und es erneut versuchen können. Eine Datei ist
-höchstens 10 MB groß und hat höchstens 10.000 Zeilen
+höchstens 100 MiB groß und hat höchstens 10.000 Zeilen
 (`DATASET_IMPORT_MAX_BYTES`, `DATASET_IMPORT_MAX_ROWS`), und ein Dataset enthält
 höchstens 10.000 Fälle. Ein Wert, der zu tief verschachtelt ist, um ihn zu lesen,
 lehnt seine Zeile ab. In der
@@ -201,8 +201,10 @@ Export wird im [Audit-Log](governance.md#audit) festgehalten.
 
 Es gibt zwei Wege, und beide erzeugen denselben Fall:
 
-- **Im Chat** bewerten Sie die Antwort, und die Bewertung entscheidet, als was
-  sie behalten wird. Nach einem Daumen nach oben bietet die Bestätigung **Zum
+- **Im Chat** bewerten Sie die Antwort - **War das hilfreich?** unter der
+  neuesten Antwort oder **Diese Antwort bewerten** in ihrem Menü **⋯** -, und
+  die Bewertung entscheidet, als was sie behalten wird. **Zum Dataset
+  hinzufügen** im selben Menü fragt, als was sie behalten wird. Nach einem Daumen nach oben bietet die Bestätigung **Zum
   Dataset hinzufügen** an: Dataset wählen, und die Antwort wird als
   Referenzantwort behalten; die Bestätigung bleibt zehn Sekunden stehen, lange
   genug, um danach zu greifen. Nach einem Daumen nach unten bietet der Dialog,
@@ -245,7 +247,8 @@ In beiden Fällen entsteht der Fall aus diesem Zug:
   (die erfolgreichen, die etwas ändern, kein gescheiterter Aufruf und keiner,
   den ihr Agent als nur lesend deklariert), und eine Antwort ohne Text wird als
   diese allein behalten;
-- der neueste Kommentar zu einem Daumen nach unten wird zur Notiz.
+- der neueste Kommentar zu einem Daumen nach unten wird zur Notiz; fehlt er, wird
+  es das neueste [`bad`-Ergebnis](authoring.md#outcomes) des Runs.
 
 Beide Wege sehen nur Mitglieder, die ein Dataset bearbeiten dürfen. Die
 Nachricht muss zu Ihrer Organisation gehören, und Sie müssen sie lesen dürfen:

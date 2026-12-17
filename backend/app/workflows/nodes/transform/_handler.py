@@ -73,6 +73,7 @@ class SetField(_Config):
     expression: str = Field(
         min_length=1,
         max_length=_expr.MAX_EXPRESSION_LENGTH,
+        json_schema_extra={"x-expression": "item"},
         description="A JMESPath expression over the item, such as item.first_name",
     )
 

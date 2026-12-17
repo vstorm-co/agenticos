@@ -33,10 +33,13 @@ from app.agents.capabilities.knowledge._self_query import (
     infer_filters_from_query,
 )
 from app.agents.deps import AgentDeps
+from app.agents.manifest import _settings as recorded_settings
+from app.agents.model_fallback import inherited_model
 from app.agents.observability import inherited_instrumentation
 from app.core.exceptions import NotFoundError
 from app.db.session import get_db_context
 from app.services.file_storage import get_file_storage
+from app.services.rag.activity import single_call
 from app.services.rag.filters import DocumentType, RetrievalFilters, Source
 from app.services.rag.models import ParentContextMode
 from app.services.rag.query_analysis import GenerateText, QueryAnalysisMode, QueryExpansionFailed
@@ -118,7 +121,7 @@ def _model_generate(ctx: RunContext[AgentDeps]) -> GenerateText | None:
     Returns `None` for a realtime model, which cannot serve a request-response
     call; `plan_queries` then degrades to the plain query.
     """
-    model = ctx.model
+    model = inherited_model(ctx)
     if not isinstance(model, Model):
         return None
     # Traced as the host run is traced - its Logfire project and its content
@@ -129,12 +132,19 @@ def _model_generate(ctx: RunContext[AgentDeps]) -> GenerateText | None:
     model_settings = run_model_settings(ctx)
 
     async def generate(prompt: str) -> str:
-        try:
-            result = await agent.run(
-                prompt, usage_limits=_EXPANSION_LIMITS, model_settings=model_settings
-            )
-        except _EXPECTED_EXPANSION_FAILURES as exc:
-            raise QueryExpansionFailed(type(exc).__name__) from exc
+        async with single_call(
+            "query_expansion",
+            model.model_name,
+            model.system,
+            {"prompt": prompt, "settings": recorded_settings(model_settings)},
+        ) as call:
+            try:
+                result = await agent.run(
+                    prompt, usage_limits=_EXPANSION_LIMITS, model_settings=model_settings
+                )
+            except _EXPECTED_EXPANSION_FAILURES as exc:
+                raise QueryExpansionFailed(type(exc).__name__) from exc
+            call.response = result.output
         return result.output
 
     return generate
@@ -299,7 +309,7 @@ def build_knowledge_toolset(
             # the runner, not read as an unavailable search. At a budget cap the
             # inference returns None and the search runs unfiltered.
             inferred = await infer_filters_from_query(
-                ctx.model,
+                inherited_model(ctx),
                 query,
                 organizational_units=units,
                 instrument=inherited_instrumentation(ctx.agent),

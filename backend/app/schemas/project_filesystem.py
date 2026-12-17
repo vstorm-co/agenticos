@@ -26,7 +26,8 @@ class FsList(FsPath):
 
 class FsRead(FsPath):
     op: Literal["read"]
-    offset: int = Field(default=0, ge=0, le=MAX_FILE_BYTES)
+    # Reading an existing container file still returns at most one bounded chunk.
+    offset: int = Field(default=0, ge=0, le=2**53 - 1)
     count: int = Field(default=CHUNK_BYTES, ge=0, le=CHUNK_BYTES)
 
 

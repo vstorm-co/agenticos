@@ -15,10 +15,13 @@ from app.db.models.conversation_task import ConversationTask, ConversationTurnCl
 from app.db.models.coding_task_change import CodingTaskChange
 from app.db.models.chat_file import ChatFile
 from app.db.models.message_rating import MessageRating
+from app.db.models.message_reaction import MessageReaction
+from app.db.models.run_outcome import RunOutcomeReport
 from app.db.models.rag_document import RAGDocument
 from app.db.models.rag_document_claim import RAGDocumentClaim
 from app.db.models.rag_document_picture import RAGDocumentPicture
 from app.db.models.rag_image_description import RAGImageDescription
+from app.db.models.rag_model_call import RagModelCall
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
 from app.db.models.conversation_favourite import ConversationFavourite
@@ -121,12 +124,26 @@ from app.db.models.credential import ModelProfile
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.context import ContextFile, ContextMode
 from app.db.models.context_proposal import ContextProposal
-from app.db.models.memory import AgentMemoryFile
-from app.db.models.memory_claim import MemoryClaim, MemoryScopeState
+from app.db.models.memory import AgentMemoryFile, MemoryNoteRevision
+from app.db.models.memory_claim import (
+    MemoryClaim,
+    MemoryClaimEvidence,
+    MemoryClaimRevision,
+    MemoryInboxDecision,
+    MemoryInboxRule,
+    MemoryMailEvent,
+    MemoryMailSource,
+    MemoryObject,
+    MemoryObjectBackfill,
+    MemoryObjectMerge,
+    MemoryScopeState,
+    SharedMemoryNote,
+)
 from app.db.models.primary_conversation import PrimaryConversation
 from app.db.models.system_agent_profile import SystemAgentProfile
 from app.db.models.virtual_table import (
     VirtualTable,
+    VirtualTableCounter,
     VirtualTableMedia,
     VirtualTableOutbox,
     VirtualTableReceipt,
@@ -134,6 +151,9 @@ from app.db.models.virtual_table import (
     VirtualTableRecordHistory,
     VirtualTableSchemaVersion,
 )
+from app.db.models.table_column_fill import TableColumnFill, TableFillAttempt
+from app.db.models.table_import import TableImport
+from app.db.models.record_comment import RecordComment, RecordCommentAnswer
 from app.db.models.table_view import TableView
 from app.db.models.skill import Skill, SkillResource
 from app.db.models.skill_usage import RunSkillUse
@@ -311,10 +331,13 @@ __all__ = [
     "ToolCall",
     "ChatFile",
     "MessageRating",
+    "MessageReaction",
+    "RunOutcomeReport",
     "RAGDocument",
     "RAGDocumentClaim",
     "RAGDocumentPicture",
     "RAGImageDescription",
+    "RagModelCall",
     "SyncLog",
     "SyncSource",
     "AgentPin",
@@ -422,16 +445,33 @@ __all__ = [
     "ContextMode",
     "AgentMemoryFile",
     "MemoryClaim",
+    "MemoryClaimEvidence",
+    "MemoryClaimRevision",
+    "MemoryInboxDecision",
+    "MemoryInboxRule",
+    "MemoryMailEvent",
+    "MemoryMailSource",
+    "MemoryNoteRevision",
+    "MemoryObject",
+    "MemoryObjectBackfill",
+    "MemoryObjectMerge",
+    "SharedMemoryNote",
     "MemoryScopeState",
     "PrimaryConversation",
     "SystemAgentProfile",
     "VirtualTable",
+    "VirtualTableCounter",
     "VirtualTableMedia",
     "VirtualTableOutbox",
     "VirtualTableReceipt",
     "VirtualTableRecord",
     "VirtualTableRecordHistory",
     "VirtualTableSchemaVersion",
+    "TableColumnFill",
+    "TableFillAttempt",
+    "TableImport",
+    "RecordComment",
+    "RecordCommentAnswer",
     "TableView",
     "RunSkillUse",
     "Skill",

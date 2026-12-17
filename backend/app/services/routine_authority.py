@@ -99,11 +99,12 @@ def _platform_tool_names() -> dict[str, str]:
     """Each platform tool's name on its server, by the name a run's model calls it."""
     # Imported here: the platform's tools reach workflow execution, whose node
     # handlers import the agent registry, which this module imports.
-    from app.services.platform_mcp import platform_tool_catalog
+    from app.services.platform_mcp import agent_platform_tool_catalog
 
     prefix = tool_prefix(PLATFORM_MCP_NAME)
     return {
-        fitted_tool_name(f"{prefix}_{tool.name}"): tool.name for tool in platform_tool_catalog()
+        fitted_tool_name(f"{prefix}_{tool.name}"): tool.name
+        for tool in agent_platform_tool_catalog()
     }
 
 

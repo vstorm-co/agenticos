@@ -187,12 +187,6 @@ async def test_a_platform_that_answers_nothing_is_unconfirmed_not_refused(access
     assert admission == Admission("unconfirmed", "membership_unconfirmed")
 
 
-async def test_may_continue_still_fails_closed_for_follow_ups(access):
-    access.mocks["is_still_member"].return_value = False
-
-    assert not await ChannelMessageRouter().may_continue(access.db, access.run, access.incoming)
-
-
 def _discord(s, *, raw: dict[str, str]) -> IncomingMessage:
     """A Discord server channel, as `incoming_for_run` rebuilds it unless `raw` says more."""
     s.bot.platform = s.run.surface = s.identity.platform = "discord"

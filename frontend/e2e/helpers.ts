@@ -288,7 +288,9 @@ export function pageHeading(page: Page, name?: string | RegExp): Locator {
  * agent v1"), never the agent's own state.
  */
 export function pageStatus(page: Page): Locator {
-  return page.getByRole("main").locator("div:has(> h1) > [data-status-ring]");
+  // Inside the title row, not its child: an icon with an audience mark is
+  // wrapped so the mark can sit on its corner.
+  return page.getByRole("main").locator("div:has(> h1) [data-status-ring]");
 }
 
 /**
@@ -529,6 +531,12 @@ export async function gotoRoleMatrix(page: Page): Promise<void> {
     .getByRole("navigation", { name: "Organizations", exact: true })
     .getByRole("link", { name: "Roles", exact: true })
     .click();
+  await openPermissionMatrix(page);
+}
+
+/** The roles page leads with what each role means; the matrix is folded under it. */
+export async function openPermissionMatrix(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /^Show permissions/ }).click();
   await expect(page.getByRole("region", { name: "Permission matrix", exact: true })).toBeVisible();
 }
 
@@ -568,7 +576,32 @@ export async function scopeInMatrix(
   return null;
 }
 
-/** The disclosure listing the organization's existing model profiles. */
+/** Expand the profile section only if its name field is still hidden. */
+export async function nameModelProfile(page: Page, label: string): Promise<void> {
+  const section = page.getByRole("button", { name: "Profile settings", exact: true });
+  await expect(section).toBeVisible();
+  if ((await section.getAttribute("aria-expanded")) !== "true") await section.click();
+  await page.locator('[id$="-add-model-label"]:visible').fill(label);
+}
+
+/**
+ * Unfolds the add-model form's endpoint settings. The key stays visible.
+ *
+ * An agent that already has a model keeps them folded behind a button; one with
+ * none shows them open. Waiting for either before deciding matters: the button
+ * renders a moment after a provider is picked, and checking for it sooner reads
+ * an unfolded form and then waits forever for a field the fold hides.
+ */
+export async function openConnectionSettings(page: Page): Promise<void> {
+  const fold = page.getByRole("button", { name: /^Connection settings ·/ });
+  const endpoint = page.locator('[id$="-add-model-endpoint"]:visible');
+  await expect(fold.or(endpoint).first()).toBeVisible();
+  if ((await fold.isVisible()) && (await fold.getAttribute("aria-expanded")) !== "true") {
+    await fold.click();
+  }
+  await expect(endpoint).toBeVisible();
+}
+
 export function savedModels(page: Page): Locator {
   return page.getByRole("radiogroup", { name: "Model" });
 }
@@ -578,9 +611,8 @@ export function savedModels(page: Page): Locator {
  *
  * Behind a disclosure on purpose — the panel leads with the form, because
  * choosing a model *is* choosing a provider, a model id and a key, and a list of
- * profiles somebody else created is not where that decision starts. `<details>`
- * has no ARIA role to aim at, so the summary is clicked by its own text, and
- * only when it is still shut: clicking it twice closes it again.
+ * profiles somebody else created is not where that decision starts. Open the list
+ * only when the target row is hidden.
  *
  * Shared rather than private to `models.spec.ts` because a model is what a spec
  * needs before it can publish anything at all: a draft created where the
@@ -623,6 +655,20 @@ export async function chooseLlamaParseKey(
   await key.click();
   await page.getByRole("option", { name: new RegExp(name) }).click();
   await expect(key).toHaveText(new RegExp(name));
+}
+
+/**
+ * Turn off what a new knowledge base starts with on - pictures described and
+ * scans read by a model - for a spec that has no image model to choose. Create
+ * waits for one while either is on.
+ */
+export async function readWithoutModel(dialog: Locator): Promise<void> {
+  const describe = dialog.getByRole("switch", { name: "Describe images", exact: true });
+  await describe.click();
+  await expect(describe).not.toBeChecked();
+  const scans = dialog.getByRole("switch", { name: "Read scanned pages (OCR)", exact: true });
+  await scans.click();
+  await expect(scans).not.toBeChecked();
 }
 
 export async function chooseEmbeddingKey(page: Page, dialog: Locator, name: string): Promise<void> {

@@ -309,6 +309,19 @@ case "${PROXY:-nginx}" in
     ;;
 esac
 
+# A host with the optional updater (deploy/updater) keeps its overlay: without
+# it, recreating the API drops the updater's socket, and the console's update
+# panel goes back to "not connected" after every deploy. Read the same way
+# `PROXY` is; a running updater's socket is enough when the file says nothing.
+UPDATE_STATE_DIR="${UPDATE_STATE_DIR:-$(env_value UPDATE_STATE_DIR)}"
+if [ -z "$UPDATE_STATE_DIR" ] && [ -S /run/agenticos-updater/agent.sock ]; then
+  UPDATE_STATE_DIR=/run/agenticos-updater
+fi
+if [ -n "$UPDATE_STATE_DIR" ]; then
+  export UPDATE_STATE_DIR
+  BACKEND+=(-f docker-compose-prod.updater.yml)
+fi
+
 
 # The supervisor must prove a binding through the same gateway the private
 # filesystem helper reaches. Keep it off the proxy network and opt in to an

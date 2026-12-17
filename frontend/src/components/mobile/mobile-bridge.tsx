@@ -5,7 +5,7 @@ import { MobilePushFocus } from "./notification-preferences";
 import { MobileSetupGate } from "./mobile-setup";
 import { NativeChrome } from "./native-chrome";
 
-import { useEffect, useEffectEvent, useMemo, useRef } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { useShellEvent } from "@/hooks/use-desktop";
@@ -23,13 +23,8 @@ import {
   type ShellInfo,
 } from "@/lib/desktop/shell";
 import { useRouter } from "@/lib/locale-navigation";
-import {
-  endActivity,
-  planActivities,
-  showActivity,
-  takeActivityAction,
-  type LiveActivity,
-} from "@/lib/mobile/live-activities";
+import { ActivitySync } from "@/lib/mobile/activity-sync";
+import { takeActivityAction, type LiveActivity } from "@/lib/mobile/live-activities";
 import { updateWidget } from "@/lib/mobile/widget";
 import { iphonePush, syncIphonePush } from "@/lib/mobile/apns";
 import { phonePushStatus, syncPhonePush } from "@/lib/mobile/push";
@@ -101,12 +96,12 @@ function Bridge({ shell }: { shell: ShellInfo }) {
 
   const live = useMemo<LiveActivity[]>(() => {
     const names = new Map(agents.map((agent) => [agent.id, agent.name]));
-    const waiting = approvals.map((approval): LiveActivity => ({
+    const waiting = (canDecide ? approvals : []).map((approval): LiveActivity => ({
       id: `approval:${approval.id}`,
       kind: "approval",
       title: actionPhrase(approval.tool_id),
       body: t("approvalTitle", { agent: approval.agent_name ?? t("anAgent") }),
-      path: APPROVALS_PATH,
+      path: `${APPROVALS_PATH}&approval=${encodeURIComponent(approval.id)}&approvalRun=${encodeURIComponent(approval.run_id)}`,
       approvalId: approval.id,
       approveLabel: t("reviewApproval"),
     }));
@@ -150,7 +145,7 @@ function Bridge({ shell }: { shell: ShellInfo }) {
             },
           ];
     return [...calling, ...waiting, ...asking, ...working];
-  }, [agents, approvals, runs, call, t, actionPhrase]);
+  }, [agents, approvals, canDecide, runs, call, t, actionPhrase]);
 
   // The sessions list names this app, not the webview's engine.
   useEffect(() => {
@@ -171,22 +166,8 @@ function Bridge({ shell }: { shell: ShellInfo }) {
     sync.catch((error: unknown) => reportShellFailure("could not sync push", error));
   }, [shell]);
 
-  const shown = useRef(new Map<string, string>());
-  useEffect(() => {
-    const { show, end } = planActivities(shown.current, live);
-    for (const activity of show) {
-      shown.current.set(activity.id, JSON.stringify(activity));
-      showActivity(activity).catch((error: unknown) =>
-        reportShellFailure("could not show a live activity", error),
-      );
-    }
-    for (const id of end) {
-      shown.current.delete(id);
-      endActivity(id).catch((error: unknown) =>
-        reportShellFailure("could not end a live activity", error),
-      );
-    }
-  }, [live]);
+  const [activities] = useState(() => new ActivitySync());
+  useEffect(() => activities.sync(live), [activities, live]);
 
   // The widget's counts, once both are read: a zero before the first answer,
   // or in place of a failed one, would be kept on the home screen as a fact.
@@ -197,23 +178,14 @@ function Bridge({ shell }: { shell: ShellInfo }) {
   const inFlight = runs.filter((run) => run.status === "running").length;
   useEffect(() => {
     if (!counted) return;
-    updateWidget({ approvals: waiting, running: inFlight, budget_left: budgetLeft }).catch(
-      (error: unknown) => reportShellFailure("could not update the widget", error),
-    );
-  }, [counted, waiting, inFlight, budgetLeft]);
+    updateWidget({
+      approvals: canDecide ? waiting : 0,
+      running: inFlight,
+      budget_left: budgetLeft,
+    }).catch((error: unknown) => reportShellFailure("could not update the widget", error));
+  }, [counted, canDecide, waiting, inFlight, budgetLeft]);
 
-  // Signed out, or the console gone: nothing it showed is live any more.
-  useEffect(() => {
-    const current = shown.current;
-    return () => {
-      for (const id of current.keys()) {
-        endActivity(id).catch((error: unknown) =>
-          reportShellFailure("could not end a live activity", error),
-        );
-      }
-      current.clear();
-    };
-  }, []);
+  useEffect(() => () => activities.stop(), [activities]);
 
   const act = () => {
     takeActivityAction()
@@ -237,11 +209,14 @@ function Bridge({ shell }: { shell: ShellInfo }) {
   useEffect(() => {
     actOnArrival();
     const onVisible = () => {
-      if (document.visibilityState === "visible") actOnArrival();
+      if (document.visibilityState === "visible") {
+        activities.foreground();
+        actOnArrival();
+      }
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
-  }, []);
+  }, [activities]);
   useShellEvent(SHELL_EVENTS.activity, act);
 
   return null;

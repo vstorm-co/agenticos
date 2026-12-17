@@ -55,11 +55,12 @@ The config refuses an unset `VAULT_MASTER_KEY` outside `local`/`development`.
 | `TIMEZONE` | `UTC` | IANA timezone (e.g. `UTC`, `Europe/Warsaw`, `America/New_York`) |
 | `MODELS_CACHE_DIR` | `./models_cache` | Directory for cached ML models |
 | `MEDIA_DIR` | `./media` | Directory for uploaded files |
-| `MAX_UPLOAD_SIZE_MB` | `50` | Knowledge-base document cap, and the number the whole-request ceiling below is derived from. A document at this size is chunked and embedded, not held in one piece |
+| `MAX_UPLOAD_SIZE_MB` | `100` | Per original in projects and knowledge bases, in MiB |
 | `APP_TASK_SCRATCH_DAYS` | `0` | Days an [App task](artifacts.md#app-tasks) may sit untouched before its own copies of its input files are removed. `0` keeps them until the task is deleted. Its answers, history and delivered files stay; a Project's files are never touched |
-| `CHAT_MAX_UPLOAD_SIZE_MB` | `10` | What may be attached in chat. Its own setting rather than the one above, because an attachment to an agent with no workspace is pasted whole into the prompt — so the two surfaces fail differently at the same size. Was a hardcoded 10 MiB no operator could raise ([#498](https://github.com/vstorm-co/agenticos/issues/498)); the frontend container reads the same `CHAT_MAX_UPLOAD_SIZE_MB` at runtime, so give both containers one value or the composer refuses a file the server would take |
+| `CHAT_MAX_UPLOAD_SIZE_MB` | `100` | MiB per chat attachment. Set the same value on the API and frontend containers |
 | `EMBED_MAX_UPLOAD_SIZE_MB` | `5` | What a **stranger** may upload to a hosted page. A ceiling on top of `CHAT_MAX_UPLOAD_SIZE_MB`, never a way past it |
-| `ML_MAX_UPLOAD_SIZE_MB` | `25` | What one call to the [ML services](ml-services.md) may submit — a document to parse, a scan to recognise, a recording to transcribe. Its own setting because the bytes are parsed or sent to an engine inside one request rather than written down, so the ceiling is about what a single synchronous call may occupy. It sits at the transcription client's own 25 MB, the smallest engine ceiling behind that surface |
+| `EMBED_MAX_PENDING_UPLOAD_MB` | `100` | Total MiB awaiting a message across all visitors to one hosted page. The page also accepts at most 100 pending files. |
+| `ML_MAX_UPLOAD_SIZE_MB` | `100` | MiB per [ML service](ml-services.md) upload. A processing engine may have a lower limit |
 | `ML_MAX_CONCURRENT_PARSES` | `4` | How many documents one worker parses at once for the [ML services](ml-services.md). A rate limit counts starts and cannot see what is still running, so without this a minute's allowance of OCR calls is that many recognitions in flight. Over it a caller is refused with a `Retry-After` rather than queued |
 | `DOCLING_MAX_RESULT_MB` | `256` | The largest Docling result a worker reads, at least `1`. With image description on, pictures come inside the result and the whole of it is parsed in memory, at about twice its size; a 40-page document with 30 pictures is about 90 MB. A larger result refuses the document and names this setting. See [Image description](file-processing.md#image-description) |
 | `BROWSER_CDP_ALLOWED_HOSTS` | `[]` (empty) | Hostnames a browsing agent may drive a Chromium at. A `cdp_url` comes from an agent spec, which anyone holding `edit` on that agent writes, so the address is tenant-controlled and the request is this deployment's - the reason this is an allowlist rather than the SSRF guard every other tenant-supplied URL goes through. That guard admits only _public_ addresses, so it refuses the isolated browser service on the deployment's own network that [the capability](reference/capabilities.md#browser-automation) tells you to run, and accepts a CDP debugger exposed to the internet, which is worse. Matching is exact and case-folded, with no globs. Empty refuses browser automation outright |
@@ -79,13 +80,13 @@ The config refuses an unset `VAULT_MASTER_KEY` outside `local`/`development`.
 | `CHAT_CONVERT_OUTPUT_MAX_BYTES` | `20971520` (20 MiB) | Ceiling on a conversion's output file, checked before it is read back |
 | `CHAT_TIFF_MAX_INLINE_PAGES` | `10` | How many pages of a multi-page TIFF are converted to PNG and shown to the model |
 | `CHAT_IMAGE_MAX_PIXELS` | `40000000` (~40 MP) | Per-image pixel bound checked before a TIFF page is decoded — a decompression-bomb guard |
-| `CHAT_ARCHIVE_MEMBER_MAX_BYTES` | `52428800` (50 MiB) | Decompressed-size cap per member of a ZIP-backed office file (ODF, PPTX) |
+| `CHAT_ARCHIVE_MEMBER_MAX_BYTES` | `104857600` (100 MiB) | Decompressed-size cap per member of a ZIP-backed office file (ODF, PPTX) |
 | `CHAT_ARCHIVE_TOTAL_MAX_BYTES` | `104857600` (100 MiB) | Total decompressed-size cap across a ZIP-backed office file |
 | `CHAT_ARCHIVE_MAX_MEMBERS` | `2000` | Member-count cap for a ZIP-backed office file |
 | `WORKSPACE_ARCHIVE_MAX_ENTRIES` | `5000` | Most files and folders an attached `.zip`/`.tar.gz` may hold, and most files a workspace folder's zip may hold |
 | `WORKSPACE_ARCHIVE_MAX_BYTES` | `209715200` (200 MiB) | Most an attached archive may unpack to, and most a workspace folder's zip may carry |
 | `WORKSPACE_ARCHIVE_MAX_RATIO` | `100` | Most an attached archive may unpack to, as a multiple of its compressed size — past it, it is refused as a decompression bomb |
-| `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` | `52428800` (50 MiB) | Most one file in an attached archive may unpack to — what an unpack holds in memory at once |
+| `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` | `104857600` (100 MiB) | Most one file in an attached archive may unpack to — what an unpack holds in memory at once |
 | `CHAT_PARSED_TEXT_MAX_CHARS` | `1000000` | Cap on stored extracted text, so a small ZIP/OLE cannot expand the row |
 | `CHAT_PROMPT_TEXT_MAX_CHARS` | `200000` | Per-file cap on the parsed text pasted into a no-workspace prompt |
 | `CHAT_ATTACHMENT_READ_WAIT_SECONDS` | `120` | How long a turn waits for an attachment a document parser connection is still reading, from 0 to 900. Past it the turn goes on and the agent is told the text is still being read. Kept short because the turn holds its database transaction while it waits; the composer holds Send until the read has finished, so this wait is for the API, channels and widgets |
@@ -128,7 +129,7 @@ The caller supplies `Content-Length`; chunked requests declare none and remain
 subject to the per-route limits, which measure actual bytes. Set a body limit on
 the reverse proxy to bound those too. With Nginx this is also necessary to allow
 uploads above its default 1 MiB: the shipped template sets
-`client_max_body_size 55m;` on the API host and the console's multipart upload
+`client_max_body_size 105m;` on the API host and the console's multipart upload
 locations. Console pages, authentication and ordinary JSON keep a 1 MiB limit.
 Raise both upload allowances when raising
 the largest upload setting. See [Nginx deployment](deploy.md#option-b-nginx).
@@ -956,7 +957,7 @@ The test cases evals run over. See [Datasets](datasets.md).
 | Variable | Default | Description |
 | --- | --- | --- |
 | `DATASET_MAX_VERSION_ROWS_PER_ORG` | `5000000` | Case revisions one organization's datasets may store together. Every case added and every edit is a revision, kept for the versions that hold it; a version stores only what it changed, so a dataset of 10,000 cases edited 500 times stores 10,500, not 5 million. An add or an edit past the limit is refused, naming how many are stored; removing a case stores nothing and is always allowed, and deleting datasets nobody needs frees their revisions. The name is older than this meaning: it counted every case of every version until versions stopped copying their cases. The limit is approximate: each change is checked on its own, so changes made at the same moment to different datasets can pass it by a little. It protects storage; it is not a bill |
-| `DATASET_IMPORT_MAX_BYTES` | `10485760` | The largest file one dataset import reads (10 MB). A larger upload is read only one byte past the limit and refused as too large, naming the file; split it into several imports |
+| `DATASET_IMPORT_MAX_BYTES` | `104857600` | The largest file one dataset import reads (100 MiB). A larger upload is read only one byte past the limit and refused as too large, naming the file; split it into several imports |
 | `DATASET_IMPORT_MAX_ROWS` | `10000` | The rows one dataset import may hold. The file is read row by row and refused at the first row past the limit, so a file of many tiny rows costs no more than one at the limit. The dataset's own ceiling of 10,000 cases still applies to what an import adds |
 
 **With `ARTIFACT_ORIGIN` empty, the frontend's `PUBLIC_API_URL` must equal the
@@ -985,7 +986,8 @@ are only for a container-backed one.
 
 | Variable | Default | Notes |
 | --- | --- | --- |
-| `SANDBOX_STATE_MAX_BYTES` | 32 MiB | Per **stored** workspace. Past it a write is refused with a message the model reads |
+| `SANDBOXD_MAX_READ_BYTES` | `104857600` | Native read or write on a sandboxd host in the supplied Compose files, in bytes. Check remote hosts separately |
+| `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Per **stored** workspace. Past it a write is refused with a message the model reads |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Above this an attached image is written to the workspace and not also sent inline |
 
 **The percentage in the chat is two different ceilings, and it says which.** A
@@ -1402,7 +1404,7 @@ whole API should carry a ceiling is a separate decision, not this one.
 | `RATE_LIMIT_EMBED_VOICE_PER_LINK_PER_MINUTE` | `6` | The same, per page or widget, from every visitor together, spent only once a visitor is admitted. With `VOICE_MAX_CALLS_PER_EMBED` above, the ceiling on what a leaked link costs |
 | `RATE_LIMIT_ARTIFACT_PUBLIC_DATA_PER_MINUTE` | `60` | Times one page's data may be read from its tables for visitors of its public link or embeds, **per page across all visitors**. A load that has to read from the tables counts once, and one served from the 30-second [cache](artifacts.md#the-cache-and-the-cap) does not; past the limit, the page loads with that data unavailable |
 | `RATE_LIMIT_ARTIFACT_ACTIONS_PER_MINUTE` | `10` | Runs one member may start from one page's [actions](artifacts.md#actions) per minute, **per member, organization and page**. Each run is confirmed by the member first; this bounds a page that asks in a loop. Past it the page's call is rejected as `rate_limited` |
-| `RATE_LIMIT_TABLE_WRITES_PER_MINUTE` | `300` | Writes to [Virtual Tables](virtual-tables.md), **per member and organization**: a record create, update, upsert or delete, a table create, rename, archive or schema change, and saving, changing or deleting a saved view. Applies to the console as much as to a script. Reads are not counted |
+| `RATE_LIMIT_TABLE_WRITES_PER_MINUTE` | `300` | Writes to [Virtual Tables](virtual-tables.md), **per member and organization**: a record create, update, upsert or delete, a table create, rename, archive or schema change, saving, changing or deleting a saved view, and starting or stopping a column fill. Applies to the console as much as to a script. Reads are not counted |
 | `RATE_LIMIT_TRUST_FORWARDED_FOR` | `false` | Whether `X-Forwarded-For` names the caller |
 
 **What a refused caller gets** is this API's own error envelope with
@@ -1528,8 +1530,10 @@ with `QUOTA_EXCEEDED` (402) and an audit entry that names the quota, never the c
 | --- | --- | --- |
 | `TABLES_MAX_PER_ORGANIZATION` | `200` | Tables per organization. Archived ones count, because nothing deletes a table |
 | `TABLES_MAX_RECORDS_PER_TABLE` | `100000` | Records in one table |
+| `TABLES_MAX_IMPORT_BYTES` | `5368709120` | Size of one CSV file imported into a table in the background, in bytes |
+| `TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION` | `10737418240` | File storage one organization's background imports may hold at once, in bytes: an unfinished import reserves its whole file, an ended one what it received until its parts are removed |
 | `TABLES_MAX_RECORD_BYTES` | `1000000` | Serialized size of one record's values, in bytes. Minimum `1`. It also bounds what a create's and a delete's history row and a receipt hold; a record already over the limit still deletes, keeping a byte-count marker instead of its values |
-| `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Stored PostgreSQL JSONB payload bytes per organization across records, history, receipts and outbox; physical table/index overhead is separate |
+| `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Stored PostgreSQL payload bytes per organization across records (their values and what an agent fill noted about each cell), history, receipts, outbox and record comments; physical table/index overhead is separate |
 | `TABLES_RECEIPT_TTL_HOURS` | `24` | How long an idempotency receipt answers a retry. Afterwards the same key is a new write |
 | `TABLES_OUTBOX_RETENTION_DAYS` | `3` | How long a dispatched outbox row is kept |
 | `TABLES_OUTBOX_UNDISPATCHED_RETENTION_DAYS` | `30` | How long an undispatched outbox row is kept. The [table-trigger](virtual-tables.md#triggers) heartbeat marks each row it judges, so a row this old means the worker has been down that long. This is a dead-letter cutoff, not a claim the event was delivered - past it, the row is gone and no trigger starts for that record |
@@ -1690,6 +1694,13 @@ The Deployment page links the newest release's changelog and shows update prepar
 scheduling and recovery status. Updates are opt-in: install the host helper once
 on a supported single-host Linux/systemd Compose deployment, then connect API and
 worker with the updater overlay. See the [operator setup and recovery guide](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater).
+
+Set `UPDATE_STATE_DIR=/run/agenticos-updater` in `backend/.env` once the helper
+is installed: `make prod` and `scripts/deploy.sh` then keep the overlay on every
+deploy, so a pipeline deploy does not disconnect the panel. A workspace the
+[desktop app](desktop.md) runs on a computer is updated from the app's menu
+(**Update local workspace…**), and the panel says so instead of offering the
+server helper.
 
 Preparation checks configuration and disk space, downloads and pins published
 images, and takes a preliminary backup without restarting the application.

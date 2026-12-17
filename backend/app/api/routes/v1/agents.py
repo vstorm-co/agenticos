@@ -46,6 +46,7 @@ from app.api.deps import (
     limit_agent_run,
     limit_dictation,
     require,
+    require_any,
 )
 from app.api.public_api import INTERNAL, PUBLIC
 from app.api.routes.v1._stored_bytes import stored_image_response
@@ -117,7 +118,7 @@ from app.schemas.resource_bundle import (
 from app.services import agent_templates, mcp_listing, transcription
 from app.services.attachments import load_attached_files
 from app.services.capability_contracts import tool_contracts
-from app.services.platform_mcp import platform_tool_catalog
+from app.services.platform_mcp import agent_platform_tool_catalog
 from app.services.shipped_agents import ShippedAgentService
 
 router = APIRouter(dependencies=[PUBLIC])
@@ -126,7 +127,9 @@ router = APIRouter(dependencies=[PUBLIC])
 @router.get(
     "/import-destinations",
     response_model=BundleDestinationList,
-    dependencies=[Depends(require(Perm.AGENTS_EDIT))],
+    dependencies=[
+        Depends(require_any(Perm.AGENTS_EDIT, Perm.WORKFLOWS_CREATE, Perm.PROJECTS_EDIT))
+    ],
 )
 async def list_import_destinations(
     query: Annotated[BundleDestinationQuery, Query()], service: PortabilitySvc, ctx: Auth
@@ -159,9 +162,11 @@ async def import_agent_bundle(data: BundleImportCreate, service: PortabilitySvc,
 
 
 @router.get("/{agent_id}/export-preview", response_model=BundlePreview)
-async def preview_agent_export(agent_id: UUID, service: PortabilitySvc, ctx: Auth) -> Any:
-    """List the draft's accessible dependencies before choosing what to download."""
-    return await service.export_agent(ctx, agent_id, metadata_only=True)
+async def preview_agent_export(
+    agent_id: UUID, service: PortabilitySvc, ctx: Auth, published: bool = False
+) -> Any:
+    """List the selected version's accessible dependencies before choosing what to download."""
+    return await service.export_agent(ctx, agent_id, metadata_only=True, published=published)
 
 
 @router.post("/{agent_id}/export", response_class=Response)
@@ -335,10 +340,11 @@ async def list_platform_mcp_tools() -> Any:
             writes=tool.writes,
             ungated=tool.ungated,
             always_asks=tool.always_asks,
+            waivable=tool.waivable,
             default_approval_free=tool.default_approval_free,
             conditional_approval=tool.conditional_approval,
         )
-        for tool in platform_tool_catalog()
+        for tool in agent_platform_tool_catalog()
     ]
     return PlatformMcpToolList(items=items, total=len(items))
 

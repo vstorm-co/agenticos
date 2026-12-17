@@ -1,5 +1,5 @@
 ---
-source_sha: "05752e158371"
+source_sha: "6f31b1046f55"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -313,6 +313,7 @@ Każda ramka niesie `{ "type": …, "data": { … } }`.
 | `call_tools_start` | — | Agent zaraz użyje narzędzi. |
 | `tool_call` | `tool_call_id`, `tool_name`, `args` | Krok. `args` tylko wtedy, gdy operator pokazuje wyniki. |
 | `tool_call_delta` | `index`, `args_delta` | Argumenty wywołania w miarę, jak płyną strumieniem. |
+| `response_replaced` | `attempt` | Późniejsza próba zastąpiła odpowiedź, która właśnie płynęła, na przykład guardrail ją zatrzymał i odpowiedział sam. Odrzuć wszystko, co to żądanie wysłało od `model_request_start`; zastępstwo przyjdzie zaraz potem. Wysyłana zawsze: nie niesie treści. |
 | `tool_result` | `tool_call_id`, `content` | Co zwrócił ten krok. |
 | `sources` | `names` | Dokumenty zwrócone przez wyszukiwanie w bazie wiedzy, po nazwie. **Tylko w widgecie, którego operator włączył źródła**, i nigdy fragmenty. |
 | `final_result_start` | `tool_name` | Odpowiedź jest produkowana przez narzędzie wyjściowe. |
@@ -339,8 +340,8 @@ idzie dalej i odpowiada bez tego wejścia — odpowiedź zdegradowana, a nie
 zaparkowany run.
 
 **Klient ignoruje to, czego nie rysuje**, a `widget.js` jest tego rozpracowanym
-przykładem: czyta `model_request_start`, `text_delta`, `final_result`, `complete`
-i `error` dla odpowiedzi, `tool_call` i `tool_result`, by pokazać każdy krok jako
+przykładem: czyta `model_request_start`, `text_delta`, `response_replaced`, `final_result`,
+`complete` i `error` dla odpowiedzi, `tool_call` i `tool_result`, by pokazać każdy krok jako
 etykietę (*Przeszukuję bazę wiedzy*), oraz `sources` dla dokumentów, które
 odpowiedź wymieniła. Rozumowanie ignoruje celowo. Nosi twarz agenta, renderuje
 odpowiedź jako Markdown do węzłów, a nie do HTML, dopasowuje się do jasnego lub
@@ -370,8 +371,11 @@ Minimalny klient:
 ```js
 const socket = new WebSocket(`${BASE}/api/v1/embed/${KEY}/ws`);
 let answer = "";
+let mark = 0;
 socket.onmessage = (event) => {
   const { type, data } = JSON.parse(event.data);
+  if (type === "model_request_start") mark = answer.length;
+  if (type === "response_replaced") render((answer = answer.slice(0, mark)));
   if (type === "text_delta") render((answer += data.content));
   if (type === "final_result" && data.output) render((answer = data.output));
   if (type === "complete") answer = "";
@@ -400,6 +404,8 @@ Ostatnia kolumna to Teams (#1985), reprezentujący stojące obok platformy czatu
 WhatsApp (#2076) czyta i wysyła pliki oraz wiadomości głosowe, odpowiada jedną
 wiadomością, a zatwierdzenia i pytania pokazuje jako przyciski: zobacz [WhatsApp](#whatsapp).
 
+Każda powierzchnia stosuje tę samą regułę do wywołania narzędzia, które agent ukrywa, i rozstrzyga ją dla każdego czytelnika: zobacz [Ukryte wywołania narzędzi](governance.md#hidden-tool-calls). Na sockecie ramki ukrytego wywołania niosą też `ui_visibility` i `agent_id`.
+
 | | `/chat` (dashboard) | Surowy WebSocket | Publiczne API | Teams |
 |---|---|---|---|---|
 | Streaming | tak | tak, filtrowany tym, co pokazuje operator | **nie** — POST jest ścieżką bez streamingu; wariant SSE to osobne pytanie | wiadomość przepisywana w miarę, jak przychodzi odpowiedź |
@@ -408,7 +414,7 @@ wiadomością, a zatwierdzenia i pytania pokazuje jako przyciski: zobacz [WhatsA
 | `environment_id` | tak | **nie, celowo** — patrz niżej | tak | **nie** — decyduje powiązanie, jak na każdej platformie czatu |
 | Nadpisanie modelu | tak | **nie, celowo**: publiczna powierzchnia nie może pozwolić odwiedzającemu wybrać, co wydaje | **nie**: żądanie nie niesie `model_profile_id`. Która wersja się uruchomi, wciąż zależy od wywołującego przez `environment_id`, a środowisko może przypiąć wersję, która nigdy nie była domyślna | **nie**, jak na każdej platformie czatu |
 | `ask_user` | tak | **nie, jeszcze nie** — patrz niżej | **nie, słusznie**: nikt nie czeka na odpowiedź, trzymając otwarty request HTTP | tak, jako karta Adaptive Card |
-| Powiadomienie o kompakcji | tak | tak | nie dotyczy — nic nie streamuje, żeby powiedzieć | nie — odpowiedź przychodzi, gdy jest gotowa |
+| Podsumowywanie rozmowy | animacja nad polem wiadomości | zdarzenia na żywo | niedostępne dla żądań synchronicznych | status w edytowanych odpowiedziach i krok w strumieniu Slacka |
 | Ramki delegacji | tak | **nie, celowo**: podpięcie sinka każe bibliotece otworzyć *streamowany* request na dziecko, więc delegat, którego dostawca nie potrafi streamować, psuje się w momencie, w którym ktoś patrzy | nie dotyczy — nic nie streamuje, w czym by je rysować | **nie** — odpowiedź przychodzi, gdy jest gotowa, bez rysowania kroków |
 | Zatwierdzenia: parkują uruchomienie | tak | tak | tak | tak |
 | Zatwierdzenia: droga do decyzji | tak (`/runs`) | jedno zdanie, celowo: obcemu trzymającemu link nie pokazuje się URL-a do czyjejś konsoli | tak — wynik niesie `parked`, nazywając to, co czeka, i zatwierdzenie, do którego wysłać decyzję | tak — karta Adaptive Card, rozstrzygana jako członek, który ją nacisnął |
@@ -575,13 +581,12 @@ dokładnie, co odwiedzający może gdzie położyć.
 
 **Może zapisać plik**, i tylko wtedy, gdy operator zaznaczył przełącznik. Bajty
 idą tą samą ścieżką co upload członka — lista dozwolonych typów MIME,
-`CHAT_MAX_UPLOAD_SIZE_MB` (domyślnie 10 MB — własny sufit powierzchni czatu, a
-nie większy `MAX_UPLOAD_SIZE_MB` knowledge base), parser, backend storage, wiersz
+`CHAT_MAX_UPLOAD_SIZE_MB` (100 MiB), parser, backend storage, wiersz
 `ChatFile` — z trzema zawężeniami przed nią:
 
 | | |
 |---|---|
-| **Własny limit tej powierzchni** | `EMBED_MAX_UPLOAD_SIZE_MB`, domyślnie 5 MB. Członek wgrywający pięćdziesięciomegabajtowy eksport to ktoś, kogo organizacja zatrudnia; to samo przyzwolenie na publicznym linku to sposób na zapełnienie dysku z adresu, którego nikt nie zna. To sufit *na wierzchu* `CHAT_MAX_UPLOAD_SIZE_MB`, nigdy droga obok niego |
+| **Własny limit tej powierzchni** | `EMBED_MAX_UPLOAD_SIZE_MB`. Domyślny limit na publicznej stronie wynosi 5 MiB na plik. Obowiązuje również limit czatu. Łącznie wszyscy goście jednej strony mogą mieć do 100 oczekujących plików o łącznym rozmiarze do 100 MiB. Co godzinę system zleca usunięcie plików, których przez ponad 24 godziny nie dołączono do wiadomości. |
 | **Limit na adres i na odwiedzającego** | `RATE_LIMIT_EMBED_UPLOAD_PER_MINUTE`, we wspólnym Redisie, i **oba** muszą na to pozwolić. Liczenie samego klucza ciągłości nie ogranicza niczego: wybija go przeglądarka, a poprawne jest dowolne 32 znaki szesnastkowe, więc skrypt zmienia go przy każdym pliku. Liczenie samego adresu pozwala jednej przeglądarce na adresie współdzielonym wydać limit wszystkich |
 | **Trzy pliki do jednej wiadomości** | Co ogranicza, jak duża część promptu jednej tury to cudzy dokument |
 
@@ -1203,7 +1208,7 @@ agenta raz.
 
 Przychodzące załączniki współdzielą limit pamięci podręcznej: 64 MiB zakodowanych danych i 1024 pliki na bota. Cała dostawa jest zapisywana atomowo; wyczerpanie limitu zwraca 429 z Retry-After przed zapisaniem plików lub wątku. Odczyt lub odrzucenie plików natychmiast zwalnia ich limit. Nieodczytane pliki wygasają po 15 minutach, a kolejna operacja odzyskuje ich limit. Błędy przetwarzania również usuwają niewykorzystane załączniki. Odpowiedzi i pytania zachowują wątek własnej wiadomości wejściowej także wtedy, gdy w międzyczasie nadejdzie kolejna.
 
-Webhook zapisuje zadanie `process-email-delivery` przed zwróceniem 200. Zadanie zachowuje zweryfikowaną treść wiadomości wraz z załącznikami, więc restart API lub wygaśnięcie cache nie usuwa przyjętej pracy. Deduplikacja Message-ID zatwierdza się razem z zadaniem; żądanie wycofane w transakcji można ponowić. Worker ponownie sprawdza bota i organizację, szereguje dostawy do tego samego rozmówcy i zapisuje nieudane próby w Admin → Background jobs. Dane zakończonych zadań podlegają `BACKGROUND_JOB_RETENTION_DAYS`; administratorzy wdrożenia mogą je przeglądać.
+Webhook zapisuje zadanie `process-email-delivery` przed zwróceniem 200. Zadanie zachowuje zweryfikowaną treść wiadomości wraz z załącznikami, więc restart API lub wygaśnięcie cache nie usuwa przyjętej pracy. Deduplikacja Message-ID zatwierdza się razem z zadaniem; żądanie wycofane w transakcji można ponowić. Worker ponownie sprawdza bota i organizację, szereguje dostawy do tego samego rozmówcy i zapisuje nieudane próby w Admin → System → Background jobs. Dane zakończonych zadań podlegają `BACKGROUND_JOB_RETENTION_DAYS`; administratorzy wdrożenia mogą je przeglądać.
 
 Webhooki SMS i iMessage zapisują `process-channel-delivery` przed potwierdzeniem poprawnej wiadomości. Payload i potwierdzenie Message-ID należą do jednej transakcji, więc rollback pozwala ponowić żądanie, a restart API zachowuje przyjętą pracę. Worker ponownie sprawdza organizację, platformę i aktywność bota, a następnie dopasowuje odpowiedzi liczbowe do aktualnych pytań; wygasłe tożsamości SMS nie zatwierdzają starych próśb. Payloady podlegają retencji zadań w tle i są widoczne dla administratorów wdrożenia.
 
@@ -2559,7 +2564,7 @@ awaria wysyłki ponawia samą dostawę do trzech razy, bez powtarzania agenta an
 zatwierdzonych narzędzi. Przed wysyłką ponownie sprawdzane są bot, sesja i dostęp
 do czatu. Cofnięty dostęp blokuje wysyłkę. Platforma bez idempotentnej wysyłki
 może pokazać duplikat, jeśli przyjęła wiadomość, ale zgubiła potwierdzenie.
-Wyczerpane próby widać w **Admin → Background jobs** (`deliver-channel-handback`).
+Wyczerpane próby widać w **Admin → System → Background jobs** (`deliver-channel-handback`).
 
 ### Odpowiedzi rutyn w czacie prywatnym { #routine-answers-in-a-private-chat }
 
@@ -3140,11 +3145,18 @@ w `lib/tool-catalog.ts`, ten sam wiersz, który krok czyta, decydując, czy się
 otworzyć, więc szyna i krok nie mogą się nie zgadzać. Nic nie oznacza kroku,
 który po prostu zadziałał, więc oznaczenie znaczy to, co mówi.
 
-Gdy tura już odpowiedziała, **praca nad odpowiedzią zwija się w jedną linijkę** —
-*Worked for 12s · 3 steps* — a myślenie, wywołania i krótka narracja między nimi
-są za nią, jedno kliknięcie dalej. Długość to długość runu, od jego startu do
-końca, więc obejmuje też czekanie na zgodę. Dopóki tura pracuje, w tym samym
-miejscu jest *Working for 5s…*, po którym przesuwa się światło.
+Gdy tura już odpowiedziała, **praca nad odpowiedzią zwija się w jedną linijkę**,
+a myślenie, wywołania i krótka narracja między nimi są za nią, jedno kliknięcie
+dalej. Linijka mówi, co praca po sobie zostawiła: *Published Bill splitter in 35s ·
+4 steps* dla aplikacji, *Wrote notes.md* dla pliku, *Made an image* dla obrazu.
+Praca, która nic nie zostawiła, mówi, ile trwała: *Worked for 12s · 3 steps*.
+Długość to długość runu, od jego startu do końca, więc obejmuje też czekanie na
+zgodę.
+
+Dopóki tura pracuje, w tym samym miejscu jest jedna żywa linijka: krok, który
+właśnie trwa, opisany zwykłymi słowami, na przykład *Reading notes.md*, z
+przesuwającym się światłem i sekundami obok. Zmienia się przy każdym kroku,
+zamiast rosnąć w listę.
 
 To, czego nigdy się nie zwija, zostaje na stronie: trzy rodzaje przebiegów opisane wyżej, pytanie
 zadane przez agenta, to, co osoba dopisała w trakcie, i fragment na tyle długi,

@@ -274,13 +274,21 @@ class InvalidBindingError(WorkflowDispatchRefusedError):
     code = "INVALID_BINDING"
 
     def __init__(
-        self, *, node_instance_id: UUID, field: str | None = None, placeholder: str | None = None
+        self,
+        *,
+        node_instance_id: UUID,
+        field: str | None = None,
+        placeholder: str | None = None,
+        expression_failed: bool = False,
     ) -> None:
         details: dict[str, object] = {"node_instance_id": node_instance_id}
         message = None
         if placeholder is not None:
             details |= {"field": field, "placeholder": placeholder}
             message = f"The template in {field} has nothing for {placeholder}"
+        elif expression_failed:
+            details["field"] = field
+            message = f"The expression in {field} could not calculate a value"
         super().__init__(message=message, details=details)
 
 

@@ -7,6 +7,7 @@ it never carries a secret.
 """
 
 import copy
+import json
 import uuid
 from dataclasses import replace
 from decimal import Decimal
@@ -42,8 +43,6 @@ from app.agents.factory import (
     _AUDIENCE_AWARE,
     DEFAULT_MAX_STEPS,
     BuiltAgent,
-    OutputSchemaRetry,
-    _fits_schema,
     answer_text,
     build_agent,
 )
@@ -389,6 +388,7 @@ class TestFactory:
             resources={"kb_collection_names": ["kb_1"]},
         )
         assert built.model_label == "GPT-4.1 (prod)"
+        assert built.agent.name == "Support"
         assert [type(c).__name__ for c in built.capabilities] == ["Clock", "Knowledge"]
 
     def test_the_runs_stored_start_reaches_the_deps_and_its_delegates(self):
@@ -1646,7 +1646,8 @@ class TestAStructuredAnswer:
             ("tool", False)
         ]
 
-    def test_a_non_strict_draft7_tuple_is_still_validated_locally(self):
+    @pytest.mark.anyio
+    async def test_a_non_strict_draft7_tuple_is_still_validated(self):
         schema = {
             "$schema": "http://json-schema.org/draft-07/schema#",
             **_shaped(
@@ -1656,15 +1657,34 @@ class TestAStructuredAnswer:
                 }
             ),
         }
-        validate = _fits_schema(schema)
-        assert validate({"field": [1, "ab"]}) == {"field": [1, "ab"]}
-        with pytest.raises(OutputSchemaRetry, match="field/1"):
-            validate({"field": [1, "too long"]})
+        answers = iter([{"field": [1, "too long"]}, {"field": [1, "ab"]}])
 
-    def test_a_parked_run_passes_the_schema_check_untouched(self):
-        """What a parked run ends with is not an answer, and is handed on untouched."""
-        parked = DeferredToolRequests()
-        assert _fits_schema(_SCORE)(parked) is parked
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            return ModelResponse(
+                parts=[ToolCallPart(tool_name=info.output_tools[0].name, args=next(answers))]
+            )
+
+        built = build_agent(
+            AgentSpec(name="Pair", output_schema=schema),
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+        )
+        with built.agent.override(model=FunctionModel(respond)):
+            result = await built.agent.run("Pair them", deps=built.deps)
+
+        assert result.output == {"field": [1, "ab"]}
+        assert result.usage.requests == 2
+
+    def test_building_leaves_the_specs_own_schema_untouched(self):
+        """A parked run's provenance digests the stored schema, byte for byte."""
+        schema = {"$defs": {"n": {"type": "integer"}}, **_shaped({"$ref": "#/$defs/n"})}
+        stored = json.dumps(schema)
+        spec = AgentSpec(name="Counter", output_schema=schema)
+
+        built = build_agent(spec, _model_spec(), organization_id=uuid.uuid4())
+
+        assert json.dumps(spec.output_schema) == stored
+        assert built.recorder.relaxed_output_schema == []
 
     def test_a_free_text_agent_answers_in_text(self):
         built = build_agent(AgentSpec(name="Writer"), _model_spec(), organization_id=uuid.uuid4())
@@ -1982,3 +2002,77 @@ async def test_routine_tool_policy_is_bound_to_the_exact_agent_and_published_spe
     tool = ToolDefinition(name="send", parameters_json_schema={})
     assert (await gate.routine_policy(tool)).required
     policy.assert_awaited_once_with(agent_id, spec, tool, namespace="root")
+
+
+class TestUnattendedApproval:
+    """What a gated call does when nobody follows the run (#3959). Optional, so free."""
+
+    def test_a_spec_stored_before_the_field_existed_keeps_waiting(self):
+        stored = {
+            "spec_version": 16,
+            "name": "Support",
+            "instructions": "Be brief.",
+            "capabilities": [],
+            "mcp_servers": [],
+            "budget": None,
+        }
+
+        assert AgentSpec.model_validate(stored).unattended_approval == "wait"
+
+    def test_carrying_on_survives_a_yaml_round_trip(self):
+        spec = AgentSpec(name="Support", unattended_approval="continue")
+
+        assert AgentSpec.from_yaml(spec.to_yaml()) == spec
+
+    def test_anything_else_is_refused(self):
+        with pytest.raises(ValidationError):
+            AgentSpec(name="Support", unattended_approval="sometimes")
+
+
+class TestTheHourlyBreaker:
+    """A share of the agent's month per clock hour, for runs nobody follows (#3959)."""
+
+    @staticmethod
+    def _limits(spec: AgentSpec, *, hourly: bool):
+        from app.agents.factory import _spend_limits
+
+        async def spent() -> Decimal:
+            return Decimal(0)
+
+        return _spend_limits(
+            spec,
+            agent_period_spend=spent,
+            org_period_spend=None,
+            org_monthly_budget_usd=None,
+            agent_hour_spend=spent if hourly else None,
+        )
+
+    def test_it_is_ten_percent_of_the_month_and_narrower_than_it(self):
+        from app.agents.capabilities.budget import BudgetScope
+
+        hour, month = self._limits(AgentSpec(name="Ops", budget={"monthly_usd": 100}), hourly=True)
+
+        assert (hour.scope, hour.limit_usd) == (BudgetScope.HOUR, Decimal(10))
+        assert month.scope is BudgetScope.AGENT
+
+    def test_the_share_is_the_spec_s_to_change(self):
+        [hour, _] = self._limits(
+            AgentSpec(name="Ops", budget={"monthly_usd": 50, "hourly_percent": 25}), hourly=True
+        )
+
+        assert hour.limit_usd == Decimal("12.5")
+
+    def test_a_followed_run_or_an_uncapped_agent_has_none(self):
+        from app.agents.capabilities.budget import BudgetScope
+
+        followed = self._limits(AgentSpec(name="Ops", budget={"monthly_usd": 100}), hourly=False)
+        uncapped = self._limits(AgentSpec(name="Ops"), hourly=True)
+
+        assert [limit.scope for limit in followed] == [BudgetScope.AGENT]
+        assert uncapped == []
+
+    def test_a_share_outside_one_to_a_hundred_percent_is_refused(self):
+        with pytest.raises(ValidationError):
+            AgentSpec(name="Ops", budget={"monthly_usd": 50, "hourly_percent": 0})
+        with pytest.raises(ValidationError):
+            AgentSpec(name="Ops", budget={"monthly_usd": 50, "hourly_percent": 101})

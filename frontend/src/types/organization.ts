@@ -136,7 +136,7 @@ export interface Organization {
   welcome_dm_text?: string | null;
   /**
    * Whether a chat session here may grant standing consent to gated tool calls -
-   * `approve_all` in the composer's approval control. Off unless somebody who
+   * `approve_everything` in the composer's approval control. Off unless somebody who
    * holds `approvals:decide` turned it on: without a ceiling a Builder's
    * deliberate gate is one click from nothing in every conversation.
    *

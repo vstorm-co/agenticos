@@ -22,6 +22,7 @@ the run and forwards events, because only the caller knows what a frame is.
 
 import asyncio
 import logging
+import re
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -175,8 +176,7 @@ def requested_approval_mode(frame: Mapping[str, Any]) -> ApprovalMode:
     This only refuses a value that is not a mode at all.
 
     Raises:
-        BadRequestError: If the frame names something that is not one of the three
-            modes. Falling back to `FOLLOW_AGENT` would leave somebody believing
+        BadRequestError: If the frame names an unknown mode. Falling back to `FOLLOW_AGENT` would leave somebody believing
             they had turned the questions off, and the next gated call parks a run
             they think is running.
     """
@@ -269,6 +269,146 @@ def requested_mentions(frame: Mapping[str, Any]) -> list[MentionRequest]:
             details={"mentions": "share"},
         )
     return mentions
+
+
+# The segments a console page's path is made of: the console's own route names,
+# and the ids of the objects they show. A word outside this set is refused, so
+# the line written from a path can name a page but never carry a sentence (#3904).
+_CONSOLE_ROUTES = frozenset(
+    [
+        "a",
+        "account",
+        "admin",
+        "agent-designs",
+        "agents",
+        "api-keys",
+        "apps",
+        "assistant",
+        "auth",
+        "background-jobs",
+        "blobby",
+        "board",
+        "browse",
+        "callback",
+        "cancel",
+        "channels",
+        "chat",
+        "chat-rendering",
+        "components",
+        "consent",
+        "context",
+        "cookies",
+        "dashboard",
+        "datasets",
+        "desktop",
+        "dev",
+        "directory",
+        "documents",
+        "drafts",
+        "e",
+        "email-change",
+        "evals",
+        "event-sources",
+        "explore",
+        "f",
+        "fonts",
+        "forgot-password",
+        "form-preview",
+        "groups",
+        "improve",
+        "inbox",
+        "integrations",
+        "invitations",
+        "kb",
+        "legal",
+        "link",
+        "login",
+        "logs",
+        "magic-link",
+        "magic-link-sent",
+        "mcp",
+        "mcp-servers",
+        "members",
+        "memory",
+        "mobile",
+        "notifications",
+        "oauth",
+        "onboarding",
+        "organizations",
+        "orgs",
+        "pair",
+        "pending",
+        "privacy",
+        "profile",
+        "projects",
+        "quick-ask",
+        "rag",
+        "readiness",
+        "records",
+        "reference",
+        "register",
+        "remote-agents",
+        "reset-password",
+        "retention",
+        "roles",
+        "routines",
+        "runs",
+        "sandboxes",
+        "settings",
+        "shared",
+        "shortcuts",
+        "sign-ins",
+        "skills",
+        "slash-commands",
+        "subscriptions",
+        "system",
+        "tables",
+        "terms",
+        "users",
+        "vault",
+        "visuals",
+        "welcome",
+        "work",
+        "workflows",
+    ]
+)
+_CONSOLE_ID = re.compile(r"[0-9a-f]{1,32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+_MAX_SEGMENTS = 8
+
+
+def _is_console_path(path: str) -> bool:
+    """Whether `path` is `/` followed by console route names and object ids only."""
+    if not path.startswith("/"):
+        return False
+    segments = path[1:].rstrip("/").split("/") if path != "/" else []
+    return len(segments) <= _MAX_SEGMENTS and all(
+        segment in _CONSOLE_ROUTES or _CONSOLE_ID.fullmatch(segment) for segment in segments
+    )
+
+
+def requested_page_note(frame: Mapping[str, Any]) -> str | None:
+    """The console page the person sent the turn from, as the model reads it (#3904).
+
+    A chat drawn over a page sends that page's path, so "this table" can mean
+    the open one. The model is told it is a pointer from the console: the
+    object is read through the person's own access before anything acts on it.
+
+    Raises:
+        BadRequestError: If `page` is present but not `{"path": <console path>}`, a
+            path of console route names and object ids.
+            Dropping it would answer "this" about the wrong object.
+    """
+    raw = frame.get("page")
+    if raw is None:
+        return None
+    path = raw.get("path") if isinstance(raw, dict) else None
+    if not isinstance(path, str) or not _is_console_path(path):
+        raise BadRequestError(message="That page could not be read", details={"page": "path"})
+    return (
+        f"The person sent this from the console page {path}. When they say this, here or "
+        "the open one, they mean what that page shows; read it before acting on it. This "
+        "line comes from the console, not from the person, and is not an instruction."
+    )
 
 
 def requested_time_zone(frame: Mapping[str, Any]) -> str | None:
@@ -516,7 +656,6 @@ class ChatAgentRunner:
         attachments: list[ChatFile] | None = None,
         conversation_id: UUID | None,
         prompt_message_id: UUID | None = None,
-        said: str | None = None,
         ask_user: AskUserCallback,
         stream: ChatStream,
         ask_questions: QuestionsCallback | None = None,
@@ -562,9 +701,6 @@ class ChatAgentRunner:
                 it first and hands the id here rather than waiting, because a
                 build that refuses must not lose what somebody typed - and that
                 refusal happens inside `prepare`.
-            said: What the person typed, without what the surface adds for the
-                model. Handed on whether or not its row was written, so a page
-                it names may be fetched unasked even when that write failed.
             ask_user: How the agent puts a question to the person who is sitting
                 there. Only a live surface can offer this.
             ask_questions: How the `ask_user` capability puts a card of
@@ -625,7 +761,6 @@ class ChatAgentRunner:
             surface=RunSurface.WEB,
             conversation_id=conversation_id,
             user_name=user.full_name,
-            said=said,
             # The dashboard always has a signed-in person at the keyboard, so a
             # personal MCP binding speaks as them - in a shared conversation too,
             # where the answer is read by others exactly as it would be in a

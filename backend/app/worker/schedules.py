@@ -68,6 +68,8 @@ SCHEDULES: tuple[Schedule, ...] = (
     Schedule("sweep-conversation-environments", jobs.SWEEP_CONVERSATION_ENVIRONMENTS, _MINUTE),
     Schedule("sweep-portable-transfers", jobs.SWEEP_PORTABLE_TRANSFERS, _HOUR),
     Schedule("expire-app-task-scratch", jobs.EXPIRE_APP_TASK_SCRATCH, _HOUR),
+    # End table imports left uploading or stalled, and remove the parts of ended ones.
+    Schedule("sweep-table-imports", jobs.SWEEP_TABLE_IMPORTS, _HOUR),
     Schedule(
         "reconcile-conversation-tasks", jobs.RECONCILE_CONVERSATION_TASKS, timedelta(seconds=15)
     ),
@@ -146,6 +148,7 @@ SCHEDULES: tuple[Schedule, ...] = (
     Schedule("sweep-refresh-history", jobs.SWEEP_REFRESH_HISTORY, _HOUR),
     # A teardown reservation whose drop failed for good blocks its collection's
     # name with nothing left to reattempt it (#1364).
+    Schedule("sweep-page-uploads", jobs.SWEEP_PAGE_UPLOADS, _HOUR),
     Schedule("sweep-teardown-reservations", jobs.SWEEP_TEARDOWN_RESERVATIONS, _HOUR),
     # A parse scratch copy whose job was lost, or that a deployment from before
     # #2681 never removed: the document's content, on the media volume (#2681).

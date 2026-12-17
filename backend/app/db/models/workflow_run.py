@@ -260,6 +260,9 @@ class WorkflowRun(Base, TimestampMixin):
     public_origin: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )
+    # A public App task keeps only a digest of its one visitor's receipt.
+    visitor_digest: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    visitor_hours: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # An administrator started this run's chain while impersonating its principal,
     # so nothing in it may do what impersonation refuses. Stored on the row because
     # the request that knew is gone by the time a worker runs a node.
@@ -422,6 +425,11 @@ class WorkflowRun(Base, TimestampMixin):
     # deleting the task or the Project clears, so a run never falls back to its
     # workflow's audience with the task's files staged on it.
     for_app_task: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    # Whether the person the run acts for is told when it ends: set when an agent that
+    # started it stops waiting for it, so a run outliving that wait is not lost.
+    notify_when_done: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )
     visited_trigger_ids: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)

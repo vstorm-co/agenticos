@@ -19,7 +19,9 @@ describe("useOfflineStore", () => {
 
   it("forgets the copy once the server answers, and everything on reset", () => {
     useOfflineStore.getState().servedFromDevice(new Date());
-    useOfflineStore.getState().setOutbox([{ conversationId: "c-1", count: 1 }]);
+    useOfflineStore
+      .getState()
+      .setOutbox([{ conversationId: "c-1", count: 1, paused: 0, refused: 0 }]);
     useOfflineStore.getState().backOnline();
     expect(useOfflineStore.getState().savedAt).toBeNull();
     expect(useOfflineStore.getState().outbox).toHaveLength(1);

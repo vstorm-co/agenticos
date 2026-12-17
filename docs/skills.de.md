@@ -1,5 +1,5 @@
 ---
-source_sha: "c92eb3a635a5"
+source_sha: "2782e98a54d7"
 ---
 
 # Skills { #skills }
@@ -59,7 +59,7 @@ Im Agent Builder öffnet **Skills → New skill** die Erstellung direkt im Fähi
 
 Wähle unter **Skills → Paket importieren** einen Ordner oder ein ZIP mit einer `SKILL.md` im Wurzelverzeichnis, optional in einem umschließenden Ordner. Die Vorschau zeigt Name, Beschreibung, Ressourcenpfade, Binär-/Textformate und Bytezahlen. Der Import erstellt einen privaten Skill mit vollständiger unveränderlicher erster Version. Bestehende Namen werden abgelehnt, nicht überschrieben. Die Vorschau schreibt keine Daten; der Import prüft die Originalbytes und den Vorschau-Fingerabdruck erneut.
 
-Skripte, Dokumente, Bilder und binäre Vorlagen werden nur gespeichert. Der Import führt keine Skripte oder Tests aus und lädt oder installiert keine Abhängigkeiten. Grenzen: 8 MiB pro Datei, 32 MiB pro Paket, 1.024 Einträge; ZIP auch nach Entpackung. Traversal, absolute Pfade, Links, Spezialdateien, Duplikate und verschlüsselte oder nicht unterstützte Archive werden abgelehnt.
+Skripte, Dokumente, Bilder und binäre Vorlagen werden nur gespeichert. Der Import führt keine Skripte oder Tests aus und lädt oder installiert keine Abhängigkeiten. Grenzen: 100 MiB pro Datei, 100 MiB pro Paket, 1.024 Einträge; ZIP auch nach Entpackung. Traversal, absolute Pfade, Links, Spezialdateien, Duplikate und verschlüsselte oder nicht unterstützte Archive werden abgelehnt.
 
 `name`, `description` und Anweisungen werden Skill-Felder; weiterer Frontmatter bleibt versionierte, inaktive JSON-Metadaten. Die kanonische sichere YAML-Ausgabe erhält keine Kommentare oder Formatierung. Unsichere Tags, Aliase, doppelte oder nicht textuelle Schlüssel, Nicht-JSON-Werte und übermäßige Verschachtelung sind unzulässig. `allowed-tools` verleiht weder Werkzeuge noch Ausnahmen von Freigaben.
 
@@ -778,10 +778,15 @@ an Agentenentwürfe binden sowie Skills lesen, bearbeiten und Textressourcen
 hinzufügen. Context verwendet `inject` für ständige Prompt-Inhalte und `link` zum
 Lesen bei Bedarf. Änderungen einer gebundenen Datei gelten beim nächsten Lauf;
 eine geänderte Entwurfsbindung muss veröffentlicht werden. Berechtigungen und
-Freigaben gelten weiterhin. Einen Skill bearbeiten, ihm eine Ressource hinzufügen
+Freigaben gelten weiterhin.
+
+Einen Skill bearbeiten, ihm eine Ressource hinzufügen
 und eine Context-Datei bearbeiten fragt immer zuerst die Person: Jeder Agent auf
 der Linie des Skills oder mit der gebundenen Datei liest die Änderung beim
-nächsten Lauf.
+nächsten Lauf. Ein Binding kann das Bearbeiten eines Skills oder einer
+Context-Datei im Gespräch mit der Person auf frei laufen stellen ([wie](mcp.md));
+AgenticOS tut das und bestätigt vorher im Chat, sofern die Person nicht genau diese
+Änderung ausdrücklich verlangt hat.
 
 Der Dokument-Skill enthält LaTeX-Ausgangsdateien und ein Build-/Render-Verfahren.
 HTML-Apps und Browserfolien sind keine kompilierten PDFs oder editierbaren PPTX.

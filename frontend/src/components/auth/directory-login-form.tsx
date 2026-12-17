@@ -52,7 +52,6 @@ export function DirectoryLoginForm({
       // Read off the URL at submit time, as the password form does.
       const returnTo = new URLSearchParams(window.location.search).get("returnTo");
       await loginWithDirectory({ username, password }, returnTo, invitationFlowFrom(returnTo));
-      toast.success(t("loginSuccess"));
     } catch (err) {
       if (credentialsRejected(err)) setRejectedAttempts((count) => count + 1);
       else setRejectedAttempts(0);

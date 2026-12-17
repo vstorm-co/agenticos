@@ -88,6 +88,10 @@ describe("a task's files", () => {
     const post = vi.spyOn(apiClient, "post").mockResolvedValue({});
     await redeliverAppTaskRun("t1", "r1");
     expect(post).toHaveBeenCalledWith("/app-tasks/t1/runs/r1/deliver");
+    await redeliverAppTaskRun("t1", "r1", "Product A");
+    expect(post).toHaveBeenLastCalledWith("/app-tasks/t1/runs/r1/deliver", {
+      group_name: "Product A",
+    });
   });
 
   it("lists a personal task's files and reads one, as bytes, a download or text", async () => {

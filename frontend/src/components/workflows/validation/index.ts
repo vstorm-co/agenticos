@@ -27,6 +27,7 @@
  */
 
 import type { TableDrift } from "@/lib/workflows/table-drift";
+import { graphForAnalysis } from "@/lib/workflows/switch-off";
 import { entryGraph, entryNodes } from "@/lib/workflows/triggers";
 import type { NodeCatalog, WorkflowGraph } from "@/lib/workflows/types";
 
@@ -133,10 +134,25 @@ export function withTableDrift(
   ];
 }
 
+/** Validate just the chosen test branch, including only tables it can use. */
+export function testProblems(
+  graph: WorkflowGraph,
+  catalog: NodeCatalog,
+  drift: readonly TableDrift[],
+  t: ValidationTranslator,
+): ValidationProblem[] {
+  const active = new Set(graph.nodes.filter((node) => !node.disabled).map((node) => node.id));
+  return withTableDrift(
+    validateGraph(graph, catalog, t),
+    drift.filter((problem) => active.has(problem.nodeId)),
+    t,
+  );
+}
+
 /**
  * Validate a graph against the client-side mirror of #1786's rules.
  *
- * @param graph The in-memory graph the editor holds.
+ * @param draft The in-memory graph the editor holds.
  * @param catalog The node catalog, for resolving definitions, schemas and scope
  *   ownership. The stub signature took only a graph; the rules genuinely need the
  *   catalog, so it is a required second argument.
@@ -147,10 +163,11 @@ export function withTableDrift(
  *   them — never the first alone.
  */
 export function validateGraph(
-  graph: WorkflowGraph,
+  draft: WorkflowGraph,
   catalog: NodeCatalog,
   t: ValidationTranslator,
 ): ValidationProblem[] {
+  const graph = graphForAnalysis(draft);
   const entries = entryNodes(graph);
   if (entries.length < 2) return validateSingleGraph(graph, catalog, t);
   const definitions = resolveDefinitions(graph, catalog);
@@ -218,9 +235,10 @@ function validateSingleGraph(
  * node, matching the server.
  */
 export function computePrecede(
-  graph: WorkflowGraph,
+  draft: WorkflowGraph,
   catalog: NodeCatalog,
 ): Map<string, Set<string>> {
+  const graph = graphForAnalysis(draft);
   const entries = entryNodes(graph);
   if (entries.length < 2) return computeSinglePrecede(graph, catalog);
   const merged = new Map<string, Set<string>>();

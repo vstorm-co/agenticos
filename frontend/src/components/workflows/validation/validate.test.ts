@@ -59,6 +59,7 @@ import {
   MESSAGE_KEYS,
   type ValidationProblem,
   withTableDrift,
+  testProblems,
 } from "./index";
 import { branchKeys } from "./rules";
 
@@ -459,6 +460,46 @@ describe("drift parity — graphs the backend refuses", () => {
     expect(codesOf(run({ ...g, nodes: [echo("entry"), { ...off, disabled: false }] }))).toEqual([
       "input-not-bound",
     ]);
+  });
+
+  it("ignores stale inputs to a bypassed step but still validates reads from it", () => {
+    const g = graph({
+      entry: "a",
+      nodes: [
+        echo("a"),
+        { ...node("b", "test.consumer_noreq"), disabled: true },
+        node("c", "test.consumer_noreq"),
+      ],
+      edges: [edge("ab", "a", "out", "b", "in"), edge("bc", "b", "out", "c", "in")],
+      bindings: [nodeOutputBinding("b", "message", "c", "out", ["old"])],
+    });
+    expect(codesOf(run(g))).toEqual([]);
+    const activeRead = nodeOutputBinding("c", "message", "b", "out", ["missing"]);
+    expect(codesOf(run({ ...g, bindings: [...g.bindings, activeRead] }))).toContain(
+      "binding-reads-switched-off",
+    );
+  });
+
+  it("keeps every disabled link feeding a live step in reachability checks", () => {
+    const g = graph({
+      entry: "a",
+      nodes: [
+        echo("a"),
+        { ...echo("b"), disabled: true },
+        { ...echo("c"), disabled: true },
+        echo("d"),
+      ],
+      edges: [
+        edge("bc", "b", "out", "c", "in"),
+        edge("cd", "c", "out", "d", "in"),
+        edge("ad", "a", "out", "d", "in"),
+      ],
+    });
+    expect(
+      run(g)
+        .filter((p) => p.code === "unreachable-node")
+        .map((p) => p.nodeId),
+    ).toEqual(["b", "c"]);
   });
 
   it("rule 2 — a step switched off that feeds the line is still unreachable", () => {
@@ -1222,6 +1263,21 @@ describe("binding-picker helpers", () => {
     expect(precede.get("s")).toEqual(new Set(["s"]));
   });
 
+  it("a parked cycle does not hide active sources from the picker", () => {
+    const off = (id: string) => ({ ...node(id, "test.consumer_noreq"), disabled: true });
+    const g = graph({
+      entry: "a",
+      nodes: [echo("a"), node("c", "test.consumer_noreq"), off("x"), off("y")],
+      edges: [
+        edge("e", "a", "out", "c", "in"),
+        edge("x1", "x", "out", "y", "in"),
+        edge("y1", "y", "out", "x", "in"),
+      ],
+    });
+    expect(run(g)).toEqual([]);
+    expect(availableSourceNodes(g, CATALOG, "c")).toEqual(new Set(["a"]));
+  });
+
   it("availableSourceNodes is what precedes the node, minus the node itself", () => {
     expect(availableSourceNodes(linear, CATALOG, "c")).toEqual(new Set(["a", "b"]));
   });
@@ -1851,6 +1907,20 @@ it.each(["debug.echo", "logic.split", "error.handle"])(
 
 describe("withTableDrift", () => {
   const t = (key: string) => key;
+
+  it("only blocks a test for a changed table used in its active branch", () => {
+    const draft = graph({ entry: "a", nodes: [echo("a"), { ...echo("off"), disabled: true }] });
+    const drift = ["a", "off", "elsewhere"].map((nodeId) => ({
+      nodeId,
+      field: null,
+      site: { nodeId, binding: null },
+      requiresReview: true,
+      rebound: { kind: "table" as const, table_id: "t", column_ids: null, schema_version: 2 },
+    }));
+    expect(testProblems(draft, makeCatalog([DEBUG_ECHO]), drift, t)).toEqual([
+      expect.objectContaining({ nodeId: "a", message: "problemTableDependenciesChanged" }),
+    ]);
+  });
 
   it("adds one problem per drifted table reference, on its step and field", () => {
     const rebound = { kind: "table" as const, table_id: "t", column_ids: null, schema_version: 2 };

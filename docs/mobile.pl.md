@@ -1,5 +1,5 @@
 ---
-source_sha: "13443307b29e"
+source_sha: "76f2a27835c6"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -104,7 +104,7 @@ ponownie sprawdza zgodę.
 
 **Ustawienia → Aplikacja mobilna → Zmień serwer** otwiera zapisane połączenia.
 Nadaj serwerowi nazwę, zeskanuj kolejny kod lub wpisz adres. Limit wynosi 20
-serwerów. Obecny adres jest migrowany automatycznie. Powrót otwiera dashboard z
+serwerów. Obecny adres jest migrowany automatycznie. Powrót otwiera czat z
 zachowaną sesją. Cookies i dane offline nie są kopiowane między originami;
 wylogowanie lub zmiana konta nadal usuwa jego pamięć urządzenia. Serwery muszą mieć
 różne nazwy hostów: porty nie izolują cookies. Usunięcie wpisu nie usuwa danych
@@ -152,7 +152,8 @@ Nie dodano zależności od Firebase.
 | Przeglądarka albo konsola dodana do ekranu głównego | Web Push, z własnym kluczem wdrożenia | Ustawienia → Powiadomienia |
 
 Powiadomienia każdego zdarzenia - e-mail, push - wybiera się osobno w Ustawienia →
-Powiadomienia. Powiadomienie otwiera swoją stronę przez blokadę aplikacji.
+Powiadomienia, gdzie nagłówek kolumny kanału włącza lub wyłącza go też dla wszystkich
+zdarzeń naraz. Powiadomienie otwiera swoją stronę przez blokadę aplikacji.
 
 Push zarejestrowany przez sesję przestaje być wysyłany po jej odwołaniu lub
 wygaśnięciu. Powiązany token działa tylko wtedy, gdy sesja należy do tego samego
@@ -176,9 +177,11 @@ na Androidzie - pokazują to, co dla ciebie trwa:
 - pytanie, na którego odpowiedź czeka agent, otwierające jego rozmowę;
 - rozmowę głosową w toku, z zegarem, mówiącą, kiedy agent o coś pyta.
 
-Link aktywności otwiera kolejkę akceptacji. Sam nigdy nie zatwierdza ani nie
-odrzuca narzędzia: sprawdź argumenty i wybierz w aplikacji. Starsze linki
-zatwierdzenia i odrzucenia również otwierają podgląd bez podejmowania decyzji.
+Po odblokowaniu aplikacji przycisk **Sprawdź akceptację** otwiera tę konkretną
+prośbę w kolejce. Aplikacja sprawdza, czy nadal czeka ona na decyzję, i pokazuje
+argumenty. Zatwierdzasz lub odrzucasz prośbę w aplikacji. Jeśli jest już
+niedostępna, zamknij komunikat, żeby wrócić do listy. Starsze linki otwierają
+kolejkę bez podejmowania decyzji.
 
 **Widżety.** Widżet podglądu liczy akceptacje czekające na ciebie i twoje runy w
 toku, z czasem, kiedy je policzono, oraz część miesięcznego budżetu organizacji,
@@ -197,7 +200,8 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
 
 ## W aplikacji { #in-the-app }
 
-- **Czat na telefonie.** Użyj `+`, aby otworzyć Aparat, Zdjęcia lub Pliki. Na iPhonie systemowy selektor zdjęć udostępnia tylko wybrane elementy. Stuknij załącznik, aby obejrzeć podgląd przed wysłaniem. Mikrofon dyktuje tekst do wiadomości. Gdy agent obsługuje rozmowy głosowe, na pustym polu główny przycisk rozpoczyna rozmowę, a po wpisaniu tekstu lub dodaniu załącznika wysyła wiadomość. Po wybraniu pola edycji skrzynka odbiorcza i podpowiedzi ustępują miejsca.
+- **Czat na telefonie.** Użyj `+`, aby otworzyć Aparat, Zdjęcia lub Pliki. Na iPhonie i Androidzie otwiera się od razu wybrana funkcja. Jeśli wystąpi błąd, możesz ponowić próbę bez utraty szkicu. Stuknij załącznik, aby obejrzeć podgląd przed wysłaniem. Mikrofon dyktuje tekst do wiadomości. Gdy agent obsługuje rozmowy głosowe, na pustym polu główny przycisk rozpoczyna rozmowę, a po wpisaniu tekstu lub dodaniu załącznika wysyła wiadomość. Przesuwaj palcem w bok, żeby przeglądać po jednej pozycji ze skrzynki odbiorczej. Stuknij w pole wiadomości, żeby zwinąć skrzynkę i podpowiedzi. Po wysłaniu wiadomości klawiatura się chowa.
+- **Sterowanie dotykiem.** Na wąskim ekranie wybierz „Uporządkuj” w menu powiększenia grafu workflow. Rączka, zaznaczanie, dopasowanie widoku i przyciski przypadków w zbiorze danych mają osobne pola dotyku.
 - **Gesty.** Przesuń czekającą akceptację w prawo, żeby ją zatwierdzić, albo w
   lewo, żeby odrzucić, i pociągnij stronę w dół, żeby odczytać ją ponownie, z
   wibracją, gdy puszczenie zadziała.
@@ -211,10 +215,11 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
   schować.
 - **Tytuł zawsze widoczny.** Gdy tytuł strony zjedzie pod górny pasek, pasek go
   pokazuje. Przełącznik daje wibrację pod palcem, gdy się przestawia.
-- **Menu przesunięciem palca.** Przesuń palcem od lewej krawędzi, żeby otworzyć
-  nawigację, i z powrotem, żeby ją zamknąć. Menu idzie za palcem; puść je za
-  połową drogi albo szybko machnij, a dokończy ruch. Kanwa workflow i wszystko,
-  co jest przewinięte w bok, zachowują własne przeciąganie.
+- **Menu przesunięciem palca.** Przesuń palcem w prawo w pobliżu lewej krawędzi,
+  żeby otworzyć menu. Przesuń w lewo, żeby je zamknąć. Menu podąża za palcem
+  i kończy ruch, gdy przesuniesz palcem szybko lub puścisz za połową drogi.
+  Skrzynka odbiorcza, prośby o zatwierdzenie, kanwa workflow i treści
+  przewinięte w bok zachowują własne gesty.
 - **Zgoda przed pierwszą wiadomością.** Aplikacja na telefon pyta raz na
   konto, zanim cokolwiek trafi do modelu. Pytanie wymienia dostawców AI i modele
   skonfigurowane w organizacji. Pole wiadomości otwiera się po wyrażeniu zgody,
@@ -244,10 +249,12 @@ błędy i rozmowy do podjęcia z dashboardu. Kopia jest zapieczętowana kluczem,
 którego żaden skrypt nie odczyta, i usuwana przy wylogowaniu albo zmianie
 organizacji; zwykła karta przeglądarki nie trzyma niczego.
 
-Bez sieci konsola pokazuje tę kopię pod paskiem mówiącym, kiedy ją zapisano.
-Wiadomość napisana offline czeka nad polem wiadomości, przetrwa zamknięcie
-aplikacji i wysyła się, gdy połączenie wróci; taka, którą serwer odrzuci, wraca
-oznaczona „Nie wysłano” z powodem.
+Bez sieci konsola pokazuje zapisaną kopię i godzinę jej zapisu. Wiadomości
+z kolejki przetrwają zamknięcie aplikacji. Otwarta rozmowa wyśle oczekujące
+wiadomości po odzyskaniu połączenia. Stuknij **Zobacz kolejkę**, żeby sprawdzić
+liczbę wiadomości w pozostałych rozmowach. Otwórz każdą z nich, aby je wysłać.
+Wstrzymaną wysyłkę możesz wznowić w rozmowie. Jeśli serwer odrzucił wiadomość,
+oznaczenie „Nie wysłano” i powód pozostaną widoczne do ponowienia lub usunięcia.
 
 ## Zainstaluj konsolę zamiast tego { #installing-the-console-instead }
 

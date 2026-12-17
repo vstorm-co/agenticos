@@ -15,7 +15,7 @@ no walkthrough.
 
 ## Creating and duplicating a workflow { #creating-and-duplicating-a-workflow }
 
-**New workflow** asks for a name and who can use it, using the same audience picker as agent creation: everyone, only you, or selected people and departments. Choose its starting trigger, optionally add a description and tags, then press **Create**. Selecting a trigger never creates a workflow by itself. **Workflow templates** is a separate category gallery; choosing a template opens this form with its name and description prefilled.
+**New workflow** asks for a name and who can use it, using the same audience picker as agent creation: everyone, only you, or selected people and departments. Choose its starting trigger, optionally add a description and tags, then press **Create**. Selecting a trigger never creates a workflow by itself. **Workflow templates**, in the page's **More actions** menu with **Import** and **Runs**, is a separate category gallery; choosing a template opens this form with its name and description prefilled. An empty list offers **Start from a template** beside **New workflow**.
 
 To change who can access an existing workflow, open it and choose **More → Settings → Access**. Under **General access**, choose **Only people with access** or **Everyone in the organization**. If you can edit the workflow, you can also add or remove grants for people and groups here. Switching to private keeps explicit grants. People whose role only reaches shared workflows can lose access; roles that reach all workflows retain it. Sharing also controls access to past runs; it does not pause schedules or disable webhooks.
 
@@ -39,6 +39,10 @@ of a published version.
     under the same list once you have `workflows:view`.
 
 ### Templates, exporting and importing { #templates-exporting-and-importing }
+
+Export keeps table filters, including their column IDs. If you select a different table
+during import, check each filter against its columns before publishing. A malformed resource
+reference in a step reports its position and type.
 
 The templates with tables are **Public API → table** and **Markdown notebook**. The server prepares a table and a fully configured draft in one transaction. Templates start private; an explicit audience applies to both the workflow and its table. No account, API key or table selection is needed. The first fetches a sample post from [JSONPlaceholder](https://jsonplaceholder.typicode.com/) and saves its title and body; the second writes a Markdown note. Later runs reuse the table and upsert the same example record. Creating them requires permission to create and edit tables. **Starter** and **Two-step sequence** remain small local examples.
 
@@ -394,18 +398,34 @@ A step that is off, connected or not, is not checked for its inputs or its setti
 it reads neither. Switching it back on is a change to publish, and publishing checks
 them then.
 
-A step that is off with no connection at all is set aside: it can sit beside the
-workflow or inside a loop - a **Combine lists** holding test data, say - without
-being reachable. A run ignores it, and it does not count towards the run's step
-limit. Connect it to anything and it must be reachable again. Any step can be set
-aside, even one that decides the way, such as **If**: with no connection it has no
-way to choose. Only the trigger and a loop's **Loop item** and **Loop result**
-always stay on.
+You can set aside a single step or a group of steps, even inside a loop.
+Switch all of them off and disconnect the group from every active step.
+You can keep the connections within the group and any saved bindings.
+**Test draft** and published runs skip these steps, including **If** and
+**Combine lists**. They do not count toward the run's step limit. Once you
+connect the group to an active step, the steps must be reachable again.
+Triggers, **Loop item** and **Loop result** must always stay on.
 
 
 A switched-off step may keep its saved error policy and file or table bindings even when the resource is no longer accessible. It reads none of them; switching it back on checks them again. A step set aside appears as **Switched off** in the run's Steps tab without an execution row. Connect it to a trigger before using **Test step**.
 
 ### A step's data, test data and testing one step { #a-steps-data-pinning-and-testing-one-step }
+
+Search either pane by field name or path. In **Record**, move between rows to read long
+values in full. Drag the handle in a heading for the whole output or drop a field at the
+cursor in a text box. In **Data** and placeholders, `records.0.fields.number` selects a
+column of the first row.
+
+For a calculation, choose **Expression** beside **Data**, pick the source step and enter
+`records[0].fields.number + 1`. The path starts at the selected output. The editor checks
+syntax as you type. In **List records**, pick a sort column or enter a unique column label.
+An empty sort key uses `created_at`.
+
+**Test draft** checks the branch from the selected trigger. **Test step** checks the portion
+needed for the test. Publishing still checks the full workflow. If a previous result exceeds
+64,000 bytes or the combined results would exceed 262,144 bytes, review the steps listed
+before confirming. They may run again, including writes. Changing pins or switching steps
+off during a test affects the next run.
 
 Editing a workflow, the dialog puts a step's parameters between two panes. **Input**
 shows what one earlier step handed on, the nearest first; when there are more, its
@@ -421,10 +441,13 @@ can be dragged too; a step that nothing leads to says **Not connected yet**. A t
 shows its first 50 rows until **Show more** lays out the rest, and a cell cut to its
 column shows the whole value on hover.
 
-A column or a field of **Input** can be dragged onto a parameter, which then reads
-it from that step, as if it were picked from **Data** - into text, as a placeholder.
-A field that does not fit is refused with the reason: a type the parameter does not
-take, or a step that does not always run before this one.
+In **Input** and **Output**, drag a field or use its copy button to copy a
+reference such as `{{Manual trigger.payload.thread_id}}`. Paste it into a
+compatible parameter, such as the value of an `eq` filter. The step reads the
+current value on each run. You can use **Output** in a later step. A step
+cannot read its own result. In a list, copy or drag the cell you want.
+`{{Lookup.records.1.fields.name}}` reads the second row in the current order.
+If the row is missing, the value is null. A required field can reject it.
 
 Inside a free-form value,
 such as a mapping's `values` or a trigger's `payload`, the type is the one the run
@@ -1263,6 +1286,8 @@ member who published the workflow.
 **Check for new mail every**, in the step's mailbox block, changes that pace (1, 5,
 15, 30 or 60 minutes). It is a setting of the mailbox and applies to every trigger on
 it.
+
+**Use another account**, in the same block, connects the mailbox again with a different account, after a confirmation. Use it when the connected account cannot open the mailbox the triggers read, for example a guest account. The new account replaces the old one for every trigger and step on that portal. It takes the permission to manage connections. Google asks you to choose an account even if you are signed in to only one.
 
 **Sender contains** reads the sender's address, never the display name: `@acme.com`
 matches that domain exactly and not its subdomains, a full address matches that

@@ -1,5 +1,5 @@
 ---
-source_sha: "77718165767e"
+source_sha: "9fc777f39e15"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -21,7 +21,7 @@ kein Rebuild.
     Es ist dieselbe Autorität, die Nutzer und Tenants bereits über die gesamte
     Installation hinweg verwaltet.
 
-Die Konsole gliedert die Einstellungen in Identität, Zugang und Konten, Mitteilungen und Wartungsmodus, Dienste und Kosten sowie Updates und Diagnose. Jeder Abschnitt hat eine teilbare URL mit `?section=`. Beim Wechsel über einen Abschnittslink bleiben ungespeicherte Änderungen erhalten. Solange etwas ungespeichert ist, bietet eine Speicherleiste am Fuß der Einstellungsspalte **Save**, das die bearbeiteten Felder aller Abschnitte übernimmt, und **Discard**, das deren gespeicherte Werte wiederherstellt. Bilduploads und Zugangsdaten für mobile Push-Benachrichtigungen werden weiterhin separat gespeichert; Mitteilungen und Wartungsmodus sind getrennte Karten.
+Die Konsole gliedert die Einstellungen in Identität, Zugang und Konten, Dateilimits, Mitteilungen und Wartungsmodus, Dienste und Kosten sowie Updates und Diagnose. Jeder Abschnitt hat eine teilbare URL mit `?section=`. Beim Wechsel über einen Abschnittslink bleiben ungespeicherte Änderungen erhalten. Solange etwas ungespeichert ist, bietet eine Speicherleiste am Fuß der Einstellungsspalte **Save**, das die bearbeiteten Felder aller Abschnitte übernimmt, und **Discard**, das deren gespeicherte Werte wiederherstellt. Bilduploads und Zugangsdaten für mobile Push-Benachrichtigungen werden weiterhin separat gespeichert; Mitteilungen und Wartungsmodus sind getrennte Karten.
 
 Dienste und Kosten enthält auch manuelle Wechselkurse und die Standard-Währungspräferenz der Organisation. Kurse bedeuten Währungseinheiten pro USD; USD bleibt genau 1. Das Löschen der Überschreibung stellt `DEFAULT_ORG_CURRENCY` und `CURRENCY_RATES` wieder her. Gespeicherte Preise und bestehende USD-Limits werden nicht umgedeutet.
 
@@ -815,6 +815,8 @@ Wartungsmodus, der auch den Schalter verbirgt, ist ein Ausfall.
 
 ## Wie viel ein Konto belegen darf { #how-much-one-account-may-take-up }
 
+Unter **Bereitstellung → Dateilimits** (`/admin/settings?section=files`) legen Sie für reguläre Dateien 1 bis 100 MiB fest. Projekte, Chats und Wissensdatenbanken erhalten jeweils `3072` MiB (3 GiB) als Vorgabe. Ein Chat übernimmt die Projekteinstellung, bis Sie die Verknüpfung lösen. Jede Ressource hat einen eigenen Zähler. `0` hebt das Gesamtlimit auf. Ein leeres Feld stellt die Vorgabe wieder her. Im Dateimodus gilt zusätzlich ein Standardlimit von 160 MiB für die kodierten Daten in der Datenbank. Freier Speicher, Anbieterlimits und Schreibvorgänge über Befehle hängen vom Host ab.
+
 Zwei Obergrenzen, beide auf derselben Zeile und beide **standardmäßig null — und
 null heißt keine Grenze statt „nicht konfiguriert"**. Ein selbst gehostetes
 Deployment für ein Unternehmen will keine von beiden; ein für Anmeldungen offenes
@@ -963,7 +965,7 @@ es behoben ist, was der Zeitpunkt ist, an dem das Modul verschwindet.
 
 ## Hintergrund-Jobs { #background-jobs }
 
-**Admin → Background jobs** (`/admin/background-jobs`) ist die Queue, wie der
+**Admin → System → Background jobs** (`/admin/system#jobs`) ist die Queue, wie der
 Eigentümer des Deployments sie sieht, und nur ein App-Admin kann sie öffnen: Die
 Queue gehört dem Deployment, der Eigentümer einer Organisation wird also
 abgewiesen. Der Kopf zählt die Jobs in jedem Zustand, nennt jede pausierte Art

@@ -187,6 +187,13 @@ class DeploymentSettingsRead(BrandingRead):
     announcement_level: NoticeLevel = "info"
     max_organizations_per_user: int | None = None
     max_agents_per_organization: int | None = None
+    max_single_file_mb: int | None = None
+    upload_ceiling_mb: int
+    chat_upload_ceiling_mb: int
+    stored_workspace_bytes: int
+    max_project_files_mb: int | None = None
+    max_chat_files_mb: int | None = None
+    max_knowledge_base_files_mb: int | None = None
     email_confirmation_required: bool = False
     """Whether an account must confirm its address before it can sign in or use the API."""
     notify_impersonated_users: bool = False
@@ -268,6 +275,17 @@ class DeploymentSettingsUpdate(BaseSchema):
     # cannot own the personal organization sign-up creates for it.
     max_organizations_per_user: int | None = Field(default=None, ge=1, le=10_000)
     max_agents_per_organization: int | None = Field(default=None, ge=1, le=10_000)
+
+    # Empty fields reset to the built-in limits. A zero total disables that quota.
+    max_single_file_mb: int | None = Field(default=None, ge=1, le=100)
+    max_project_files_mb: int | None = Field(default=None, ge=0, le=2_147_483_647)
+    max_chat_files_mb: int | None = Field(
+        default=None,
+        ge=0,
+        le=2_147_483_647,
+        description="Total attachments per chat in MiB. Null follows the project limit. Zero removes the quota.",
+    )
+    max_knowledge_base_files_mb: int | None = Field(default=None, ge=0, le=2_147_483_647)
 
     notify_impersonated_users: bool | None = None
     dictation_compressed_audio: bool | None = None

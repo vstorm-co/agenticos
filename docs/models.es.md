@@ -1,5 +1,5 @@
 ---
-source_sha: "59f31cc713d1"
+source_sha: "38f6b04ea0b2"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -183,11 +183,7 @@ endpoint u otra API de OpenAI, edita el perfil en su sitio:
 `params` o `label` y conserva el id. Cada agent sobre el perfil usa el cambio
 desde su siguiente run. Nadie tiene que volver a publicar nada.
 
-En el panel de modelo del Builder, cambia la clave, el endpoint o la API del
-modelo en uso. El botón pasa a decir **Update model**, y el panel indica que cada
-agent sobre este modelo cambia con él. **Add model** sigue siendo el botón para
-otro provider u otro modelo, y para un modelo al que das un nombre propio. Usa
-**Name it something else** para dar solo a este agent un modelo aparte.
+En el Builder, **Key** muestra las claves del Vault que puedes usar para el proveedor elegido. La lista se actualiza al abrirla. Si la clave guardada ya no está disponible, elige otra. Con **Update model** confirmas el cambio para todos los agents que usan ese perfil. Para conservar el perfil actual, abre **Profile settings**, escribe un nuevo **Name** y selecciona **Add model**.
 
 Una edición sigue las mismas reglas que la creación y necesita el mismo permiso
 `connections:manage`. Una clave nueva debe estar en el vault de esta
@@ -247,19 +243,47 @@ primero los demás agents a otro modelo. Para cambiar solo la clave, edita el pe
 
 El runner usa solo los tres primeros fallbacks; solo esos se comprueban al publicar.
 
-Un perfil puede listar perfiles de fallback, probados en orden. La caída de un
-provider no debería tumbar los agents de una organización cuando esta tiene una
-segunda clave o un segundo provider configurados.
+Un perfil puede listar perfiles de respaldo, que se prueban en orden. La caída de
+un provider no debería tumbar los agentes de una organización cuando tiene una
+segunda clave o un segundo provider configurado.
 
-!!! warning "Un fallback es invisible en el registro del run"
+Una petición pasa al siguiente perfil cuando el provider la rechaza - un 5xx, un
+límite de peticiones, un tiempo agotado, una conexión perdida - o cuando el modelo
+ignoraría en silencio un ajuste del que depende la petición, como
+`stop_sequences` o `parallel_tool_calls: false`; ese perfil se salta antes de
+enviar nada. Dos respuestas se conservan y nunca se reintentan en otro provider:
 
-    La fila del run se escribe antes de la primera petición, y lleva la etiqueta,
-    el provider y el id de secreto del perfil **primario**. Si un fallback
-    atendió el turno, el run sigue nombrando al primario.
+- **Un rechazo** (`finish_reason` `content_filter`). Se juzgó el contenido, no el
+  provider; enviar la misma conversación al siguiente provider hasta que uno
+  acceda no es para lo que sirve un rechazo.
+- **Una respuesta cortada en `max_tokens`**. Sus tokens ya costaron, y el
+  siguiente perfil los pagaría otra vez por una respuesta igual de larga.
 
-    Así que «cuánto gastamos en OpenAI» y «qué clave está costando más» responden
-    con el perfil al que se *preguntó* primero, no con el que respondió. Conviene
-    saberlo antes de fiarte de esos números durante una caída.
+Cada perfil de respaldo recibe sus propios ajustes - su temperatura, su límite de
+tokens, su caché - con los `model_settings` del agente encima, como el primario.
+Cada run vuelve a empezar por el primario; un fallback que atendió una petición no
+se recuerda para la siguiente. Una respuesta en streaming solo pasa al respaldo
+antes de su primer evento: una vez que el texto ha llegado al lector, un error
+termina el turno.
+
+El presupuesto se comprueba antes de cada perfil, no solo del primero, así que un
+presupuesto agotado detiene la cadena. Una respuesta que el provider rechazó
+después de contar sus tokens también se carga al presupuesto. Un plan personal de
+ChatGPT no puede estar en una cadena, y un fallback sobre un inicio de sesión
+personal solo se usa en el chat de su propietario, nunca en trabajo programado o
+en segundo plano.
+
+El manifiesto del run registra cada intento, el perfil que falló y por qué, y la
+cascada de peticiones y el desglose de costes nombran el modelo que respondió,
+con las tarifas de su propio provider.
+
+!!! warning "La fila del run nombra al primario"
+
+    La fila del run se escribe antes de la primera petición, con la etiqueta, el
+    provider y el id del secreto del perfil **primario**, y los conserva si un
+    fallback atendió el turno. Así que «qué clave cuesta más» cuenta el gasto de un
+    fallback contra la clave del primario. Abra el manifiesto del run para ver qué
+    perfil respondió.
 
 ### Ajustes del modelo { #model-settings }
 
@@ -276,9 +300,9 @@ explícita - Anthropic, los modelos Anthropic de Bedrock, los modelos Anthropic 
 Gemini de OpenRouter, OpenAI desde GPT-5.6 - y no cambia nada en uno que cachea
 por su cuenta, como Google. Los demás modelos de Bedrock, Nova entre ellos,
 rechazan un punto de caché dentro de un mensaje, así que en ellos solo se cachean
-las instrucciones y las herramientas. Si una cadena de modelos de respaldo incluye
-uno de estos modelos, todos sus candidatos usan solo la caché del prefijo, incluso
-si un perfil solicita la caché completa. `cache: false` sigue desactivándola; se
+las instrucciones y las herramientas. Esto se mantiene incluso si el
+perfil, o un perfil de respaldo, pide la caché completa; los demás perfiles de la
+misma cadena conservan la suya. `cache: false` sigue desactivándola; se
 desactiva cualquier `bedrock_cache_messages` incompatible.
 
 Un perfil lo apaga con `cache: false`, o
@@ -415,6 +439,8 @@ Los providers estándar usan la inferencia de modelos y providers de Pydantic AI
 | LLMTR | `llmtr` | clave de API | |
 | MartLLM | `martllm` | clave de API | ✓ |
 | Requesty | `requesty` | clave de API | ✓ |
+| Atlara | `atlara` | clave de API | ✓ |
+| Straitly | `straitly` | clave de API | ✓ |
 | Mistral | `mistral` | clave de API | |
 | MiniMax | `minimax` | clave de API | ✓ |
 | Kimi Code (plan) | `kimi_code` | clave de API | ✓ |
@@ -460,7 +486,7 @@ Una clave de plan no es intercambiable con la clave de API facturada por uso del
 
 OpenCode Go está destinado al tráfico típico de agentes de programación. Estos encabezados de enrutamiento no cambian el uso permitido de la suscripción; un perfil Go no ofrece inferencia de uso general sin restricciones.
 
-**Más cuentas compatibles con OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Chutes y Synthetic usan la clave de la consola de cada servicio. Un Endpoint vacío usa el predeterminado de abajo, y la lista de modelos procede del catálogo de la clave. Las suscripciones de Nous Portal, Chutes y Synthetic se tratan sin precio. AgenticOS calcula el coste de los créditos de Cline y del uso de Inception cuando conoce el precio del modelo.
+**Más cuentas compatibles con OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, Chutes y Synthetic usan la clave de la consola de cada servicio. Un Endpoint vacío usa el predeterminado de abajo, y la lista de modelos procede del catálogo de la clave. Las suscripciones de Nous Portal, Chutes y Synthetic se tratan sin precio. AgenticOS calcula el coste de los créditos de Cline y del uso de Inception cuando conoce el precio del modelo.
 
 | Provider | Endpoint predeterminado |
 |---|---|
@@ -469,12 +495,18 @@ OpenCode Go está destinado al tráfico típico de agentes de programación. Est
 | Cline | `https://api.cline.bot/api/v1` |
 | MartLLM | `https://api.martllm.com/v1` |
 | Requesty | `https://router.requesty.ai/v1` |
+| Atlara | `https://api.atlara.ai/v1` |
+| Straitly | `https://api.straitly.ai/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
 **Requesty en la UE.** Con el Endpoint `https://router.eu.requesty.ai/v1`, Requesty procesa las solicitudes en la UE; la inferencia solo se queda allí con un id de modelo de la UE (terminado en `@eu`).
 
 **Precios de Requesty.** Requesty puede aplicar un recargo a la tarifa del proveedor del modelo. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en Requesty quedan sin calcular. Consulta los [precios de Requesty](https://www.requesty.ai/pricing).
+
+**Precios de Atlara.** Atlara puede cobrar una tarifa distinta a la del proveedor del modelo, y su lista de modelos no incluye precios. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en Atlara quedan sin calcular. Consulta los [modelos de Atlara](https://atlara.ai/models).
+
+**Precios de Straitly.** Straitly cobra sus propias tarifas por token, que pueden ser distintas de las del proveedor del modelo. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en Straitly quedan sin calcular. Consulta los [precios de Straitly](https://straitly.ai/pricing).
 
 **Precios de MartLLM.** Las tarifas del mercado dependen de la ruta. AgenticOS no calcula una factura a partir del precio del fabricante ni del promedio móvil del catálogo. Configura precios de tokens propios en el perfil para ejecuciones con un límite en dólares; sin ellos se permiten ejecuciones sin límite y su coste queda sin precio. Estos precios son tu política contable, no una factura confirmada del mercado. Consulta [la facturación y los límites de precio de MartLLM](https://martllm.com/docs/pricing).
 
@@ -775,7 +807,7 @@ Los endpoints de catálogo ofrecen las listas actuales de modelos de estos provi
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Las formas de la respuesta no coinciden — el array está en `data`, en `models` o
 en la raíz del documento; el id es `id`, `name` o `model`; Gemini lo prefija con
@@ -903,8 +935,7 @@ correcto cuando un agent se muda a otro modelo.
     Ese snapshot registra 1.000.000 para `anthropic:claude-sonnet-4-5` frente a
     unos 200.000 reales, así que un disparo al 90 % cae por encima del techo real
     y la compactación nunca se activa antes de que el provider rechace la
-    petición. Un perfil con fallbacks es peor: construye un `FallbackModel` cuyo
-    id compuesto no resuelve a nada en absoluto.
+    petición.
 
 Nulo significa **no anotado**, no cero: un perfil más antiguo que la columna, un
 provider que no publica longitud, una lista curada, o un listado al que no se
@@ -915,9 +946,9 @@ Si sabes más que las dos, pon `context_window` en el binding. Un provider publi
 el máximo que se *puede* hacer aceptar a un modelo, y un despliegue limitado por
 beta o por nivel obtiene menos.
 
-Una cadena de fallbacks lleva el número del **primario**. Un `FallbackModel` no
-tiene ventana propia, y a qué modelo llega un run no se sabe hasta que uno ha
-rechazado.
+Una cadena de fallbacks lleva el número del **primario**. La compactación se
+ajusta al modelo con el que empieza un run, porque a qué modelo llega una petición
+no se sabe hasta que uno ha rechazado.
 
 ## Lo que cuesta un run { #what-a-run-costs }
 

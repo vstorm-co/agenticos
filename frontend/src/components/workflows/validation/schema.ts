@@ -244,6 +244,14 @@ export function resolveFieldType(
   for (const part of fieldPath) {
     const resolved = unwrapOptional(resolveRef(current, defs), defs);
     if (isDynamic(resolved)) return ANY_SCHEMA;
+    if (
+      resolved["type"] === "array" &&
+      /^(?:0|[1-9][0-9]{0,8})$/.test(part) &&
+      isObject(resolved["items"])
+    ) {
+      current = resolved["items"];
+      continue;
+    }
     const properties = resolved["properties"];
     if (!isObject(properties) || !isObject(properties[part])) return UNKNOWN;
     current = properties[part] as JsonSchema;
@@ -266,13 +274,11 @@ export function outputFieldNames(
   const schema = portSchema(definition, portId, "output");
   if (schema === UNKNOWN || schema === null) return [];
   const defs = defsOf(schema);
-  let current: JsonSchema = schema;
-  for (const part of fieldPath) {
-    const properties = unwrapOptional(resolveRef(current, defs), defs)["properties"];
-    if (!isObject(properties) || !isObject(properties[part])) return [];
-    current = properties[part] as JsonSchema;
-  }
-  const properties = unwrapOptional(resolveRef(current, defs), defs)["properties"];
+  const field = resolveFieldType(definition, portId, fieldPath);
+  if (field === UNKNOWN || field === null) return [];
+  const resolved = unwrapOptional(field, defs);
+  if (resolved["type"] === "array" && isObject(resolved["items"])) return ["0"];
+  const properties = resolved["properties"];
   return isObject(properties) ? Object.keys(properties) : [];
 }
 

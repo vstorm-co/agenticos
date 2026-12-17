@@ -1,5 +1,5 @@
 ---
-source_sha: "088ab6bb2f6c"
+source_sha: "775a8cfea349"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -266,13 +266,13 @@ rewizji. Upsert pyta, chyba że jawnie wybiera Person albo stan końcowy/oczekuj
 ponieważ może odtworzyć równolegle usunięty rekord. Zwykły zapis tabeli nie pyta
 ponownie tylko dlatego, że nasłuchuje go wcześniej zatwierdzona automatyzacja.
 
-Każda zmiana schematu, usunięcie, publikacja, zmiana aktywnej wersji, promocja,
+Każda zmiana schematu, usunięcie, publikacja, przywrócenie zarchiwizowanego agenta,
+App lub workflow, zmiana aktywnej wersji, promocja,
 publiczny link App, rozstrzygnięcie Inboxa, wykonanie lub płatna operacja wymaga
 nowej odpowiedzi. Dotyczy to testów, ewaluacji i kroków ulepszania, ingestii/sync,
 testów połączeń, definicji automatyzacji i uruchamiania rutyn, środowisk agentów,
 zmian profilu/modeli/embeddingów, zaproszeń oraz ustawień administracji i proaktywności.
-Tryb zatwierdzania wszystkiego, zapamiętane decyzje i ustawienie rutyny **Bez pytania** nie omijają
-tego minimum. Własny język i preferencje interfejsu nadal nie wymagają zgody.
+W czacie internetowym tryb **Zatwierdzaj wszystko** zatwierdza każde dozwolone dla Ciebie wywołanie, w tym import plików projektu. Zapamiętane decyzje dla narzędzi i zgody rutyn tego nie umożliwiają. Własny język i preferencje interfejsu nadal nie wymagają zgody.
 
 W Builderze użyj tarczy narzędzia lub kontroli grupy, aby wymagać zgody na operację
 domyślnie wykonywaną bez pytania. `tool_approval`, z oryginalną nazwą narzędzia na
@@ -410,6 +410,27 @@ Trzy tryby — i to jedyne, co naprawdę różni serwery między sobą.
     instrukcje są głównym powodem, dla którego konfiguracja tokena się nie udaje.
 
     `PATCH` z `auth_token: ""` go czyści.
+
+    Jeśli zarządzasz MCP w organizacji, wybierz **Serwery osobiste** na liście
+    serwerów. Podaj nazwę, prefiks narzędzi i adres HTTPS. Dodaj zmienne wraz
+    z nagłówkami i etykietami, po czym wybierz **Opublikuj**. Użytkownicy łączą
+    się z poziomu galerii. Wpisz tu tylko definicje pól. Edycja lub wycofanie
+    unieważnia dotychczasowe zgody, nawet gdy opublikujesz tę samą definicję.
+
+    Jeśli serwer wymaga kilku nagłówków, administrator instalacji może dodać
+    `personal_fields` do wpisu z tokenem w `backend/app/core/catalog/mcp_servers.json`.
+    Ustaw stały adres HTTPS dla Streamable HTTP. Każdy element określa zmienną
+    i nagłówek, np. `{"name":"KEY","label":"API key","header":"X-Service-Key"}`.
+    Możesz też ustawić `description`, `type` (`text` lub `password`), `required`
+    i `sensitive`. Domyślnie pola są wymagane i maskowane jak hasła. Zdefiniuj
+    do dwunastu unikatowych pól, w tym przynajmniej jedno wymagane. Nagłówki
+    mają prefiks `X-Service-`, `X-Account-`, `X-API-`, `X-User-`, `X-Client-` lub `X-Tenant-`.
+
+    Każdy użytkownik wpisuje własne wartości. Konsola wysyła `auth_fields`
+    i `field_revision` z katalogu. Sejf szyfruje cały zestaw wraz z polami
+    tekstowymi. Przy wymianie ponownie podaj wszystkie wymagane wartości.
+    Zmiana adresu lub przypisania nagłówków unieważnia poprzednią zgodę.
+    Przekierowanie nie przeniesie nagłówków na inną ścieżkę ani do innego hosta.
 
 === "OAuth 2.1"
 
@@ -1187,6 +1208,7 @@ dostawca wydaje endpoint osobno dla każdego konta.
 | Serwer | Uwierzytelnianie | URL |
 | --- | --- | --- |
 | Sentry | oauth | `https://mcp.sentry.dev/mcp` |
+| [LogBrew](https://docs.logbrew.co/guides/mcp) | oauth | `https://logbrew.co/mcp` |
 | Grafana | token | `https://mcp.grafana.com/mcp` |
 | PagerDuty | oauth | `https://mcp.pagerduty.com/mcp` |
 | Datadog | token | `https://mcp.datadoghq.com/api/unstable/mcp-server/mcp` |
@@ -1495,11 +1517,14 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `create_routine`, `run_routine_now` | `agents:run` na agencie; w przebiegu samego agenta `create_routine` może pominąć `agent_id`, co oznacza tego agenta |
 | `update_routine`, `delete_routine` | twórca rutyny albo `agents:edit` na jej agencie |
 | `list_runs`, `get_run`, `read_run_transcript`, `read_run_tool_call`, `read_conversation`, `read_conversation_tool_call`, `list_conversations`, `get_spend` | `runs:view` |
+| `report_run_outcome` | `runs:view`, `agents:run`; bez pytania działa tylko w rozmowie z osobą, dla której działa agent, a wszędzie indziej, także w czacie projektu lub udostępnionym, pyta przy każdym wywołaniu, bo etykieta staje się dowodem w ocenach |
 | `create_conversation` | `agents:run` |
 | `update_proactivity_settings` | `org:settings`, `budgets:manage` |
 | `list_knowledge_bases`, `search_knowledge` | `collections:view` |
 | `list_embedding_models` | — |
-| `create_knowledge_base`, `add_document` | `collections:edit` |
+| `create_knowledge_base`, `add_document` | `collections:edit` Aby utworzyć prywatną bazę wiedzy lub agenta, przekaż `visibility="private"` do `create_knowledge_base` lub `create_agent_draft`. Domyślnie oba zasoby widzi organizacja. |
+| `import_project_files_into_knowledge_base` | Odczyt projektu i edycja bazy. Przekaż do 25 ścieżek do oryginałów. Sprawdź `get_knowledge_ingestion` i status każdego dokumentu pod kątem błędów. |
+| `inspect_project_csv`, `import_project_csv_batch` | Na prywatnym czacie użyj `inspect_project_csv`, a na czacie projektu narzędzia `inspect_current_project_csv` z Projects. Sprawdź nagłówki i skrót, przypisz kolumny i z prawem edycji tabeli dodaj do 200 rekordów na wywołanie. Model dostaje liczniki i numery odrzuconych rekordów. Kontynuuj, aż `next_offset` zwróci null. Inspektor wykrywa średnik jako separator. Aby użyć wymaganej kolumny również jako klucza rekordu, zmapuj jej identyfikator i przekaż ten sam identyfikator w `external_id_from`. |
 | `list_skills` | `skills:view` |
 | `create_skill` | `skills:edit` |
 | `get_skill`, `list_skill_versions`, `get_skill_version` | `skills:view`; agenci, których wywołujący nie widzi, są tylko policzeni |
@@ -1517,6 +1542,40 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `create_project` | `projects:edit` |
 | `list_members` | `members:view` |
 | `invite_member` | `members:manage` i `roles:manage` |
+| `list_pending_approvals` | — (własne wywołania platformy); kolejka organizacji z `approvals:decide`. Niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i wątku rekordu. |
+| `propose_plan` | — (pokazuje plan i niczego nie zmienia; zawsze pyta, a jego zatwierdzenie obejmuje wymienione w planie wywołania, zob. [zarządzanie](governance.md#plan-approval)) |
+| `decide_approval` | `approvals:decide`, w połączeniu zalogowanym jako osoba; nigdy we własnym przebiegu agenta |
+| `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` na tabeli; widok innego członka także `tables:edit` dla wszystkich tabel |
+| `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` na tabeli |
+| `estimate_column_fill`, `get_column_fill`, `list_cells_to_review` | `tables:view` na tabeli; wycena wymaga prawa edycji tabeli kolumny. `get_column_fill` pokazuje, kto uruchomił wypełnianie, ile kosztowało i dlaczego się zatrzymało, więc jest niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i wątku rekordu. |
+| `start_column_fill` | prawo edycji tabeli i `agents:run` na agencie kolumny; zawsze pyta, a żaden zatwierdzony plan go nie obejmuje, bo każda komórka to płatny przebieg agenta |
+| `stop_column_fill`, `keep_filled_cell` | prawo edycji tabeli |
+| `list_record_revisions` | `tables:view` na tabeli. Pokazuje, kto i na co zmienił rekord, więc jest niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i wątku rekordu. |
+| `restore_record_revision` | prawo edycji tabeli i rewizja, którą wywołujący odczytał; zawsze pyta |
+| `preview_column_type_change` | prawo edycji kolumn tabeli; niczego nie zmienia, a jego `losses` wraca z `update_virtual_table_schema`, by opróżnić to, czego nie da się przekształcić |
+| `import_project_file_into_table`, `get_table_import`, `stop_table_import` | dostęp do pliku projektu i `tables:edit` na tabeli; import zawsze pyta i działa w tle. `get_table_import` cytuje wiersze odrzucone z pliku, więc jest niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i wątku rekordu. |
+| `get_sprint`, `read_calendar_view`, `read_timeline_view` | `tables:view` na tabeli; każdą warstwę i link czyta z dostępem wywołującego. Warstwy kalendarza zawierają własne zadania i przebiegi agentów wywołującego, więc `read_calendar_view` jest niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i wątku rekordu. |
+| `complete_sprint` | prawo edycji tabeli; zawsze pyta, a każdy rekord przenosi względem odczytanej rewizji |
+| `list_record_comments`, `comment_on_record` | `tables:view` na tabeli; wzmianki w komentarzu powiadamiają tylko osoby, które mogą ją otworzyć. `list_record_comments` jest niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i wątku rekordu. |
+| `delete_task` | prawo edycji tablicy zadania |
+| `repeat_task` | dostęp do zadania i `agents:run` na agencie, którego rutyna tworzy każdą kopię; zawsze pyta. Rutyna wskazuje zadanie tylko po id i wywołuje `copy_task`, więc tekst zadania nigdy nie staje się jej promptem. Każde wystąpienie tworzy jedną kopię, także co godzinę, a ponowione wystąpienie znajduje kopię, którą już zrobiło |
+| `copy_task` | prawo edycji tablicy zadania; serwer kopiuje zadanie i zwraca tylko id kopii; pyta, gdy kopia przekazuje pracę agentowi |
+| `list_project_files`, `read_project_file` | dostęp do projektu. Niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i w wątku rekordu. |
+| `list_project_resources` | dostęp do projektu. Niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i w wątku rekordu, bo czytelnicy mogą widzieć różne powiązane zasoby. |
+| `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | prawo edycji projektu |
+| `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | prawo udostępniania zasobu; nigdy sekretu, połączenia MCP ani źródła zdarzeń. `get_sharing` wymienia, kto ma dostęp, więc nie jest oferowane w czacie grupowym, czacie projektu, czacie udostępnionym ani w wątku rekordu. |
+| `list_apps`, `get_app`, `list_app_versions` | dostęp do aplikacji. `list_apps` i `get_app` zwracają publiczny link aplikacji, a `list_app_versions` jej uruchomienia i zgody, więc żadne z nich nie jest dostępne w czacie grupowym, czacie projektu, czacie udostępnionym ani w wątku rekordu. |
+| `archive_app`, `restore_app` | prawo edycji aplikacji. Odpowiedź pomija publiczny link. |
+| `archive_agent`, `restore_agent`, `set_agent_budget` | `agents:edit` na agencie |
+| `archive_workflow`, `restore_workflow` | `workflows:edit` na workflow |
+| `remove_knowledge_document`, `remove_knowledge_source` | prawo edycji bazy wiedzy |
+| `list_groups` | `members:view` |
+| `create_group` | `members:manage` |
+| `add_group_member`, `remove_group_member` | `members:manage` albo prowadzenie tej grupy |
+| `change_member_role` | `roles:manage`; nigdy na właściciela |
+| `start_mcp_connection` | `agents:view`; logowanie odbywa się we własnej sesji konsoli tej osoby |
+| `list_chat_apps` | `channels:manage`. Niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i w wątku rekordu. |
+| `list_my_chat_accounts`, `get_my_agenda` | — (własne dane wywołującego; niedostępne w czacie grupowym, czacie projektu i czacie udostępnionym ani w przebiegu uruchomionym kluczem API lub dla gościa opublikowanego czatu, gdzie nie słucha żadna osoba) |
 | `list_my_connections`, `test_my_connection`, `set_my_language`, `set_my_profile` | — (własne wywołującego; klucz wymaga `agents:run` dla `test_my_connection`) |
 | `list_improvements`, `get_improvement` | `runs:view` i dostęp do odczytu agenta |
 | `estimate_improvement`, `start_improvement`, `use_attempt`, `accept_improvement`, `estimate_next_improvement_step`, `run_next_improvement_step`, `estimate_improve_again`, `improve_again`, `end_improvement` | dostęp do edycji agenta i `runs:view`; uruchomienie także `datasets:run`, publikacja `agents:publish` |
@@ -1555,9 +1614,11 @@ zapisuje jego rolę i to, czym się zajmuje, co od tej pory słyszy każdy agent
 `create_skill` zapisuje procedurę, która zadziałała, jako [skill](skills.md) - na
 „zrób z tego skill”.
 
-Celowo nie ma tu dotykania poświadczeń ani usuwania czegokolwiek poza draftem
-agenta, który wywołujący sam utworzył i nigdy nie opublikował - to cofnięcie
-draftu utworzonego przez pomyłkę - albo rutyną. Podłączone aplikacje są
+Celowo nie ma tu dotykania poświadczeń ani usuwania agenta, tabeli czy projektu.
+Usunąć można draft agenta, który wywołujący sam utworzył i nigdy nie opublikował -
+to cofnięcie draftu utworzonego przez pomyłkę - rutynę, zapisany widok, zadanie oraz
+dokument lub źródło bazy wiedzy; agenty, workflow, tabele i aplikacje się
+archiwizuje i przywraca. Podłączone aplikacje są
 widoczne w **Ustawienia → Klienci MCP**, gdzie odłączenie kończy ich dostęp razem
 z każdym tokenem. Wywołania, które coś
 zmieniają, czekają na zatwierdzenie, jak wyjaśnia [sekcja wyżej](#which-calls-wait-for-a-person).
@@ -1614,10 +1675,20 @@ nazwana jak to wdrożenie; jej włączenie wiąże go jako
   działają z uprawnieniami osoby, dla której agent działa, nie jego autora - więc
   agent opublikowany przez Buildera nie zaprosi Admina bez pytania w runie
   Ownera. Ich tarczy nie da się wyłączyć, a publikacja odrzuca dla nich `never`.
-  Każde wywołanie czeka na osobną odpowiedź: ani **Zatwierdzaj wszystko**, ani
-  zapamiętana decyzja go nie przepuszcza.
+  W czacie możesz wyrazić zgodę przez **Zatwierdzaj wszystko**. Sama zapamiętana decyzja dla narzędzia nie wystarcza.
+- **Część z nich może działać bez pytania w rozmowie.** Narzędzie, które osoba
+  widzi i może cofnąć - jej własne rutyny i obserwacje, testy, pliki projektu,
+  importy, synchronizacje, edycja skilla lub pliku Context, uruchomienie agenta
+  albo workflowu - można ustawić tak, by działało bez pytania, a publikacja
+  przyjmuje dla niego `never`. Działa wtedy bez pytania tylko w rozmowie z osobą,
+  dla której agent działa: w jej własnym czacie albo w wiadomości prywatnej.
+  Rutyna, wyzwalacz, krok workflowu, czat grupowy, czat projektu, czat udostępniony
+  do edycji, klucz API i delegat nadal pytają za każdym razem. Usunięcie rutyny działa bez pytania tylko dla własnej rutyny tej
+  osoby; cudza pyta. Publikacja, udostępnianie, widoczność, role, organizacja,
+  ewaluacje i ulepszanie nigdy do nich nie należą.
 
-Szablon **AgenticOS** wiąże go właśnie tak, podobnie jak każdy agent tworzony od
+Szablon **AgenticOS** wiąże go właśnie tak, z tymi narzędziami ustawionymi na
+działanie bez pytania, podobnie jak każdy agent tworzony od
 zera, więc agent od razu sięga do platformy - i ustawia rutynę albo przełącza język
 konsoli, gdy się go o to poprosi.
 
@@ -1685,7 +1756,9 @@ Większe kontrakty sprawdzaj przez endpoint HTTP poza kontekstem modelu.
 
 Do rekordów operacyjnych służą `list_virtual_tables`, `get_virtual_table`, `create_virtual_table`, `update_virtual_table_schema`, `query_virtual_table`, `add_virtual_table_record` i `update_virtual_table_record`. Zmiany schematu i rekordów zachowują kontrolę rewizji. Wszystkie narzędzia działają w organizacji wywołującego, z jego uprawnieniami i grantami zasobów; zwykłe zapisy wersji roboczych i rekordów stosują zaufane wartości domyślne, a zmiany schematu, wykonanie i publikacja zawsze pytają. Skille Architecta workflow-builder i virtual-tables wyjaśniają wybór wyzwalaczy, opakowanie udokumentowanego HTTP API, gdy brakuje integracji w galerii MCP, oraz podpięcie opublikowanego workflow jako narzędzia agenta. Poświadczenia konfiguruje się w sejfie, nigdy w grafie ani wyniku dla modelu.
 
-Workflows i Tables używają serwera AgenticOS MCP jako wspólnego interfejsu narzędzi. Udostępniaj agentowi tylko potrzebne narzędzia. `run_workflow` uruchamia opublikowany workflow i zwraca przyjęty run; wynik sprawdzaj przez `get_workflow_execution`. Narzędzia tabel obejmują `get_virtual_table_record`, `virtual_table_record_exists`, `upsert_virtual_table_record`, `delete_virtual_table_record` i `list_virtual_table_views`. Aktualizacja i usunięcie używają odczytanej rewizji, zwykłe rekordy zapisują się domyślnie bez pytania, usunięcie zawsze pyta, a praca agenta zachowuje warunkowy obowiązek zgody. Lista widoków używa tego samego uwierzytelnionego publicznego API i kontroli dostępu do tabeli. Dotychczasowe powiązania Workflows pozostają edytowalne. Capability Tables zostało usunięte: uprawnienia aplikacji przechodzą do `table_bindings`, a operacje na tabelach wymagają jawnego połączenia z platformowym MCP.
+Workflows i Tables używają serwera AgenticOS MCP jako wspólnego interfejsu narzędzi. Udostępniaj agentowi tylko potrzebne narzędzia.
+
+`run_workflow` uruchamia opublikowany workflow i zwraca przyjęty run; wynik sprawdzaj przez `get_workflow_execution` albo zostaw: domyślnie wywołujący dostaje powiadomienie, gdy run się skończy. Narzędzia tabel obejmują `get_virtual_table_record`, `virtual_table_record_exists`, `upsert_virtual_table_record`, `delete_virtual_table_record` i `list_virtual_table_views`. Aktualizacja i usunięcie używają odczytanej rewizji, zwykłe rekordy zapisują się domyślnie bez pytania, usunięcie zawsze pyta, a praca agenta zachowuje warunkowy obowiązek zgody. Lista widoków używa tego samego uwierzytelnionego publicznego API i kontroli dostępu do tabeli. Dotychczasowe powiązania Workflows pozostają edytowalne. Capability Tables zostało usunięte: uprawnienia aplikacji przechodzą do `table_bindings`, a operacje na tabelach wymagają jawnego połączenia z platformowym MCP.
 
 Oczekiwane odmowy API zwracają jawny obiekt `error` ze statusem HTTP, kodem, komunikatem i bezpiecznymi szczegółami pól. To odmowa operacji, nigdy udany zapis. Obiekt pozostaje czytelny w historii czatu; nieoczekiwane błędy serwera nadal są maskowane. Narzędzie `prepare_workflow_draft` pozwala przejrzeć tabelę i graf razem, a `check_workflow_draft` sprawdza je bez wykonywania akcji. Odświeżenie niezmodyfikowanego Architekta instaluje i podpina także skille workflow-builder i virtual-tables, zachowując obecne powiązania i odmawiając nadpisania niezapisanych zmian szkicu.
 
@@ -1705,8 +1778,7 @@ uprawnienia i zatwierdzenia zapisów.
 
 `update_skill`, `add_skill_resource` i
 `update_context_file` zmieniają to, co działające agenty czytają przy kolejnym
-uruchomieniu, więc każde wywołanie najpierw pyta osobę, także przy stałej zgodzie;
-utworzenie nowego skilla lub pliku Context działa domyślnie.
+uruchomieniu, więc wymagają zgody, chyba że wybierzesz **Zatwierdzaj wszystko**. Utworzenie nowego skilla lub pliku Context działa domyślnie.
 
 ### Uprawnienia źródłowe połączonego konta { #connected-account-source-authority }
 

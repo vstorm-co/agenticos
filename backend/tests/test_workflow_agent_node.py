@@ -324,8 +324,76 @@ async def test_an_object_that_breaks_the_steps_schema_fails_before_the_next_step
     result, _scope = await _call(config={"structured_output_schema": schema})
 
     assert isinstance(result, Failed) and result.error.code == "STRUCTURED_OUTPUT_MISMATCH"
-    # Where and which rule, never the value: the value is the agent's answer.
-    assert result.error.details == {"path": "score", "rule": "type"}
+    # Never the value: the value is the agent's answer.
+    assert result.error.message == "The answer does not match the schema"
+    assert "high" not in str(result.error.details)
+
+
+def test_a_step_published_with_a_lookahead_pattern_still_checks_the_rest():
+    """A stored step's schema the validator cannot take runs with that pattern relaxed."""
+    schema = {
+        "type": "object",
+        "properties": {"code": {"type": "string", "pattern": "^(?=A)[A-Z]+$"}},
+        "required": ["code"],
+    }
+
+    assert agent_node._structured({"code": "lowercase"}, schema) == {"code": "lowercase"}
+    missing = agent_node._structured({}, schema)
+    assert isinstance(missing, Failed) and missing.error.code == "STRUCTURED_OUTPUT_MISMATCH"
+
+
+_LOOKAHEAD_OVERRIDE = {
+    "type": "object",
+    "properties": {"code": {"type": "string", "pattern": "(a)\\1"}},
+}
+
+
+def test_publishing_refuses_a_step_schema_the_validator_cannot_take():
+    config = AgentRunConfig.model_validate(
+        {"agent": _AGENT, "structured_output_schema": _LOOKAHEAD_OVERRIDE}
+    )
+
+    problems = agent_node.check_config(config)
+
+    assert [field for field, _ in problems] == ["structured_output_schema"]
+    assert "/properties/code" in problems[0][1]
+
+
+def test_publishing_refuses_an_inline_agents_answer_format_on_the_inline_field():
+    config = AgentRunConfig.model_validate(
+        {
+            "inline": {**_SPEC, "output_schema": _LOOKAHEAD_OVERRIDE},
+            "structured_output_schema": {
+                "type": "object",
+                "properties": {"x": {"$schema": "http://json-schema.org/draft-07/schema#"}},
+            },
+        }
+    )
+
+    problems = agent_node.check_config(config)
+
+    assert [field for field, _ in problems] == ["structured_output_schema", "inline"]
+
+
+def test_a_step_with_a_schema_the_validator_takes_has_no_config_problems():
+    assert agent_node.check_config(AgentRunConfig.model_validate({"agent": _AGENT})) == []
+    assert agent_node.check_config(MagicMock()) == []
+
+
+async def test_a_stored_override_the_validator_cannot_take_still_passes_the_run_time_check(
+    monkeypatch,
+):
+    """The dispatcher re-runs `check_resources` for a script call; the schema is not its subject."""
+    registry = _registry(
+        monkeypatch, get_pinned_spec=AsyncMock(return_value=(MagicMock(), MagicMock()))
+    )
+    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+    config = AgentRunConfig.model_validate(
+        {"agent": _AGENT, "structured_output_schema": _LOOKAHEAD_OVERRIDE}
+    )
+
+    assert await agent_node.check_resources(MagicMock(), ctx, config) == []
+    registry.get_pinned_spec.assert_awaited_once()
 
 
 _SPEC = {"name": "Lead scorer", "instructions": "Score the lead from 0 to 10."}

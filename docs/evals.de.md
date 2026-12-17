@@ -1,5 +1,5 @@
 ---
-source_sha: "0fb5738d2707"
+source_sha: "f87eb55e7ad9"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -353,7 +353,7 @@ jede Anfrage belegen kann, die ein Provider der Organisation erlaubt.
 Abbrechen (`POST /api/v1/eval-runs/{id}/cancel`, durch die Person, die ihn
 gestartet hat, oder jeden, der den Agent bearbeiten darf) stoppt, was noch nicht
 begonnen hat: Bereits laufende Fälle laufen zu Ende und werden behalten, und
-kein weiterer Fall startet. Wer den Job eines Runs unter **Admin** →
+kein weiterer Fall startet. Wer den Job eines Runs unter **Admin** → **System** →
 **Background jobs** abbricht, bevor ein Worker ihn übernommen hat, bricht den
 Run ebenso ab, binnen Sekunden.
 
@@ -798,6 +798,8 @@ Regression oder ein Minimum, das die Bestehensquote verfehlt, selbst wenn jeder
 unentschiedene Fall bestünde. Es nennt die Fälle, die unentschieden blieben.
 
 Eine Guardrail-Blockade wird als Ablehnung mit der gespeicherten Begründung bewertet; vom Ausgabe-Guardrail zurückgehaltener Inhalt wird nicht bewertet. Das Warten auf eine Freigabe oder Antwort, ein Abbruch und ein unvollendeter Lauf lassen den Fall unvollständig. Ein fehlgeschlagener Lauf, eine gestoppte Schleife oder eine Schrittgrenze zählt als Ausfall. Die Ausfälle erster Antworten werden unabhängig von der Mehrheit der Versuche gezählt: Jeder solche Ausfall lässt die Suite scheitern, auch wenn Wiederholungen bestehen oder unentschieden enden.
+
+Ein isolierter Fall wartet nie auf eine Person: Eine Freigabe oder Frage, die das Ende eines Schritts erreicht, im Agenten oder in einem Delegierten, wird im Lauf erledigt: Die Freigabe wird mit den Worten des Isolationswächters abgelehnt, die Frage erhält die Auskunft, dass niemand sie beantworten kann, und die Antwort wird mit diesem Ergebnis bewertet.
 
 Ein Wächter hält die Veröffentlichung des Bewerters zusammen mit Dataset und Bewertung fest. Eine neue Veröffentlichung ändert weder seine Läufe noch deren erneute Bewertung. Das Verschieben braucht `promotions:override` und protokolliert alte und neue Bewerterversion in `agent.environment_guards_changed`. Ein fehlender angehefteter Bewerter lässt die Bewertung unvollständig; eine neue Veröffentlichung wird nie automatisch gewählt. Nach dem Upgrade öffnen alte Läufe ohne gespeicherte Bewerteranheftung kein Tor.
 

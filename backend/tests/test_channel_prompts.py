@@ -1637,11 +1637,20 @@ async def test_a_completed_channel_continuation_defers_buttons_after_posting_its
     monkeypatch, delivery
 ):
     import app.services.channels.prompts as module
+    from app.services.transcript import RecordedToolCall
 
     segment = RunSegment(
         output="Sent.",
         channel_destination=None,
-        tool_calls=[],
+        tool_calls=[
+            RecordedToolCall(
+                tool_call_id="1",
+                tool_name="offer_buttons",
+                tool_id="offer_buttons",
+                args={},
+                result='[{"label":"Open","url":"https://example.org"},{"label":"Again"}]',
+            )
+        ],
         settled={},
         generated_files=frozenset(),
         run=SimpleNamespace(
@@ -1667,6 +1676,9 @@ async def test_a_completed_channel_continuation_defers_buttons_after_posting_its
     assert len(jobs) == 1
     await jobs[0]
     org, run_id, bot_id, chat_id = offer.await_args.args
+    link, reply = offer.await_args.kwargs["buttons"]
+    assert link.url == "https://example.org"
+    assert reply.label == "Again"
     assert org == ORG and run_id == RUN
     assert isinstance(bot_id, uuid.UUID)
     assert chat_id == "C1:1.0"

@@ -347,3 +347,27 @@ describe("LiveRunStop", () => {
     watched.status = "running";
   });
 });
+
+it("preserves the mounted canvas when a test starts, continues and closes", () => {
+  const editor = (runId: string | null) => (
+    <LiveRun
+      workflowId="wf"
+      runId={runId}
+      catalog={CATALOG}
+      onClose={vi.fn()}
+      onContinued={vi.fn()}
+    >
+      <div data-testid="viewport">
+        <Card id="b" />
+      </div>
+    </LiveRun>
+  );
+  const view = render(editor(null));
+  const canvas = screen.getByTestId("viewport");
+  expect(canvas).toHaveTextContent("b:none");
+  for (const id of ["run-1", "run-2", null]) {
+    view.rerender(editor(id));
+    expect(screen.getByTestId("viewport")).toBe(canvas);
+    expect(canvas).toHaveTextContent(id === null ? "b:none" : "b:running");
+  }
+});

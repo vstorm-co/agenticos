@@ -1,5 +1,5 @@
 ---
-source_sha: "d511904b1c59"
+source_sha: "af3fa17f6986"
 ---
 
 # Comandos { #commands }
@@ -28,6 +28,7 @@ Ejecútalos desde el directorio raíz del proyecto.
 | `make routes` | Muestra todas las rutas de la API registradas |
 | `make test` | La suite del backend más la barrera del 100% sobre la capa de plataforma. Se ejecuta repartida entre procesos worker (`-n auto --maxprocesses 4`); `pytest-cov` combina sus datos, así que la barrera no cambia |
 | `make test-cov` | Ejecuta los tests con informe de cobertura (HTML + terminal). Se reparte entre procesos worker igual que `make test` |
+| `make test-agent-frameworks` | Solo los contratos con Pydantic AI, su grafo, Harness y Skills: Code Mode y sus checkpoints, guardrails y revisores, Skills, delegación anidada. Sin base de datos, en menos de un minuto. `.github/workflows/agent-frameworks.yml` lo ejecuta contra la tupla del lock y contra la más reciente que el lock permite; consulta [Actualizaciones de dependencias](branching.md#dependency-updates) |
 | `make format` | Formatea el código automáticamente: ruff en el backend, prettier en el frontend |
 | `make lint` | Todas las comprobaciones estáticas: ruff, ruff format, ty, vulture, deptry, eslint, prettier, tsc, los scripts guardianes (backticks, i18n, rutas, comentarios de banner), la comprobación de dependencias de knip y codespell sobre todo el árbol |
 | `make lint-backend` / `make lint-frontend` | Una mitad de lo anterior. CI los ejecuta en dos jobs distintos, así que cualquiera puede ejecutarse por su cuenta |
@@ -169,7 +170,7 @@ El worker se ejecuta en el stack de desarrollo como un contenedor y arranca con
 Los tipos de job se declaran en `app/worker/jobs.py`, sus handlers están en
 `app/worker/tasks/` y se enlazan en `app/worker/handlers.py`, y las
 programaciones en `app/worker/schedules.py`. Observa, reintenta, cancela y
-reanuda en la página **Admin → Background jobs** de la consola, como
+reanuda en la página **Admin → System → Background jobs** de la consola, como
 propietario del despliegue.
 
 ### Docker (desarrollo) { #docker-development }

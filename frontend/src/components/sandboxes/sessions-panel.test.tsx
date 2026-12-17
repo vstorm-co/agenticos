@@ -137,7 +137,8 @@ describe("SessionsPanel", () => {
   });
 
   it("explains that nothing can be listed without a container connection", () => {
-    render(<SessionsPanel connections={[]} />);
+    const { container } = render(<SessionsPanel connections={[]} />);
+    expect(container.firstElementChild).toHaveClass("flex", "flex-1", "flex-col", "min-h-0");
 
     expect(screen.getByText("No container connection registered")).toBeVisible();
     // A tab that opens onto nothing is worse than silence, so the empty state
@@ -149,6 +150,24 @@ describe("SessionsPanel", () => {
     render(<SessionsPanel connections={[connection()]} />);
 
     expect(screen.getByText("Sandboxes: 1 / 5")).toBeVisible();
+  });
+
+  it("identifies a shared project in the session list and its activity log", async () => {
+    state.listing = listing([
+      session({
+        session_id: "xp-1",
+        scope: "project",
+        agent_id: null,
+        conversation_id: null,
+        conversation_is_callers: false,
+      }),
+    ]);
+    render(<SessionsPanel connections={[connection()]} />);
+    expect(screen.getByText("Project sandbox")).toBeVisible();
+    expect(screen.getByText("project members")).toBeVisible();
+    expect(screen.queryByText("the whole agent")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Activity of xp-1" }));
+    expect(screen.getByRole("dialog", { name: "Project sandbox" })).toBeVisible();
   });
 
   it("does not claim zero sessions before the host has answered", () => {

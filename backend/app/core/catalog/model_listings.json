@@ -264,6 +264,23 @@
     "auth_header": "Authorization",
     "auth_template": "Bearer {key}"
   },
+  "atlara": {
+    "url": "https://api.atlara.ai/v1/models",
+    "array_path": "data",
+    "id_field": "id",
+    "name_field": "display_name",
+    "auth_header": "Authorization",
+    "auth_template": "Bearer {key}"
+  },
+  "straitly": {
+    "url": "https://api.straitly.ai/v1/models",
+    "array_path": "data",
+    "id_field": "id",
+    "name_field": "name",
+    "context_field": "context_length",
+    "auth_header": "Authorization",
+    "auth_template": "Bearer {key}"
+  },
   "chutes": {
     "url": "https://llm.chutes.ai/v1/models",
     "array_path": "data",

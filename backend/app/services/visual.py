@@ -57,6 +57,7 @@ from app.services.access import AGENT, resolve_access
 from app.services.artifact import platform_script
 from app.services.conversation import ConversationService
 from app.services.file_storage import get_file_storage
+from app.services.tool_visibility import shown_as
 
 logger = logging.getLogger(__name__)
 
@@ -175,6 +176,13 @@ VISUAL_RUNTIME = """<script data-agenticos="visual">(function () {
   // drawing that was once tall - a map's tiles stacked for a moment before
   // their stylesheet applied - stayed that tall, and was shrunk to fit with a
   // band of nothing under it.
+  // When the person last pressed or typed in the drawing: a height that changes
+  // right after it - a list opened, a panel shown - is theirs, and the console
+  // makes room for it rather than shrinking the drawing to fit.
+  var lastInput = 0;
+  function input() { lastInput = Date.now(); }
+  window.addEventListener("pointerdown", input, true);
+  window.addEventListener("keydown", input, true);
   function size() {
     var body = document.body;
     var height = document.documentElement.scrollHeight;
@@ -182,7 +190,24 @@ VISUAL_RUNTIME = """<script data-agenticos="visual">(function () {
       var style = getComputedStyle(body);
       height = body.scrollHeight + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
     }
-    post({ type: "agenticos:visual-size", height: Math.ceil(height) });
+    // Only the first change after an input is the person's: a page sized to its
+    // own viewport answers every growth of the frame with one of its own.
+    var byInput = Date.now() - lastInput < 2000;
+    if (byInput) lastInput = 0;
+    post({ type: "agenticos:visual-size", height: Math.ceil(height), input: byInput });
+  }
+  // A canvas a script makes - a 3D scene, a chart - fades in as it appears
+  // rather than snapping onto an empty page.
+  if (window.MutationObserver && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    new MutationObserver(function (changes) {
+      changes.forEach(function (change) {
+        change.addedNodes.forEach(function (node) {
+          if (node.nodeName === "CANVAS" && typeof node.animate === "function") {
+            node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "ease-out" });
+          }
+        });
+      });
+    }).observe(document.documentElement, { childList: true, subtree: true });
   }
   var watch = window.ResizeObserver ? new ResizeObserver(size) : null;
   if (watch) watch.observe(document.documentElement);
@@ -569,6 +594,7 @@ async def shared_visuals(conversation: Conversation) -> dict[UUID, list[dict[str
         and (call.tool_id or call.tool_name) in VISUAL_TOOLS
         and call.status == "completed"
         and (call.result or "").startswith(DREW)
+        and shown_as(call.ui_visibility) != "private"
     }
 
     async def lookup(call_id: str) -> ToolCallArgs | None:
@@ -607,6 +633,41 @@ class VisualService:
 
     def __init__(self, db: AsyncSession):
         self.db = db
+        self._sees: dict[UUID | None, bool] = {}
+
+    async def _withheld(self, ctx: AuthContext, agent_id: UUID | None, visibility: object) -> bool:
+        """Whether a drawing's call is one its author hid from this reader entirely.
+
+        A redacted drawing is shown: its arguments are the drawing, and those are
+        what a redacted call shows.
+        """
+        if shown_as(visibility) != "private":
+            return False
+        if agent_id not in self._sees:
+            # The registry reaches this module through the agent factory.
+            from app.services.agent_registry import AgentRegistryService
+
+            self._sees[agent_id] = await AgentRegistryService(self.db).may_see_hidden_calls(
+                ctx, agent_id
+            )
+        return not self._sees[agent_id]
+
+    def _lookup(self, ctx: AuthContext, conversation_id: UUID) -> Lookup:
+        """The drawings of one conversation this reader may see, by call id."""
+
+        async def lookup(call_id: str) -> ToolCallArgs | None:
+            call = await conversation_repo.tool_call_in_conversation(
+                self.db,
+                conversation_id=conversation_id,
+                tool_call_id=call_id,
+                names=VISUAL_TOOLS,
+                result_prefixes=DREW,
+            )
+            if call is None or await self._withheld(ctx, call.agent_id, call.ui_visibility):
+                return None
+            return call
+
+        return lookup
 
     async def publish(
         self, ctx: AuthContext, conversation_id: UUID, visual_id: str, data: VisualPublish
@@ -635,15 +696,7 @@ class VisualService:
             include_favourite=False,
         )
 
-        async def lookup(call_id: str) -> ToolCallArgs | None:
-            return await conversation_repo.tool_call_in_conversation(
-                self.db,
-                conversation_id=conversation_id,
-                tool_call_id=call_id,
-                names=VISUAL_TOOLS,
-                result_prefixes=DREW,
-            )
-
+        lookup = self._lookup(ctx, conversation_id)
         try:
             visual = await rebuild(visual_id, lookup)
         except VisualError as broken:
@@ -669,14 +722,21 @@ class VisualService:
                 message="Saving this visual takes access to run the agent that drew it",
                 details={"visual_id": visual_id},
             )
-        title = (data.title or "").strip() or visual.title or data.name
+        title = (data.title or "").strip() or visual.title or data.name or ""
+        name = data.name or await artifacts.free_name(
+            self.db,
+            organization_id=ctx.organization_id,
+            agent_id=visual.agent_id,
+            run_id=visual.run_id,
+            title=title,
+        )
         content = await inlined(visual, ctx.organization_id, conversation_id)
         document = visual_document(visual.kind, content, title=title).encode("utf-8")
         problem = artifacts.publish_problem(
-            name=data.name, media_type=ArtifactMediaType.HTML, data=document
+            name=name, media_type=ArtifactMediaType.HTML, data=document
         )
         if problem is not None:
-            if not artifacts.valid_name(data.name):
+            if not artifacts.valid_name(name):
                 raise refused_field("name", problem)
             raise BadRequestError(message=problem, details={"visual_id": visual_id})
         published = await artifacts.publish_with(
@@ -685,7 +745,7 @@ class VisualService:
             agent_id=visual.agent_id,
             owner_user_id=ctx.user_id,
             run_id=visual.run_id,
-            name=data.name,
+            name=name,
             title=title[:200],
             media_type=ArtifactMediaType.HTML,
             data=document,
@@ -730,13 +790,7 @@ class VisualService:
             ctx=ctx,
             include_favourite=False,
         )
-        call = await conversation_repo.tool_call_in_conversation(
-            self.db,
-            conversation_id=conversation_id,
-            tool_call_id=visual_id,
-            names=VISUAL_TOOLS,
-            result_prefixes=DREW,
-        )
+        call = await self._lookup(ctx, conversation_id)(visual_id)
         if call is None or name not in image_names(call.args):
             raise missing
         kept = await load_image(ctx.organization_id, conversation_id, visual_id, name)
@@ -748,9 +802,13 @@ class VisualService:
         """The caller's latest drawings in this organization, newest first."""
         if ctx.user_id is None:
             return VisualList(items=[])
-        rows = await visual_repo.recent(
-            self.db, organization_id=ctx.organization_id, user_id=ctx.user_id, limit=limit
-        )
+        rows = [
+            row
+            for row, visibility in await visual_repo.recent(
+                self.db, organization_id=ctx.organization_id, user_id=ctx.user_id, limit=limit
+            )
+            if not await self._withheld(ctx, row.agent_id, visibility)
+        ]
         return VisualList(
             items=[
                 VisualListItem(
@@ -780,15 +838,7 @@ class VisualService:
         if row is None or row.user_id is None or row.user_id != ctx.user_id:
             raise missing
 
-        async def lookup(call_id: str) -> ToolCallArgs | None:
-            return await conversation_repo.tool_call_in_conversation(
-                self.db,
-                conversation_id=row.conversation_id,
-                tool_call_id=call_id,
-                names=VISUAL_TOOLS,
-                result_prefixes=DREW,
-            )
-
+        lookup = self._lookup(ctx, row.conversation_id)
         try:
             visual = await rebuild(row.tool_call_id, lookup)
         except VisualError as error:
@@ -816,6 +866,9 @@ class VisualService:
         row = await visual_repo.get(self.db, visual_id, organization_id=ctx.organization_id)
         if row is None or row.user_id is None or row.user_id != ctx.user_id:
             raise missing
+        lookup = self._lookup(ctx, row.conversation_id)
+        if await lookup(row.tool_call_id) is None:
+            raise missing
         if row.thumbnail_path:
             return await get_file_storage().load(row.thumbnail_path)
         # Imported here: the renderer reaches the browser capability's endpoint
@@ -824,16 +877,6 @@ class VisualService:
 
         if not visual_render.available():
             raise missing
-
-        async def lookup(call_id: str) -> ToolCallArgs | None:
-            return await conversation_repo.tool_call_in_conversation(
-                self.db,
-                conversation_id=row.conversation_id,
-                tool_call_id=call_id,
-                names=VISUAL_TOOLS,
-                result_prefixes=DREW,
-            )
-
         try:
             visual = await rebuild(row.tool_call_id, lookup)
             content = await inlined(visual, row.organization_id, row.conversation_id)

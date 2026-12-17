@@ -1417,6 +1417,41 @@ describe("naming a connection something a person can read", () => {
     expect(body).not.toHaveProperty("label");
   });
 
+  it("keeps a shared bearer account editable after personal fields are added", async () => {
+    catalogEntries = [
+      {
+        ...CATALOG.items[0]!,
+        field_revision: "a".repeat(64),
+        personal_fields: [
+          {
+            name: "KEY",
+            label: "API key",
+            type: "password",
+            sensitive: true,
+            required: true,
+            header: "X-Service-Key",
+            description: "",
+          },
+        ],
+      },
+    ];
+    const shared = connection({ label: "Shared GitHub" });
+    await mount({ org: [shared] });
+    const dialog = await openConnections();
+    await userEvent.click(dialog.getByRole("button", { name: "More for Shared GitHub" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
+    expect(screen.queryByLabelText(/API key/)).toBeNull();
+    vi.mocked(apiClient.patch).mockResolvedValue(shared);
+    await userEvent.type(screen.getByLabelText("Access token"), "synthetic-replacement");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith(
+        "/mcp-connections/o1",
+        expect.objectContaining({ auth_token: "synthetic-replacement" }),
+      ),
+    );
+  });
+
   it("clears a label by emptying the field, rather than leaving it alone", async () => {
     // `""` is what removes one. Treating an emptied field as "nothing to say"
     // would make a label impossible to take back.

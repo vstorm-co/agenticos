@@ -7,6 +7,8 @@ from fastmcp.exceptions import ToolError
 from pydantic import JsonValue, TypeAdapter
 
 from app.agents.spec import AgentSpec
+from app.schemas.dataset import DatasetCaseCreate
+from app.schemas.scoring import TextCheck
 from app.schemas.solution import SolutionManifest
 from app.schemas.workflow import WorkflowPreparationCreate
 from app.services.platform_mcp._api import PlatformApi
@@ -37,7 +39,9 @@ def detail_operations(api: PlatformApi) -> tuple[Operation, ...]:
         raise ToolError("Resource not found in the authorized listing.")
 
     async def get_authoring_schema(
-        contract: Literal["solution", "agent", "workflow", "workflow_preparation"],
+        contract: Literal[
+            "solution", "agent", "workflow", "workflow_preparation", "dataset_case", "text_check"
+        ],
         pointer: str = "",
         q: str | None = None,
         mode: Literal["inspect", "content"] = "inspect",
@@ -60,6 +64,8 @@ def detail_operations(api: PlatformApi) -> tuple[Operation, ...]:
             "agent": AgentSpec,
             "workflow": WorkflowGraph,
             "workflow_preparation": WorkflowPreparationCreate,
+            "dataset_case": DatasetCaseCreate,
+            "text_check": TextCheck,
         }[contract]
         return details(
             _OBJECT.validate_python(model.model_json_schema()),
@@ -252,12 +258,24 @@ def detail_operations(api: PlatformApi) -> tuple[Operation, ...]:
     async def get_workflow_definition_node(
         workflow_id: UUID, node_id: UUID
     ) -> dict[str, JsonValue]:
-        """Read one draft node's complete configuration, with the draft revision for safe edits."""
+        """Read a saved node and its incoming bindings by workflow UUID and node UUID.
+
+        For a step type such as agent.run, use get_workflow_node with its definition_id.
+        """
         response = await get(f"/workflows/{workflow_id}")
         graph = _OBJECT.validate_python(response.get("draft_graph") or {"nodes": []})
         for item in _ITEMS.validate_python(graph["nodes"]):
             if isinstance(item, dict) and item.get("id") == str(node_id):
-                return {"node": item, "draft_revision": response.get("draft_revision")}
+                return {
+                    "node": item,
+                    "bindings": [
+                        binding
+                        for binding in _ITEMS.validate_python(graph.get("bindings", []))
+                        if isinstance(binding, dict)
+                        and binding.get("target_node_id") == str(node_id)
+                    ],
+                    "draft_revision": response.get("draft_revision"),
+                }
         raise ToolError("Node instance not found in this workflow draft.")
 
     async def get_workflow_execution_step(

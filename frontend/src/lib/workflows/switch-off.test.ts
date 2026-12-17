@@ -36,6 +36,22 @@ describe("canSwitchOff", () => {
     expect(canSwitchOff(g, find("parked"), DECIDE)).toBe(true);
   });
 
+  it("can turn off the last live decision in an isolated group without removing wires", () => {
+    const decision = find("parked");
+    const sink = { ...echo("sink"), disabled: true };
+    const separate = {
+      ...g,
+      nodes: [...g.nodes, sink],
+      edges: [...g.edges, edge("inner", decision.id, "true", sink.id, "in")],
+    };
+    expect(canSwitchOff(separate, decision, DECIDE)).toBe(true);
+    const connected = {
+      ...separate,
+      edges: [...separate.edges, edge("later", sink.id, "out", "b", "in")],
+    };
+    expect(canSwitchOff(connected, decision, DECIDE)).toBe(false);
+  });
+
   it("keeps a loop's item and result steps on, wired or not", () => {
     const result = node("result", "loop.yield");
     expect(canSwitchOff({ ...g, nodes: [...g.nodes, result] }, result, LOOP_RESULT)).toBe(false);

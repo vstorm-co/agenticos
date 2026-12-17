@@ -21,7 +21,13 @@ from app.services.rag.image_describer import (
     ImageModelUnusable,
     PydanticAIImageDescriber,
 )
-from app.services.rag.models import Document, DocumentImage, DocumentMetadata, DocumentPage
+from app.services.rag.models import (
+    Document,
+    DocumentImage,
+    DocumentMetadata,
+    DocumentPage,
+    PictureFailures,
+)
 from app.services.rag_document import RAGDocumentService
 from app.worker.tasks import rag_tasks
 from tests.rag_processing import process
@@ -157,6 +163,29 @@ class TestWhatTheProcessorAsksTheCache:
         assert cache.loads == [(KEY, {_sha(b"a"), _sha(b"b")})]
         assert cache.saves[0][1] == {_sha(b"b"): "Fresh."}
 
+    async def test_a_picture_asked_with_its_alt_text_is_another_question(self) -> None:
+        # The hint goes into the prompt, so an answer kept for the bare picture, or
+        # for other alternative text, is not this one's.
+        document = _document(b"a", b"a")
+        first, second = document.pages[0].images
+        first.alt_text, second.alt_text = "Pump wiring", "Valve wiring"
+        cache = _Cache({_sha(b"a"): "Bare."})
+        describer = _Describer("Pump.", "Valve.")
+
+        placed = await _place(document, describer, cache)
+
+        assert describer.calls == 2
+        assert _tag("Pump.") in placed.pages[0].content
+        assert _tag("Valve.") in placed.pages[0].content
+        assert "Bare." not in placed.pages[0].content
+        pump, valve = (
+            hashlib.sha256(f"{_sha(b'a')}\n{alt}".encode()).hexdigest()
+            for alt in ("Pump wiring", "Valve wiring")
+        )
+        assert cache.loads == [(KEY, {pump, valve})]
+        assert [found for _, found, _ in cache.saves[:2]] == [{pump: "Pump."}, {valve: "Valve."}]
+        assert {image.sha256 for image in placed.pages[0].images} == {_sha(b"a")}
+
     async def test_a_picture_is_tried_three_times_before_it_is_left_out(self) -> None:
         cache = _Cache()
         describer = _Describer(
@@ -191,6 +220,24 @@ class TestWhatTheProcessorAsksTheCache:
 
         assert describer.calls == 1
         assert [found for _, found, _ in cache.saves if found] == []
+
+    async def test_an_empty_answer_alongside_a_failure_is_already_answered(self) -> None:
+        cache = _Cache()
+        pictures = (b"a", b"b", b"c")
+        first = await _place(
+            _document(*pictures), _Describer("Kept", "", ImageDescriptionFailed()), cache
+        )
+        assert first.picture_outcome and first.picture_outcome.failed == 1
+        for _, found, _ in cache.saves:
+            cache.kept.update(found)
+        assert cache.kept == {_sha(b"a"): "Kept", _sha(b"b"): ""}
+        model = _Describer("Recovered")
+        processor = DocumentProcessor(RAGSettings(), model, description_cache=cache)
+        processor.retry_failures = PictureFailures(failed=1, total=3)
+        retried = await process(processor, _document(*pictures))
+        assert model.calls == 1
+        assert retried.picture_outcome and retried.picture_outcome.failed == 0
+        assert _tag("Recovered") in retried.pages[0].content
 
     async def test_a_retry_that_succeeds_is_kept(self) -> None:
         cache = _Cache()

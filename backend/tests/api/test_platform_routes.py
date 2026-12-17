@@ -77,6 +77,11 @@ def all_but(permission: Perm) -> str:
     return f"test:all-but:{permission.value}"
 
 
+def exactly(permissions: tuple[Perm, ...]) -> str:
+    """Name of a role holding these permissions and nothing else."""
+    return "test:exactly:" + "+".join(permission.value for permission in permissions)
+
+
 @pytest.fixture
 def synthetic_roles(monkeypatch: pytest.MonkeyPatch) -> None:
     """Install the two isolating roles for every permission in the catalog.
@@ -93,6 +98,10 @@ def synthetic_roles(monkeypatch: pytest.MonkeyPatch) -> None:
             all_but(permission),
             {other: Scope.ALL for other in Perm if other is not permission},
         )
+    for call in CALLS:
+        if call.also:
+            held = (call.permission, *call.also)
+            monkeypatch.setitem(ROLE_PERMS, exactly(held), dict.fromkeys(held, Scope.ALL))
 
 
 class _Absent:
@@ -222,6 +231,12 @@ class Call:
     path: str
     permission: Perm
     body: dict[str, Any] | None = None
+    also: tuple[Perm, ...] = ()
+    """Further permissions the route demands together with `permission`."""
+
+    alternatives: tuple[Perm, ...] = ()
+    """Any of these permissions also suffices on a require_any route."""
+
     query: str = ""
     """Appended verbatim, so it carries its own `?` - there is no route here that
     needs one twice and no reason for this to guess."""
@@ -333,7 +348,13 @@ CALLS: tuple[Call, ...] = (
     # How close the organization is to its agent limit: only a caller who can
     # create an agent has a use for it.
     Call("GET", "/agents/ceiling", Perm.AGENTS_EDIT),
-    Call("GET", "/agents/import-destinations", Perm.AGENTS_EDIT, query="?kind=agent"),
+    Call(
+        "GET",
+        "/agents/import-destinations",
+        Perm.AGENTS_EDIT,
+        alternatives=(Perm.WORKFLOWS_CREATE, Perm.PROJECTS_EDIT),
+        query="?kind=agent",
+    ),
     Call("POST", "/agents/import-preview", Perm.AGENTS_EDIT, body={"text": "{}"}),
     Call(
         "POST",
@@ -381,6 +402,14 @@ CALLS: tuple[Call, ...] = (
     # named in the query - a role gate refused the Viewer whose one run grant is
     # exactly what lets them create the trigger there.
     Call("GET", "/runs", Perm.RUNS_VIEW),
+    Call("GET", "/runs/rag", Perm.RUNS_VIEW),
+    Call(
+        "GET",
+        "/runs/rag/export",
+        Perm.RUNS_VIEW,
+        query="?started_from=2020-01-01T00:00:00&started_to=2020-01-02T00:00:00",
+    ),
+    Call("GET", "/runs/rag/{call_id}", Perm.RUNS_VIEW),
     Call(
         "GET",
         "/runs/export",
@@ -388,6 +417,15 @@ CALLS: tuple[Call, ...] = (
         query="?started_from=2020-01-01T00:00:00&started_to=2020-01-02T00:00:00",
     ),
     Call("GET", "/runs/{run_id}", Perm.RUNS_VIEW),
+    Call("GET", "/runs/{run_id}/outcomes", Perm.RUNS_VIEW),
+    Call(
+        "POST",
+        "/runs/{run_id}/outcomes",
+        Perm.RUNS_VIEW,
+        body={"label": "deal_won", "verdict": "good"},
+        # A report becomes evidence Improve acts on, so a read-only key may not file one.
+        also=(Perm.AGENTS_RUN,),
+    ),
     Call(
         "GET",
         "/approvals/export",
@@ -441,6 +479,18 @@ CALLS: tuple[Call, ...] = (
         Perm.CONTEXT_EDIT,
         body={"name": "glossary", "description": "What the words mean"},
     ),
+    Call(
+        "POST",
+        "/memory/claims/shared",
+        Perm.CONTEXT_EDIT,
+        body={"statement": "Atlas is a client"},
+    ),
+    Call(
+        "POST",
+        "/memory/notes/shared",
+        Perm.CONTEXT_EDIT,
+        body={"name": "handoff.md", "content": "Atlas handoff"},
+    ),
     Call("GET", "/datasets", Perm.DATASETS_VIEW),
     Call("POST", "/datasets", Perm.DATASETS_EDIT, body={"name": "refund questions"}),
     # A knowledge gap is made of people's questions, so every route reads them
@@ -483,6 +533,9 @@ CALLS: tuple[Call, ...] = (
     ),
     Call("GET", "/tables", Perm.TABLES_VIEW),
     Call("POST", "/tables", Perm.TABLES_CREATE, body={"name": "orders"}),
+    Call("GET", "/tables/templates", Perm.TABLES_VIEW),
+    Call("GET", "/tables/pages", Perm.TABLES_VIEW, query="?search=plan"),
+    Call("POST", "/workflows/check-expression", Perm.WORKFLOWS_VIEW, body={"expression": "source"}),
     Call("GET", "/workflows/node-catalog", Perm.WORKFLOWS_VIEW),
     Call("GET", "/workflows/summary", Perm.WORKFLOWS_VIEW, query="?from=2020-01-01&to=2020-01-07"),
     Call("GET", "/workflows", Perm.WORKFLOWS_VIEW),
@@ -586,6 +639,22 @@ CALLS: tuple[Call, ...] = (
     # decision - the permission the catalog names for MCP servers, which used
     # to be advertised in the matrix and checked nowhere.
     Call("GET", "/mcp-connections", Perm.MCP_MANAGE),
+    Call(
+        "PUT",
+        "/mcp-connections/templates/{slug}",
+        Perm.MCP_MANAGE,
+        body={
+            "name": "Helpdesk",
+            "url": "https://helpdesk.example/mcp",
+            "personal_fields": [{"name": "KEY", "label": "Key", "header": "X-API-Key"}],
+        },
+    ),
+    Call(
+        "DELETE",
+        "/mcp-connections/templates/{slug}",
+        Perm.MCP_MANAGE,
+        query="?revision=" + "a" * 64,
+    ),
     Call(
         # Declared above `/{connection_id}`, which would otherwise read the
         # literal segment as a malformed UUID and answer 422 before the gate.
@@ -860,6 +929,8 @@ _READ_ONLY_POSTS = frozenset(
     {
         "/solutions/plan",
         "/triggers/readiness",
+        # Parsing editor input reads no workflow and writes nothing.
+        "/workflows/check-expression",
         # An embedding test sends a few stored chunks out and stores nothing.
         "/kb/embedding-probe",
         "/service-connections/{service_id}/probe",
@@ -869,6 +940,23 @@ _READ_ONLY_POSTS = frozenset(
 WRITE_CALLS: tuple[Call, ...] = tuple(
     call for call in CALLS if call.method != "GET" and call.path not in _READ_ONLY_POSTS
 )
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("call", [call for call in CALLS if call.alternatives], ids=str)
+@pytest.mark.usefixtures("synthetic_roles")
+async def test_any_one_alternative_permission_suffices(
+    call: Call, as_role: ClientFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    allowed = (call.permission, *call.alternatives)
+    for permission in allowed:
+        async with as_role(only(permission)) as client:
+            # The service stand-in answers 404 once the permission check succeeds.
+            assert (await _send(client, call)).status_code == 404
+    other = tuple(permission for permission in Perm if permission not in allowed)
+    monkeypatch.setitem(ROLE_PERMS, exactly(other), dict.fromkeys(other, Scope.ALL))
+    async with as_role(exactly(other)) as client:
+        assert (await _send(client, call)).status_code == 403
 
 
 class TestEachRouteDemandsItsOwnPermission:
@@ -881,7 +969,7 @@ class TestEachRouteDemandsItsOwnPermission:
     """
 
     @pytest.mark.security
-    @pytest.mark.parametrize("call", CALLS, ids=str)
+    @pytest.mark.parametrize("call", [call for call in CALLS if not call.alternatives], ids=str)
     @pytest.mark.usefixtures("synthetic_roles")
     async def test_a_caller_missing_only_that_permission_is_refused(
         self, call: Call, as_role: ClientFactory
@@ -894,7 +982,7 @@ class TestEachRouteDemandsItsOwnPermission:
         )
 
     @pytest.mark.security
-    @pytest.mark.parametrize("call", CALLS, ids=str)
+    @pytest.mark.parametrize("call", [call for call in CALLS if not call.alternatives], ids=str)
     @pytest.mark.usefixtures("synthetic_roles")
     async def test_a_caller_holding_only_that_permission_gets_through(
         self, call: Call, as_role: ClientFactory
@@ -904,12 +992,27 @@ class TestEachRouteDemandsItsOwnPermission:
         422 is excluded as well: a request the app rejects as malformed never
         reached the gate, and would make this test pass for the wrong reason.
         """
-        async with as_role(only(call.permission)) as client:
+        role = exactly((call.permission, *call.also)) if call.also else only(call.permission)
+        async with as_role(role) as client:
             response = await _send(client, call)
 
         assert response.status_code not in (403, 422), (
             f"{call} refused a caller holding {call.permission.value}"
         )
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("call", [call for call in CALLS if call.also], ids=str)
+    @pytest.mark.usefixtures("synthetic_roles")
+    async def test_a_caller_missing_a_further_permission_is_refused(
+        self, call: Call, as_role: ClientFactory
+    ) -> None:
+        for permission in call.also:
+            async with as_role(all_but(permission)) as client:
+                response = await _send(client, call)
+
+            assert response.status_code == 403, (
+                f"{call} admitted a caller holding every permission except {permission.value}"
+            )
 
 
 class TestViewersCannotWrite:
@@ -1775,7 +1878,9 @@ class TestResumeAnswersWithWhatTheContinuationDid:
         # And what the call the approver decided returned. It is not a step - the
         # caller drew that one before the run parked - so it arrives separately and
         # updates it, rather than putting the same command in the turn twice.
-        assert response.json()["settled"] == [{"tool_call_id": "call-0", "result": "read 6 sheets"}]
+        assert response.json()["settled"] == [
+            {"tool_call_id": "call-0", "result": "read 6 sheets", "ui_visibility": None}
+        ]
         assert response.json()["conversation_id"] == str(run.conversation_id)
         # The cache split, so the resumed turn's cost can be read like any other (#2170).
         assert (response.json()["cache_read_tokens"], response.json()["cache_write_tokens"]) == (
@@ -2297,6 +2402,11 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # the capability, as for the link itself, and its policy lets only the
         # origins the artifact names frame it.
         ("GET", f"{V1}/artifact-embed/{{public_key}}"),
+        # An owner enables one workflow for visitors. Status and downloads
+        # additionally require the receipt for the visitor's own task.
+        ("POST", f"{V1}/artifact-embed/{{public_key}}/tasks"),
+        ("POST", f"{V1}/artifact-embed/{{public_key}}/tasks/state"),
+        ("POST", f"{V1}/artifact-embed/{{public_key}}/tasks/files/{{file_id}}"),
         # Avatars, rendered by `<img src>` in contexts that have no session -
         # an invitation email, a public share. An id, and a picture the owner
         # uploaded to be seen.

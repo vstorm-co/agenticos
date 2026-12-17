@@ -316,6 +316,13 @@ async def test_an_agent_bound_to_the_platform_reaches_it_in_process_as_the_asker
     assert tools["agenticos_create_agent_draft"].tool_def.metadata[NEEDS_APPROVAL] is False
     assert tools["agenticos_update_agent_draft"].tool_def.metadata[NEEDS_APPROVAL] is False
     assert tools["agenticos_publish_agent"].tool_def.metadata[NEEDS_APPROVAL] is True
+    assert (
+        tools["agenticos_import_project_files_into_knowledge_base"].tool_def.metadata[
+            NEEDS_APPROVAL
+        ]
+        is True
+    )
+    assert tools["agenticos_import_project_csv_batch"].tool_def.metadata[NEEDS_APPROVAL] is True
     assert tools["agenticos_run_agent"].tool_def.metadata[NEEDS_APPROVAL] is True
     assert tools["agenticos_list_sandbox_connections"].tool_def.metadata[NEEDS_APPROVAL] is False
     assert tools["agenticos_list_org_connections"].tool_def.metadata[NEEDS_APPROVAL] is False
@@ -428,7 +435,9 @@ async def test_draft_creation_honors_default_free_and_explicit_confirmation(
         "granted": ApprovalGranted(tool_args=proposed),
     }[decision]
     ask = AsyncMock(return_value=answer)
-    deps = SimpleNamespace(request_approval=ask, run_id=uuid.uuid4(), acts_as_agent=False)
+    deps = SimpleNamespace(
+        request_approval=ask, run_id=uuid.uuid4(), acts_as_agent=False, tool_identities={}
+    )
     agent = PydanticAgent(
         FunctionModel(proposes_a_draft),
         toolsets=[toolset],
@@ -594,6 +603,57 @@ def test_connection_discovery_does_not_publish_connection_writes() -> None:
     ):
         for method in ("post", "patch", "delete"):
             assert (method, prefix + path) not in public
+
+
+async def test_project_csv_to_table_over_mcp_keeps_bodies_out_of_tool_results(
+    db: AsyncSession, served: None
+) -> None:
+    key, _ = await _owner_key(
+        db,
+        Perm.PROJECTS_VIEW,
+        Perm.PROJECTS_USE,
+        Perm.PROJECTS_EDIT,
+        Perm.TABLES_CREATE,
+        Perm.TABLES_VIEW,
+        Perm.TABLES_EDIT,
+    )
+    async with _connected(key) as session:
+        created = await session.call_tool("create_project", {"name": "Support", "backend": "state"})
+        assert not created.is_error, created
+        source = {"project_id": _content(created)["id"], "path": "inbox/export.csv"}
+        written = await session.call_tool(
+            "write_project_file",
+            {**source, "content": '\ufeffId;Body\r\n42;"Synthetic; private\nmessage"\r\n'},
+        )
+        assert not written.is_error, written
+        table = await session.call_tool(
+            "create_virtual_table",
+            {"name": "Inbox", "columns": [{"label": "Body", "type": "text"}]},
+        )
+        assert not table.is_error, table
+        target = _content(table)
+        csv = {**source, "delimiter": ";"}
+        inspected = await session.call_tool("inspect_project_csv", csv)
+        assert not inspected.is_error, inspected
+        assert _content(inspected)["untrusted"] == {"columns": ["Id", "Body"]}
+        assert "Synthetic" not in str(inspected)
+        batch = {
+            **csv,
+            "sha256": _content(inspected)["sha256"],
+            "table_id": target["id"],
+            "mapping": ["external_id", target["columns"][0]["id"]],
+        }
+        result = await session.call_tool("import_project_csv_batch", batch)
+        assert not result.is_error, result
+        assert _content(result)["created"] == 1
+        assert "Synthetic" not in str(result)
+        replay = await session.call_tool("import_project_csv_batch", batch)
+        assert not replay.is_error, replay
+        assert _content(replay)["created"] == 0
+        assert _content(replay)["failed"] == [{"record": 1, "code": "ALREADY_EXISTS"}]
+    other, _ = await _owner_key(db, Perm.PROJECTS_VIEW)
+    async with _connected(other) as session:
+        assert (await session.call_tool("inspect_project_csv", csv)).is_error
 
 
 async def test_projects_round_trip_through_mcp(db: AsyncSession, served: None) -> None:

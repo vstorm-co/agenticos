@@ -1,5 +1,5 @@
 ---
-source_sha: "ade94bee1a2e"
+source_sha: "80e70fccf83a"
 ---
 
 # Aplikacje { #artifacts }
@@ -593,6 +593,29 @@ niepowiązany nadawca z kanału i dostarczenie triggera zdarzeniowego agenta (Gi
 e-mail, przekaźnik webhooków) się nie liczą, podobnie jak run workflow przyjęty
 przez publiczne wejście albo cokolwiek w łańcuchu takiego runa.
 
+## Kopiowanie aplikacji { #copy-an-app }
+
+W eksporcie projektu wybierz aplikację i sprawdź zależności. Kopia zawiera aktualne
+źródło HTML lub Markdown wraz z osadzonymi zasobami. ZIP zapisuje kod w osobnym pliku.
+Przed przekazaniem archiwum sprawdź, czy kod zawiera prywatne informacje. Potrzebujesz
+uprawnień do edycji aplikacji źródłowej i agenta publikującego w miejscu docelowym.
+
+Nowa aplikacja jest prywatna. Linki publiczne, uprawnienia, rekordy i zgody zostają
+w miejscu źródłowym. Jeśli aplikacja zawiera akcje lub zapytania, kopia otwiera się
+jako strona statyczna. Aby ich użyć, opublikuj przypisanego agenta i workflowy, sprawdź
+powiązania w **Historii** i przywróć wersję 1. Przywracanie ponownie sprawdza dostęp.
+Zapytania mogą wymagać nowej zgody.
+
+Zapytania do tabel wymagają zgodnych nazw i typów kolumn. Przy zmianie tabeli sprawdź
+też nazwy opcji. Aplikację bez agenta publikującego lub z zapytaniem o konkretne
+historyczne uruchomienie możesz tylko powiązać z istniejącą aplikacją. Zapytania
+wymagające dodatkowej tabeli trzeba skonfigurować ręcznie. Identyfikatory wpisane
+bezpośrednio w kodzie strony pozostają bez zmian.
+
+Pominięcie zależności pomija też akcje i zapytania, które jej używają.
+Aplikację z zapytaniem do archiwalnej kolumny lub opcji można tylko powiązać.
+Filtr kroku workflow zachowuje identyfikator kroku.
+
 ## Akcje { #actions }
 
 Strona może uruchomić [workflow](workflows.md) albo poprosić o coś istniejącego agenta
@@ -637,6 +660,29 @@ swoją. Odpięcie workflowu od agenta później nie edytuje opublikowanej wersji
 samego workflowu i dostęp każdego oglądającego są sprawdzane przy każdym otwarciu strony
 i jeszcze raz, gdy startuje run.
 
+### Dostęp gości { #visitor-access }
+
+Linki publiczne i strony osadzone domyślnie pozwalają tylko na podgląd. Przy linku bez
+hasła właściciel aplikacji może w sekcji **Dostęp gości** wybrać jeden zadeklarowany
+workflow, który może edytować i uruchamiać. Przed włączeniem sprawdź połączenia, koszty
+i odpowiedź końcową. Każdy z linkiem może uruchomić ten workflow z uprawnieniami
+właściciela i zobaczyć tekst oraz dane strukturalne odpowiedzi. Gość nie dostaje konta
+w konsoli ani dostępu do logów.
+
+Ustaw limit 1–30 uruchomień na minutę dla aplikacji i czas przechowywania 1–168 godzin
+od zakończenia. Domyślnie przesyłanie plików i pobieranie wyników są wyłączone. Podaj
+dozwolone rozszerzenia i limity na uruchomienie (maksymalnie 10 plików i 25 MB łącznie).
+
+Użyj `agenticos.chooseFiles`, `run`, `onRun` i `openFile` jak w aplikacji członka organizacji.
+Podgląd obsługuje tekst i popularne obrazy rastrowe. HTML widać jako kod źródłowy.
+Gość otrzymuje tylko pliki zwrócone przez to uruchomienie. Pobierz je przed zamknięciem
+lub przeładowaniem karty, które usuwa prywatny klucz dostępu. Najbliższe czyszczenie
+po upływie ustawionego czasu usuwa uruchomienia i pliki.
+
+Zmiana ustawień linku, jego wymiana lub wyłączenie uruchamiania unieważnia klucze.
+Inna wersja aplikacji lub workflowu wymaga ponownego sprawdzenia. Cofnięcie dostępu
+nie anuluje rozpoczętej pracy.
+
 ### Kto widzi które akcje { #who-sees-which-actions }
 
 Gdy konsola otwiera stronę, wymienia akcje, które **podana wersja** deklaruje i które ten
@@ -648,7 +694,7 @@ strona, która uruchamia też agentów, nazywa je **Uruchom** i linkuje stronę 
 Strona nie dostaje akcji, a jej wywołanie `run` jest od razu odrzucane, gdy jest
 pokazywana:
 
-- w publicznym linku, embedzie, podglądzie albo miniaturze karty;
+- w publicznym linku lub embedzie bez [dostępu gości](#visitor-access), w podglądzie albo miniaturze karty;
 - jako starsza wersja z historii albo wersja, która nie jest tą podaną temu
   oglądającemu (grono odbiorców wciąż czeka na zgodę dla nowszej);
 - członkowi, który nie może uruchomić żadnego z jej workflowów, albo sesji
@@ -706,7 +752,7 @@ formułuje swój komunikat:
 | `unknown_action` | Żadna zadeklarowana akcja, którą oglądający może uruchomić, nie pasuje |
 | `invalid_input` | Wartości brakuje, jest nieznana albo ma zły typ; `error.problems` wymienia `{field, kind}` tylko wtedy, gdy problem znalazła konsola, a nie ma go, gdy serwer odpowiedział 422 |
 | `rate_limited` | Za dużo runów od tej osoby albo kwota przyjęć wywołującego lub organizacji |
-| `not_found`, `unavailable` | Akcji już nie ma, nie da się jej już startować ręcznie albo jest zarchiwizowana, albo strona w ogóle nie może tu uruchamiać akcji (publiczny link, embed, podgląd, historia, oglądający bez żadnej akcji do uruchomienia) |
+| `not_found`, `unavailable` | Akcji już nie ma, nie da się jej już startować ręcznie albo jest zarchiwizowana, albo strona w ogóle nie może tu uruchamiać akcji (link lub embed tylko do odczytu, podgląd, historia, oglądający bez żadnej akcji do uruchomienia) |
 | `failed` | Runa nie dało się uruchomić albo śledzić |
 | `page_changed` | Strona została zastąpiona, gdy pytanie było otwarte |
 | `no_task` | Dane wejściowe wskazują plik, a nie jest otwarte żadne [zadanie](#app-tasks), które osoba może kontynuować |
@@ -771,6 +817,10 @@ każdego pytania, nagłówek, opcje i to, czy można wybrać kilka) oraz `result
 pokazanego pliku w obrębie runu, jego nazwę i rozmiar), nigdy miejsce przechowywania pliku.
 
 ### Praca w zadaniu { #app-tasks }
+
+Redaktor może wybrać **Miejsce zapisu w projekcie** nad wewnętrzną aplikacją. Wybierz przepływ z polem pliku, projekt, folder główny i układ plików. Opcjonalnie wpisz nazwę pola tekstowego na najwyższym poziomie wyniku. Konsola użyje wartości pola jako nazwy jednego folderu. Jeśli folder istnieje, wybierz przerwanie zapisu lub podfolder z datą i godziną UTC. Równoczesne zgłoszenia dostają różne nazwy.
+
+Gdy żadne zadanie nie jest otwarte, wybierz plik w formularzu. Sprawdź miejsce zapisu przed dodaniem pliku. Dodanie tworzy zadanie, gdy pole wskazuje jeden skonfigurowany przepływ. Nadal trzeba potwierdzić uruchomienie. Otwórz **Wyniki**, aby sprawdzić zapis niezależnie od przetwarzania. Jeśli nazwy brakuje lub jest niedozwolona, popraw ją i ponów zapis, dopóki pliki są dostępne. Pliki pochodzą z tego samego uruchomienia. Zadania ręczne, łącza publiczne i widoki osadzone działają jak wcześniej.
 
 Run uruchomiony ze strony kończy się, a następny niczego nie pamięta. Gdy praca wymaga
 plików albo więcej niż jednego podejścia - umowa do przejrzenia, paczka faktur - osoba
@@ -1075,26 +1125,31 @@ skryptów i atrybutów `on*`; po zakończeniu zapisuje cały dokument, żeby jeg
 ruszyły, dokładnie tak jak na zapisanej stronie. Ramka zgłasza swój rozmiar, błędy i
 sygnał życia; rysunek, który przestaje go wysyłać, jest zamykany, zamiast blokować kartę.
 
-**W czacie.** Rysunek stoi w samej rozmowie, bez karty wokół, od lewej krawędzi
-tekstu wiadomości: SVG jest dopasowane po `viewBox` i zmniejszane powyżej 560 pikseli,
-strona jest układana w szerokości kolumny i zmniejszana powyżej 900. Cicha linia pod
-nim podaje jego nazwę i mówi, czy wciąż jest rysowany; *Pokaż kod*, *Pobierz*
+**W czacie.** Rysunek stoi w samej rozmowie, bez karty wokół i bez linii tekstu pod
+nim, od lewej krawędzi tekstu wiadomości i ma najwyżej 672 piksele szerokości: SVG
+jest dopasowane po `viewBox` i zmniejszane powyżej 480 pikseli, strona jest
+układana w tej szerokości i zmniejszana powyżej 640. *Pokaż kod*, *Pobierz*
 (`.svg`, `.html` albo źródło Mermaid), *Kopiuj jako obraz* dla SVG, *Zapisz w
-aplikacjach* i *Otwórz panel boczny* pojawiają się w tej linii, gdy kursor jest nad
-rysunkiem, a na ekranie dotykowym zawsze. Podczas streamingu rysunek trzyma
-wysokość zadeklarowaną w wywołaniu, na delikatnym tle, więc rozmowa nie przesuwa
-się pod czytelnikiem. Na telefonie stuknięcie w podgląd otwiera go nad rozmową.
-Powiększenie pojawia się w prawym dolnym rogu
-rysunku, gdy jest na nim kursor: SVG jest rysowane większe, strona skalowana, a
-ramka przewija się, gdy rysunek z niej wyrośnie. Błąd zgłoszony przez rysunek
-przychodzi z *Napraw*, które prosi agenta.
+aplikacjach*, *Otwórz panel boczny* i powiększenie są w rzędzie pod nim, widocznym,
+gdy kursor jest nad rysunkiem albo przycisk w rzędzie ma fokus klawiatury - nigdy
+na rysunku, gdzie zasłaniałyby jego własne przyciski. Zanim cokolwiek dotrze, ramka
+rysunku stoi w swojej początkowej wysokości, a przesuwa się po niej światło; zostaje
+zakryta, dopóki na stronie coś się nie pokaże, potem rysunek się pojawia, a to, co
+dochodzi w strumieniu, łagodnie wchodzi na miejsce. Podczas streamingu linia pod nim
+mówi, że jest rysowany, a rysunek trzyma wysokość zadeklarowaną w wywołaniu, więc
+rozmowa nie przesuwa się pod czytelnikiem. Gdy agent poprawia rysunek w tej samej odpowiedzi -
+najczęściej po to, by naprawić zgłoszony błąd - widać tylko poprawioną wersję. Na
+telefonie stuknięcie w podgląd otwiera go nad rozmową, a te same przyciski są w jego
+nagłówku. Powiększenie rysuje SVG większe i skaluje stronę, a ramka przewija się,
+gdy rysunek z niej wyrośnie. Błąd zgłoszony przez rysunek trafia do agenta w trakcie
+tury; *Napraw* w rzędzie prosi go ponownie.
 
 Dla gotowego SVG opcja **Pobierz** oferuje źródło wektorowe albo PNG o szerokości
 2000 pikseli, z zachowaniem proporcji. PNG powstaje w przeglądarce i można je pobrać
 także w panelu bocznym. Podczas przygotowania pobieranie jest zablokowane. Jeśli
 eksport się nie powiedzie, komunikat informuje o możliwości ponownej próby.
 
-**Otwórz panel boczny** wyświetla wizualizację obok rozmowy i pola wiadomości na szerokim ekranie. Przeciągnij granicę panelu lub zmień szerokość klawiszami strzałek i przełączaj **Podgląd** oraz **Kod**. Wąska rozmowa wykorzystuje całe okno. Ta sama strona pozostaje zamontowana po zmianie widoku i zamknięciu panelu, więc pola formularzy, suwaki i pozycja kamery 3D zachowują stan. Otwarcie innej wizualizacji nie resetuje poprzedniej strony. Zmiana rozmowy kończy ten workspace.
+**Otwórz panel boczny** wyświetla wizualizację obok rozmowy i pola wiadomości na szerokim ekranie. W odpowiedzi zostaje w jej miejscu jedna linia z nazwą wizualizacji i przyciskiem **Pokaż tutaj**, który ją przywraca. Przeciągnij granicę panelu lub zmień szerokość klawiszami strzałek i przełączaj **Podgląd** oraz **Kod**. Wąska rozmowa wykorzystuje całe okno. Ta sama strona pozostaje zamontowana po zmianie widoku i zamknięciu panelu, więc pola formularzy, suwaki i pozycja kamery 3D zachowują stan. Otwarcie innej wizualizacji nie resetuje poprzedniej strony. Zmiana rozmowy kończy ten workspace.
 
 Karty **Wizualizacje**, **Przeglądarka** i **Pliki** współdzielą ten obszar roboczy. Zmiana karty pozostawia wybraną wizualizację i plik zamontowane, wraz ze stanem kontrolek i pozycją przewijania. Sesja przeglądarki także pozostaje wybrana; podgląd na żywo wstrzymuje się, gdy jej karta jest ukryta. Automatyczne przeglądanie nie zastępuje wybranej karty. Otwarcie załącznika wybiera Pliki, gdzie **Wróć do wszystkich plików** przywraca listę. Zamknięcie obszaru zachowuje wybór do zmiany rozmowy.
 
@@ -1130,7 +1185,11 @@ wartości, `create_chart` dla liczb do obejrzenia - więc „teraz zrób wykres�
 tabelę w natywny wykres - a rysunek, by wyjaśnić, jak coś działa, zrobić narzędzie
 na chwilę albo śledzić miejsca na mapie. Jego szablony to diagram, objaśnienie z
 suwakami, samolot 3D z pochyleniem, przechyleniem i odchyleniem, kalkulator i
-plan podróży. Pusty czat z agentem, który rysuje, otwiera się z jednym starterem na
+plan podróży; pokazują działający mechanizm, a nie wygląd do powtarzania. Skill
+każe agentowi wybrać kierunek dla każdego rysunku - spokojny i dokładny dla
+diagramu albo narzędzia, redakcyjny dla objaśnienia, oświetlony własny świat dla
+sceny albo gry, kolor i typografia dla plakatu - zamiast jednego stylu dla
+wszystkich. Pusty czat z agentem, który rysuje, otwiera się z jednym starterem na
 każdy z nich. Włączenie Wizualizacji w Builderze podpina też Wykresy (Charts).
 
 **Pobieranie.** Plik otwarty z dysku nie ma wokół siebie ramki, więc pobrany plik
@@ -1139,13 +1198,16 @@ uruchomić albo sięgnąć na zewnątrz: skrypty, handlery, osadzone dokumenty i
 odwołanie poza plik. Strona otwiera się z polityką ramki przed wszystkim, co
 napisała, i ładuje biblioteki z originu artefaktów tego wdrożenia.
 
-**Zapis jako aplikacja.** *Zapisz w Aplikacjach* bierze tytuł i nazwę, obie wypełnione,
+**Zapis jako aplikacja.** *Zapisz w Aplikacjach* pyta tylko o tytuł, wypełniony,
 i publikuje wizual jako wersję aplikacji pod agentem, którego tura go narysowała,
 w środowisku, w którym ta tura działała, należącą do osoby, która zapisuje, i prywatną, dopóki jej nie udostępni. Serwer odtwarza
 wizual z transkryptu - z naniesionymi poprawkami - zamiast brać bajty z przeglądarki,
-więc aplikacja jest dokładnie tym, co narysował agent. Zapis pod nazwą, którą osoba już
-ma, dodaje wersję tej aplikacji - w ten sposób poprawka zapisanego rysunku aktualizuje
-stronę, którą udostępniono. Zapis wymaga `artifacts:edit`.
+więc aplikacja jest dokładnie tym, co narysował agent. Nazwa nowej aplikacji powstaje z
+tytułu i nigdy nie jest taka, pod jaką agent ma już aplikację (dochodzi `-2`, `-3`),
+więc dwa rysunki o tym samym tytule dają dwie aplikacje. Rysunek zapisany wcześniej -
+albo jego poprawka - aktualizuje tę aplikację nową wersją; w ten sposób poprawka
+aktualizuje stronę, którą udostępniono. Przez API `name` w `POST .../visuals/{id}/publish`
+nadal wskazuje aplikację. Zapis wymaga `artifacts:edit`.
 
 **Z delegata.** Rysunek zostaje w runie, który go zrobił, więc agent działający
 jako delegat innego agenta nie rysuje: `draw` mu to mówi, a on opisuje obraz w
@@ -1397,8 +1459,7 @@ ani osoby, która ją ogląda:
   [dane na żywo w publicznym linku](#live-data-on-a-public-link) i
   [stronę o bezpieczeństwie](security.md#a-pages-data-and-its-address).
 - Strona może poprosić o uruchomienie [workflowu](#actions) tym samym mostem, przez
-  `agenticos.run`, a oferuje to tylko oglądający stronę w konsoli: adres niesie prawo do
-  proszenia, a publiczny link, embed, podgląd i miniatura odrzucają wywołanie od razu.
+  `agenticos.run`. Linki i strony osadzone wymagają [dostępu gości](#visitor-access).
   Prośba jest znów **tylko prośbą**. Konsola przyjmuje ją z własnej ramki, z nonce tego
   załadowania, dopasowuje do akcji, którą serwer wymienił dla tego oglądającego i podanej
   wersji, i pyta osobę w oknie, zanim cokolwiek wystartuje. Run jest wtedy jej, więc
@@ -1585,7 +1646,9 @@ wdrożenia, pod `artifacts/<organization>/<artifact>/`.
 
 ## Ładowanie podglądów i udostępnianie { #preview-loading-and-sharing }
 
-Podglądy w chacie rezerwują miejsce podczas ładowania renderera wizualizacji lub miniatury Apps. Pojawiają się płynnie po zakończeniu renderowania lub dekodowania obrazu; preferencja ograniczonego ruchu wyłącza animację. Lista Apps używa buforowanych, statycznych miniatur przypisanych do wersji, zamiast ponownie uruchamiać każdą aplikację po powrocie do listy.
+Aplikacja opublikowana przez run w czacie pojawia się pod odpowiedzią jak podgląd linku: mały, nieaktywny obrazek wersji zapisanej przez ten run, rysowany w tej samej izolowanej ramce co podgląd Apps, obok tytułu, wersji i przycisku **Otwórz appkę**, który otwiera ją w nowej karcie. Obrazek ładuje się dopiero, gdy jego karta zbliży się do ekranu, więc długa rozmowa nie uruchamia każdej aplikacji, którą utworzyła.
+
+Podglądy wizualizacji rezerwują miejsce podczas ładowania renderera i pojawiają się płynnie po zakończeniu renderowania; preferencja ograniczonego ruchu wyłącza animację. Lista Apps używa buforowanych, statycznych miniatur przypisanych do wersji, zamiast ponownie uruchamiać każdą aplikację po powrocie do listy.
 
 Przejściowe błędy renderera i przekroczenia czasu otrzymują najwyżej dwie automatyczne próby ponowienia z rosnącym opóźnieniem. Brak konfiguracji renderera i odmowa dostępu nie uruchamiają ponowień. Powrót do karty ani zmiana jej widoczności nie odnawiają wyczerpanego limitu prób. Gotowe obrazy pozostają w buforze dla wersji, do której czytelnik ma dostęp.
 

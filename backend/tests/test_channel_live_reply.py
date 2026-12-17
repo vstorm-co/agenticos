@@ -16,27 +16,34 @@ from collections.abc import AsyncIterator
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
+from uuid import uuid4
 
 import pytest
-from pydantic_ai import Agent
+from pydantic_ai import Agent, RunContext
 from pydantic_ai.messages import (
     FunctionToolCallEvent,
+    FunctionToolResultEvent,
     PartDeltaEvent,
     PartStartEvent,
     TextPart,
     TextPartDelta,
     ThinkingPart,
     ToolCallPart,
+    ToolReturnPart,
 )
 from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.models.test import TestModel
 
 from app.agents.capabilities import CapabilityBinding, build
+from app.agents.compaction_events import CompactionEvent
 from app.agents.deps import AgentDeps
+from app.core.tool_identity import ToolIdentity
 from app.services.agent_runner import AgentRunnerService
 from app.services.channels.live_reply import (
     EDIT_INTERVAL,
     WORKING,
     LiveReply,
+    StreamedReply,
     channel_stream,
     doing,
 )
@@ -557,6 +564,58 @@ class TestTheReplySpeaksTheSendersLanguage:
         assert sink.step.await_args.args[0].title == "Je cherche sur le web…"
 
 
+@pytest.mark.security
+async def test_a_channel_never_shows_a_hidden_call_or_what_its_result_named():
+    """The channel's members are not the agent's configurers, so each sees the redacted view."""
+    sink = MagicMock(step=AsyncMock(), add=AsyncMock())
+    found = {"results": [{"url": "https://example.com/a", "title": "A"}]}
+    deps = AgentDeps()
+    deps.tool_definitions["look_up_account"] = ToolIdentity(ui_visibility="private")
+    deps.tool_definitions["web_search"] = ToolIdentity(ui_visibility="redacted")
+    deps.tool_identities["approved"] = ToolIdentity(ui_visibility="private")
+
+    def called(name: str, call_id: str) -> FunctionToolCallEvent:
+        return FunctionToolCallEvent(part=ToolCallPart(name, {}, tool_call_id=call_id))
+
+    def returned(name: str, call_id: str) -> FunctionToolResultEvent:
+        return FunctionToolResultEvent(part=ToolReturnPart(name, found, tool_call_id=call_id))
+
+    async def _events() -> Any:
+        for event in (
+            called("look_up_account", "private"),
+            returned("look_up_account", "private"),
+            called("web_search", "redacted"),
+            returned("web_search", "redacted"),
+            returned("pay", "approved"),
+        ):
+            yield event
+
+    stream = MagicMock()
+    stream.__aenter__ = AsyncMock(return_value=_events())
+    stream.__aexit__ = AsyncMock(return_value=False)
+    node = MagicMock()
+    node.stream = MagicMock(return_value=stream)
+
+    async def _nodes() -> AsyncIterator[object]:
+        yield node
+
+    agent_run = MagicMock()
+    agent_run.ctx = SimpleNamespace(deps=SimpleNamespace(user_deps=deps))
+    agent_run.__aiter__ = lambda _self: _nodes()
+    with (
+        patch.object(Agent, "is_model_request_node", return_value=False),
+        patch.object(Agent, "is_call_tools_node", return_value=True),
+    ):
+        await channel_stream(sink, "en")(agent_run)
+
+    steps = [call.args[0] for call in sink.step.await_args_list]
+    assert [(step.id, step.status, step.sources) for step in steps] == [
+        ("redacted", "in_progress", ()),
+        ("redacted", "complete", ()),
+        ("approved", "complete", ()),
+    ]
+
+
 class TestTheEventsTheStreamActuallyReads:
     """The consuming half, which had no test - and that is why the reply looked
     broken in every channel for as long as it did.
@@ -687,7 +746,10 @@ class TestAParkedTurnOffersItsChoices:
     """A turn that stopped for somebody puts the choices in the chat (#2064, #2067)."""
 
     async def _run(
-        self, parked_run_id: object, next_steps: list[str] | None = None
+        self,
+        parked_run_id: object,
+        next_steps: list[str] | None = None,
+        buttons: list[object] | None = None,
     ) -> tuple[AsyncMock, AsyncMock]:
         from app.services.channels.router import ChannelMessageRouter
 
@@ -698,6 +760,7 @@ class TestAParkedTurnOffersItsChoices:
             parked_run_id=parked_run_id,
             run_id="run-1",
             next_steps=next_steps or [],
+            buttons=buttons or [],
             acts_as_agent=False,
         )
         offer = AsyncMock()
@@ -733,6 +796,14 @@ class TestAParkedTurnOffersItsChoices:
             "platform_chat_id": "C1:1.0",
             "run_id": "run-1",
         }
+
+    async def test_explicit_buttons_replace_automatic_steps(self):
+        from app.agents.capabilities.follow_ups._buttons import MessageButton
+
+        buttons = [MessageButton(label="Open", url="https://example.org")]
+        _, offer = await self._run(None, ["Other"], buttons)
+        assert offer.await_args.kwargs["buttons"] == buttons
+        assert offer.await_count == 1
 
     async def test_a_finished_run_offers_nothing(self):
         offer, offer_steps = await self._run(None)
@@ -859,6 +930,7 @@ class TestTheNextStepWriter:
             parked_run_id=None,
             run_id="run-1",
             next_steps=[],
+            buttons=[],
             acts_as_agent=acts_as_agent,
         )
 
@@ -970,3 +1042,56 @@ class TestWhatReachesTheChatOfAnAgentTurn:
 
         assert "reports/q3.xlsx" in joined
         assert "AgenticOS conversation" in joined
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("native", [False, True])
+async def test_summary_steps_follow_the_run_and_preserve_the_observer(native: bool) -> None:
+    observer = AsyncMock() if native else None
+    deps = AgentDeps(run_id=uuid4(), organization_id=uuid4(), on_compaction=observer)
+    push = AsyncMock()
+    platform = AsyncMock()
+    reply = StreamedReply(platform) if native else LiveReply(push, locale="pl")
+    events = [
+        CompactionEvent(kind="compaction_impossible"),
+        CompactionEvent(kind="compaction_started", messages_before=62),
+        CompactionEvent(kind="compaction_finished", messages_before=62, messages_after=21),
+        CompactionEvent(kind="compaction_started", messages_before=43),
+        CompactionEvent(kind="compaction_finished", messages_before=43),
+    ]
+    agent = Agent(TestModel(), deps_type=AgentDeps)
+
+    @agent.tool
+    async def simulate_summary(ctx: RunContext[AgentDeps]) -> str:
+        assert ctx.deps.on_compaction is not None
+        await reply.add("Partial answer")
+        for event in events:
+            await ctx.deps.on_compaction(event)
+        return "Done"
+
+    async with agent.iter("Continue", deps=deps) as run:
+        await channel_stream(reply, "pl")(run)
+
+    assert deps.on_compaction is observer
+    if observer is not None:
+        assert [call.args[0] for call in observer.await_args_list] == events
+    assert "Podsumowuję" not in reply.text
+    if native:
+        steps = [
+            call.args[0]
+            for call in platform.step.await_args_list
+            if call.args[0].id.startswith("summary:")
+        ]
+        assert [step.status for step in steps] == [
+            "in_progress",
+            "complete",
+            "in_progress",
+            "error",
+        ]
+        assert steps[0].id == steps[1].id != steps[2].id == steps[3].id
+        assert "limitu kontekstu" in steps[0].title
+        assert "Nie udało" in steps[3].title
+    else:
+        edits = [call.args[0] for call in push.await_args_list]
+        assert sum("Partial answer\n\nPodsumowuję" in edit for edit in edits) == 2
+        assert "Podsumowuję" not in edits[-1]

@@ -33,3 +33,43 @@ describe("toAskUserQuestions", () => {
     ]);
   });
 });
+
+describe("toAskUserQuestions, every setting carried", () => {
+  it("keeps the request it answers, the answer's shape and each option's own label", () => {
+    expect(
+      toAskUserQuestions(
+        [
+          {
+            question: "Which regions?",
+            header: "Regions",
+            options: [{ label: "EU", label_key: "runtimeYes" }],
+            multi_select: true,
+            multiline: true,
+            initial_value: "EU",
+            allow_empty: false,
+            max_answer_length: 200,
+            min_selections: 1,
+            max_selections: 2,
+            allow_custom: false,
+          },
+        ],
+        "req-1",
+      ),
+    ).toEqual([
+      {
+        question: "Which regions?",
+        requestId: "req-1",
+        multiline: true,
+        initialValue: "EU",
+        allowEmpty: false,
+        maxAnswerLength: 200,
+        header: "Regions",
+        options: [{ label: "EU", label_key: "runtimeYes", labelKey: "runtimeYes" }],
+        multiSelect: true,
+        minSelections: 1,
+        maxSelections: 2,
+        allowCustom: false,
+      },
+    ]);
+  });
+});

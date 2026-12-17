@@ -6,7 +6,8 @@ it("reserves the actual document columns and shared loading rows", () => {
   const { container } = render(<KBDetailSkeleton showGaps />);
   expect(container.firstChild).toHaveAttribute("aria-busy", "true");
   expect(screen.getByRole("columnheader", { name: "Name" })).toBeInTheDocument();
-  expect(screen.getByRole("columnheader", { name: "Type / size" })).toBeInTheDocument();
+  expect(screen.getByRole("columnheader", { name: "Parsed with" })).toBeInTheDocument();
+  expect(screen.getByRole("columnheader", { name: "Status" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Upload/ })).not.toBeInTheDocument();
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   Download,
   Eye,
@@ -17,6 +17,7 @@ import { useTranslations } from "next-intl";
 
 import {
   Button,
+  Checkbox,
   DataTable,
   DropdownMenu,
   DropdownMenuContent,
@@ -28,6 +29,9 @@ import {
   type Column,
 } from "@/components/ui";
 import { FileIcon } from "@/components/files/file-icon";
+import { PageNavigation, PaginationFooter } from "@/components/ui/pagination-bar";
+import { DocumentColumnMenu } from "./document-column-menu";
+import type { KBDocumentQuery } from "@/types/knowledge-base";
 import { DocumentProvenance } from "@/components/rag/document-cells";
 import { PictureWarning, RagStatusBadge } from "@/components/rag/rag-status-badge";
 import { kbDocumentAccess } from "@/lib/rag-api";
@@ -38,8 +42,7 @@ import type { KBDocument } from "@/types";
  * What a collection holds, one page at a time.
  *
  * `documentsTotal` is the collection's count and `documents` is the page in
- * hand, which is why the line under the table names both: without it, Load more
- * reads as documents appearing rather than as the table catching up.
+ * hand, numbered under the table like every other list the server pages.
  *
  * Preview and removal are asked for rather than done here - the viewer and the
  * confirmation both live on the page, because a dialog rendered inside a table
@@ -49,29 +52,36 @@ export function DocumentsTable({
   kbId,
   documents,
   documentsTotal,
-  hasMoreDocuments,
+  query = {},
+  onQuery,
+  page,
+  pageSize,
   isLoading,
-  isLoadingMoreDocs,
   mayEdit,
-  onLoadMore,
+  onPage,
   onPreview,
   onRemove,
   onRetry,
+  onParse,
   onChooseFiles,
 }: {
   kbId: string;
   documents: KBDocument[];
-  /** The collection's count, not the table's. */
+  query?: KBDocumentQuery;
+  onQuery?: (next: KBDocumentQuery) => void;
+  /** Matching documents across all pages. */
   documentsTotal: number;
-  hasMoreDocuments: boolean;
+  /** The page on screen, from 0. */
+  page: number;
+  pageSize: number;
   isLoading: boolean;
-  isLoadingMoreDocs: boolean;
   mayEdit: boolean;
-  onLoadMore: () => void;
+  onPage: (page: number) => void;
   onPreview: (doc: KBDocument) => void;
   onRemove: (doc: KBDocument) => void;
-  /** Index an imported original or retry a failed file with the pending upload settings. */
+  /** Done rows retry only missing picture descriptions with their original settings. */
   onRetry: (doc: KBDocument) => Promise<void>;
+  onParse: (ids: string[]) => Promise<string[]>;
   onChooseFiles: () => void;
 }) {
   const t = useTranslations("pages.kb");
@@ -104,242 +114,301 @@ export function DocumentsTable({
     }
   };
 
-  const columns = useMemo<Column<KBDocument>[]>(
-    () => [
-      {
-        key: "filename",
-        className:
-          "ps-5 @max-md/table:w-full @max-md/table:pb-1 [&>[data-slot=stacked-column-label]]:sr-only",
-        header: t("name"),
-        cell: (doc) => (
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="bg-muted text-muted-foreground inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
-              <FileIcon name={doc.filename} mimeType={doc.filetype} className="size-4" />
-            </span>
-            <div className="min-w-0">
-              <span
-                className="text-foreground block truncate font-medium @max-md/table:line-clamp-2 @max-md/table:wrap-anywhere @max-md/table:whitespace-normal"
+  const tf = useTranslations("files");
+  const tk = useTranslations("kb");
+  const [checked, setChecked] = useState(new Set<string>());
+  const [parsing, setParsing] = useState(false);
+  const eligible = documents.filter(
+    (doc) => mayEdit && doc.has_file && doc.status === "stored" && doc.parse_state !== "parsing",
+  );
+  const selected = eligible.filter((doc) => checked.has(doc.id));
+  const allSelected = selected.length === eligible.length;
+
+  const parse = async () => {
+    setParsing(true);
+    try {
+      const queued = new Set(await onParse(selected.map((doc) => doc.id)));
+      setChecked(new Set(selected.filter((doc) => !queued.has(doc.id)).map((doc) => doc.id)));
+    } finally {
+      setParsing(false);
+    }
+  };
+
+  const filtered = query.name_contains || query.parser || query.status;
+  const header = (field: NonNullable<KBDocumentQuery["sort_by"]>, label: string) =>
+    onQuery ? (
+      <DocumentColumnMenu
+        field={field}
+        label={label}
+        query={query}
+        onQuery={(next) => {
+          setChecked(new Set());
+          onQuery(next);
+        }}
+      />
+    ) : (
+      label
+    );
+  const columns: Column<KBDocument>[] = [
+    {
+      key: "filename",
+      header: header("filename", t("name")),
+      stackedLabel: t("name"),
+      className:
+        "min-w-0 ps-4 @max-md/table:w-full @max-md/table:pb-1 [&>[data-slot=stacked-column-label]]:sr-only",
+      cell: (doc) => (
+        <div className="flex min-w-0 items-center gap-2.5 py-1.5">
+          {eligible.length > 0 &&
+            (eligible.includes(doc) ? (
+              <Checkbox
+                checked={checked.has(doc.id)}
+                aria-label={tf("selectNamed", { name: doc.filename })}
+                disabled={parsing || retryingId !== null}
+                onCheckedChange={(value) =>
+                  setChecked((previous) => {
+                    const next = new Set(previous);
+                    if (value) next.add(doc.id);
+                    else next.delete(doc.id);
+                    return next;
+                  })
+                }
+              />
+            ) : (
+              <span className="size-4 shrink-0" />
+            ))}
+          <FileIcon name={doc.filename} mimeType={doc.filetype} className="size-5 shrink-0" />
+          <div className="min-w-0">
+            {doc.has_file || doc.has_parsed_content ? (
+              <button
+                type="button"
+                className="touch:min-h-11 touch:min-w-11 block max-w-full truncate rounded-sm text-start font-medium hover:underline"
                 title={doc.filename}
+                onClick={() => onPreview(doc)}
               >
                 {doc.filename}
+              </button>
+            ) : (
+              <span className="block truncate font-medium" title={doc.filename}>
+                {doc.filename}
               </span>
-              {doc.filesize !== null && (
-                <span className="text-muted-foreground hidden text-xs @max-md/table:block">
-                  {formatBytes(doc.filesize)}
-                </span>
-              )}
-            </div>
+            )}
+            <span className="text-muted-foreground block truncate text-xs">
+              {[
+                doc.filetype,
+                doc.filesize !== null && formatBytes(doc.filesize),
+                doc.chunk_count > 0 && t("chunkCount", { count: doc.chunk_count }),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
           </div>
-        ),
-      },
-      {
-        key: "filetype",
-        header: t("typeSize"),
-        className: "@max-md/table:hidden",
-        cell: (doc) => (
-          <span className="text-muted-foreground text-xs">
-            {doc.filetype || "-"}
-            {doc.filesize !== null && ` · ${formatBytes(doc.filesize)}`}
-            {doc.chunk_count > 0 && ` · ${t("chunkCount", { count: doc.chunk_count })}`}
-          </span>
-        ),
-      },
-      {
-        // What read *this* document, which is not always what the collection is
-        // set to now. Without it, "why did this one come out differently" has no
-        // answer on any screen.
-        key: "parser",
-        header: t("parsedWith"),
-        className: "@max-md/table:hidden",
-        cell: (doc) => <DocumentProvenance doc={doc} />,
-      },
-      {
-        key: "status",
-        header: t("status2"),
-        className:
-          "@max-md/table:min-w-0 @max-md/table:flex-1 @max-md/table:ps-5 @max-md/table:pt-1 [&>[data-slot=stacked-column-label]]:sr-only",
-        cell: (doc) => (
-          <div className="flex flex-col items-start gap-1">
-            <RagStatusBadge
-              status={doc.status}
-              message={doc.error_message}
-              className="@max-md/table:whitespace-normal [&>svg]:shrink-0"
-            />
+        </div>
+      ),
+    },
+    {
+      key: "parser",
+      header: header("parser", t("parsedWith")),
+      stackedLabel: t("parsedWith"),
+      className:
+        "w-[22%] wrap-anywhere whitespace-normal @max-3xl/table:hidden [&_span]:max-w-full [&_span]:whitespace-normal",
+      cell: (doc) => <DocumentProvenance doc={doc} />,
+    },
+    {
+      key: "status",
+      header: header("status", t("status2")),
+      stackedLabel: t("status2"),
+      className:
+        "w-[37%] @3xl/table:w-[30%] @max-md/table:min-w-0 @max-md/table:flex-1 @max-md/table:ps-4 [&>[data-slot=stacked-column-label]]:sr-only",
+      cell: (doc) => (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <div className="flex min-w-0 flex-col items-start gap-1 text-xs wrap-anywhere whitespace-normal [&_span]:max-w-full [&_span]:whitespace-normal">
+            {doc.parse_state === "parsing" ? (
+              <span className="flex items-center gap-1">
+                <Loader2 className="size-3 animate-spin" />
+                {tk("previewParsing")}
+              </span>
+            ) : (
+              <RagStatusBadge
+                status={doc.status}
+                message={doc.error_message}
+                className="max-w-full whitespace-normal [&>svg]:shrink-0"
+              />
+            )}
             <PictureWarning document={doc} />
+            {doc.status === "done" &&
+            doc.ingestion_warnings?.image_description?.failed &&
+            doc.error_message ? (
+              <span className="text-destructive">{doc.error_message}</span>
+            ) : null}
           </div>
-        ),
-      },
-      {
-        key: "actions",
-        header: "",
-        align: "right",
-        className:
-          "w-0 pe-5 @max-md/table:ms-auto @max-md/table:w-auto @max-md/table:max-w-full @max-md/table:pt-1",
-        cell: (doc) => {
-          const dlBusy = downloadingId === doc.id;
-          return (
-            <div className="flex items-center gap-1 @max-md/table:flex-wrap @max-md/table:justify-end">
-              {(doc.has_file || doc.has_parsed_content) && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground hover:text-foreground touch:size-11 size-8 p-0"
-                  onClick={() => onPreview(doc)}
-                  title={t("previewFile")}
-                  aria-label={t("previewFile2")}
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                </Button>
+          {mayEdit &&
+            doc.has_file &&
+            doc.parse_state !== "parsing" &&
+            (doc.status === "stored" ||
+              doc.status === "error" ||
+              (doc.status === "done" &&
+                (doc.ingestion_warnings?.image_description?.failed ?? 0) > 0)) && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-auto min-h-7 max-w-full shrink-0 gap-1 px-2 py-1 text-xs whitespace-normal"
+                onClick={() => void handleRetry(doc)}
+                disabled={retryingId !== null || parsing}
+                aria-label={
+                  doc.status === "done"
+                    ? t("retryPicturesNamed", { name: doc.filename })
+                    : t(doc.status === "stored" ? "indexDocumentNamed" : "retryDocumentNamed", {
+                        name: doc.filename,
+                      })
+                }
+                title={
+                  doc.status === "done"
+                    ? t("retryPicturesHint")
+                    : t(doc.status === "stored" ? "indexDocumentHint" : "retryDocumentHint")
+                }
+              >
+                {retryingId === doc.id ? (
+                  <Loader2 className="size-3 animate-spin" aria-hidden />
+                ) : doc.status === "stored" ? (
+                  <Play className="size-3" aria-hidden />
+                ) : (
+                  <RotateCw className="size-3" aria-hidden />
+                )}
+                {doc.status === "done"
+                  ? t("retryPictures")
+                  : t(doc.status === "stored" ? "indexDocument" : "retryDocument")}
+              </Button>
+            )}
+        </div>
+      ),
+    },
+    {
+      key: "actions",
+      header: "",
+      align: "right",
+      className: "w-16 pe-4 @max-md/table:ms-auto @max-md/table:w-auto",
+      cell: (doc) => {
+        const previewable = doc.has_file || doc.has_parsed_content;
+        if (!previewable && !mayEdit) return null;
+        return (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-muted-foreground touch:size-11 size-8"
+                aria-label={tc("resourceActions", { name: doc.filename })}
+              >
+                {downloadingId === doc.id ? (
+                  <Loader2 className="animate-spin" aria-hidden />
+                ) : (
+                  <MoreHorizontal aria-hidden />
+                )}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="touch:[&_[role=menuitem]]:min-h-11">
+              {previewable && (
+                <DropdownMenuItem onSelect={() => onPreview(doc)}>
+                  <Eye aria-hidden />
+                  {t("previewFile")}
+                </DropdownMenuItem>
               )}
               {doc.has_file && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground hover:text-foreground touch:size-11 size-8 p-0 @max-md/table:hidden"
-                  onClick={() => handleDownload(doc)}
+                <DropdownMenuItem
                   disabled={!!downloadingId}
-                  title={t("downloadFile")}
-                  aria-label={t("downloadFile2")}
+                  onSelect={() => void handleDownload(doc)}
                 >
-                  {dlBusy ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Download className="h-3.5 w-3.5" />
-                  )}
-                </Button>
-              )}
-              {mayEdit && doc.has_file && (doc.status === "stored" || doc.status === "error") && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground hover:text-foreground touch:min-h-11 h-8 gap-1.5 px-2"
-                  onClick={() => void handleRetry(doc)}
-                  disabled={retryingId !== null}
-                  aria-label={t(
-                    doc.status === "stored" ? "indexDocumentNamed" : "retryDocumentNamed",
-                    { name: doc.filename },
-                  )}
-                  title={t(doc.status === "stored" ? "indexDocumentHint" : "retryDocumentHint")}
-                >
-                  {retryingId === doc.id ? (
-                    <Loader2 className="size-3.5 animate-spin" aria-hidden />
-                  ) : doc.status === "stored" ? (
-                    <Play className="size-3.5" aria-hidden />
-                  ) : (
-                    <RotateCw className="size-3.5" aria-hidden />
-                  )}
-                  {t(doc.status === "stored" ? "indexDocument" : "retryDocument")}
-                </Button>
+                  <Download aria-hidden />
+                  {t("downloadFile")}
+                </DropdownMenuItem>
               )}
               {mayEdit && (
-                <Button
-                  variant="destructive-ghost"
-                  size="sm"
-                  className="touch:size-11 size-8 p-0 @max-md/table:hidden"
-                  onClick={() => onRemove(doc)}
-                  title={t("removeDocument")}
-                  aria-label={t("removeDocument2")}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
+                <DropdownMenuItem className="text-destructive" onSelect={() => onRemove(doc)}>
+                  <Trash2 aria-hidden />
+                  {t("removeDocument")}
+                </DropdownMenuItem>
               )}
-              {(doc.has_file || mayEdit) && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-muted-foreground touch:size-11 hidden size-8 @max-md/table:inline-flex"
-                      aria-label={tc("resourceActions", { name: doc.filename })}
-                    >
-                      <MoreHorizontal aria-hidden />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {doc.has_file && (
-                      <DropdownMenuItem
-                        disabled={!!downloadingId}
-                        className="touch:min-h-11"
-                        onSelect={() => void handleDownload(doc)}
-                      >
-                        <Download aria-hidden />
-                        {t("downloadFile2")}
-                      </DropdownMenuItem>
-                    )}
-                    {mayEdit && (
-                      <DropdownMenuItem
-                        className="text-destructive touch:min-h-11"
-                        onSelect={() => onRemove(doc)}
-                      >
-                        <Trash2 aria-hidden />
-                        {t("removeDocument2")}
-                      </DropdownMenuItem>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-            </div>
-          );
-        },
+            </DropdownMenuContent>
+          </DropdownMenu>
+        );
       },
-    ],
-    [downloadingId, handleDownload, handleRetry, onPreview, onRemove, retryingId, mayEdit, t, tc],
-  );
+    },
+  ];
 
   return (
     <ListCard
       fill
+      namedByPage
       data-tour="kb-documents"
       title={t("documents")}
-      counted={
-        // Nothing to count yet, or nothing at all: the empty state says so.
-        (isLoading && documents.length === 0) || documentsTotal === 0
-          ? null
-          : t("showingOfTotal", { loaded: documents.length, total: documentsTotal })
-      }
-      contentClassName="p-0"
+      contentClassName="@container/documents p-0"
     >
+      {onQuery && documents.length > 0 && (
+        <div className="flex flex-wrap gap-4 border-b px-4 py-1 @3xl/documents:hidden">
+          <div className="@md/documents:hidden">{header("filename", t("name"))}</div>
+          {header("parser", t("parsedWith"))}
+          <div className="@md/documents:hidden">{header("status", t("status2"))}</div>
+        </div>
+      )}
       <DataTable<KBDocument>
         fillHeight
         stackOnNarrow
         columns={columns}
         rows={documents}
+        isRowSelected={(doc) => selected.includes(doc)}
         getRowKey={(doc) => doc.id}
         loading={isLoading && documents.length === 0}
         empty={
           <ListCardEmpty
             icon={Upload}
+            onClearFilters={filtered && onQuery ? () => onQuery({}) : undefined}
             title={t("noDocumentsYet")}
             description={mayEdit ? t("dragFilesAnywherePage") : t("nothingHasBeenUploaded")}
             cta={mayEdit ? { label: t("chooseFiles"), onClick: onChooseFiles } : undefined}
           />
         }
-        className="rounded-none border-0 bg-transparent"
+        className="rounded-none border-0 bg-transparent [&_table]:table-fixed"
       />
-      {documents.length > 0 && (hasMoreDocuments || mayEdit) && (
-        <ListCardFootRow
-          className={hasMoreDocuments ? "flex flex-col items-center gap-2" : "touch:hidden"}
-        >
-          {hasMoreDocuments && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="touch:min-h-11"
-              onClick={onLoadMore}
-              disabled={isLoadingMoreDocs}
-            >
-              {isLoadingMoreDocs && <Loader2 className="h-4 w-4 animate-spin" />}
-              {isLoadingMoreDocs ? t("loading") : t("loadMore")}
-            </Button>
-          )}
-          {/* An instruction to do something a Viewer cannot, so it is gated
-              like every other write affordance on this page rather than
-              rendered and refused. The count itself moved to the card's line. */}
-          {mayEdit && (
-            <p className="text-muted-foreground touch:hidden text-center text-xs">
-              {t("dragFilesToAdd")}
-            </p>
-          )}
+      {eligible.length > 0 && (
+        <ListCardFootRow className="flex min-h-12 flex-wrap items-center justify-between gap-2 px-4">
+          <label className="flex items-center gap-2 text-xs">
+            <Checkbox
+              aria-label={tk("selectStored")}
+              checked={allSelected || (selected.length > 0 && "indeterminate")}
+              disabled={parsing || retryingId !== null}
+              onCheckedChange={(value) =>
+                setChecked(new Set(value ? eligible.map((doc) => doc.id) : []))
+              }
+            />
+            {tk("selectStored")}
+          </label>
+          <Button
+            size="sm"
+            disabled={selected.length === 0 || parsing || retryingId !== null}
+            onClick={() => void parse()}
+          >
+            {parsing && <Loader2 className="size-3.5 animate-spin" />}
+            {tk("previewParseSelected", { count: selected.length })}
+          </Button>
+        </ListCardFootRow>
+      )}
+      {documents.length > 0 && documentsTotal > pageSize && (
+        <ListCardFootRow>
+          <PaginationFooter
+            count={tc("rangeOfTotal", {
+              start: page * pageSize + 1,
+              end: Math.min(documentsTotal, (page + 1) * pageSize),
+              total: documentsTotal,
+            })}
+          >
+            <PageNavigation
+              page={page}
+              pageCount={Math.ceil(documentsTotal / pageSize)}
+              hasNext={(page + 1) * pageSize < documentsTotal}
+              isLoading={isLoading}
+              onPage={onPage}
+            />
+          </PaginationFooter>
         </ListCardFootRow>
       )}
     </ListCard>

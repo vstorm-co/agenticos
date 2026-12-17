@@ -90,6 +90,7 @@ from app.services.agent_chat import (
     requested_local,
     requested_mentions,
     requested_model_profile_id,
+    requested_page_note,
     requested_project_execution_target,
     requested_testing,
     requested_time_zone,
@@ -109,6 +110,13 @@ from app.services.onboarding import OnboardingService
 from app.services.parked_runs import run_result
 from app.services.run_stream import RunFrames
 from app.services.shipped_agents import ShippedAgentService
+from app.services.tool_visibility import (
+    DELEGATION_FRAMES,
+    HIDDEN_CALL_FRAMES,
+    result_stamp,
+    view_delegation_frame,
+    view_frame,
+)
 from app.services.usage_report import usage_frame
 from app.services.ws_auth import authenticate_socket_session, authenticate_socket_token
 
@@ -368,6 +376,12 @@ async def _runtime_label(runtime_name: str) -> str:
         return await DeploymentSettingsService(db).app_name_or(PRODUCT_NAME)
 
 
+def _refusal(exc: AppException) -> dict[str, str]:
+    """A refused turn's error frame, with the refusal's `code` when it names one."""
+    code = (exc.details or {}).get("code")
+    return {"message": exc.message, **({"code": code} if isinstance(code, str) else {})}
+
+
 class AgentSession:
     """One WebSocket session with the AI agent."""
 
@@ -433,6 +447,9 @@ class AgentSession:
         # `shutdown` to tell a person who left before the answer came (#2108).
         self._turn_agent_id: UUID | None = None
         self._turn_runs: list[OpenedRun] = []
+        # Whether this person sees an agent's hidden calls whole, by agent id,
+        # with when the answer has to be asked again.
+        self._sees_hidden: dict[str, tuple[bool, float]] = {}
         self._cancelled_turn: tuple[bool, str | None] | None = None
         self._outcome: _Outcome | None = None
         # The conversation whose running turn this socket is writing, and that
@@ -845,7 +862,9 @@ class AgentSession:
 
     async def _resume_frame(self, kind: str, payload: dict[str, Any]) -> None:
         """Send the owner its continuation; the runner publishes the shared trace."""
-        await send_event(self.websocket, kind, payload)
+        shown = await self._shown(kind, payload)
+        if shown is not None:
+            await send_event(self.websocket, kind, shown)
 
     async def _chat_context(self, db: AsyncSession) -> AuthContext:
         """The socket's current membership, refreshed before paid work starts."""
@@ -936,7 +955,7 @@ class AgentSession:
                             emit=self._resume_frame,
                         ),
                     )
-                    result = await run_result(runner, ctx, segment)
+                    result = await run_result(runner, ctx, segment, for_caller=False)
                     if segment.run.status not in (
                         RunStatus.AWAITING_ANSWER.value,
                         RunStatus.AWAITING_APPROVAL.value,
@@ -944,7 +963,11 @@ class AgentSession:
                         self._outcome = _Outcome(segment.run.id, segment.run.agent_id, None)
                 await self._emit(
                     "run_answer_result",
-                    {"request_id": request.request_id, "result": result.model_dump(mode="json")},
+                    {
+                        "request_id": request.request_id,
+                        "result": result.model_dump(mode="json"),
+                        **result_stamp(result, segment.run.agent_id),
+                    },
                 )
         except asyncio.CancelledError:
             status = await self._stop_answered_run(authorized, request.run_id)
@@ -1186,6 +1209,15 @@ class AgentSession:
         self._turn_redacts = False
         user_message = data.get("message", "")
         file_ids = data.get("file_ids", [])
+        retry_of = _wire_text(data.get("retry_of"))
+        if "retry_of" in data and (
+            retry_of is None
+            or not isinstance(user_message, str)
+            or not isinstance(file_ids, list)
+            or not all(isinstance(item, str) for item in file_ids)
+        ):
+            await self._emit("error", {"message": "Invalid retry request"})
+            return
 
         if not user_message and not file_ids:
             await self._emit("error", {"message": "Empty message"})
@@ -1233,6 +1265,7 @@ class AgentSession:
         # participant is who answers: the first one now, the rest after it.
         try:
             mention_refs = requested_mentions(data)
+            page_note = requested_page_note(data)
             people_refs = [ref for ref in mention_refs if ref.kind == "member"]
             named_ids = list(
                 dict.fromkeys(
@@ -1327,6 +1360,7 @@ class AgentSession:
                 reply_to=_wire_text(data.get("reply_to")),
                 mentions=mentioned,
                 participant_agent_ids=participant_agent_ids,
+                retry_of=retry_of,
             )
         except AppException as e:
             # Every refusal the write can raise, not only the cross-org one:
@@ -1342,7 +1376,12 @@ class AgentSession:
                 "conversation_created",
                 {"conversation_id": self.current_conversation_id},
             )
-        if people_refs and prompt.message_id is not None and self.current_conversation_id:
+        if (
+            retry_of is None
+            and people_refs
+            and prompt.message_id is not None
+            and self.current_conversation_id
+        ):
             await self._tell_mentioned(
                 UUID(self.current_conversation_id),
                 prompt.message_id,
@@ -1372,6 +1411,8 @@ class AgentSession:
         model_input = prompt.for_model or user_message
         if mention_note is not None:
             model_input = f"{model_input}\n\n{mention_note}"
+        if page_note is not None:
+            model_input = f"{model_input}\n\n{page_note}"
         answered = await self._answer(
             data,
             agent_id=agent_id,
@@ -1459,10 +1500,13 @@ class AgentSession:
         self._steering = steering
         visual_reports = VisualReports(send_images=self._visual_images)
         self._visual_reports = visual_reports
-        # The run row, as soon as `prepare` opens one. A list because the
-        # callback is `list.append` and a turn opens at most one run - it is
-        # empty when the run was refused before it existed.
         opened: list[OpenedRun] = []
+
+        def remember_run(run: OpenedRun) -> None:
+            opened.append(run)
+            if self._live_turn is not None:
+                self._live_turn.run_id = run.run_id
+
         self._turn_agent_id = agent_id
         self._turn_runs = opened
         # Whether the assistant turn reached the database. Read by the `finally`,
@@ -1558,7 +1602,11 @@ class AgentSession:
                 # reads the thread as text, which only names a picture, and the
                 # person asked every agent they named about the same file.
                 attachments = (
-                    await self._attached_files(db, prompt.message_id, file_ids) if file_ids else []
+                    await self._attached_files(
+                        db, prompt.message_id, file_ids, retry=bool(data.get("retry_of"))
+                    )
+                    if file_ids
+                    else []
                 )
                 passing = await self._passing(db, agent_id, data, handovers_left)
 
@@ -1580,13 +1628,14 @@ class AgentSession:
                     conversation_id=(
                         UUID(self.current_conversation_id) if self.current_conversation_id else None
                     ),
-                    prompt_message_id=prompt.message_id if handover is None else None,
-                    said=user_message if handover is None else None,
+                    prompt_message_id=prompt.message_id
+                    if handover is None and not data.get("retry_of")
+                    else None,
                     ask_user=self._ask_one,
                     ask_questions=self._ask_questions,
                     runtime_questions=self._runtime_questions,
                     stream=frames.drive,
-                    on_run_open=opened.append,
+                    on_run_open=remember_run,
                     subagent_events=self._subagent_event,
                     on_compaction=self._compaction_event,
                     browser_events=self._browser_event,
@@ -1791,7 +1840,9 @@ class AgentSession:
             # working, not a crash. The client is told plainly; nothing answers
             # in the named agent's place.
             logger.info("Agent turn refused: %s", exc)
-            await self._emit("error", {"message": str(exc)})
+            await self._emit(
+                "error", _refusal(exc) if isinstance(exc, AppException) else {"message": str(exc)}
+            )
             if opened:
                 self._outcome = _Outcome(opened[0].run_id, agent_id, str(exc))
         except Exception as exc:
@@ -2281,10 +2332,11 @@ class AgentSession:
             limit=HISTORY_MESSAGES,
             exclude_message_id=prompt_message_id,
             answering_agent_id=agent_id,
+            include_transcript_tools=True,
         )
 
     async def _attached_files(
-        self, db: AsyncSession, message_id: UUID | None, file_ids: list[Any]
+        self, db: AsyncSession, message_id: UUID | None, file_ids: list[Any], *, retry: bool = False
     ) -> list[ChatFile]:
         """The rows for the files this turn attached (#1756).
 
@@ -2294,11 +2346,64 @@ class AgentSession:
         reject the turn's own just-linked files - while a file its best-effort
         link left unlinked must still reach the model rather than be dropped.
         """
-        return await load_turn_attachments(
+        rows = await load_turn_attachments(
             db, message_id, [str(file_id) for file_id in file_ids], user_id=self.user.id
         )
+        if retry and (
+            len(rows) != len(file_ids) or any(row.message_id != message_id for row in rows)
+        ):
+            raise BadRequestError(message="The original attachments are no longer available")
+        return rows
+
+    async def _shown(self, kind: str, payload: object) -> object | None:
+        """The frame as this socket's person may see it; `None` when they may not see it.
+
+        Only a frame about a hidden call, or from a hidden delegation, names the
+        agent whose author hid it, so a public frame costs no lookup.
+        """
+        if (
+            kind in DELEGATION_FRAMES
+            and isinstance(payload, dict)
+            and isinstance(delegating := payload.get("delegation_agent_id"), str)
+        ):
+            payload = view_delegation_frame(
+                kind, payload, may_see_hidden=await self._sees_hidden_calls(delegating)
+            )
+        if not isinstance(payload, dict) or kind not in HIDDEN_CALL_FRAMES:
+            return payload
+        agent_id = payload.get("agent_id")
+        if not isinstance(agent_id, str) or (
+            kind != "run_answer_result" and payload.get("ui_visibility") is None
+        ):
+            return payload
+        return view_frame(kind, payload, may_see_hidden=await self._sees_hidden_calls(agent_id))
+
+    async def _sees_hidden_calls(self, agent_id: str) -> bool:
+        """Whether this socket's person sees the agent's hidden calls whole, cached briefly.
+
+        A failed lookup shows the call as everyone else sees it.
+        """
+        cached = self._sees_hidden.get(agent_id)
+        if cached is None or time.monotonic() >= cached[1]:
+            try:
+                async with get_db_context() as db:
+                    sees = await AgentRegistryService(db).may_see_hidden_calls(
+                        await self._chat_context(db), UUID(agent_id)
+                    )
+            except AuthorizationError, NotFoundError, ValueError:
+                sees = False
+            except SQLAlchemyError:
+                logger.exception("hidden_tool_access_read_failed")
+                sees = False
+            cached = (sees, time.monotonic() + ROOM_READS_FOR_SECONDS)
+            self._sees_hidden[agent_id] = cached
+        return cached[0]
 
     async def _send_chat_frame(self, kind: str, payload: object) -> bool:
+        shown = await self._shown(kind, payload)
+        if shown is None:
+            return True
+        payload = shown
         accounting = cost_bearing_chat_frame(kind, payload)
         if accounting is None:
             return await send_event(self.websocket, kind, payload)

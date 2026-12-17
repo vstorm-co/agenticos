@@ -45,7 +45,7 @@ A delivery to a graph holding one waits for its answer rather than taking `202`.
 
 def answers_webhook(graph: WorkflowGraph) -> bool:
     """Whether a delivery that starts `graph` is answered by one of its steps."""
-    return any(node.definition_id == WEBHOOK_RESPOND for node in graph.nodes)
+    return any(not node.disabled and node.definition_id == WEBHOOK_RESPOND for node in graph.nodes)
 
 
 def live_trigger(graph: WorkflowGraph) -> str | None:
@@ -112,13 +112,15 @@ def entry_graph(graph: WorkflowGraph, node_id: UUID) -> WorkflowGraph:
     return graph.model_copy(
         update={
             "entry_node_id": node_id,
-            "nodes": [node for node in graph.nodes if node.id in active],
-            "edges": [
+            "nodes": tuple(node for node in graph.nodes if node.id in active),
+            "edges": tuple(
                 edge
                 for edge in graph.edges
                 if edge.source_node_id in active and edge.target_node_id in active
-            ],
-            "bindings": [binding for binding in graph.bindings if binding.target_node_id in active],
-            "scopes": [scope for scope in graph.scopes if scope.scope_node_id in active],
+            ),
+            "bindings": tuple(
+                binding for binding in graph.bindings if binding.target_node_id in active
+            ),
+            "scopes": tuple(scope for scope in graph.scopes if scope.scope_node_id in active),
         }
     )

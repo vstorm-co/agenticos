@@ -1,5 +1,5 @@
 ---
-source_sha: "be720216b670"
+source_sha: "d4b284a854cc"
 ---
 
 # La sandbox { #the-sandbox }
@@ -600,7 +600,7 @@ Lo que se sostiene:
   se distribuyen la piden;
 - 2 CPUs, 512 procesos y un `tmpfs` de 64 MiB en `/tmp` por sandbox, más
   `SANDBOXD_EXECUTE_TIMEOUT` (300 s) en cada comando y `SANDBOXD_MAX_READ_BYTES`
-  (8 MiB) en cada lectura;
+  (100 MiB en Compose) en cada lectura;
 - `SANDBOXD_SANDBOX_UID: 10001` — una sandbox corre como un usuario sin
   privilegios y no como root, y cada archivo que un agent escribe pertenece a ese
   uid en el host. **Tiene que ser el uid del propio servicio**: abrir una sesión
@@ -747,7 +747,7 @@ Un archivo que no se puede leer una vez empezada la descarga se deja fuera y se
 nombra, con el motivo que da el host, en un `NOT-INCLUDED.txt` en la carpeta
 superior del zip (`_NOT-INCLUDED.txt` si la carpeta tiene un archivo con ese
 nombre). Es un archivo borrado después del listado, o uno mayor que el propio límite
-de lectura del host (`SANDBOXD_MAX_READ_BYTES`, 8 MiB por defecto). Si el host deja
+de lectura del host (`SANDBOXD_MAX_READ_BYTES`, 100 MiB en Compose por defecto). Si el host deja
 de responder, o los archivos crecen por encima del límite de bytes después del
 listado, la transmisión se detiene, y la descarga queda incompleta y no se abre.
 
@@ -925,11 +925,11 @@ Un observador autorizado del navegador adapta una página inactiva al ancho, alt
 
 Un escritorio de sandbox conservado requiere un ejecutor en contenedor con ámbito de conversación, usuario, agente o proyecto. Los escritorios existentes con duración por ejecución que usan ejecutores efímeros run/channel conservan su fábrica original por ejecución y no pueden abrirse manualmente entre ejecuciones. End y el vencimiento por inactividad cierran la vista propia y la sesión de control; no destruyen un daemon compartido ni el contenedor del espacio de trabajo, cuyo ciclo de vida depende de su propia configuración. Los contextos de navegador propios y los escritorios E2B separados se eliminan.
 
-Un escritorio Docker privado conservado puede mantener una [ruta de archivos del
-proyecto](projects.es.md#what-an-agent-gets-in-a-project) después de terminar la
-ejecución del agente. La primera herramienta real del proyecto puede preparar el
-escritorio. El acceso a archivos no amplía la inactividad; terminar el entorno revoca la
-ruta.
+Un escritorio privado de Docker puede conservar su [ruta de archivos del proyecto](projects.es.md#what-an-agent-gets-in-a-project)
+al terminar la ejecución del agente. Un comando en el espacio del agente puede preparar
+el escritorio. Las herramientas de archivos del proyecto funcionan sin abrirlo.
+El acceso a archivos no amplía el plazo de inactividad. Al terminar la sesión del
+escritorio se revoca el acceso a la ruta.
 
 ## Estado tras suspender el navegador y el escritorio { #state-after-browser-and-desktop-sleep }
 

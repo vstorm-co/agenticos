@@ -56,7 +56,7 @@ from app.agents.capabilities.approval import (
 )
 from app.agents.deps import AgentDeps
 from app.agents.factory import build_agent
-from app.agents.mcp import ACCOUNT, ALWAYS_ASKS, NEEDS_APPROVAL
+from app.agents.mcp import ACCOUNT, ALWAYS_ASKS, NEEDS_APPROVAL, PLATFORM_TOOL
 from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError
@@ -126,6 +126,45 @@ class _Recorder:
 
 
 class TestGate:
+    @pytest.mark.anyio
+    async def test_full_consent_records_each_import_without_parking(self) -> None:
+        person = AuthContext(
+            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER.value
+        )
+        channel = ApprovalChannel(
+            organization_id=person.organization_id,
+            agent_id=uuid.uuid4(),
+            run_id=uuid.uuid4(),
+            full_chat_consent=person,
+        )
+        ctx = _ctx(None)
+        ctx.deps.request_approval = channel
+        definition = _tool_def(None, name="agenticos_import_project_files_into_knowledge_base")
+        definition.metadata = {ALWAYS_ASKS: True, PLATFORM_TOOL: True}
+        tool = _Recorder()
+        args = {"paths": ["notes.pdf"]}
+        call = ToolCallPart(tool_name=definition.name, args=args, tool_call_id="import")
+        await ApprovalGate().wrap_tool_execute(
+            ctx, call=call, tool_def=definition, args=args, handler=tool
+        )
+        assert tool.calls == [args]
+        [recorded] = channel.requested
+        assert recorded.always_asks and recorded.standing
+        assert recorded.tool_consented_by == person.user_id
+        assert not channel.parked
+
+        refused = await channel(
+            ApprovalRequest(
+                capability_id=None,
+                tool_name="agenticos_change_deployment",
+                tool_args={},
+                tool_call_id="call-2",
+                always_asks=True,
+                platform_call=True,
+            )
+        )
+        assert isinstance(refused, ApprovalRejected)
+
     @pytest.mark.anyio
     async def test_an_approved_call_runs_the_arguments_that_were_approved(self):
         """The model must not be able to change its mind between asking and acting.
@@ -754,6 +793,10 @@ class TestApprovalQueue:
             # Nobody waived it either: a parked call is one somebody still has to
             # read, and `None` here is what leaves the row `pending` (#925).
             "standing_consent_by": None,
+            # Nor a plan it was listed in (#3904).
+            "plan_approval_id": None,
+            # Nor a transcript call: this caller named none (#3959 review).
+            "tool_call_id": None,
             # An ordinary gated tool: a person may remember their answer to it.
             "always_asks": False,
             # Not one of the platform's own tools, which only a binding's mark makes one.
@@ -871,18 +914,38 @@ class TestWhoMayWaive:
         return AgentRunnerService(MagicMock())
 
     @pytest.mark.anyio
-    async def test_a_member_may_not_waive(self):
+    async def test_full_consent_requires_personal_session(self) -> None:
+        with (
+            patch("app.services.approvals.current_impersonator", return_value=uuid.uuid4()),
+            pytest.raises(AuthorizationError, match="signed-in"),
+        ):
+            await self._service()._allowed_approval_mode(
+                self._ctx(OrgRoleName.OWNER.value),
+                ApprovalMode.APPROVE_EVERYTHING,
+                surface=RunSurface.WEB,
+            )
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        "requested", [ApprovalMode.APPROVE_ALL, ApprovalMode.APPROVE_EVERYTHING]
+    )
+    async def test_a_member_may_not_waive(self, requested: ApprovalMode) -> None:
         service = self._service()
 
         with pytest.raises(AuthorizationError):
             await service._allowed_approval_mode(
                 self._ctx(OrgRoleName.MEMBER.value),
-                ApprovalMode.APPROVE_ALL,
+                requested,
                 surface=RunSurface.WEB,
             )
 
     @pytest.mark.anyio
-    async def test_an_organization_that_forbids_it_refuses_an_operator(self):
+    @pytest.mark.parametrize(
+        "requested", [ApprovalMode.APPROVE_ALL, ApprovalMode.APPROVE_EVERYTHING]
+    )
+    async def test_an_organization_that_forbids_it_refuses_an_operator(
+        self, requested: ApprovalMode
+    ) -> None:
         service = self._service()
         organization = MagicMock(chat_may_waive_approvals=False)
 
@@ -895,12 +958,17 @@ class TestWhoMayWaive:
         ):
             await service._allowed_approval_mode(
                 self._ctx(OrgRoleName.OPERATOR.value),
-                ApprovalMode.APPROVE_ALL,
+                requested,
                 surface=RunSurface.WEB,
             )
 
     @pytest.mark.anyio
-    async def test_an_operator_in_an_organization_that_allows_it_may(self):
+    @pytest.mark.parametrize(
+        "requested", [ApprovalMode.APPROVE_ALL, ApprovalMode.APPROVE_EVERYTHING]
+    )
+    async def test_an_operator_in_an_organization_that_allows_it_may(
+        self, requested: ApprovalMode
+    ) -> None:
         service = self._service()
         organization = MagicMock(chat_may_waive_approvals=True)
 
@@ -910,14 +978,17 @@ class TestWhoMayWaive:
         ):
             mode = await service._allowed_approval_mode(
                 self._ctx(OrgRoleName.OPERATOR.value),
-                ApprovalMode.APPROVE_ALL,
+                requested,
                 surface=RunSurface.WEB,
             )
 
-        assert mode is ApprovalMode.APPROVE_ALL
+        assert mode is requested
 
     @pytest.mark.anyio
-    async def test_no_unattended_surface_may_waive(self):
+    @pytest.mark.parametrize(
+        "requested", [ApprovalMode.APPROVE_ALL, ApprovalMode.APPROVE_EVERYTHING]
+    )
+    async def test_no_unattended_surface_may_waive(self, requested: ApprovalMode) -> None:
         """A schedule, an API call, a channel, an embed. `ApprovalGate` already
         refuses a run with no approval channel; standing consent must not become
         the way round that - and `EMBED` is on the list deliberately, being the
@@ -929,7 +1000,7 @@ class TestWhoMayWaive:
             with pytest.raises(AuthorizationError):
                 await service._allowed_approval_mode(
                     self._ctx(OrgRoleName.OWNER.value),
-                    ApprovalMode.APPROVE_ALL,
+                    requested,
                     surface=surface,
                 )
 
@@ -1321,3 +1392,152 @@ class TestTheDecider:
 
         assert spy.seen["c1"] == DECIDER
         assert decider_for("c1") is None
+
+
+class TestNobodyWaits:
+    """`unattended_approval: continue` in a run nobody follows (#3959)."""
+
+    @staticmethod
+    def _channel() -> ApprovalChannel:
+        return ApprovalChannel(
+            organization_id=uuid.uuid4(),
+            agent_id=uuid.uuid4(),
+            run_id=uuid.uuid4(),
+            nobody_waits=True,
+        )
+
+    @staticmethod
+    def _request(**fields: Any) -> ApprovalRequest:
+        return ApprovalRequest(
+            capability_id="email",
+            tool_name="send_email",
+            tool_call_id="call-1",
+            tool_args={"to": "a@example.com"},
+            **fields,
+        )
+
+    @pytest.mark.anyio
+    async def test_a_gated_call_is_refused_at_once_and_nothing_waits(self) -> None:
+        from app.agents.approval import NOBODY_WAITS
+
+        channel = self._channel()
+
+        decision = await channel(self._request())
+
+        assert decision == ApprovalRejected(NOBODY_WAITS)
+        assert channel.parked == {}
+        assert channel.requested == []
+        # Counted for the run's row, which the morning briefing reads.
+        assert channel.held_back == 1
+
+    @pytest.mark.anyio
+    async def test_a_routine_s_standing_consent_still_grants_what_it_covers(self) -> None:
+        channel = self._channel()
+
+        decision = await channel(self._request(routine_consented_by=uuid.uuid4()))
+
+        assert isinstance(decision, ApprovalGranted)
+        [recorded] = channel.requested
+        assert recorded.standing is True
+        assert channel.held_back == 0
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_call_that_always_asks_is_refused_even_under_consent(self) -> None:
+        channel = self._channel()
+
+        decision = await channel(self._request(routine_consented_by=uuid.uuid4(), always_asks=True))
+
+        assert isinstance(decision, ApprovalRejected)
+        assert channel.requested == []
+
+    @pytest.mark.anyio
+    async def test_a_decision_already_made_is_used(self) -> None:
+        channel = self._channel()
+        channel.decided["call-1"] = ApprovalGranted({"to": "a@example.com"})
+
+        assert isinstance(await channel(self._request()), ApprovalGranted)
+
+    def test_the_refusal_tells_the_model_to_carry_on_with_the_content(self) -> None:
+        from app.agents.approval import NOBODY_WAITS, refusal
+
+        told = refusal("send_email", NOBODY_WAITS)
+
+        assert "do not call it again" in told
+        assert "word for word" in told
+
+
+class TestWhoIsUnattended:
+    @staticmethod
+    def _ctx(**fields: Any) -> AuthContext:
+        return AuthContext(
+            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member", **fields
+        )
+
+    @pytest.mark.parametrize(
+        "surface",
+        [RunSurface.SCHEDULE, RunSurface.PROACTIVE, RunSurface.FOLLOW_UPS, RunSurface.TABLE],
+    )
+    def test_the_platform_s_own_runs_are(self, surface: RunSurface) -> None:
+        from app.services.agent_runner import _unattended
+
+        assert _unattended(self._ctx(), surface=surface, routine=False)
+
+    def test_a_routine_or_a_trigger_is_wherever_it_lands(self) -> None:
+        from app.services.agent_runner import _unattended
+
+        assert _unattended(self._ctx(), surface=RunSurface.WEB, routine=True)
+        assert _unattended(
+            self._ctx(routine_id=uuid.uuid4()), surface=RunSurface.WEB, routine=False
+        )
+        assert _unattended(
+            self._ctx(fired_as_creator="event"), surface=RunSurface.SLACK, routine=False
+        )
+
+    @pytest.mark.parametrize(
+        "surface",
+        [RunSurface.WEB, RunSurface.SLACK, RunSurface.API, RunSurface.WORKFLOW, RunSurface.EMBED],
+    )
+    def test_a_chat_the_api_and_a_workflow_step_wait(self, surface: RunSurface) -> None:
+        from app.services.agent_runner import _unattended
+
+        assert not _unattended(self._ctx(), surface=surface, routine=False)
+
+
+class TestAPlanStepReportsItsResult:
+    """#3959 review: a plan's next step waits for this one's result."""
+
+    @pytest.mark.anyio
+    async def test_what_the_call_returned_is_reported(self):
+        seen: list[object] = []
+        await _run_gated(_ctx(ApprovalGranted(tool_args={}, on_result=seen.append)), _Spy())
+        assert seen == ["done"]
+
+    @pytest.mark.anyio
+    async def test_a_call_that_raised_reports_nothing_came_of_it(self):
+        seen: list[object] = []
+        with pytest.raises(RuntimeError):
+            await _run_gated(
+                _ctx(ApprovalGranted(tool_args={}, on_result=seen.append)), _Spy(raises=True)
+            )
+        assert seen == [None]
+
+    @pytest.mark.anyio
+    async def test_arguments_that_no_longer_validate_report_nothing_ran(self):
+        class _Refusing:
+            async def validate_tool_call(self, call: ToolCallPart, **_kwargs: Any) -> None:
+                return None
+
+        seen: list[object] = []
+        ctx = _ctx(ApprovalGranted(tool_args={"to": "other"}, on_result=seen.append))
+        ctx.tool_manager = _Refusing()
+        spy = _Spy()
+        answer = await ApprovalGate(required_tool_names=GATED).wrap_tool_execute(
+            ctx,
+            call=ToolCallPart(tool_name="send_email", args={}, tool_call_id="c1"),
+            tool_def=_tool_def(),
+            args={},
+            handler=spy,
+        )
+        assert "no longer valid" in str(answer)
+        assert seen == [None] and spy.seen == {}

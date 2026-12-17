@@ -1,5 +1,5 @@
 ---
-source_sha: "77718165767e"
+source_sha: "9fc777f39e15"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -19,7 +19,7 @@ redespliegue, sin variable de entorno, sin reconstrucción.
     Es la misma autoridad que ya administra usuarios y tenants en toda la
     instalación.
 
-La consola agrupa los ajustes en Identidad, Acceso y cuentas, Anuncios y modo de mantenimiento, Servicios y costes, y Actualizaciones y diagnóstico. Cada sección tiene una URL que puedes compartir con `?section=`. Abrir otro enlace de sección conserva los cambios sin guardar. Mientras haya algo sin guardar, una barra de guardado al pie de la columna de ajustes ofrece **Save**, que aplica los campos editados de todas las secciones, y **Discard**, que restaura sus valores guardados. Las imágenes y las credenciales de notificaciones móviles mantienen su guardado independiente; los anuncios y el modo de mantenimiento son tarjetas separadas.
+La consola agrupa los ajustes en Identidad, Acceso y cuentas, Límites de archivos, Anuncios y modo de mantenimiento, Servicios y costes, y Actualizaciones y diagnóstico. Cada sección tiene una URL que puedes compartir con `?section=`. Abrir otro enlace de sección conserva los cambios sin guardar. Mientras haya algo sin guardar, una barra de guardado al pie de la columna de ajustes ofrece **Save**, que aplica los campos editados de todas las secciones, y **Discard**, que restaura sus valores guardados. Las imágenes y las credenciales de notificaciones móviles mantienen su guardado independiente; los anuncios y el modo de mantenimiento son tarjetas separadas.
 
 Servicios y costes también contiene tipos manuales y la preferencia monetaria predeterminada de la organización. Los tipos son unidades de moneda por USD; USD debe ser exactamente 1. Borrar la sustitución restaura `DEFAULT_ORG_CURRENCY` y `CURRENCY_RATES`. No se reinterpretan precios guardados ni límites USD existentes.
 
@@ -777,6 +777,8 @@ además esconde el interruptor es una caída.
 
 ## Cuánto puede ocupar una sola cuenta { #how-much-one-account-may-take-up }
 
+En **Despliegue → Límites de archivos** (`/admin/settings?section=files`), fija entre 1 y 100 MiB por archivo normal. Cada proyecto, chat y base de conocimiento admite por defecto `3072` MiB (3 GiB). El chat hereda el ajuste del proyecto hasta que lo desvincules. Cada recurso tiene su propio contador. Escribe `0` para eliminar el límite total o borra el campo para restaurar el valor predeterminado. El modo Archivos también tiene un límite predeterminado de 160 MiB de datos codificados en la base de datos. El espacio, los límites del proveedor y las escrituras mediante comandos dependen del host.
+
 Dos techos, ambos en la misma fila y ambos **nulos por defecto, y nulo significa
 sin límite en lugar de «sin configurar»**. Un despliegue autoalojado para una
 sola empresa no quiere ninguno; un despliegue abierto a registros quiere los dos,
@@ -917,7 +919,7 @@ módulo desaparece.
 
 ## Jobs en segundo plano { #background-jobs }
 
-**Admin → Background jobs** (`/admin/background-jobs`) es la cola tal como la ve
+**Admin → System → Background jobs** (`/admin/system#jobs`) es la cola tal como la ve
 el propietario del despliegue, y solo un app admin puede abrirla: la cola es del
 despliegue, así que al propietario de una organización se le rechaza. La
 cabecera cuenta los jobs en cada estado, nombra cada tipo pausado y el motivo,

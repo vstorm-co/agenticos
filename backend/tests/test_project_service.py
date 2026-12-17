@@ -79,7 +79,7 @@ class _Access:
 
 
 def _service(project: MagicMock | None, *held: Perm) -> ProjectService:
-    service = ProjectService(MagicMock())
+    service = ProjectService(MagicMock(scalar=AsyncMock(return_value=None)))
     service.workspaces = MagicMock(
         project_files=AsyncMock(return_value=None),
         project_bytes=AsyncMock(return_value=b"data"),
@@ -147,7 +147,7 @@ class TestWhoMaySeeAndChangeIt:
 
 
 class TestCreatingAndChanging:
-    async def test_explicit_automatic_selection_pins_an_available_sandbox(self) -> None:
+    async def test_automatic_selection_pins_an_available_sandbox_by_default(self) -> None:
         created = _project()
         service = _service(None)
         host = MagicMock(id=uuid.uuid4())
@@ -157,10 +157,7 @@ class TestCreatingAndChanging:
             patch.object(module.project_repo, "create", AsyncMock(return_value=created)) as create,
             patch.object(module, "record_audit", AsyncMock()),
         ):
-            assert (
-                await service.create(_ctx(), ProjectCreate(name="Launch", backend="auto"))
-                is created
-            )
+            assert await service.create(_ctx(), ProjectCreate(name="Launch")) is created
         assert create.await_args.kwargs["backend"] == "service"
         assert create.await_args.kwargs["visibility"] == "private"
         # On that host: a new organization default must not open it an empty one.
@@ -902,10 +899,7 @@ def test_file_paths_cannot_contain_control_characters() -> None:
         project_path("a\x00b")
 
 
-@pytest.mark.parametrize("backend", [None, "state"])
-async def test_a_project_defaults_to_stored_files_even_when_a_sandbox_is_available(
-    backend: str | None,
-) -> None:
+async def test_explicit_stored_files_even_when_a_sandbox_is_available() -> None:
     created = _project(backend="state")
     service = _service(None)
     connections = MagicMock(ensure_local_connection=AsyncMock())
@@ -914,11 +908,7 @@ async def test_a_project_defaults_to_stored_files_even_when_a_sandbox_is_availab
         patch.object(module.project_repo, "create", AsyncMock(return_value=created)) as create,
         patch.object(module, "record_audit", AsyncMock()),
     ):
-        request = (
-            ProjectCreate(name="Notes")
-            if backend is None
-            else ProjectCreate(name="Notes", backend="state")
-        )
+        request = ProjectCreate(name="Notes", backend="state")
         await service.create(_ctx(), request)
     assert create.await_args.kwargs["backend"] == "state"
     assert create.await_args.kwargs["sandbox_connection_id"] is None

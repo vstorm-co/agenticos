@@ -1,5 +1,5 @@
 ---
-source_sha: "75bae4cfb6e0"
+source_sha: "1476ac6b0e64"
 title: "Datasets"
 description: "Los datasets guardan las preguntas con las que se prueba un agent: casos versionados escritos a mano, importados de CSV o JSONL o tomados de una respuesta valorada."
 ---
@@ -149,7 +149,7 @@ Detenga los procesos antiguos de API y workers antes de la migración `0374_case
 **Importar** lee un archivo `.csv` o `.jsonl` y añade todos sus casos como una
 única versión nueva. La importación es todo o nada: si una fila no es válida, no
 se añade ninguna, y el rechazo nombra cada fila no válida para que puedas
-corregir el archivo y volver a intentarlo. Un archivo tiene como máximo 10 MB y
+corregir el archivo y volver a intentarlo. Un archivo tiene como máximo 100 MiB y
 10.000 filas (`DATASET_IMPORT_MAX_BYTES`, `DATASET_IMPORT_MAX_ROWS`), y un
 dataset guarda como máximo 10.000 casos. Un valor anidado demasiado para leerlo
 rechaza su fila. En la consola, **Importar** primero
@@ -190,7 +190,10 @@ importación quita de nuevo ese único `'`. La exportación queda registrada en 
 
 Hay dos caminos y los dos crean el mismo caso:
 
-- **En el chat**, valora la respuesta, y la valoración decide cómo se guarda.
+- **En el chat**, valora la respuesta - **¿Te ha ayudado?** bajo la respuesta
+  más reciente o **Valorar esta respuesta** en su menú **⋯** - y la valoración
+  decide cómo se guarda. **Añadir al dataset** en el mismo menú pregunta cómo
+  guardarla.
   Tras un pulgar arriba, la confirmación ofrece **Añadir al dataset**: elige el
   dataset y la respuesta se guarda como respuesta de referencia; la
   confirmación se queda diez segundos, lo bastante para alcanzarla. Tras un
@@ -231,7 +234,8 @@ En ambos casos, el caso se crea a partir de ese turno:
   fallida ni una que su agent declara de solo lectura), y una respuesta sin
   texto se guarda solo como esas llamadas;
 - el comentario más reciente dejado con un pulgar abajo se convierte en la
-  nota.
+  nota; si no hay ninguno, lo hace el [resultado `bad`](authoring.md#outcomes)
+  más reciente del run.
 
 Los dos caminos solo los ven los miembros que pueden editar un dataset. El
 mensaje debe pertenecer a tu organización y debes poder leerlo: o tienes

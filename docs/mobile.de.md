@@ -1,5 +1,5 @@
 ---
-source_sha: "13443307b29e"
+source_sha: "76f2a27835c6"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -108,7 +108,7 @@ den Systemeinstellungen; bei der Rückkehr wird die Berechtigung neu geprüft.
 **Einstellungen → Mobile App → Server wechseln** öffnet gespeicherte Verbindungen.
 Benenne einen Server, scanne einen weiteren Code oder gib eine Adresse ein. Bis zu
 20 Server sind möglich. Vorhandene Adressen werden automatisch übernommen. Die
-Rückkehr öffnet das Dashboard mit der gespeicherten Sitzung. Cookies und
+Rückkehr öffnet den Chat mit der gespeicherten Sitzung. Cookies und
 Offline-Daten werden nicht zwischen Ursprüngen kopiert; Abmelden oder Kontowechsel
 löscht weiterhin den Kontocache. Server benötigen unterschiedliche Hostnamen:
 Ports isolieren Cookies nicht. Das Entfernen eines Eintrags löscht keine
@@ -158,7 +158,8 @@ Organisation von verweigerter Systemberechtigung. Firebase wird nicht hinzugefü
 | Ein Browser oder die zum Startbildschirm hinzugefügte Konsole | Web Push, mit dem eigenen Schlüssel des Deployments | Einstellungen → Benachrichtigungen |
 
 Die Benachrichtigungen jedes Ereignisses - E-Mail, Push - werden je Ereignis unter
-Einstellungen → Benachrichtigungen gewählt. Eine Benachrichtigung öffnet ihre Seite
+Einstellungen → Benachrichtigungen gewählt, wo die Spaltenüberschrift eines Kanals
+ihn auch für alle Ereignisse auf einmal ein- oder ausschaltet. Eine Benachrichtigung öffnet ihre Seite
 durch die Sperre der App.
 
 Push einer Anmeldung endet, sobald diese Sitzung widerrufen wird oder abläuft.
@@ -184,9 +185,11 @@ Benachrichtigung auf Android - zeigen, was für Sie gerade läuft:
 - eine Frage, auf deren Antwort ein Agent wartet, die ihre Unterhaltung öffnet;
 - ein laufender Sprachanruf, mit seiner Uhr, der sagt, wenn der Agent etwas fragt.
 
-Aktivitätslinks öffnen die Freigabewarteschlange. Sie genehmigen oder verweigern
-ein Werkzeug niemals selbst: Prüfen Sie die Argumente und entscheiden Sie in der
-App. Auch ältere Genehmigungs- und Ablehnungslinks öffnen nur die Prüfung.
+Nach dem Entsperren öffnet **Freigabe prüfen** die betreffende Anfrage in der
+Warteschlange. Die App prüft, ob die Anfrage noch offen ist, und zeigt die
+Argumente. Erteilen oder verweigern Sie die Freigabe in der App. Ist die
+Anfrage nicht mehr verfügbar, schließen Sie den Hinweis, um zur Liste
+zurückzukehren. Ältere Links öffnen die Warteschlange ohne Entscheidung.
 
 **Widgets.** Das Übersichts-Widget zählt die auf Sie wartenden Freigaben und Ihre
 laufenden Runs, mit dem Zeitpunkt der Zählung, und den verbleibenden Anteil des
@@ -207,7 +210,8 @@ Solange die App gesperrt ist, wird nichts angehängt.
 
 ## In der App { #in-the-app }
 
-- **Chat auf dem Telefon.** Über `+` öffnen Sie Kamera, Fotos oder Dateien. Auf dem iPhone gibt die systemeigene Fotoauswahl nur die ausgewählten Elemente frei. Tippen Sie auf einen Anhang, um ihn vor dem Senden anzusehen. Das Mikrofon diktiert in den Entwurf. Wenn der Agent Anrufe unterstützt, startet die Haupttaste bei einem leeren Entwurf einen Anruf. Sobald Sie Text oder einen Anhang hinzufügen, sendet dieselbe Taste die Nachricht. Posteingang und Vorschläge weichen beim Fokussieren des Eingabefelds.
+- **Chat auf dem Telefon.** Über `+` öffnen Sie Kamera, Fotos oder Dateien. Auf iPhone und Android öffnet sich die gewählte Funktion direkt. Bei einem Fehler können Sie es erneut versuchen, ohne Ihren Entwurf zu verlieren. Tippen Sie auf einen Anhang, um ihn vor dem Senden anzusehen. Das Mikrofon diktiert in den Entwurf. Wenn der Agent Anrufe unterstützt, startet die Haupttaste bei einem leeren Entwurf einen Anruf. Sobald Sie Text oder einen Anhang hinzufügen, sendet dieselbe Taste die Nachricht. Wischen Sie im Posteingang seitwärts von einem Eintrag zum nächsten. Tippen Sie auf das Eingabefeld, um den Posteingang und die Vorschläge auszublenden. Nach dem Senden der Nachricht schließt sich die Tastatur.
+- **Touchbedienung.** Auf schmalen Bildschirmen finden Sie „Aufräumen“ im Zoommenü des Workflows. Hand, Auswahl, Ansicht anpassen und die Aktionen für Datensatzfälle haben getrennte Tippflächen.
 - **Gesten.** Wischen Sie eine wartende Freigabe nach rechts, um sie zu erteilen,
   oder nach links, um sie abzulehnen, und ziehen Sie eine Seite nach unten, um sie
   neu zu laden, mit einem haptischen Tippen, wenn das Loslassen etwas auslöst.
@@ -222,11 +226,12 @@ Solange die App gesperrt ist, wird nichts angehängt.
 - **Ein Titel, der sichtbar bleibt.** Sobald der Titel einer Seite unter die obere
   Leiste scrollt, zeigt die Leiste ihn an. Ein Schalter gibt beim Umlegen ein
   haptisches Tippen.
-- **Menü per Wischen.** Wische vom linken Rand herein, um die Navigation zu
-  öffnen, und zurück, um sie zu schließen. Das Menü folgt dem Finger; lass es
-  nach der Hälfte los oder wische schnell, und es führt die Bewegung zu Ende.
-  Der Workflow-Canvas und alles, was seitlich gescrollt ist, behalten ihr
-  eigenes Ziehen.
+- **Menü per Wischen.** Wischen Sie in der Nähe des linken Rands nach rechts,
+  um das Menü zu öffnen, und nach links, um es zu schließen. Das Menü folgt
+  Ihrem Finger und bewegt sich von selbst weiter, wenn Sie schnell wischen oder
+  nach der Hälfte loslassen. Im Posteingang, bei Freigaben, auf dem
+  Workflow-Canvas und in seitlich gescrollten Inhalten gelten die jeweiligen
+  Gesten.
 - **Zustimmung vor der ersten Nachricht.** Die Telefon-App fragt einmal pro
   Konto, bevor etwas an ein Modell geht. Die Frage nennt die KI-Provider und
   Modelle, die in Ihrer Organisation eingerichtet sind. Das Eingabefeld öffnet
@@ -258,10 +263,13 @@ Unterhaltungen des Dashboards. Die Kopie ist mit einem Schlüssel versiegelt, de
 kein Skript auslesen kann, und wird beim Abmelden oder beim Wechsel der
 Organisation gelöscht; ein einfacher Browser-Tab hält nichts.
 
-Ohne Netz zeigt die Konsole diese Kopie unter einem Banner, das sagt, wann sie
-gespeichert wurde. Eine offline geschriebene Nachricht wartet über dem Eingabefeld,
-übersteht das Schließen der App und wird gesendet, wenn die Verbindung zurückkehrt;
-eine, die der Server ablehnt, kommt mit „Nicht gesendet“ und dem Grund zurück.
+Ohne Netz zeigt die Konsole die gespeicherte Kopie und den Zeitpunkt der
+Speicherung. Nachrichten bleiben nach dem Schließen der App in der Warteschlange.
+Der offene Chat sendet wartende Nachrichten, sobald das Netz wieder da ist.
+**Warteschlange anzeigen** zeigt die Anzahl je Chat. Öffnen Sie die anderen Chats
+zum Senden einzeln. Einen pausierten Versand können Sie im Chat fortsetzen.
+Lehnt der Server eine Nachricht ab, bleibt sie mit „Nicht gesendet“ und dem Grund
+markiert, bis Sie sie erneut senden oder entfernen.
 
 ## Stattdessen die Konsole installieren { #installing-the-console-instead }
 

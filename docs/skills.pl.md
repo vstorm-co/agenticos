@@ -1,5 +1,5 @@
 ---
-source_sha: "c92eb3a635a5"
+source_sha: "2782e98a54d7"
 ---
 
 # Skille { #skills }
@@ -58,7 +58,7 @@ W kreatorze agenta wybierz **Skills → New skill**, aby napisać skill bez opus
 
 W **Skills → Importuj pakiet** wybierz folder lub ZIP z głównym `SKILL.md`, opcjonalnie w jednym folderze nadrzędnym. Podgląd pokazuje nazwę, opis, ścieżki zasobów, formaty binarne/tekstowe i liczbę bajtów. Import tworzy prywatny skill z kompletną, niezmienną pierwszą wersją. Zajęta nazwa powoduje odmowę, bez nadpisywania. Podgląd nie tworzy rekordów; zapis ponownie sprawdza bajty i odcisk podglądu.
 
-Pakiet może zawierać skrypty, dokumenty, obrazy i szablony binarne. Import wyłącznie zapisuje pliki: nie uruchamia skryptów ani testów i nie pobiera ani nie instaluje zależności. Limity: 8 MiB na plik, 32 MiB na pakiet i 1024 elementy; ZIP sprawdzamy również po dekompresji. Odrzucamy traversal, ścieżki absolutne, linki, pliki specjalne, duplikaty oraz archiwa szyfrowane lub niewspierane.
+Pakiet może zawierać skrypty, dokumenty, obrazy i szablony binarne. Import wyłącznie zapisuje pliki: nie uruchamia skryptów ani testów i nie pobiera ani nie instaluje zależności. Limity: 100 MiB na plik, 100 MiB na pakiet i 1024 elementy; ZIP sprawdzamy również po dekompresji. Odrzucamy traversal, ścieżki absolutne, linki, pliki specjalne, duplikaty oraz archiwa szyfrowane lub niewspierane.
 
 `name`, `description` i instrukcje trafiają do pól skilla. Pozostały frontmatter to wersjonowane, nieaktywne metadane JSON. `SKILL.md` renderujemy jako bezpieczny kanoniczny YAML bez zachowywania komentarzy i formatowania. Niebezpieczne tagi, aliasy, duplikaty, nietekstowe klucze, wartości spoza JSON i nadmierna głębokość powodują odmowę. `allowed-tools` nie przyznaje narzędzi ani wyjątków od Approval.
 
@@ -719,9 +719,14 @@ Platform MCP pozwala wyszukiwać, tworzyć i edytować Context, podpinać `conte
 do draftu oraz czytać i edytować skille i dodawać zasoby tekstowe. Context ma tryb
 `inject` dla stałego kontekstu i `link` dla odczytu na żądanie. Edycja podpiętego
 pliku działa od kolejnego uruchomienia; zmiana powiązania draftu wymaga publikacji.
-Zapisy nadal podlegają uprawnieniom i zatwierdzeniom. Edycja skilla, dodanie do
+Zapisy nadal podlegają uprawnieniom i zatwierdzeniom.
+
+Edycja skilla, dodanie do
 niego zasobu i edycja pliku Context zawsze najpierw pytają osobę: każdy agent z
 linii skilla albo z podpiętym plikiem czyta zmianę przy kolejnym uruchomieniu.
+Binding może ustawić edycję skilla lub pliku Context na działanie bez pytania w
+rozmowie z tą osobą ([jak](mcp.md)); AgenticOS tak robi i najpierw potwierdza na
+czacie, chyba że osoba wyraźnie poprosiła o dokładnie tę zmianę.
 
 Skill dokumentowy zawiera źródła startowe LaTeX oraz procedurę budowania i oceny
 renderów. HTML Apps i prezentacje przeglądarkowe różnią się od skompilowanego PDF

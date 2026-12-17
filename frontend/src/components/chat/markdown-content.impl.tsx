@@ -1,6 +1,14 @@
 "use client";
 
-import { Children, isValidElement, memo, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  Children,
+  isValidElement,
+  memo,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import type { Components, Options } from "react-markdown";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -14,6 +22,7 @@ import { useTranslations } from "next-intl";
 
 import { BrandIcon } from "@/components/icons/brand-icon";
 import { brandForUrl, consolePageIcon, isAppLink, offsiteUrl } from "@/lib/link-brands";
+import { remarkBreakTags } from "@/lib/markdown-breaks";
 import { rehypePromptVariables } from "@/lib/prompt-variables";
 import { rehypeStreamWords } from "@/lib/stream-words";
 import { cn } from "@/lib/utils";
@@ -24,6 +33,7 @@ import { useAnswerInfo } from "./answer-context";
 import { CollapsibleBlock } from "./collapsible-block";
 import { CitationMark, DiffFence, MarkdownStreaming, MermaidDiagram } from "./markdown-extras";
 import { LinkFavicon } from "./link-favicon";
+import { MarkdownFences } from "./markdown-fences";
 import { MarkdownQuote } from "./markdown-quote";
 import { MarkdownTable } from "./markdown-table";
 import { TurnFileLink } from "./turn-file-links";
@@ -49,6 +59,7 @@ export function pictureAddress(src: string, organizationId: string | null): stri
 const REMARK_PLUGINS: Options["remarkPlugins"] = [
   remarkGfm,
   [remarkMath, { singleDollarTextMath: false }],
+  remarkBreakTags,
 ];
 const REHYPE_PLUGINS = [rehypeKatex, rehypeHighlight];
 const PROMPT_PLUGINS = [rehypeHighlight, rehypePromptVariables];
@@ -229,22 +240,37 @@ export const MarkdownContent = memo(function MarkdownContent({
   // sat invisible and then appeared at once when the turn ended.
   // Each renderer drops `node`, the hast element react-markdown passes along:
   // spread onto a DOM element it became `node="[object Object]"` on every tag.
+  const fences = useContext(MarkdownFences);
   const components = useMemo<Components>(
     () => ({
-      pre({ children, node: _node, ...props }) {
+      pre({ children, className, node: _node, ...props }) {
+        // A fence without a language and an inline span both arrive as classless
+        // code. The pre parent identifies a block, including during streaming.
+        const code = isValidElement<{ children?: React.ReactNode; className?: string }>(children)
+          ? children.props
+          : undefined;
+        const body = code ? code.children : children;
+        const codeContent = textOf(body);
+        const lang = languageLabel(code?.className);
+        const diagram = /[\u2500-\u257f]/u.test(codeContent);
         const block = (
-          <pre className="overflow-x-auto p-3.5 text-[12.5px] leading-relaxed" {...props}>
-            {children}
+          <pre
+            {...props}
+            className={cn(
+              "max-w-full overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-5 font-normal tracking-normal whitespace-pre [font-variant-ligatures:none]",
+              diagram && "markdown-text-diagram",
+              className,
+            )}
+          >
+            <code className={cn("block w-max min-w-full [font:inherit]", code?.className)}>
+              {body}
+            </code>
           </pre>
         );
         if (bareCode) return block;
 
-        const codeElement = children as React.ReactElement<{
-          children?: React.ReactNode;
-          className?: string;
-        }>;
-        const codeContent = textOf(codeElement?.props?.children);
-        const lang = languageLabel(codeElement?.props?.className);
+        const fenced = lang ? fences[lang]?.(codeContent) : null;
+        if (fenced) return fenced;
         if (lang === "mermaid") {
           return <MermaidDiagram source={codeContent} />;
         }
@@ -264,22 +290,14 @@ export const MarkdownContent = memo(function MarkdownContent({
         );
       },
       code({ className, children, node: _node, ...props }) {
-        const isInline = !className;
-        if (isInline) {
-          return (
-            <code
-              // `box-decoration-clone`: a span that wraps - a package name in a
-              // narrow table cell - keeps its padding and corners on every line
-              // instead of breaking into a pill with its ends cut off.
-              className="bg-foreground/8 text-foreground rounded box-decoration-clone px-1.5 py-0.5 font-mono text-[0.85em]"
-              {...props}
-            >
-              {children}
-            </code>
-          );
-        }
         return (
-          <code className={className} {...props}>
+          <code
+            className={cn(
+              "bg-foreground/8 text-foreground rounded box-decoration-clone px-1.5 py-0.5 font-mono text-[0.85em]",
+              className,
+            )}
+            {...props}
+          >
             {children}
           </code>
         );
@@ -532,15 +550,19 @@ export const MarkdownContent = memo(function MarkdownContent({
         return <hr className="border-foreground/10 my-4" {...props} />;
       },
     }),
-    [t, bareCode, inertImages, inertLinks, documentMedia, citable, organizationId, surface],
+    [t, bareCode, inertImages, inertLinks, documentMedia, citable, organizationId, surface, fences],
   );
 
   return (
-    <MarkdownStreaming value={streaming === true}>
+    <MarkdownStreaming value={Boolean(streaming)}>
       <ReactMarkdown
         remarkPlugins={REMARK_PLUGINS}
         rehypePlugins={
-          streaming ? STREAM_PLUGINS : highlightVariables ? PROMPT_PLUGINS : REHYPE_PLUGINS
+          streaming === "replay"
+            ? STREAM_PLUGINS
+            : highlightVariables
+              ? PROMPT_PLUGINS
+              : REHYPE_PLUGINS
         }
         components={components}
         urlTransform={urlTransform}

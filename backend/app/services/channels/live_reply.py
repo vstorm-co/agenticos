@@ -20,9 +20,9 @@ changed, keeps it readable and keeps us a good citizen of a server we do not own
 
 import logging
 import time
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from typing import Any, Protocol
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import anyio
 from pydantic import BaseModel
@@ -38,12 +38,16 @@ from pydantic_ai.messages import (
 )
 
 from app.agents.browser_events import BrowserEvent
+from app.agents.compaction_events import CompactionEvent
 from app.agents.deps import AgentDeps
+from app.agents.response_origin import ResponseOrigins
 from app.core.tool_identity import ToolIdentity
 from app.services import live_browse
 from app.services.agent_runner import AgentIteration, RunStream
 from app.services.channels.base import AnswerStep, NativeAnswer, StepSource
 from app.services.channels.i18n import DEFAULT_LOCALE, PHRASES, phrase
+from app.services.tool_visibility import Shown, shown_as
+from app.services.transcript import RecordedToolCall
 
 logger = logging.getLogger(__name__)
 
@@ -180,6 +184,11 @@ class LiveReply:
         self._text += delta
         await self._maybe_push()
 
+    async def rewind(self, length: int) -> None:
+        """Take back what a replaced model response wrote, and show the message without it."""
+        self._text = self._text[:length]
+        await self._flush()
+
     async def working_on(self, status: str) -> None:
         """Say what is happening while there is nothing to read yet.
 
@@ -245,6 +254,7 @@ class StreamedReply:
         self._text = ""
         self._sent = 0
         self._pushed_at = 0.0
+        self._diverged = False
 
     @property
     def text(self) -> str:
@@ -261,6 +271,17 @@ class StreamedReply:
         self._text += delta
         if self._now() - self._pushed_at >= EDIT_INTERVAL:
             await self._flush()
+
+    async def rewind(self, length: int) -> None:
+        """Take back what a replaced model response wrote.
+
+        A platform stream cannot take back text it already shows. Once some of it
+        was sent, nothing more is appended, and `finish` reports that the answer
+        has to replace the whole message.
+        """
+        self._text = self._text[:length]
+        if self._sent > length:
+            self._diverged = True
 
     async def step(self, step: AnswerStep) -> None:
         """Show a step, after whatever text came before it."""
@@ -279,14 +300,14 @@ class StreamedReply:
         """
         await self._flush()
         streamed = self._text[: self._sent]
-        continues = answer.startswith(streamed)
+        continues = not self._diverged and answer.startswith(streamed)
         rest = answer[len(streamed) :] if continues else ""
         await self._native.finish(rest, failed=failed, feedback_run_id=feedback_run_id)
         return continues
 
     async def _flush(self) -> None:
         pending = self._text[self._sent :]
-        if not pending:
+        if not pending or self._diverged:
             return
         self._pushed_at = self._now()
         try:
@@ -301,9 +322,18 @@ class StreamedReply:
 class AnswerSink(Protocol):
     """Where a channel run's text and steps go: an edited placeholder or a native stream."""
 
-    async def add(self, delta: str) -> None: ...
+    @property
+    def text(self) -> str:
+        """The answer as it stands, after every add and rewind."""
 
-    async def step(self, step: AnswerStep) -> None: ...
+    async def add(self, delta: str) -> None:
+        """Append streamed text to the answer."""
+
+    async def rewind(self, length: int) -> None:
+        """Cut the answer back to its first `length` characters."""
+
+    async def step(self, step: AnswerStep) -> None:
+        """Show a step the run took beside the answer."""
 
 
 _BROWSE_TOOL = "browse_web"
@@ -350,11 +380,19 @@ async def _follow_browse(
             )
 
 
-async def with_preview_links(answer: str, run_id: UUID) -> str:
-    """Retain authenticated views when the platform replaces streamed progress."""
+async def with_preview_links(answer: str, run_id: UUID, called: Iterable[RecordedToolCall]) -> str:
+    """Retain authenticated views when the platform replaces streamed progress.
+
+    A browse whose author hid it entirely leaves no link, as it left no step.
+    """
     if not answer:
         return answer
-    links = await live_browse.view_links(str(run_id))
+    links = await live_browse.view_links(
+        str(run_id),
+        leaving_out={
+            call.tool_call_id for call in called if shown_as(call.ui_visibility) == "private"
+        },
+    )
     additions = [f"[Live view (sign-in required)]({url})" for url in links if url not in answer]
     return "\n\n".join([answer, *additions])
 
@@ -362,10 +400,8 @@ async def with_preview_links(answer: str, run_id: UUID) -> str:
 def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream:
     """Drive an agent run into `reply`.
 
-    Three kinds of event matter to a chat window: a text part starting, the
-    deltas that continue it, and a tool starting - which is the beginning of a
-    silence somebody has to be told about. Tool results and the end node are
-    detail a chat should not carry.
+    Stream answer text and show live steps for tools and history summaries.
+    A summary pauses the answer between requests and may run more than once.
 
     **The part start is not optional, and reading it as optional is what made the
     reply look broken.** `PartStartEvent` carries the *first* chunk of a text
@@ -385,6 +421,7 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
     """
     titles: dict[str, str] = {}
     followers: dict[str, anyio.CancelScope] = {}
+    hidden: dict[str, Shown] = {}
 
     async def stream(agent_run: AgentIteration[Any, Any]) -> None:
         # `ctx.deps` is the graph's own; the run's `AgentDeps` are inside it.
@@ -392,6 +429,23 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
         run_id = deps.run_id if isinstance(deps, AgentDeps) else None
         original = deps.browser_events if isinstance(deps, AgentDeps) else None
         previews: dict[str, StepSource] = {}
+        observer = deps.on_compaction if isinstance(deps, AgentDeps) else None
+        summary_id: str | None = None
+
+        async def summary(event: CompactionEvent) -> None:
+            nonlocal summary_id
+            if observer is not None:
+                await observer(event)
+            if event.kind == "compaction_started":
+                summary_id = f"summary:{uuid4()}"
+                await reply.step(
+                    AnswerStep(summary_id, phrase("status.summarising", locale), "in_progress")
+                )
+            elif event.kind == "compaction_finished" and summary_id is not None:
+                success = event.messages_after is not None
+                title = phrase("status.summarised" if success else "status.summary_failed", locale)
+                await reply.step(AnswerStep(summary_id, title, "complete" if success else "error"))
+                summary_id = None
 
         async def preview(event: BrowserEvent) -> bool:
             # Direct browser tools, computer use and nested code-mode calls
@@ -433,6 +487,7 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
 
         if isinstance(deps, AgentDeps):
             deps.browser_events = preview
+            deps.on_compaction = summary
         try:
             async with anyio.create_task_group() as followed:
                 if isinstance(reply, LiveReply):
@@ -444,6 +499,7 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
         finally:
             if isinstance(deps, AgentDeps):
                 deps.browser_events = original
+                deps.on_compaction = observer
 
     async def pulse() -> None:
         if isinstance(reply, LiveReply):
@@ -463,14 +519,31 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
             task_status.started()
             await _follow_browse(reply, run_id, call_id, source, locale)
 
+    async def named_on_a_card(identity: ToolIdentity, call_id: str, tool_name: str) -> None:
+        """Show a private call kept out of the progress once its approval card named it."""
+        if identity.ui_visibility != "redacted":
+            return
+        hidden[call_id] = "redacted"
+        name = "" if identity.presentation_kind == "generic" else identity.tool_id or tool_name
+        titles[call_id] = doing(name, locale)
+        await reply.step(AnswerStep(call_id, titles[call_id], "in_progress"))
+
     async def walk(
         agent_run: AgentIteration[Any, Any], followed: anyio.abc.TaskGroup, run_id: str | None
     ) -> None:
         deps = agent_run.ctx.deps.user_deps
+        identities = deps.tool_identities if isinstance(deps, AgentDeps) else {}
         async for node in agent_run:
             if Agent.is_model_request_node(node):
+                origins = ResponseOrigins()
+                start = len(reply.text)
                 async with node.stream(agent_run.ctx) as request_stream:
                     async for event in request_stream:
+                        admission = origins.admit(event)
+                        if admission == "drop":
+                            continue
+                        if admission == "replaced":
+                            await reply.rewind(start)
                         if isinstance(event, PartStartEvent) and isinstance(event.part, TextPart):
                             await reply.add(event.part.content)
                         elif isinstance(event, PartDeltaEvent) and isinstance(
@@ -478,6 +551,7 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
                         ):
                             await reply.add(event.delta.content_delta)
             elif Agent.is_call_tools_node(node):
+                withheld: dict[str, str] = {}
                 async with node.stream(agent_run.ctx) as tool_stream:
                     async for event in tool_stream:
                         if isinstance(event, FunctionToolCallEvent):
@@ -490,6 +564,10 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
                                 if isinstance(deps, AgentDeps)
                                 else ToolIdentity()
                             )
+                            hidden[call_id] = shown_as(identity.ui_visibility)
+                            if hidden[call_id] == "private":
+                                withheld[call_id] = event.part.tool_name
+                                continue
                             name = (
                                 ""
                                 if identity.presentation_kind == "generic"
@@ -511,6 +589,21 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
                             call_id = event.tool_call_id
                             if call_id in followers:
                                 followers.pop(call_id).cancel()
+                            if call_id in withheld:
+                                await named_on_a_card(
+                                    identities.get(call_id, ToolIdentity()),
+                                    call_id,
+                                    withheld.pop(call_id),
+                                )
+                            if call_id not in hidden and isinstance(deps, AgentDeps):
+                                # A call approved before this stream began: its
+                                # prompt already showed the call, so it is redacted.
+                                hidden[call_id] = shown_as(
+                                    deps.tool_identities.get(call_id, ToolIdentity()).ui_visibility,
+                                    deferred=True,
+                                )
+                            if hidden.get(call_id) == "private":
+                                continue
                             failed = event.part.outcome in ERROR_OUTCOMES
                             await reply.step(
                                 AnswerStep(
@@ -520,9 +613,15 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
                                     sources=(
                                         step_sources(event.part.content)
                                         if event.part.outcome == "success"
+                                        and hidden.get(call_id) is None
                                         else ()
                                     ),
                                 )
                             )
+                for call_id, tool_name in withheld.items():
+                    await named_on_a_card(
+                        identities.get(call_id, ToolIdentity()), call_id, tool_name
+                    )
+                withheld.clear()
 
     return stream

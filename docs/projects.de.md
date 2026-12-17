@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "abc23bedee41"
+source_sha: "3205c805c95c"
 ---
 
 # Projekte { #projects }
@@ -71,14 +71,21 @@ Zwei Wege hinein:
   seinem Standard-Agent bereits gewählt.
 - Das **+**-Menü des Eingabefelds bietet vor der ersten Nachricht **In einem
   Projekt arbeiten** an, und `@` ebenso: Ein dort gewähltes Projekt beginnt den
-  Chat darin, statt seinen Namen in die Nachricht zu schreiben. Der Chip neben der Agent-Auswahl zeigt das Projekt; sein
-  **×** beginnt den Chat stattdessen außerhalb.
+  Chat darin, statt seinen Namen in die Nachricht zu schreiben. Ist es gewählt,
+  trägt das **+** einen Punkt und sein Menü nennt das Projekt; ein erneuter
+  Klick wechselt das Projekt oder beginnt den Chat außerhalb.
 
-Ein Chat bleibt in dem Projekt, in dem er begonnen wurde. Der Chip in einem
-bestehenden Chat führt zurück zum Projekt.
+Ein Chat bleibt in dem Projekt, in dem er begonnen wurde. In einem bestehenden
+Chat nennt das **+**-Menü das Projekt und öffnet es.
 
-Die Capability **Projects** sucht zugängliche Projekte, wählt eine zurückgegebene
-ID und liest oder schreibt deren Dateien. AgenticOS und Architect enthalten sie.
+AgenticOS und Architect verwenden die integrierte AgenticOS-MCP-Verbindung,
+um ein Projekt zu suchen, für den aktuellen Lauf auszuwählen und seine Dateien
+zu bearbeiten. Falls ein eigener Agent Projects verwendet hat, aktiviere die
+benötigten Projektwerkzeuge in der MCP-Verbindung und prüfe die Freigaberegeln.
+Das Upgrade fügt keine Verbindung hinzu. Mit `agenticos_inspect_current_project_csv`
+prüfst du die CSV-Kopfzeile und mit `agenticos_present_project_file` zeigst du
+eine Datei im Chat an.
+
 In einer verknüpften privaten Mattermost- oder Slack-Unterhaltung kann der Agent
 Projekt XYZ über Werkzeuge suchen und auswählen; ein Name allein gewährt keinen
 Zugriff. Unverknüpfte Absender und Räume mit ungeprüftem Publikum erhalten keinen
@@ -138,12 +145,11 @@ Eigentümers werden abgelehnt. Ein Exporter-Neustart macht NFS-Handles ungültig
 Ausführung stoppt bis zur expliziten Wiederherstellung des Sandbox-Dateisystems.
 Der eigene Workspace bleibt erhalten und wird nicht still durch einen leeren ersetzt.
 
-Für einen über die Unterhaltung erhaltenen Computer-use-Desktop in einem privaten
-Docker-Unterhaltungs-Workspace mit Mount erhält die GUI ab der ersten Nutzung einen
-eigenen unveränderlichen Umgebungspfad. Das erste tatsächlich verwendete Projektdatei-
-oder Ausführungswerkzeug kann den Desktop vorbereiten; das Anzeigen des Chats oder
-Starten eines Modells tut dies nicht. `PROJECT_DIR` bezeichnet dann denselben
-Umgebungspfad, bevor eine aus der Shell gestartete GUI-App geöffnet wird.
+Der Agent kann gemeinsame Projektdateien auflisten, lesen und schreiben, ohne seinen
+Desktop zu starten. In einem privaten Docker-Workspace mit eingebundenen Projektdateien
+und einem über mehrere Nachrichten hinweg verfügbaren Desktop kann der erste Befehl im
+Workspace des Agenten den Desktop vorbereiten. Shell und grafische Anwendungen nutzen
+dann denselben festen Projektpfad in `PROJECT_DIR`.
 
 Das Laufende widerruft die separate Lauf-Lease, während ein bereits im aktiven Desktop
 geöffneter Editor weiter über den Umgebungspfad speichern kann. Jede Dateisystemanfrage
@@ -162,8 +168,8 @@ abschließen; die Migration verweigert ihn, solange ein Desktop-Ressourcenjourna
 besteht. Öffne den Desktop nach Upgrade oder Rollback neu, statt den alten Pfad
 wiederzubeleben.
 
-`transfer_project_file` bleibt eine optionale explizite Bytekopie für ein getrenntes
-Ergebnis oder ein anderes unterstütztes Speicherziel. Binärdateien bis 8 MiB liefern
+`agenticos_transfer_project_file` bleibt eine optionale explizite Bytekopie für ein getrenntes
+Ergebnis oder ein anderes unterstütztes Speicherziel. Binärdateien bis 100 MiB liefern
 Pfade, Größe und SHA-256-Beleg. Ein vorhandenes Ziel benötigt den aktuellen
 `expected_sha256`. Anders als beim Live-Mount werden spätere Änderungen nicht
 übertragen; die Hash-Prüfung sperrt normale Shellschreibvorgänge nicht transaktional.
@@ -191,11 +197,11 @@ Aufräumen werden neue Datei- und Befehlsoperationen abgelehnt. Bereits zugelass
 Remote-Operationen behalten bisherige Abbruchfristen und Anbieter-Lebenszeiten;
 Aufräumen garantiert nicht, dass sie bereits beendet sind.
 
-Neue Projekte verwenden standardmäßig **Nur Dateien speichern**: gemeinsame Dateien
-und Anweisungen benötigen keinen laufenden Container, auch wenn die Organisation eine
-verfügbare Sandbox hat. Wenn das Projekt eine eigene Ausführungsumgebung benötigt,
-wähle unter **Projekt-Sandbox** ausdrücklich eine registrierte Verbindung oder die
-automatische Auswahl.
+Neue Projekte starten mit **Container → Automatisch**. Wähle eine aktive Verbindung für einen bestimmten Host oder **Dateien** für Speicher ohne Shell. **Computer** nutzt einen persönlichen Ordner in der Desktop-App. Bestehende Projekte behalten ihren Speicher bis zu einem Umzug.
+
+Für Dateien von mehreren Gigabyte wählen Sie eine sandboxd-Verbindung mit genug Speicherplatz. Die [Uploadlimits](file-processing.md#size-limits) gelten für das gemeinsame Projekt. Ein anderes Ausführungsziel verschiebt keine Dateien. Während des Uploads können Sie im Tab weiterarbeiten.
+
+Verwenden Sie im Projektchat `ensure_task_board` mit `scope` gleich `project`. AgenticOS ergänzt bei Bedarf die aktuelle Projekt-ID. Prüfen Sie bei einem Fehler den Zugriff oder fragen Sie vor dem Wechsel zu einem privaten Board nach.
 
 Diese behält die beim Erstellen gewählte Verbindung; ohne verfügbare Verbindung
 werden Dateien gespeichert. Eine benannte Verbindung erfordert `connections:view` und
@@ -210,7 +216,7 @@ der Übertragung; bestehende Dateien bleiben lesbar. Bei Fehlern bleibt die Quel
 ausgewählt. Der Fortschritt steht in den Projekteinstellungen. Erst nach geprüfter
 Aktivierung wird die Quelle entfernt; ein dauerhafter Auftrag räumt den Container auf.
 
-Grenzen: 10.000 Einträge, 64 MiB pro Datei, 1 GiB insgesamt; symbolische Links vorher
+Grenzen: 10.000 Einträge, 100 MiB pro Datei; symbolische Links vorher
 entfernen. Installierte Pakete und laufende Prozesse werden nicht kopiert. Beim Wechsel
 zu gespeicherten Dateien gilt zusätzlich das Größenlimit der Plattform.
 
@@ -243,6 +249,9 @@ neben einer Ansicht, die Markdown, PDFs, Bilder, Tabellen und Code direkt öffne
   verschieben oder löschen. Ziehe einen Eintrag auf einen Ordner oder auf
   **Projektdateien**, um ihn ins Stammverzeichnis zu verschieben. Ein bestehendes
   Ziel wird nie überschrieben.
+- Wähle **Projektdateien**, um den obersten Ordner neben dem Baum aufzulisten.
+  Öffne dort einen Ordner, um seinen Inhalt zu sehen, oder eine Datei, um sie zu
+  lesen; der Pfad über der Liste führt wieder nach oben.
 - **Datei bearbeiten** öffnet vollständige UTF-8-Textdateien bis 1 MiB. Speichere
   Änderungen oder bestätige das Verwerfen vor dem Schließen. Wurde die Datei
   seit dem Öffnen geändert, wird das Speichern abgelehnt; öffne sie erneut.
@@ -397,6 +406,12 @@ zuletzt etwas getan hat oder wer gerade darin arbeitet, und wer ihn geöffnet ha
 offen hat, steht vorn, mit einem grünen Punkt. Ein Chat
 außerhalb eines Projekts bleibt bei seinem Autor, wie überall sonst in der Konsole.
 
+Wenn Sie einen Chat in der Konsole fortsetzen, kann der Agent frühere Argumente
+und Ergebnisse aus dem Chatverlauf verwenden. Er kann ein Werkzeug erneut
+verwenden, wenn es zuvor erfolgreich war und weiter verfügbar ist. Neue Aufrufe
+unterliegen den Berechtigungen des aktuellen Teilnehmers und den geltenden
+Freigaberegeln.
+
 Ein Chat eines Projekts wird nicht für sich geteilt, weder per Link noch mit einer
 Person: Gelesen wird er über das Projekt, also teile das Projekt.
 
@@ -451,6 +466,25 @@ Der Tab **Ressourcen** gruppiert vorhandene Agenten, Workflows, Apps und Tabelle
 Verknüpfungen gewähren keinen Zugriff: Jede Ressource behält ihre Berechtigungen, Versionen und Zeitpläne. Das Entfernen einer Verknüpfung oder Löschen eines Projekts lässt die ursprüngliche Ressource bestehen. Das Löschen einer Ressource entfernt ihre Verknüpfungen. Das Festlegen eines Hauptworkflows führt ihn nicht aus.
 
 Ein Projekt öffnet standardmäßig **Chats**; ein Link mit einem bestimmten Tab öffnet weiterhin diesen Tab. Das Plus neben einem kürzlich verwendeten Projekt in der Chat-Seitenleiste startet dort einen neuen Chat. Schreibgeschützte Projekte bieten diese Aktion nicht an.
+
+## Ein Projekt kopieren { #copy-a-project }
+
+Öffnen Sie ein Projekt und wählen Sie **Exportieren**. Wählen Sie die verknüpften Definitionen aus. Um Dateien zu kopieren, wählen Sie ZIP und die einzelnen Dateien aus. Prüfen Sie zuerst den Inhalt auf private Informationen.
+
+Wählen Sie unter **Projekte** die Option **Importieren** und prüfen Sie jede Zuordnung. Die Kopie ist privat und verwendet gespeicherte Dateien. Neue Agenten und Workflows bleiben Entwürfe. Kopieren Sie unterstützte Apps und Tabellen, verknüpfen Sie vorhandene oder überspringen Sie diese. App-Kopien sind privat. Prüfen Sie die Version mit den Bindungen und stellen Sie diese wieder her, um Aktionen und Abfragen zu aktivieren. Freigaben, Zugangsdaten, Sandbox-Einstellungen und der Ausführungsverlauf bleiben im ursprünglichen Projekt.
+
+Aktivieren Sie beim Export die Option für veröffentlichte Versionen, um die veröffentlichten Agentenkonfigurationen und Workflow-Graphen zu übernehmen. Die Projekteinstellungen bleiben aktuell. Wenn Sie mit einem Agenten oder Workflow beginnen, veröffentlichen Sie ihn vorher.
+
+Tabellenverantwortliche können eigenständige Schemata in neue private
+Tabellen kopieren. Für bis zu 10.000 aktuelle Zeilen innerhalb der Grenze von
+4 MiB für das Manifest im ZIP **Tabellendatensätze** wählen. Prüfen Sie die
+Daten vor der Freigabe. Bei automatischer Nummerierung lässt sich nur das
+Schema kopieren. Ordnen Sie Tabellen mit Verknüpfungen, Personen, Agenten,
+Rich Text, Vorlagen oder automatischer Befüllung vorhandenen Tabellen zu.
+Prüfen Sie vor der Veröffentlichung Workflow-Bindungen an die neuen
+Spalten- und Options-IDs.
+Leere Zellen bleiben leer. Wenn ein Datensatz eine archivierte Option enthält,
+ersetzen Sie die Option vor dem Export oder kopieren Sie nur das Schema.
 
 ## Gemeinsame Arbeitsmappe mit privatem Skill { #private-skill-workbook }
 

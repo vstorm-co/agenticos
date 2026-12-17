@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   MessageList,
-  askedBefore,
   coalesceActivity,
   continuesTurn,
   endsTurn,
@@ -35,44 +34,47 @@ vi.mock("@/lib/assistant-highlight", async (importOriginal) => ({
 // The extras are tested on their own; the list decides which agent they name.
 // The item is tested on its own; what this asserts is what the list decides to
 // hand it - which agent, where in a group, and whether it may be regenerated.
-vi.mock("./message-item", () => ({
-  MessageItem: ({
-    message,
-    agent,
-    groupPosition,
-    continuesTurn,
-    openLastStep,
-    onRegenerate,
-    request,
-  }: {
-    message: ChatMessage;
-    agent?: { name: string };
-    groupPosition?: string;
-    continuesTurn?: boolean;
-    openLastStep?: boolean;
-    onRegenerate?: () => void;
-    request?: string;
-  }) => {
-    state.rendered.push({
-      id: message.id,
-      agent: agent?.name,
+vi.mock("./message-item", async () => {
+  const { memo } = await import("react");
+  return {
+    MessageItem: memo(function TestItem({
+      message,
+      agent,
       groupPosition,
-      continuesTurn: continuesTurn === true,
-      canRegenerate: onRegenerate !== undefined,
-      openLastStep: openLastStep === true,
+      continuesTurn,
+      openLastStep,
+      onRegenerate,
       request,
-    });
-    return (
-      <div data-testid={`message-${message.id}`}>
-        {onRegenerate ? (
-          <button type="button" onClick={onRegenerate}>
-            regenerate {message.id}
-          </button>
-        ) : null}
-      </div>
-    );
-  },
-}));
+    }: {
+      message: ChatMessage;
+      agent?: { name: string };
+      groupPosition?: string;
+      continuesTurn?: boolean;
+      openLastStep?: boolean;
+      onRegenerate?: () => void;
+      request?: string;
+    }) {
+      state.rendered.push({
+        id: message.id,
+        agent: agent?.name,
+        groupPosition,
+        continuesTurn: continuesTurn === true,
+        canRegenerate: onRegenerate !== undefined,
+        openLastStep: openLastStep === true,
+        request,
+      });
+      return (
+        <div data-testid={`message-${message.id}`}>
+          {onRegenerate ? (
+            <button type="button" onClick={onRegenerate}>
+              regenerate {message.id}
+            </button>
+          ) : null}
+        </div>
+      );
+    }),
+  };
+});
 
 function message(overrides: Partial<ChatMessage> = {}): ChatMessage {
   return {
@@ -440,44 +442,55 @@ describe("where the transcript crosses into another day", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("marks each new day, and the first one unless it is today", () => {
+  const said = (day: string, at: Date) =>
+    `${day} ${at.toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" })}`;
+
+  it("says the day and the time above the first message, each new day and after an hour of quiet", () => {
+    const at = [
+      new Date(2026, 9, 5, 9, 0),
+      new Date(2026, 9, 5, 9, 5),
+      new Date(2026, 9, 12, 18, 0),
+      new Date(2026, 9, 13, 8, 0),
+      new Date(2026, 9, 13, 8, 30),
+      new Date(2026, 9, 13, 10, 0),
+    ];
     render(
       <MessageList
-        messages={[
-          message({ id: "a", timestamp: new Date(2026, 9, 5, 9, 0) }),
-          message({ id: "b", timestamp: new Date(2026, 9, 5, 9, 5) }),
-          message({ id: "c", timestamp: new Date(2026, 9, 12, 18, 0) }),
-          message({ id: "d", timestamp: new Date(2026, 9, 13, 8, 0) }),
-        ]}
+        messages={at.map((timestamp, index) => message({ id: `m${index}`, timestamp }))}
       />,
     );
 
     expect(screen.getAllByRole("separator").map((pill) => pill.textContent)).toEqual([
-      "Monday, October 5",
-      "Yesterday",
-      "Today",
+      said("Monday, October 5", at[0]!),
+      said("Yesterday", at[2]!),
+      said("Today", at[3]!),
+      said("Today", at[5]!),
     ]);
   });
 
-  it("says nothing over a thread that is wholly from today", () => {
-    render(<MessageList messages={[message({ timestamp: new Date(2026, 9, 13, 9, 0) })]} />);
-    expect(screen.queryByRole("separator")).not.toBeInTheDocument();
+  it("says when a thread from today began, too", () => {
+    const at = new Date(2026, 9, 13, 9, 0);
+    render(<MessageList messages={[message({ timestamp: at })]} />);
+    expect(screen.getByRole("separator")).toHaveTextContent(said("Today", at));
   });
 
   it("does not split one run that crossed midnight", () => {
+    const at = new Date(2026, 9, 12, 23, 59);
     render(
       <MessageList
         messages={[
-          message({ id: "a", runId: "r1", timestamp: new Date(2026, 9, 12, 23, 59) }),
+          message({ id: "a", runId: "r1", timestamp: at }),
           message({ id: "b", runId: "r1", timestamp: new Date(2026, 9, 13, 0, 1) }),
         ]}
       />,
     );
-    expect(screen.getAllByRole("separator").map((pill) => pill.textContent)).toEqual(["Yesterday"]);
+    expect(screen.getAllByRole("separator").map((pill) => pill.textContent)).toEqual([
+      said("Yesterday", at),
+    ]);
   });
 });
 
-describe("askedBefore", () => {
+describe("questions in the transcript layout", () => {
   it("finds the question an answer replied to, and whether a conversation came before it", () => {
     const messages = [
       message({ id: "u1", role: "user", content: "Do you gift wrap?" }),
@@ -487,13 +500,14 @@ describe("askedBefore", () => {
       message({ id: "a3" }),
     ];
 
-    expect(askedBefore(messages, 1)).toEqual({ question: "Do you gift wrap?", earlier: false });
-    expect(askedBefore(messages, 4)).toEqual({
+    const layout = layoutMessages(messages);
+    expect(layout[1]?.asked).toEqual({ question: "Do you gift wrap?", earlier: false });
+    expect(layout[4]?.asked).toEqual({
       question: "How long do refunds take?",
       earlier: true,
     });
-    expect(askedBefore(messages, 2)).toBeUndefined();
-    expect(askedBefore([message()], 0)).toBeUndefined();
+    expect(layout[2]?.asked).toBeUndefined();
+    expect(layoutMessages([message()])[0]?.asked).toBeUndefined();
   });
 });
 
@@ -575,6 +589,37 @@ describe("the request a skill can be made of", () => {
   });
 });
 
+it("only redraws the streaming row when the end of a conversation changes", () => {
+  const previous = [
+    message({ id: "q", role: "user" }),
+    message({ id: "answer" }),
+    message({ id: "followup", role: "user" }),
+  ];
+  const live = message({ id: "live", content: "", isStreaming: true });
+  const { rerender } = render(<MessageList messages={[...previous, live]} />);
+  state.rendered = [];
+  rerender(<MessageList messages={[...previous, { ...live, content: "More" }]} />);
+  expect(state.rendered.map((entry) => entry.id)).toEqual(["live"]);
+});
+
+it("visits tool calls linearly when joining many segments of a single run", () => {
+  const reads = vi.fn();
+  const messages = Array.from({ length: 100 }, (_, index) => {
+    const id = String(index);
+    const call = {
+      ...TOOL,
+      get id() {
+        reads();
+        return id;
+      },
+    };
+    return message({ id, runId: "run", toolCalls: [call] });
+  });
+  const [combined] = coalesceActivity(messages);
+  expect(combined?.toolCalls).toHaveLength(100);
+  expect(reads.mock.calls.length).toBeLessThan(1500);
+});
+
 it("reads group identities linearly even for one long segmented turn", () => {
   const reads = vi.fn(() => "one-group");
   const messages = Array.from({ length: 1000 }, (_, index) => {
@@ -616,12 +661,13 @@ describe("chronological run segments", () => {
   });
   it("retains intermediate prose inside its run and separates different runs", () => {
     const messages = [
-      message({ runId: "r1", content: "Checking the project." }),
-      message({ id: "m2", runId: "r1", content: "" }),
+      message({ runId: "r1", content: "Checking the project.", thinking: "First" }),
+      message({ id: "m2", runId: "r1", content: "", thinking: "Second" }),
       message({ id: "m3", runId: "r2", content: "Next turn" }),
     ];
     const result = coalesceActivity(messages);
     expect(result).toHaveLength(2);
+    expect(result[0]?.thinking).toBe("First\n\nSecond");
     expect(result[0]?.parts?.map((part) => part.content)).toContain("Checking the project.");
     expect(result[1]).toBe(messages[2]);
   });
@@ -685,6 +731,19 @@ it("retains acknowledged tool results while coalescing a delayed opening segment
 });
 
 describe("a question whose run failed before it answered", () => {
+  it("shows recorded step names until the real reply replaces them", () => {
+    const question = message({
+      id: "q",
+      role: "user",
+      runStepNames: ["sample_call_xyz", "sample_call_xyz"],
+    });
+    const { rerender } = render(<MessageList messages={[question]} />);
+    expect(screen.getByText("Recent steps · results unavailable")).toBeVisible();
+    expect(screen.getAllByText("Sample call xyz")).toHaveLength(2);
+    rerender(<MessageList messages={[question, message({ id: "reply" })]} />);
+    expect(screen.queryByText("Recent steps · results unavailable")).toBeNull();
+  });
+
   it("says so under the question and sends the question again on Retry", async () => {
     const onRegenerate = vi.fn();
     render(

@@ -1140,7 +1140,16 @@ async def test_a_continuation_approved_with_a_typed_argument_receives_it_typed()
     assert script.stamped == [approved]
 
 
-_PARKED_ON_0_76 = Path(__file__).parent / "fixtures" / "code_checkpoint_harness_0_76.json"
+_FIXTURES = Path(__file__).parent / "fixtures"
+_PARKED_ON_0_80 = _FIXTURES / "code_checkpoint_harness_0_80.json"
+_PARKED_ON_0_76 = _FIXTURES / "code_checkpoint_harness_0_76.json"
+# v1.99.0 (Harness 0.75, Monty 1.6.0): `_parked_state` without `script_calls`, on that tag.
+_PARKED_ON_0_75 = _FIXTURES / "code_checkpoint_harness_0_75.json"
+_OLDER_RUNTIMES = [
+    pytest.param(_PARKED_ON_0_80, "harness/0.80.0;monty/1.7.0", id="harness-0.80"),
+    pytest.param(_PARKED_ON_0_76, "harness/0.76.0;monty/1.7.0", id="harness-0.76"),
+    pytest.param(_PARKED_ON_0_75, "harness/0.75.0;monty/1.6.0", id="harness-0.75-monty-1.6"),
+]
 _PARKED_SCRIPT = "data = await read(i=0)\nawait write(i=1)\nlen(data)"
 
 
@@ -1148,8 +1157,8 @@ async def _parked_state() -> dict[str, object]:
     """Park `_PARKED_SCRIPT` at its gated write and return the state a run stores.
 
     The binary `read` settles before the park, so the history holds a bytes
-    result. `_PARKED_ON_0_76` is this, written by Harness 0.76.0 and Monty 1.7.0;
-    regenerate it from a checkout on that lock with:
+    result. `_PARKED_ON_0_80` and `_PARKED_ON_0_76` are this, written by Harness
+    0.80.0 and 0.76.0 with Monty 1.7.0; regenerate one from a checkout on its lock with:
 
         uv run python -c "import anyio, json; from tests.test_code_continuation
         import _parked_state; print(json.dumps(anyio.run(_parked_state), indent=1))"
@@ -1176,7 +1185,7 @@ def _resume(state: dict[str, object]) -> _Script:
 
 
 async def test_the_parked_script_resumes_once_on_the_current_harness() -> None:
-    """The control for the 0.76 checkpoint: the same state, parked by this runtime."""
+    """The control for the older checkpoints: the same state, parked by this runtime."""
     script = _resume(await _parked_state())
     script.decisions["script__2"] = ApprovalGranted({"i": 1})
 
@@ -1188,22 +1197,21 @@ async def test_the_parked_script_resumes_once_on_the_current_harness() -> None:
 
 
 @pytest.mark.security
+@pytest.mark.parametrize(("parked", "runtime"), _OLDER_RUNTIMES)
 @pytest.mark.parametrize(
     "change", ["approved", "rejected", "changed_definition", "revoked", "guardrail", "quota"]
 )
-async def test_a_checkpoint_parked_on_harness_0_76_is_refused_without_running_anything(
-    change: str, monkeypatch: pytest.MonkeyPatch
+async def test_a_checkpoint_parked_on_an_older_runtime_is_refused_without_running_anything(
+    change: str, parked: Path, runtime: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A Harness upgrade invalidates a parked script rather than resuming it.
+    """A Harness or Monty upgrade invalidates a parked script rather than resuming it.
 
     The runtime check comes before every other one: whatever changed while the
     run waited, nothing the script asked for runs, the read it settled before
     the park is not repeated or reported again, and the model is told so.
     """
-    state = json.loads(_PARKED_ON_0_76.read_text())
-    assert {saved["runtime"] for saved in state["checkpoints"].values()} == {
-        "harness/0.76.0;monty/1.7.0"
-    }
+    state = json.loads(parked.read_text())
+    assert {saved["runtime"] for saved in state["checkpoints"].values()} == {runtime}
     script = _resume(state)
     script.decisions["script__2"] = (
         ApprovalRejected("no") if change == "rejected" else ApprovalGranted({"i": 1})

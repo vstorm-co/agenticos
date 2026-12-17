@@ -42,6 +42,7 @@ from app.repositories import collection_teardown_repo, knowledge_base_repo, rag_
 from app.schemas.rag import RAGDocumentItem, RAGDocumentList
 from app.schemas.token_pricing import TokenPricing
 from app.services.rag._embedding_text import EMBEDDING_TEXT_VERSION, embedding_text
+from app.services.rag.activity import capture_calls
 from app.services.rag.filters import AppScope, RetrievalQuery, RetrievalScope, TenantScope
 from app.services.rag.models import (
     CollectionInfo,
@@ -102,7 +103,12 @@ class BaseVectorStore(ABC):
 
     @abstractmethod
     async def insert_document(
-        self, collection_name: str, document: Document, scope: VectorScope
+        self,
+        collection_name: str,
+        document: Document,
+        scope: VectorScope,
+        *,
+        refresh_attempt: int | None = None,
     ) -> None:
         """Write a document's chunks, stamped with the collection's tenant and base.
 
@@ -946,7 +952,12 @@ class PgVectorStore(BaseVectorStore):
             return result.scalar() is not None
 
     async def insert_document(
-        self, collection_name: str, document: Document, scope: VectorScope
+        self,
+        collection_name: str,
+        document: Document,
+        scope: VectorScope,
+        *,
+        refresh_attempt: int | None = None,
     ) -> None:
         """Write a document's chunks, a batch of rows per statement.
 
@@ -973,7 +984,10 @@ class PgVectorStore(BaseVectorStore):
         # resolved it; it is stamped on every chunk so the shared runtime table
         # can be scoped per tenant (#1684) and per base (#2537) afterwards.
         embedder, _ = await self._for_collection(collection_name)
-        vectors = await run_blocking_settled(embedder.embed_document, document)
+        async with capture_calls(
+            "embedding", organization_id=scope.tenant, knowledge_base_id=scope.knowledge_base_id
+        ):
+            vectors = await run_blocking_settled(embedder.embed_document, document)
         statement = text(f"""
             INSERT INTO {table} (id, parent_doc_id, content, embedding, metadata)
             VALUES (:id, :parent_doc_id, :content, :embedding, :metadata)
@@ -999,12 +1013,26 @@ class PgVectorStore(BaseVectorStore):
                     },
                 )
             writer_kind = document.metadata.writer_kind
-            if document.metadata.rag_document_id is not None:
+            row_id = document.metadata.rag_document_id
+            if refresh_attempt is not None and (
+                row_id is None
+                or await rag_document_repo.get_superseded(
+                    session,
+                    collection_name=collection_name,
+                    vector_document_id=document.id,
+                    keep_id=row_id,
+                )
+            ):
+                raise KnowledgeBaseRemovedError(
+                    message="The index no longer belongs to this document alone"
+                )
+            if row_id is not None:
                 recorded_kind = await rag_document_repo.hold_for_vector_write(
                     session,
-                    document.metadata.rag_document_id,
+                    row_id,
                     collection=collection_name,
                     knowledge_base_id=scope.knowledge_base_id,
+                    refresh=(document.id, refresh_attempt) if refresh_attempt is not None else None,
                 )
                 if recorded_kind is None:
                     raise KnowledgeBaseRemovedError(
@@ -1015,6 +1043,27 @@ class PgVectorStore(BaseVectorStore):
             # The target locks remain held through creation and the chunk commit, so
             # a completed teardown cannot be followed by an empty replacement.
             await self._ensure_collection(collection_name)
+            if refresh_attempt is not None:
+                # The delete and every insert share one transaction. Readers
+                # see either the old chunks or the complete replacement.
+                await hold_name(session, LockScope.VECTOR_DOCUMENT, document.id)
+                clause, params = _vector_scope_clause(scope)
+                old = await session.execute(
+                    text(f"""
+                        WITH removed AS (
+                            DELETE FROM {table} WHERE parent_doc_id = :doc_id AND {clause}
+                            RETURNING metadata->>'doc_date' AS doc_date
+                        )
+                        SELECT doc_date FROM removed LIMIT 1
+                    """),
+                    {"doc_id": document.id, **params},
+                )
+                previous = old.first()
+                if previous is None:
+                    # An ordinary replacement can remove the vectors before
+                    # retiring their tracking row. Never recreate them here.
+                    raise KnowledgeBaseRemovedError(message="The indexed document was replaced")
+                document.metadata.doc_date = previous.doc_date
             for batch in batched(
                 enumerate(document.chunked_pages), _CHUNK_INSERT_BATCH, strict=False
             ):
@@ -1032,6 +1081,19 @@ class PgVectorStore(BaseVectorStore):
                         }
                         for i, chunk in batch
                     ],
+                )
+            if refresh_attempt is not None and row_id is not None:
+                # The row lock guards both writes. A second worker taking over
+                # the same attempt sees DONE and cannot publish a different result.
+                from app.services.rag_document import RAGDocumentService
+
+                await RAGDocumentService(session).complete_ingestion(
+                    str(row_id),
+                    document.id,
+                    chunk_count=len(document.chunked_pages),
+                    replaced_document_id=None,
+                    warnings=document.ingestion_warnings(),
+                    attempt=refresh_attempt,
                 )
             await session.commit()
 
@@ -1070,29 +1132,41 @@ class PgVectorStore(BaseVectorStore):
             return []
         embedder, dim = await self._for_collection(collection_name, query_filter.organization_id)
         overlay_params: dict[str, str] = {}
-        if documents:
-            if any(
-                (doc.embedding_model is not None and doc.embedding_model != embedder.provider.model)
-                or (doc.embedding_dim is not None and doc.embedding_dim != dim)
-                for doc in documents
-            ):
-                assert overlay is not None
-                overlay.failed = True
-                raise ValueError(
-                    "The embedding model changed since the knowledge check was confirmed"
+        async with capture_calls(
+            "search_embedding",
+            organization_id=query_filter.organization_id,
+            knowledge_base_id=query_filter.scope.knowledge_base_id
+            if isinstance(query_filter.scope, (AppScope, TenantScope))
+            else None,
+        ):
+            if documents:
+                if any(
+                    (
+                        doc.embedding_model is not None
+                        and doc.embedding_model != embedder.provider.model
+                    )
+                    or (doc.embedding_dim is not None and doc.embedding_dim != dim)
+                    for doc in documents
+                ):
+                    assert overlay is not None
+                    overlay.failed = True
+                    raise ValueError(
+                        "The embedding model changed since the knowledge check was confirmed"
+                    )
+                vectors = await run_blocking_settled(
+                    embedder.embed_query_and_chunks,
+                    query,
+                    [embedding_text(doc.content, EMBEDDING_TEXT_VERSION) for doc in documents],
                 )
-            vectors = await run_blocking_settled(
-                embedder.embed_query_and_chunks,
-                query,
-                [embedding_text(doc.content, EMBEDDING_TEXT_VERSION) for doc in documents],
-            )
-            if len(vectors) != len(documents) + 1 or any(len(vector) != dim for vector in vectors):
-                assert overlay is not None
-                overlay.failed = True
-                raise ValueError("The knowledge overlay's embedding dimensions do not match")
-            query_vector = vectors[0]
-        else:
-            query_vector = await run_blocking_settled(embedder.embed_query, query)
+                if len(vectors) != len(documents) + 1 or any(
+                    len(vector) != dim for vector in vectors
+                ):
+                    assert overlay is not None
+                    overlay.failed = True
+                    raise ValueError("The knowledge overlay's embedding dimensions do not match")
+                query_vector = vectors[0]
+            else:
+                query_vector = await run_blocking_settled(embedder.embed_query, query)
 
         conjuncts, filter_params = _retrieval_conjuncts(query_filter)
         where_clause = f"WHERE {' AND '.join(conjuncts)}" if conjuncts else ""
@@ -1267,6 +1341,9 @@ class PgVectorStore(BaseVectorStore):
         # wrote (#2537).
         org_clause, org_params = _vector_scope_clause(scope)
         async with self.async_session() as session:
+            # Take this before DELETE obtains its snapshot, so it also sees
+            # any refreshed chunks that committed while waiting.
+            await hold_name(session, LockScope.VECTOR_DOCUMENT, sanitized)
             await session.execute(
                 text(f"DELETE FROM {table} WHERE parent_doc_id = :doc_id AND {org_clause}"),
                 {"doc_id": sanitized, **org_params},

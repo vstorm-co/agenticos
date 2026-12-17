@@ -1,5 +1,5 @@
 ---
-source_sha: "75bae4cfb6e0"
+source_sha: "1476ac6b0e64"
 title: "Datasety"
 description: "Datasety trzymają pytania, na których testujesz agenta: wersjonowane przypadki pisane ręcznie, importowane z CSV lub JSONL albo wzięte z ocenionej odpowiedzi."
 ---
@@ -149,7 +149,7 @@ Zatrzymaj stare procesy API i workerów przed migracją `0374_case_from_conversa
 **Import** czyta plik `.csv` albo `.jsonl` i dodaje wszystkie przypadki z niego
 jako jedną nową wersję. Import jest typu „wszystko albo nic”: jeśli jeden
 wiersz jest błędny, nie zostaje dodany żaden, a odmowa wymienia każdy błędny
-wiersz, żebyś mógł poprawić plik i spróbować ponownie. Plik ma najwyżej 10 MB
+wiersz, żebyś mógł poprawić plik i spróbować ponownie. Plik ma najwyżej 100 MiB
 i 10 000 wierszy (`DATASET_IMPORT_MAX_BYTES`, `DATASET_IMPORT_MAX_ROWS`), a
 dataset mieści najwyżej 10 000 przypadków. Wartość zagnieżdżona zbyt głęboko,
 by ją odczytać, odrzuca swój wiersz. W konsoli **Import** najpierw
@@ -189,7 +189,10 @@ usuwa ten jeden `'`. Eksport jest zapisywany w [dzienniku audytu](governance.md#
 
 Są dwie drogi i obie tworzą taki sam przypadek:
 
-- **W czacie** oceń odpowiedź, a ocena zdecyduje, jako co zostanie zachowana.
+- **W czacie** oceń odpowiedź - **Czy to pomogło?** pod najnowszą odpowiedzią
+  albo **Oceń tę odpowiedź** w jej menu **⋯** - a ocena zdecyduje, jako co
+  zostanie zachowana. **Dodaj do datasetu** w tym samym menu pyta, jako co ją
+  zachować.
   Po łapce w górę potwierdzenie proponuje **Dodaj do datasetu**: wybierz
   dataset, a odpowiedź zostanie zachowana jako odpowiedź wzorcowa;
   potwierdzenie zostaje na ekranie dziesięć sekund, wystarczająco długo, żeby
@@ -229,7 +232,8 @@ W obu przypadkach przypadek powstaje z tej tury:
   które się udały i coś zmieniają, a nie nieudane ani te, które jej agent
   deklaruje jako tylko do odczytu - a odpowiedź bez tekstu zostaje zachowana
   jako same te wywołania;
-- najnowszy komentarz zostawiony z łapką w dół staje się notatką.
+- najnowszy komentarz zostawiony z łapką w dół staje się notatką; gdy go nie ma,
+  staje się nią najnowszy [wynik `bad`](authoring.md#outcomes) runu.
 
 Obie drogi widzą tylko członkowie, którzy mogą edytować jakiś dataset.
 Wiadomość musi należeć do twojej organizacji i musisz móc ją przeczytać: albo

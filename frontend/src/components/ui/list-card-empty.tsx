@@ -29,6 +29,13 @@ interface NothingYet {
    */
   cta?: ListCardEmptyAction;
   /**
+   * A second way to a first item beside `cta` - a template beside a blank one.
+   * With it the two are the state's own start, drawn as a choice (the
+   * alternative, then `cta` as the primary), even when the page header offers
+   * `cta` too: a list with nothing in it leads somewhere instead of pointing up.
+   */
+  alternative?: ListCardEmptyAction;
+  /**
    * Filters are active and hid every row: the state says nothing matches,
    * draws a search glyph and offers "Clear filters" instead of `cta`. Pass it
    * only while a filter is set (`active ? clear : undefined`).
@@ -49,6 +56,7 @@ interface LoadFailed {
   icon?: undefined;
   description?: undefined;
   cta?: undefined;
+  alternative?: undefined;
   onClearFilters?: undefined;
   className?: string;
 }
@@ -57,7 +65,7 @@ export type ListCardEmptyProps = NothingYet | LoadFailed;
 
 /**
  * The one empty state of a list, drawn *inside* its `ListCard`: one sentence,
- * at most one button, centred in whatever height the card has (a `fill` card
+ * one button (two with `alternative`), centred in whatever height the card has (a `fill` card
  * keeps the page's height).
  *
  * Three states, never confused with each other - a failed request drawn as
@@ -74,6 +82,7 @@ export function ListCardEmpty(props: ListCardEmptyProps) {
     return (
       <Frame
         role="alert"
+        state="failed"
         className={cn("flex-1", props.className)}
         icon={CircleAlert}
         title={props.title ?? t("couldNotLoad")}
@@ -85,12 +94,14 @@ export function ListCardEmpty(props: ListCardEmptyProps) {
   const filtered = props.onClearFilters;
   return (
     <Frame
+      state={filtered ? "filtered" : "none"}
       // A filtered list stays near the toolbar that filtered it.
       className={cn(!filtered && "flex-1", props.className)}
       icon={filtered ? Search : props.icon}
       title={props.title}
       description={props.description}
       action={filtered ? { label: t("clearFilters"), onClick: filtered } : props.cta}
+      alternative={filtered ? undefined : props.alternative}
     />
   );
 }
@@ -100,19 +111,25 @@ function Frame({
   title,
   description,
   action,
+  alternative,
   className,
   role,
+  state,
 }: {
+  /** Read by `ListCard`, which drops its "0 …" count over a list with nothing yet. */
+  state: "none" | "filtered" | "failed";
   icon: LucideIcon;
   title: string;
   description?: ReactNode;
   action?: ListCardEmptyAction;
+  alternative?: ListCardEmptyAction;
   className?: string;
   role?: "alert";
 }) {
   return (
     <div
       data-slot="list-empty"
+      data-empty={state}
       role={role}
       className={cn(
         "flex min-h-56 shrink-0 flex-col items-center justify-center px-5 py-8 text-center",
@@ -126,10 +143,19 @@ function Frame({
           {description}
         </p>
       )}
-      {action && (
-        <Button className="mt-4" variant="outline" size="sm" onClick={action.onClick}>
-          {action.label}
-        </Button>
+      {action && alternative ? (
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <Button variant="outline" onClick={alternative.onClick}>
+            {alternative.label}
+          </Button>
+          <Button onClick={action.onClick}>{action.label}</Button>
+        </div>
+      ) : (
+        action && (
+          <Button className="mt-4" variant="outline" size="sm" onClick={action.onClick}>
+            {action.label}
+          </Button>
+        )
       )}
     </div>
   );

@@ -125,6 +125,15 @@ class TestAnAnswerArrivesAsItIsWritten:
             ("text_delta", {"index": 0, "content": "Thirty "}),
         ]
 
+    @pytest.mark.parametrize("kind", ["page", "widget", "socket"])
+    async def test_a_replaced_response_is_taken_back_on_every_embed(self, kind: str) -> None:
+        """It carries no content, only that what was streamed no longer stands."""
+        session = _session(_embed(kind=kind))
+
+        await session._emit("response_replaced", {"attempt": 2})
+
+        assert _sent(session) == [("response_replaced", {"attempt": 2})]
+
 
 class TestTheReasoningIsNeverSentUnlessItWasAgreedTo:
     async def test_a_page_that_shows_no_thinking_sends_no_thinking_frame(self) -> None:
@@ -443,6 +452,7 @@ class TestAFileFromAStranger:
                 embed, data=oversized, filename="a.txt", content_type="text/plain"
             )
 
+        assert refused.value.details is not None
         assert refused.value.details["limit_mb"] == settings.EMBED_MAX_UPLOAD_SIZE_MB
 
     async def test_an_accepted_file_belongs_to_whoever_published_the_page(self) -> None:
@@ -457,6 +467,10 @@ class TestAFileFromAStranger:
             patch(
                 "app.services.agent_embed.publisher_context", new=AsyncMock(return_value=ctx)
             ) as publisher,
+            patch(
+                "app.services.agent_embed.chat_file_repo.pending_page_uploads",
+                new=AsyncMock(return_value=(0, 0)),
+            ),
             patch.object(
                 AttachmentReadingService, "reader_for", new=AsyncMock(return_value=reader)
             ) as reader_for,
@@ -469,10 +483,32 @@ class TestAFileFromAStranger:
             )
 
         assert answer is stored
+        assert answer.source_embed_id == embed.id
+        assert publisher.await_args is not None
+        assert reader_for.await_args is not None
+        assert uploaded.await_args is not None
         assert publisher.await_args.kwargs["publisher_user_id"] == embed.owner_user_id
         assert reader_for.await_args.args == (ctx, embed.agent_id)
         assert uploaded.await_args.kwargs["user_id"] == embed.owner_user_id
         assert uploaded.await_args.kwargs["reader"] is reader
+
+    @pytest.mark.parametrize("usage", [None, (0, 100 * 1024**2), (100, 1)])
+    async def test_stale_or_full_pages_refuse_before_storage(self, usage) -> None:
+        embed = _embed(allow_files=True)
+        with (
+            patch("app.services.agent_embed.publisher_context", new=AsyncMock()),
+            patch.object(AttachmentReadingService, "reader_for", new=AsyncMock()),
+            patch(
+                "app.services.agent_embed.chat_file_repo.pending_page_uploads",
+                new=AsyncMock(return_value=usage),
+            ),
+            patch.object(FileUploadService, "upload", new=AsyncMock()) as upload,
+            pytest.raises(EmbedDenied if usage is None else BadRequestError),
+        ):
+            await AgentEmbedService(MagicMock()).accept_upload(
+                embed, data=b"x", filename="a.txt", content_type="text/plain"
+            )
+        upload.assert_not_awaited()
 
     async def test_a_page_whose_agent_its_publisher_cannot_run_takes_no_file(self) -> None:
         embed = _embed(allow_files=True)
@@ -598,7 +634,13 @@ class TestWhichFilesAFrameMayAttach:
         repository read's own WHERE, so a stranger's row never comes back to be
         filtered - and it hangs off no message yet."""
         session = _session(_embed(allow_files=True))
-        mine = MagicMock(id=uuid.uuid4(), user_id=session.embed.owner_user_id, message_id=None)
+        mine = MagicMock(
+            id=uuid.uuid4(),
+            user_id=session.embed.owner_user_id,
+            message_id=None,
+            source_embed_id=session.embed.id,
+            organization_id=session.embed.organization_id,
+        )
         already_sent = MagicMock(
             id=uuid.uuid4(), user_id=session.embed.owner_user_id, message_id=uuid.uuid4()
         )
@@ -611,6 +653,7 @@ class TestWhichFilesAFrameMayAttach:
             usable = await session._files(MagicMock(), asked)
 
         assert usable == [mine]
+        assert read.await_args is not None
         assert read.await_args.kwargs["user_id"] == session.embed.owner_user_id
 
     async def test_a_frame_that_names_nothing_reads_no_rows(self) -> None:

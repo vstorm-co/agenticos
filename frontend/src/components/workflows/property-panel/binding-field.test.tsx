@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -78,6 +78,30 @@ describe("a value set in the node's configuration", () => {
 });
 
 describe("a parameter that is not text", () => {
+  it("ignores drops while the parameter is read-only", () => {
+    const { onUpsert } = mount({ schema: { ...INTEGER, title: "Count" }, disabled: true });
+    const input = screen.getByLabelText("Count");
+    fireEvent.dragOver(input);
+    fireEvent.drop(input);
+    expect(onUpsert).not.toHaveBeenCalled();
+  });
+  it("preserves the source when changing the calculation", () => {
+    const source = {
+      kind: "node_output" as const,
+      node_id: "A",
+      port: "out",
+      field_path: [],
+      expression: "length(echoed)",
+    };
+    const binding = { target_node_id: "B", target_field: "message", source };
+    const { onUpsert } = mount({ schema: INTEGER, bindings: [binding] });
+    const input = screen.getByRole("textbox", { name: /Expression on Echo/ });
+    fireEvent.change(input, { target: { value: "length(echoed) + 1" } });
+    expect(onUpsert).toHaveBeenCalledWith({
+      ...binding,
+      source: { ...source, expression: "length(echoed) + 1" },
+    });
+  });
   it("stores a typed value, and removes it when cleared", async () => {
     const { onUpsert } = mount({ schema: { ...INTEGER, title: "Count" } });
     await userEvent.type(screen.getByLabelText("Count"), "3");
@@ -99,6 +123,17 @@ describe("a parameter that is not text", () => {
     expect(onRemove).toHaveBeenCalledWith("B", "message");
   });
 
+  it("lets a number use an expression on an object output", async () => {
+    const { onUpsert } = mount({ schema: { ...INTEGER, title: "Count" } });
+    await userEvent.click(screen.getByRole("button", { name: "Expression for Count" }));
+    await userEvent.click(screen.getByRole("option", { name: /^Echo/ }));
+    await userEvent.click(screen.getByRole("option", { name: /everything it hands on/ }));
+    expect(onUpsert).toHaveBeenCalledWith({
+      target_node_id: "B",
+      target_field: "message",
+      source: { kind: "node_output", node_id: "A", port: "out", field_path: [], expression: "@" },
+    });
+  });
   it("takes its value from an earlier step through Data", async () => {
     const { onUpsert } = mount({ schema: DEBUG_ECHO_OUTPUT });
     await userEvent.click(
@@ -194,5 +229,64 @@ describe("a parameter read from an earlier step", () => {
     mount({ schema: { type: "string", title: "Message" }, bindings: [bound], disabled: true });
     expect(screen.getByText(/› echoed$/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Type Message instead" })).toBeNull();
+  });
+});
+
+it("adds a link beside a reply without changing its workflow value", async () => {
+  const user = userEvent.setup();
+  const reply = { label: "Yes", value: "accept" };
+  const { onUpsert } = mount({
+    targetField: "buttons",
+    schema: { type: "array", "x-widget": "message-buttons" },
+    configValue: [reply],
+  });
+  await user.click(screen.getByRole("button", { name: "Add link" }));
+  expect(onUpsert).toHaveBeenCalledWith(
+    expect.objectContaining({
+      source: { kind: "literal", value: [reply, { label: "", url: "" }] },
+    }),
+  );
+});
+
+describe("message buttons", () => {
+  const field = {
+    targetField: "buttons",
+    schema: { type: "array", "x-widget": "message-buttons" },
+  };
+  it("adds a reply and removes the binding after the last button", async () => {
+    const { onUpsert, onRemove } = mount({ ...field, configValue: [{ label: "Yes" }] });
+    await userEvent.click(screen.getByRole("button", { name: "Add reply" }));
+    expect(onUpsert.mock.lastCall?.[0].source.value).toEqual([{ label: "Yes" }, { label: "" }]);
+    await userEvent.click(screen.getByRole("button", { name: "Remove button" }));
+    expect(onRemove).toHaveBeenCalledWith("B", "buttons");
+  });
+
+  it("falls back to the label after clearing the reply value", async () => {
+    const { onUpsert } = mount({ ...field, configValue: [{ label: "Yes", value: "accept" }] });
+    await userEvent.clear(screen.getByLabelText("Reply value (optional)"));
+    expect(onUpsert.mock.lastCall?.[0].source.value).toEqual([{ label: "Yes" }]);
+  });
+
+  it("edits labels, reply values and HTTPS addresses in place and caps the list", async () => {
+    const { onUpsert } = mount({
+      ...field,
+      configValue: [{ label: "" }, { label: "Open", url: "" }, { label: "Cancel" }],
+    });
+    expect(screen.queryByRole("button", { name: "Add link" })).toBeNull();
+    const [label] = screen.getAllByLabelText("Button label");
+    const [value] = screen.getAllByLabelText("Reply value (optional)");
+    if (!label || !value) throw new Error("Missing button fields");
+    await userEvent.type(label, "A");
+    expect(onUpsert.mock.lastCall?.[0].source.value[0]).toEqual({ label: "A" });
+    await userEvent.type(value, "Y");
+    expect(onUpsert.mock.lastCall?.[0].source.value[0].value).toBe("Y");
+    await userEvent.type(screen.getByLabelText("HTTPS address"), "h");
+    expect(onUpsert.mock.lastCall?.[0].source.value[1].url).toBe("h");
+  });
+
+  it("disables the controls on a read-only step and displays validation errors", () => {
+    mount({ ...field, disabled: true, error: "Invalid label" });
+    expect(screen.getByRole("button", { name: "Add link" })).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Invalid label");
   });
 });

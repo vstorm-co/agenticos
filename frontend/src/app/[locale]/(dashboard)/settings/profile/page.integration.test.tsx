@@ -10,6 +10,9 @@ import ProfileSettingsPage from "./page";
 
 vi.mock("@/hooks/use-mcp-oauth-outcome", () => ({ useMcpOAuthOutcome: vi.fn() }));
 vi.mock("@/hooks", () => ({ useAuth: () => ({ user: useAuthStore((state) => state.user) }) }));
+vi.mock("@/hooks/use-console-experience", () => ({
+  useConsoleExperience: () => ({ data: undefined }),
+}));
 vi.mock("@/lib/api-client", () => ({ apiClient: { patch: vi.fn() } }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("@/components/dashboard/active-sessions", () => ({ ActiveSessions: () => null }));
@@ -29,7 +32,6 @@ vi.mock("@/components/settings/subscription-accounts", () => ({
 vi.mock("@/components/settings/chat-accounts", () => ({
   ChatAccounts: () => <h2>Connected accounts</h2>,
 }));
-vi.mock("@/components/memory/forget-me", () => ({ ForgetMe: () => null }));
 
 const USER: User = {
   id: "u1",

@@ -305,7 +305,10 @@ async def test_every_tool_definition_and_the_complete_catalog_fit_discovery_allo
     async with Client(server) as client:
         tools = await client.list_tools()
     rows = [tool.model_dump(mode="json", by_alias=True, exclude_none=True) for tool in tools]
-    assert len(json.dumps(rows, ensure_ascii=False).encode()) < 230000
+    # Raised from 230000 for the operator's tools (#3904), then from 280000 for the
+    # tables' fills, history, imports, sprints and calendar reads (#3959 review): the
+    # platform's whole console reachable by its own agent. A tool stays under 6000 bytes.
+    assert len(json.dumps(rows, ensure_ascii=False).encode()) < 300000
     assert max(len(json.dumps(row, ensure_ascii=False).encode()) for row in rows) < 6000
     names = {row["name"] for row in rows}
     assert {"get_authoring_schema", "read_platform_details", "get_dataset_case"} <= names
@@ -489,6 +492,54 @@ async def test_workflow_overviews_and_complete_graph_reads_are_distinct() -> Non
     assert overview["graph_available"] is True and "draft_graph" not in overview
     full = await tools["get_workflow_definition"](ID, view="full")
     assert full["draft_graph"]["bindings"] == ["preserve"]
+
+
+async def test_excessive_workflow_index_keeps_the_continuation_small() -> None:
+    async def read() -> dict[str, object]:
+        return {"config_schema": {"properties": {"x" * (MAX_RESPONSE_BYTES + 1): {}}}}
+
+    node = protect("get_workflow_node", read, writes=False, credential=lambda: "caller")
+    result = await node()
+    assert result["continuation"]
+    assert isinstance(result["summary"], dict) and "contract" not in result["summary"]
+    assert len(encoded(result).encode()) < MAX_RESPONSE_BYTES
+
+
+async def test_workflow_catalog_keeps_large_contracts_navigable_without_guessing() -> None:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.services.workflow_registry import WorkflowRegistryService
+
+    catalog = await WorkflowRegistryService(MagicMock(spec=AsyncSession)).node_catalog()
+    api = MagicMock()
+    api.credential_id.return_value = "caller"
+    api.request = AsyncMock(return_value=catalog.model_dump(mode="json"))
+    tools = {tool.name: tool.function for tool in platform_tools(api)}
+    node = tools["get_workflow_node"]
+    summary = await node("agent.run")
+    assert "prompt" in summary["contract"]["input"]["required"]
+    assert "agent" in summary["contract"]["config"]["fields"]
+    assert {"id": "out", "kind": "output"} in summary["contract"]["ports"]
+    page = await node("agent.run", section="config")
+    config = page["summary"]["contract"]["config"]
+    assert "AgentVersionPin" in config["definitions"]
+    assert config["reference_root"] == "/config_schema/$defs"
+    pin = await node("agent.run", section="config", schema_ref="AgentVersionPin")
+    assert set(pin["schema"]["properties"]) == {"agent_id", "version_id", "follow_live"}
+    api.refuse.side_effect = ToolError("Invalid reference")
+    with pytest.raises(ToolError, match="Invalid reference"):
+        await node("agent.run", section="input", schema_ref="Unknown")
+    for kind in ("table.record.query", "table.record.exists"):
+        info = await node(kind)
+        assert info["contract"]["config"]["binding_examples"] == ["filters/0/value"]
+        operand = await node(kind, schema_ref="RecordFilter")
+        assert "value" in operand["schema"]["properties"]
+    matching = await node("table.record.exists")
+    assert "filters" in matching["contract"]["config"]["fields"]
+    assert matching["contract"]["input"]["fields"] == []
+    for contract, key in [("text_check", "value"), ("dataset_case", "checks")]:
+        fields = await tools["get_authoring_schema"](contract, pointer="/properties", limit=50)
+        assert any(item["pointer"] == f"/properties/{key}" for item in fields["items"])
 
 
 @pytest.mark.parametrize("section", ["summary", "config", "input", "output", "ports", "full"])

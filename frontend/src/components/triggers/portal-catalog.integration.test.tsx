@@ -63,6 +63,7 @@ function polledPortal(blockedBy: BlockedBy) {
     connection_id: null,
     connection_state: null,
     connection_covers_webhook_scopes: false,
+    connection_covers_write_scopes: false,
     connect_blocked_by: blockedBy,
     oauth_app_kind: "google_oauth_app",
     presets: [
@@ -99,6 +100,7 @@ function portalsFor(org: OrgMcpConnectionRecord[], blockedBy: BlockedBy = null) 
         connection_id: c?.id ?? null,
         connection_state: state,
         connection_covers_webhook_scopes: (c?.granted_scopes ?? []).includes("admin:repo_hook"),
+        connection_covers_write_scopes: false,
         connect_blocked_by: blockedBy,
         oauth_app_kind: "github_oauth_app",
         presets: [
@@ -124,6 +126,7 @@ function portalsFor(org: OrgMcpConnectionRecord[], blockedBy: BlockedBy = null) 
         connection_id: null,
         connection_state: null,
         connection_covers_webhook_scopes: false,
+        connection_covers_write_scopes: false,
         connect_blocked_by: null,
         oauth_app_kind: null,
         presets: [
@@ -151,6 +154,7 @@ function portalsFor(org: OrgMcpConnectionRecord[], blockedBy: BlockedBy = null) 
         connection_id: null,
         connection_state: null,
         connection_covers_webhook_scopes: false,
+        connection_covers_write_scopes: false,
         connect_blocked_by: null,
         oauth_app_kind: null,
         presets: [

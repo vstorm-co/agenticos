@@ -27,6 +27,12 @@ def install(*, app_dir: Path, backend_project: str, api_gid: int, proxy: str) ->
         or not (app_dir / "docker-compose-prod.updater.yml").is_file()
     ):
         raise SystemExit("A configured AgenticOS production checkout is required")
+    selected = re.findall(
+        r"^PROXY=[\"']?([a-z]*)", (app_dir / "backend/.env").read_text(), re.MULTILINE
+    )
+    env_proxy = (selected[-1] if selected else "") or "nginx"
+    if env_proxy != proxy:
+        raise SystemExit(f"backend/.env selects PROXY={env_proxy}; pass --proxy {env_proxy}")
     # Paths enter a systemd unit and the operator's environment file, so reject
     # whitespace and quoting rather than pretending shell escaping applies there.
     if not re.fullmatch(r"/[a-zA-Z0-9_./-]+", str(app_dir)):
@@ -62,13 +68,11 @@ def install(*, app_dir: Path, backend_project: str, api_gid: int, proxy: str) ->
         ["/usr/bin/systemctl", "enable", "--now", "agenticos-updater.service"], check=True
     )
     sys.stdout.write(
-        "Updater installed. To connect the API and worker, add the updater overlay on their next intentional restart:\n"
-    )
-    sys.stdout.write(
-        f"UPDATE_STATE_DIR={runtime} docker compose --env-file backend/.env -p {backend_project} -f docker-compose-prod.yml -f docker-compose-prod.updater.yml up -d\n"
-    )
-    sys.stdout.write(
-        "Keep any existing proxy overlays and Compose profiles. No application update was performed.\n"
+        "Updater installed. No application update was performed.\n"
+        f"To connect the API and worker, add UPDATE_STATE_DIR={runtime} to backend/.env:\n"
+        "`make prod` and scripts/deploy.sh then keep the updater overlay on every deploy.\n"
+        "Apply it on the next intentional restart, keeping your proxy overlays and profiles:\n"
+        f"docker compose --env-file backend/.env -p {backend_project} -f docker-compose-prod.yml -f docker-compose-prod.updater.yml up -d\n"
     )
 
 

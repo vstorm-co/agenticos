@@ -6,7 +6,7 @@ there, from the handle the subagents library settles. It lives here so both
 layers write the same sentence for the same failure (#699).
 """
 
-from pydantic_ai import ModelRetry
+from pydantic import ValidationError
 from pydantic_ai.exceptions import (
     ContentFilterError,
     ModelHTTPError,
@@ -21,21 +21,20 @@ from app.core.exceptions import AppException
 OUTPUT_RETRIES = 2
 
 
-class OutputSchemaRetry(ModelRetry):
-    """Schema feedback whose stored diagnosis never includes the model's values."""
+SCHEMA_MISMATCH = "The answer did not match its output schema"
+"""The stored diagnosis of an answer `StructuredDict(validate=True)` refused.
 
-    def __init__(self, message: str, *, schema_path: str) -> None:
-        super().__init__(message)
-        self.diagnosis = f"The answer did not match its output schema at {schema_path}"
+The validator's own message quotes the answer's values, and a run's error is
+read by everyone who reads runs, so only this sentence is stored."""
 
 
 def output_failure(cause: BaseException | None) -> str | None:
     """Why a run spent its output retries, or `None` for any other failure.
 
     Pydantic AI raises the same `UnexpectedModelBehavior` for every way out of
-    the budget, so its message is matched against the pinned SDK's. The last
-    schema refusal names the rule broken, never the answer; with none, the
-    model kept answering in the wrong form - prose where an object was asked
+    the budget, so its message is matched against the pinned SDK's. A schema
+    refusal anywhere in its causes says so, never with the answer; with none,
+    the model kept answering in the wrong form - prose where an object was asked
     for, or JSON that is not one.
     """
     if not isinstance(cause, UnexpectedModelBehavior) or str(cause) != (
@@ -44,10 +43,38 @@ def output_failure(cause: BaseException | None) -> str | None:
         return None
     nested = cause.__cause__
     while nested is not None:
-        if isinstance(nested, OutputSchemaRetry):
-            return nested.diagnosis
+        if isinstance(nested, ValidationError) and any(
+            error["type"] == "json_schema_mismatch"
+            for error in nested.errors(include_url=False, include_input=False)
+        ):
+            return SCHEMA_MISMATCH
         nested = nested.__cause__
     return f"The model did not give its answer in the form asked for after {OUTPUT_RETRIES} retries"
+
+
+# Stored on `agent_runs.error` and rendered in run history, so it is a
+# controlled sentence about the run, never anything a process wrote on the way
+# down (the log carries nothing extra either - the process that knew more died).
+REAPED_ERROR = (
+    "The process running this run died before recording an outcome; ended by the stale-run sweep."
+)
+
+ASK_ALL_OWNER_LOST_CONFIGURATION = "ask_all_owner_lost_configuration"
+"""A parked run's `error` once its ask-all continuation was refused: the person who
+turned asking about every tool on may no longer view the agent's configuration.
+A code, not a sentence - readers translate it, and the run is waiting, not failed."""
+
+_STILL_WAITING = frozenset({ASK_ALL_OWNER_LOST_CONFIGURATION})
+
+
+def still_waiting_reason(status: str, error: str | None) -> str | None:
+    """Why a run waiting for approval did not continue once decided, as a code, or `None`."""
+    return error if status == "awaiting_approval" and error in _STILL_WAITING else None
+
+
+def recorded_failure(status: str, error: str | None) -> str | None:
+    """`error` as a failure explanation: `None` when it only says why a run still waits."""
+    return None if still_waiting_reason(status, error) else error
 
 
 CONTENT_FILTER_SUMMARY = (
@@ -63,6 +90,8 @@ def stored_failure_summary(error: str | None) -> str | None:
     stored messages may predate redaction; shared transcripts get a generic
     failure state rather than copying an unknown error into another audience.
     """
+    if error == REAPED_ERROR:
+        return "The server lost contact with the running agent before it recorded an outcome. Check for changes before retrying."
     if error == CONTENT_FILTER_SUMMARY or (
         error is not None and error.startswith("The run did not finish (ContentFilterError) -")
     ):
@@ -135,6 +164,11 @@ def run_failure_summary(exc: BaseException) -> str:
                 "each key on its own. A new conversation also carries less history."
             )
         diagnosis = f"{diagnosis}, HTTP {cause.status_code}"
+        if cause.status_code == 404:
+            return (
+                f"The run did not finish ({diagnosis}) - check the answering agent's model "
+                "profile and provider endpoint, or select an available model before retrying."
+            )
     return (
         f"The run did not finish ({diagnosis}) - retry it, and check the agent's model "
         "profile if it keeps failing. The server log has the full error."

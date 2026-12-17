@@ -85,8 +85,8 @@ class TestReading:
 
         assert set(_filters(session).values()) >= {organization_id, proposal_id}
 
-    async def test_a_pending_edit_is_matched_by_the_skill_it_edits(self):
-        skill_id = uuid.uuid4()
+    async def test_a_pending_edit_matches_both_skill_and_proposing_agent(self) -> None:
+        skill_id, agent_id = uuid.uuid4(), uuid.uuid4()
         session = _RecordingSession(_scalars([]))
 
         await skill_proposal_repo.get_pending_for_skill(
@@ -94,10 +94,10 @@ class TestReading:
             organization_id=uuid.uuid4(),
             skill_id=skill_id,
             name="refunds",
-            agent_id=uuid.uuid4(),
+            agent_id=agent_id,
         )
 
-        assert skill_id in _filters(session).values()
+        assert {skill_id, agent_id} <= set(_filters(session).values())
         assert "refunds" not in _filters(session).values()
 
     async def test_a_pending_new_skill_is_matched_by_name_because_it_has_no_id(self):
@@ -113,20 +113,6 @@ class TestReading:
 
         assert "escalation" in _filters(session).values()
         assert "IS NULL" in str(session.statements[-1])
-
-    async def test_a_pending_edit_is_matched_only_for_the_agent_that_proposed_it(self):
-        agent_id = uuid.uuid4()
-        session = _RecordingSession(_scalars([]))
-
-        await skill_proposal_repo.get_pending_for_skill(
-            session,
-            organization_id=uuid.uuid4(),
-            skill_id=uuid.uuid4(),
-            name="refunds",
-            agent_id=agent_id,
-        )
-
-        assert agent_id in _filters(session).values()
 
     async def test_a_listing_is_newest_first_and_may_be_filtered(self):
         organization_id = uuid.uuid4()

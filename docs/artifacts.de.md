@@ -1,5 +1,5 @@
 ---
-source_sha: "ade94bee1a2e"
+source_sha: "80e70fccf83a"
 ---
 
 # Apps { #artifacts }
@@ -661,6 +661,30 @@ in einem Kanal und die Zustellung eines Ereignis-Triggers eines Agents (GitHub,
 E-Mail, Webhook-Relay) zählen nicht, ebenso wenig ein Workflow-Run, den ein
 öffentlicher Eingang zugelassen hat, oder irgendein Run in der Kette eines solchen
 Runs.
+## Eine App kopieren { #copy-an-app }
+
+Wähle im Projektexport die App aus und prüfe die Abhängigkeiten. Die Kopie enthält
+den aktuellen HTML- oder Markdown-Quelltext mit eingebetteten Inhalten. Im ZIP-Archiv
+liegt der Quelltext in einer eigenen Datei. Prüfe ihn vor der Weitergabe auf private
+Informationen. Du musst die ursprüngliche App und den veröffentlichenden Agenten
+am Ziel bearbeiten dürfen.
+
+Die neue App ist privat. Öffentliche Links, Freigaben, Datensätze und Einwilligungen
+bleiben am Ursprungsort. Bei Aktionen oder Abfragen öffnet sich die Kopie als statische
+Seite. Veröffentliche den zugeordneten Agenten und die Workflows, prüfe die Bindungen im
+**Verlauf** und stelle Version 1 wieder her, um sie zu verwenden. Dabei wird der Zugriff
+erneut geprüft. Abfragen können eine neue Einwilligung erfordern.
+
+Für Tabellenabfragen müssen Spaltennamen und Typen übereinstimmen. Prüfe bei einer
+anderen Tabelle auch die Optionsnamen. Eine App ohne veröffentlichenden Agenten oder mit
+einer Abfrage für einen bestimmten früheren Lauf lässt sich nur einer bestehenden App
+zuordnen. Abfragen über weitere verknüpfte Tabellen erfordern eine manuelle Einrichtung.
+Direkt im Quelltext stehende IDs bleiben unverändert.
+
+Wenn du eine Abhängigkeit überspringst, entfallen ihre Aktionen und Abfragen.
+Bei einer Abfrage mit archivierter Spalte oder Option lässt sich die App nur zuordnen.
+Ein Filter für einen Workflow-Schritt behält dessen ID.
+
 ## Aktionen { #actions }
 
 Eine Seite kann einen [Workflow](workflows.md) starten oder einen bestehenden Agenten um
@@ -711,6 +735,30 @@ ersetzt und eine ältere ihre eigene behält. Einen Workflow später vom Agent z
 jedes Betrachters werden bei jedem Öffnen der Seite und erneut beim Start eines Runs
 geprüft.
 
+### Gastzugriff { #visitor-access }
+
+Öffentliche Links und eingebettete Seiten erlauben zunächst nur die Ansicht. Bei einem
+Link ohne Passwort kann der App-Eigentümer unter **Gastzugriff** einen deklarierten
+Workflow auswählen, den er bearbeiten und ausführen darf. Prüfe vor der Freigabe die
+Verbindungen, Kosten und endgültige Antwort. Jeder mit dem Link kann den Workflow mit
+den Rechten des Eigentümers starten und die endgültige Antwort als Text und strukturierte
+Daten sehen. Besucher erhalten weder ein Konto noch Zugriff auf Ausführungsprotokolle.
+
+Lege für die App 1–30 Starts pro Minute und eine Aufbewahrung von 1–168 Stunden nach
+Abschluss fest. Uploads und das Herunterladen von Ergebnissen sind zunächst deaktiviert.
+Gib die erlaubten Dateiendungen und die Grenzen pro Lauf an (bis zu 10 Dateien und
+insgesamt 25 MB).
+
+Verwende `agenticos.chooseFiles`, `run`, `onRun` und `openFile` wie in der
+App eines Mitglieds. Die Vorschau zeigt Text und gängige Rasterbilder. HTML erscheint
+als Quelltext. Nur die von diesem Lauf zurückgegebenen Dateien sind verfügbar. Lade sie
+herunter, bevor du den Tab schließt oder neu lädst. Dabei geht der private Zugriffsschlüssel
+verloren. Die nächste Bereinigung entfernt abgelaufene Läufe und Dateien.
+
+Änderungen an den Linkeinstellungen, ein neuer Link oder das Abschalten der Ausführung
+machen vorhandene Schlüssel ungültig. Eine andere App- oder Workflow-Version erfordert
+eine erneute Prüfung. Der Entzug des Zugriffs stoppt bereits gestartete Arbeit nicht.
+
 ### Wer welche Aktionen sieht { #who-sees-which-actions }
 
 Wenn die Konsole eine Seite öffnet, listet sie die Aktionen, die die **ausgelieferte
@@ -724,8 +772,7 @@ Agenten.
 Eine Seite bekommt keine Aktionen, und ihr `run`-Aufruf wird sofort abgewiesen, wenn sie
 gezeigt wird:
 
-- auf einem öffentlichen Link, in einem Embed, in einer Vorschau oder im Thumbnail einer
-  Karte;
+- über einen öffentlichen Link oder ein Embed ohne [Gastzugriff](#visitor-access), in einer Vorschau oder einem Thumbnail;
 - als ältere Version aus dem Verlauf oder als eine Version, die nicht die ist, die diesem
   Betrachter ausgeliefert wird (ein Publikum wartet noch auf die Einwilligung für die
   neuere);
@@ -786,7 +833,7 @@ die Seite ihren eigenen Text formuliert:
 | `unknown_action` | Keine deklarierte Aktion passt, die der Betrachter ausführen darf |
 | `invalid_input` | Ein Wert fehlt, ist unbekannt oder hat den falschen Typ; `error.problems` listet `{field, kind}` nur, wenn die Konsole das Problem gefunden hat, und fehlt, wenn der Server mit 422 geantwortet hat |
 | `rate_limited` | Zu viele Runs von dieser Person, oder die Admission-Quote des Aufrufers oder der Organisation |
-| `not_found`, `unavailable` | Die Aktion ist weg, nicht mehr von Hand startbar oder archiviert, oder die Seite kann hier gar keine Aktionen ausführen (ein öffentlicher Link, ein Embed, eine Vorschau, der Verlauf, ein Betrachter ohne ausführbare Aktion) |
+| `not_found`, `unavailable` | Die Aktion ist weg, nicht mehr von Hand startbar oder archiviert, oder die Seite kann hier gar keine Aktionen ausführen (ein schreibgeschützter Link oder ein solches Embed, eine Vorschau, der Verlauf, ein Betrachter ohne ausführbare Aktion) |
 | `failed` | Der Run konnte nicht gestartet oder verfolgt werden |
 | `page_changed` | Die Seite wurde ersetzt, während die Frage offen war |
 | `no_task` | Die Eingabe nennt eine Datei, und keine [Aufgabe](#app-tasks), die die Person fortsetzen darf, ist offen |
@@ -857,6 +904,10 @@ und `results` (die ID jeder gezeigten Datei innerhalb des Runs, ihren Namen und 
 Größe), nie den Ort, an dem eine Datei liegt.
 
 ### In einer Aufgabe arbeiten { #app-tasks }
+
+Über einer internen App können Bearbeiter **Projektziel** auswählen. Wählen Sie einen Workflow mit Dateieingabe, das Projekt, den Stammordner und die Dateiablage. Optional geben Sie den Namen eines Textfelds auf der obersten Ebene der Workflow-Ausgabe ein. Die Konsole verwendet den Wert als einzelnen Ordnernamen. Falls der Ordner existiert, können Sie den Vorgang abbrechen oder einen Unterordner mit UTC-Zeitstempel erstellen. Gleichzeitige Eingaben erhalten unterschiedliche Namen.
+
+Wählen Sie ohne offene Aufgabe eine Datei im Formular und prüfen Sie das Ziel. Wenn das Feld einen konfigurierten Workflow eindeutig bezeichnet, startet das Hinzufügen eine Aufgabe. Die übliche Bestätigung bleibt erforderlich. Prüfen Sie unter **Ergebnisse** die Ablage getrennt von der Verarbeitung. Korrigieren Sie dort einen fehlenden oder ungültigen Namen und wiederholen Sie die Ablage, solange die Dateien verfügbar sind. Die Dateien stammen aus demselben Lauf. Manuelle Aufgaben, öffentliche Links und eingebettete Ansichten bleiben unverändert.
 
 Ein Run, der von einer Seite gestartet wurde, endet, und der nächste erinnert sich an
 nichts. Wenn die Arbeit Dateien oder mehr als eine Sitzung braucht - ein Vertrag zur
@@ -1188,28 +1239,34 @@ der gespeicherten Seite. Der Rahmen meldet seine Größe, seine Fehler und einen
 Herzschlag; eine Zeichnung, die nicht mehr schlägt, wird geschlossen, statt den Tab
 festzuhalten.
 
-**Im Chat.** Eine Zeichnung steht im Gespräch selbst, ohne Karte darum, ab dem
-linken Rand des Nachrichtentexts: ein SVG wird nach seiner `viewBox` eingepasst und
-über 560 Pixeln verkleinert, eine Seite wird in der Breite der Spalte gesetzt und
-über 900 verkleinert. Eine ruhige Zeile darunter nennt sie und sagt, ob sie noch
-gezeichnet wird; *Code anzeigen*, *Herunterladen* (`.svg`, `.html` oder die
-Mermaid-Quelle), *Als Bild kopieren* für ein SVG, *In Apps speichern* und
-*Seitenbereich öffnen* erscheinen in dieser Zeile, wenn der Zeiger über der Zeichnung ist, und
-auf einem Touchscreen immer. Während sie gestreamt wird, behält die Zeichnung die
-Höhe, die ihr Aufruf angegeben hat, auf einem leichten Ton, damit sich das Gespräch
-unter dem Leser nicht verschiebt. Auf einem Telefon öffnet ein Tippen auf die
-Vorschau sie über dem Gespräch. Der Zoom sitzt unten
-rechts in der Zeichnung, solange der Zeiger darauf ist: ein SVG wird größer
-gezeichnet, eine Seite skaliert, und der Rahmen scrollt, sobald die Zeichnung ihm
-entwächst. Ein Fehler, den die Zeichnung meldet, kommt mit *Beheben*, das den
-Agent fragt.
+**Im Chat.** Eine Zeichnung steht im Gespräch selbst, ohne Karte darum und ohne
+Textzeile darunter, ab dem linken Rand des Nachrichtentexts und höchstens 672
+Pixel breit: ein SVG wird nach seiner `viewBox` eingepasst und über 480 Pixeln
+verkleinert, eine Seite wird in dieser Breite gesetzt und über 640 verkleinert.
+*Code anzeigen*, *Herunterladen* (`.svg`, `.html` oder die Mermaid-Quelle), *Als
+Bild kopieren* für ein SVG, *In Apps speichern*, *Seitenbereich öffnen* und der
+Zoom sitzen in einer Zeile darunter, sichtbar, solange der Zeiger über der
+Zeichnung ist oder eine Schaltfläche der Zeile den Tastaturfokus hat - nie auf der
+Zeichnung, wo sie deren eigene Schaltflächen verdecken würden. Bevor etwas davon
+ankommt, steht der Rahmen in seiner Anfangshöhe, über den ein Licht gleitet; er
+bleibt verdeckt, bis auf der Seite etwas zu sehen ist, dann blendet die Zeichnung
+ein, und was danach hereinströmt, gleitet an seinen Platz. Während sie gestreamt
+wird, sagt eine Zeile darunter, dass sie gezeichnet wird, und die Zeichnung behält
+die Höhe, die ihr Aufruf angegeben hat, damit sich das Gespräch unter dem Leser
+nicht verschiebt. Überarbeitet der Agent
+eine Zeichnung in derselben Antwort - meist, um einen gemeldeten Fehler zu
+beheben -, wird nur die Überarbeitung gezeigt. Auf einem Telefon öffnet ein Tippen
+auf die Vorschau sie über dem Gespräch, mit denselben Schaltflächen in ihrer
+Kopfzeile. Der Zoom zeichnet ein SVG größer und skaliert eine Seite, und der Rahmen
+scrollt, sobald die Zeichnung ihm entwächst. Ein Fehler, den die Zeichnung meldet,
+geht während des Durchlaufs an den Agent; *Beheben* in der Zeile fragt ihn erneut.
 
 Für ein fertiges SVG bietet **Herunterladen** die Vektorquelle oder ein PNG mit
 2000 Pixeln Breite und denselben Proportionen. Das PNG wird im Browser erstellt und
 ist auch im Seitenbereich verfügbar. Während der Vorbereitung ist das Herunterladen
 gesperrt. Schlägt der Export fehl, weist eine Meldung auf die erneute Versuchsmöglichkeit hin.
 
-**Seitenbereich öffnen** zeigt eine Visualisierung auf breiten Bildschirmen neben dem Chat und dem Eingabefeld. Ziehen Sie die Begrenzung oder ändern Sie die Breite mit den Pfeiltasten und wechseln Sie zwischen **Vorschau** und **Code**. Schmale Chats nutzen das ganze Fenster. Dieselbe Seite bleibt beim Ansichtswechsel und beim Schließen des Bereichs geladen; Formularwerte, Regler und 3D-Kamerapositionen bleiben erhalten. Eine andere Visualisierung lässt die vorherige Seite unverändert. Ein Gesprächswechsel beendet diesen Workspace.
+**Seitenbereich öffnen** zeigt eine Visualisierung auf breiten Bildschirmen neben dem Chat und dem Eingabefeld. In der Antwort bleibt an ihrer Stelle eine Zeile mit ihrem Namen und **Hier anzeigen**, das sie zurückholt. Ziehen Sie die Begrenzung oder ändern Sie die Breite mit den Pfeiltasten und wechseln Sie zwischen **Vorschau** und **Code**. Schmale Chats nutzen das ganze Fenster. Dieselbe Seite bleibt beim Ansichtswechsel und beim Schließen des Bereichs geladen; Formularwerte, Regler und 3D-Kamerapositionen bleiben erhalten. Eine andere Visualisierung lässt die vorherige Seite unverändert. Ein Gesprächswechsel beendet diesen Workspace.
 
 Die Tabs **Visualisierungen**, **Browser** und **Dateien** teilen sich diesen Arbeitsbereich. Beim Wechsel bleiben die ausgewählte Visualisierung und Datei geladen, einschließlich Steuerelementen und Scrollposition. Auch die Browsersitzung bleibt ausgewählt; ihr Livebild pausiert, solange ihr Tab verborgen ist. Automatisches Surfen ersetzt keinen selbst gewählten Tab. Ein Anhang öffnet Dateien; **Zurück zu allen Dateien** zeigt wieder die Liste. Beim Schließen bleibt die Auswahl bis zum Gesprächswechsel erhalten.
 
@@ -1247,7 +1304,11 @@ Markdown-Tabelle für genaue Werte, `create_chart` für Zahlen zum Ansehen - sod
 Zeichnung, um zu erklären, wie sich etwas bewegt, ein Werkzeug für den Moment zu
 bauen oder Orten auf einer Karte zu folgen. Seine Vorlagen sind ein Diagramm, eine
 Erklärung mit Reglern, ein 3D-Flugzeug mit Nicken, Rollen und Gieren, ein Rechner
-und eine Reiseroute. Ein leerer Chat mit einem Agent, der zeichnet, öffnet mit je
+und eine Reiseroute; sie zeigen funktionierende Technik, kein Aussehen zum
+Wiederholen. Der Skill lässt den Agent für jede Zeichnung eine Richtung wählen -
+ruhig und genau für ein Diagramm oder ein Werkzeug, redaktionell für eine
+Erklärung, eine beleuchtete eigene Welt für eine Szene oder ein Spiel, Farbe und
+Typografie für ein Plakat - statt eines Stils für alle. Ein leerer Chat mit einem Agent, der zeichnet, öffnet mit je
 einem Starter dafür. Wer Visuals im Builder einschaltet, bindet auch Charts.
 
 **Herunterladen.** Eine von der Festplatte geöffnete Datei hat keinen Rahmen um
@@ -1257,14 +1318,17 @@ Handler, eingebettete Dokumente und jeden Verweis außerhalb der Datei. Eine Sei
 öffnet sich mit der Richtlinie des Rahmens vor allem, was sie geschrieben hat, und
 lädt ihre Bibliotheken vom Artefakt-Origin dieses Deployments.
 
-**Als App speichern.** *In Apps speichern* nimmt einen Titel und einen Namen, beide
-vorausgefüllt, und veröffentlicht das Visual als Version einer App unter dem Agent,
+**Als App speichern.** *In Apps speichern* fragt nur nach einem Titel, vorausgefüllt,
+und veröffentlicht das Visual als Version einer App unter dem Agent,
 dessen Turn es gezeichnet hat, in der Umgebung, in der dieser Turn lief, im Besitz der Person, die speichert, und privat, bis
 sie es teilt. Der Server baut das Visual aus dem Transkript neu - Überarbeitungen
 angewendet - statt Bytes aus dem Browser zu nehmen, sodass die App genau das ist, was
-der Agent gezeichnet hat. Unter einem Namen gespeichert, den die Person schon hat, wird
-es eine Version dieser App - so aktualisiert eine Überarbeitung einer gespeicherten
-Zeichnung die Seite, unter der sie geteilt wurde. Speichern erfordert `artifacts:edit`.
+der Agent gezeichnet hat. Der Name einer neuen App entsteht aus dem Titel und ist nie
+einer, unter dem der Agent schon eine App hat (`-2`, `-3` kommen dazu), sodass zwei
+Zeichnungen mit demselben Titel zwei Apps ergeben. Eine schon gespeicherte Zeichnung -
+oder ihre Überarbeitung - aktualisiert diese App mit einer neuen Version; so
+aktualisiert eine Überarbeitung die Seite, unter der sie geteilt wurde. Über die API
+wählt `name` in `POST .../visuals/{id}/publish` weiterhin die App. Speichern erfordert `artifacts:edit`.
 
 **Aus einem Delegate.** Eine Zeichnung bleibt in dem Run, der sie gemacht hat, also
 zeichnet ein Agent, der als Delegate eines anderen Agents arbeitet, nicht: `draw`
@@ -1537,9 +1601,8 @@ nichts, was sie tut, die Konsole oder die Person erreichen kann, die sie ansieht
   [Live-Daten auf einem öffentlichen Link](#live-data-on-a-public-link) und
   [die Sicherheitsseite](security.md#a-pages-data-and-its-address).
 - Eine Seite kann über dieselbe Brücke mit `agenticos.run` darum bitten, einen
-  [Workflow](#actions) zu starten, und nur der Seitenbetrachter der Konsole bietet das an:
-  Die Adresse trägt das Recht zu fragen, und ein öffentlicher Link, ein Embed, eine
-  Vorschau und ein Thumbnail weisen den Aufruf sofort ab. Die Anfrage ist wieder **nur
+  [Workflow](#actions) zu starten. Öffentliche Links und Embeds benötigen
+  [Gastzugriff](#visitor-access). In der Konsole ist die Anfrage **nur
   eine Anfrage**. Die Konsole nimmt sie von ihrem eigenen Frame unter der Nonce dieses
   Ladens an, ordnet sie einer Aktion zu, die der Server für diesen Betrachter und die
   ausgelieferte Version aufgeführt hat, und fragt die Person in einem Dialog, bevor
@@ -1744,7 +1807,9 @@ Deployments, unter `artifacts/<organization>/<artifact>/`.
 
 ## Vorschauen laden und teilen { #preview-loading-and-sharing }
 
-Chat-Vorschauen reservieren Platz, während der Visual-Renderer oder das App-Vorschaubild lädt. Sie werden nach dem Rendern oder Dekodieren eingeblendet; die Einstellung für reduzierte Bewegung deaktiviert die Animation. App-Listen verwenden zwischengespeicherte statische Vorschaubilder pro Version, statt beim Zurückkehren jede App erneut auszuführen.
+Eine App, die ein Run im Chat veröffentlicht hat, erscheint unter der Antwort als Linkvorschau: ein kleines, inaktives Bild der Version, die dieser Run geschrieben hat, gezeichnet im selben isolierten Frame wie der App-Viewer, neben Titel, Version und **App öffnen**, das sie in einem neuen Tab öffnet. Das Bild lädt erst, wenn seine Karte in die Nähe des Bildschirms kommt, damit ein langes Gespräch nicht jede App ausführt, die es erstellt hat.
+
+Visual-Vorschauen reservieren Platz, während der Renderer lädt, und werden nach dem Rendern eingeblendet; die Einstellung für reduzierte Bewegung deaktiviert die Animation. App-Listen verwenden zwischengespeicherte statische Vorschaubilder pro Version, statt beim Zurückkehren jede App erneut auszuführen.
 
 Vorübergehende Renderer-Fehler und Zeitüberschreitungen werden höchstens zweimal mit zunehmender Verzögerung erneut versucht. Bei einem nicht konfigurierten Renderer oder verweigertem Zugriff gibt es keine Wiederholung. Die Rückkehr zu einer Karte oder eine Änderung ihrer Sichtbarkeit startet ausgeschöpfte Versuche nicht neu. Erfolgreiche Bilder bleiben für die autorisierte Version zwischengespeichert.
 

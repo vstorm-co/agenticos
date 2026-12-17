@@ -1,5 +1,5 @@
 ---
-source_sha: "97d581c60c24"
+source_sha: "b2bc06eb3cd7"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -934,6 +934,11 @@ Zwei WebSocket-Endpunkte, für zwei Zielgruppen.
 Beide streamen Token, sobald sie eintreffen (ein Agent mit Ausgabe-Guardrail streamt
 Schritt für Schritt, siehe [Guardrails](reference/capabilities.md#guardrails)), und
 beide erzeugen einen gewöhnlichen Run, mit derselben Buchführung wie alles andere.
+
+Ersetzt ein späterer Versuch die gerade streamende Antwort, senden beide
+`response_replaced`: Verwerfen Sie, was die Anfrage seit `model_request_start`
+gestreamt hat. Die Frames stehen unter
+[den Frames des Sockets](channels.md#the-raw-websocket).
 
 Ein dritter, **`/api/v1/ws/events`**, hört nur zu. Über ihn
 [hält eine offene Konsole mit Änderungen von anderswo Schritt](console.md#changes-made-elsewhere):

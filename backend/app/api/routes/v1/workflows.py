@@ -41,6 +41,8 @@ from app.schemas.workflow import (
     WorkflowDetail,
     WorkflowDraftCheck,
     WorkflowDraftUpdate,
+    WorkflowExpressionCheck,
+    WorkflowExpressionResult,
     WorkflowInputSchema,
     WorkflowList,
     WorkflowPreparationCreate,
@@ -86,10 +88,12 @@ async def import_workflow_bundle(
 
 
 @router.get("/{workflow_id}/export-preview", response_model=BundlePreview)
-async def preview_workflow_export(workflow_id: UUID, service: PortabilitySvc, ctx: Auth) -> Any:
+async def preview_workflow_export(
+    workflow_id: UUID, service: PortabilitySvc, ctx: Auth, published: bool = False
+) -> Any:
     """List accessible workflow dependencies before selecting portable content."""
     return await service.export_resource(
-        ctx, BundleResourceKind.WORKFLOW, workflow_id, metadata_only=True
+        ctx, BundleResourceKind.WORKFLOW, workflow_id, metadata_only=True, published=published
     )
 
 
@@ -108,14 +112,30 @@ async def download_workflow_bundle(
     )
 
 
+@router.post(
+    "/check-expression",
+    response_model=WorkflowExpressionResult,
+    dependencies=[Depends(require(Perm.WORKFLOWS_VIEW))],
+)
+async def check_expression(data: WorkflowExpressionCheck, service: WorkflowRegistrySvc) -> Any:
+    """Check a workflow expression without executing it or loading a workflow."""
+    return service.check_expression(data.expression)
+
+
 @router.get(
     "/node-catalog",
     response_model=NodeCatalog,
     dependencies=[Depends(require(Perm.WORKFLOWS_VIEW))],
 )
-async def list_node_catalog(service: WorkflowRegistrySvc) -> Any:
-    """Every registered node type, for the editor's palette."""
-    return await service.node_catalog()
+async def list_node_catalog(
+    service: WorkflowRegistrySvc,
+    definition_id: str | None = Query(
+        None, min_length=1, description="Only versions of this node type"
+    ),
+    compact: bool = Query(False, description="Skip schemas and ports when browsing summaries"),
+) -> Any:
+    """Registered workflow node types. By default the editor gets the complete catalog."""
+    return await service.node_catalog(definition_id=definition_id, compact=compact)
 
 
 @router.get("", response_model=WorkflowList, dependencies=[Depends(require(Perm.WORKFLOWS_VIEW))])

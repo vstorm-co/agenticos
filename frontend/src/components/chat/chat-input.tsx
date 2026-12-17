@@ -17,7 +17,7 @@ import { Button, Spinner } from "@/components/ui";
 import { ArrowUp, Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 
-import { getFileInfo, READ_POLL_MS, uploadFile, type FileUploadResponse } from "@/lib/file-api";
+import { uploadFile, type FileUploadResponse } from "@/lib/file-api";
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
 import { createPortal } from "react-dom";
 
@@ -25,10 +25,16 @@ import { AttachmentCard, PendingAttachmentCard } from "./attachment-card";
 import { AttachmentRow } from "./attachment-row";
 import { ReplyingTo } from "./reply-quote";
 import { browserSpeechFailure } from "./browser-speech-failure";
-import { useChatStore } from "@/stores";
+import { DIRECT_UPLOAD_BYTES, uploadWorkspaceFile } from "@/lib/workspace-upload";
+import { useChatStore, useOrgStore } from "@/stores";
 import { useMainChat, useMinimalComposer } from "./main-chat-context";
 import "./composer-action.css";
-import { ComposerSheet, type AttachSource, type ComposerCall } from "./composer-sheet";
+import {
+  ComposerSheet,
+  type AttachSource,
+  type ComposerCall,
+  type ComposerProject,
+} from "./composer-sheet";
 
 /** Keep upload state here while the owning surface places its attachment tray. */
 function into(slot: HTMLElement | null | undefined, row: React.ReactNode): React.ReactNode {
@@ -99,6 +105,7 @@ const PASTE_AS_FILE_CHARS = 2000;
 
 /** A file queued for upload, shown as a card before the server has answered. */
 interface PendingUpload {
+  percent?: number;
   key: number;
   name: string;
   size: number;
@@ -140,11 +147,16 @@ export interface ComposerDraft {
 export type StopBrowserDictation = (mode?: "abort") => void;
 
 interface ChatInputProps {
+  containerProjectId?: string | null;
+  containerConversationId?: string | null;
   composerDraft?: ComposerDraft;
   /** Focus once the composer becomes writable on entry to the main chat. */
   autoFocus?: boolean;
   /** Re-arm entry focus for an explicit New chat without remounting the editor. */
   focusRequest?: number;
+  /** A draft can be written while the picker has no runnable recipient. */
+  missingRecipient?: boolean;
+  undoScope?: string;
   onSend: (
     message: string,
     fileIds?: string[],
@@ -196,6 +208,8 @@ interface ChatInputProps {
   controlsSlot?: ReactNode;
   /** Opens the project picker from the `+`; absent where a chat cannot change project. */
   onProject?: () => void;
+  /** The project the chat is in, or will start in, which the `+` names. */
+  project?: ComposerProject | null;
   /**
    * Icons drawn before the microphone: what the conversation is using, and the
    * model it runs on. Icons, because a line of readings and a model's name took
@@ -288,8 +302,12 @@ function touchKeyboard(): boolean {
 }
 
 export function ChatInput({
+  containerProjectId,
+  containerConversationId,
   autoFocus = false,
   focusRequest = 0,
+  missingRecipient = false,
+  undoScope,
   onSend,
   disabled,
   isProcessing,
@@ -303,6 +321,7 @@ export function ChatInput({
   mic,
   controlsSlot,
   onProject,
+  project,
   actionsSlot,
   phoneRows,
   call,
@@ -337,6 +356,12 @@ export function ChatInput({
   const tDictation = useTranslations("chat.dictation");
   const { chatMaxUploadSizeMb } = usePublicConfig();
   const [message, setMessage] = useState("");
+  // Clearing through React bypasses contentEditable's undo history. Keep one
+  // text snapshot, never references to files already bound to another message.
+  const cleared = useRef("");
+  useEffect(() => {
+    cleared.current = "";
+  }, [focusRequest, undoScope]);
   const [lastComposerDraft, setLastComposerDraft] = useState<string>();
   if (composerDraft?.text !== lastComposerDraft) {
     setLastComposerDraft(composerDraft?.text);
@@ -364,45 +389,24 @@ export function ChatInput({
   const isUploading = pending.length > 0;
   // A document parser connection reads in the background; the turn would only
   // wait for it on the server, so Send waits here, where the chip says why.
-  const readingIds = attachedFiles
-    .filter((attachment) => attachment.file.read_status === "pending")
-    .map((attachment) => attachment.file.id)
-    .join(",");
-  const isReading = readingIds !== "";
-  useEffect(() => {
-    if (readingIds === "") return;
-    let cancelled = false;
-    const ask = () => {
-      for (const id of readingIds.split(",")) {
-        getFileInfo(id)
-          .then((info) => {
-            if (cancelled || info.read_status === "pending") return;
-            setAttachedFiles((prev) =>
-              prev.map((attachment) =>
-                attachment.file.id === id
-                  ? {
-                      ...attachment,
-                      file: {
-                        ...attachment.file,
-                        read_status: info.read_status,
-                        read_error: info.read_error ?? null,
-                        preview: info.preview,
-                      },
-                    }
-                  : attachment,
-              ),
-            );
-          })
-          // A failed look is asked again on the next tick; the chip keeps saying "reading".
-          .catch(() => undefined);
-      }
-    };
-    const timer = setInterval(ask, READ_POLL_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, [readingIds]);
+  const isReading = attachedFiles.some(({ file }) => file.read_status === "pending");
+  function finishReading(id: string, info: FileUploadResponse) {
+    setAttachedFiles((prev) =>
+      prev.map((attachment) =>
+        attachment.file.id === id && attachment.file.read_status === "pending"
+          ? {
+              ...attachment,
+              file: {
+                ...attachment.file,
+                read_status: info.read_status,
+                read_error: info.read_error ?? null,
+                preview: info.preview,
+              },
+            }
+          : attachment,
+      ),
+    );
+  }
   // Slash-command palette state. Open while message starts with "/" and the
   // caller wired a context - without one, commands have nothing to do.
   const [paletteIndex, setPaletteIndex] = useState(0);
@@ -578,11 +582,13 @@ export function ChatInput({
   const typed = (text: string, at: number) => {
     if (pendingMentionSubmission.current) return;
     stopBrowserDictationForDraft();
+    cleared.current = text ? "" : message;
     setMessage(text);
     setMentionQuery(mentionAt(text, at));
     if (text.trim()) onTyping?.();
   };
 
+  const needsRecipient = missingRecipient && !mentions.some((item) => item.kind === "participant");
   const full = mentions.length >= MAX_MENTIONS;
   const pickMention = (item: Mentionable) => {
     if (mentionQuery === null) return;
@@ -630,13 +636,23 @@ export function ChatInput({
       editorRef.current?.focus({ preventScroll: true });
   }, [isProcessing, isUploading]);
 
+  const clearSentDraft = useCallback(() => {
+    // The dock keeps focus through a tap. Release it only once the draft is sent.
+    if (touchKeyboard()) editorRef.current?.blur();
+    cleared.current = message;
+    setMessage("");
+    setAttachedFiles([]);
+  }, [message]);
+
   const runSlashCommand = useCallback(
     (cmd: SlashCommand) => {
       if (cmd.action.kind === "client") {
         cmd.action.run(slashContext!);
+        cleared.current = message;
         setMessage("");
         return;
       }
+      if (missingRecipient) return;
       // send-as-message - replace the slash with the canned prompt and send
       // through the normal flow so it lands as a regular user turn.
       const files = attachedFiles.length > 0 ? attachedFiles.map((a) => a.file) : undefined;
@@ -645,10 +661,9 @@ export function ChatInput({
         files?.map((f) => f.id),
         files,
       );
-      setMessage("");
-      setAttachedFiles([]);
+      clearSentDraft();
     },
-    [attachedFiles, onSend, slashContext],
+    [attachedFiles, clearSentDraft, message, missingRecipient, onSend, slashContext],
   );
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -661,19 +676,21 @@ export function ChatInput({
     const trimmed =
       minimal && isListening ? message.replaceAll("\u200B", "").trim() : message.trim();
     if (!trimmed && attachedFiles.length === 0) return;
-    if (disabled || isUploading || isReading) return;
+    if (needsRecipient || disabled || isUploading || isReading) return;
 
     stopBrowserDictationForDraft();
     const files = attachedFiles.length > 0 ? attachedFiles.map((a) => a.file) : undefined;
+    // A long paste becomes a file, but it is what the person wrote: sent on its
+    // own it is the request, not a document to analyse.
+    const onlyPasted = attachedFiles.length > 0 && attachedFiles.every((a) => a.pasted);
     const send = (sent: Mentionable[]) => {
       onSend(
-        trimmed || t("analyzeFiles"),
+        trimmed || t(onlyPasted ? "followPasted" : "analyzeFiles"),
         files?.map((f) => f.id),
         files,
         sent.length > 0 ? sent : undefined,
       );
-      setMessage("");
-      setAttachedFiles([]);
+      clearSentDraft();
       setPicked([]);
       setMentionQuery(null);
     };
@@ -705,6 +722,20 @@ export function ChatInput({
         e.preventDefault();
         if (phase === "recording") server?.actions.stop();
       }
+      return;
+    }
+    if (
+      !disabled &&
+      !message &&
+      cleared.current &&
+      (e.metaKey || e.ctrlKey) &&
+      !e.shiftKey &&
+      !e.altKey &&
+      e.key.toLowerCase() === "z"
+    ) {
+      e.preventDefault();
+      setMessage(cleared.current);
+      cleared.current = "";
       return;
     }
     if (mentionOpen) {
@@ -752,6 +783,7 @@ export function ChatInput({
       }
       if (e.key === "Escape") {
         e.preventDefault();
+        cleared.current = message;
         setMessage("");
         return;
       }
@@ -886,9 +918,26 @@ export function ChatInput({
   }, [dictateNow]);
 
   // File upload to backend - shared by the file picker, drag-and-drop and paste.
+  const containerEndpoint = containerProjectId
+    ? `/projects/${containerProjectId}/files/parts`
+    : containerConversationId
+      ? `/conversations/${containerConversationId}/workspace/parts`
+      : null;
+  const activeEndpoint = useRef(containerEndpoint);
+  useEffect(() => {
+    activeEndpoint.current = containerEndpoint;
+    return () => {
+      activeEndpoint.current = null;
+    };
+  }, [containerEndpoint]);
   const uploadFiles = useCallback(
     async (files: File[], { pasted = false }: { pasted?: boolean } = {}) => {
+      const share =
+        !containerProjectId ||
+        !files.some((file) => file.size > DIRECT_UPLOAD_BYTES) ||
+        window.confirm(t("shareLarge", { project: project?.name ?? "" }));
       const accepted = files.filter((file) => {
+        if (file.size > DIRECT_UPLOAD_BYTES && containerEndpoint) return share;
         if (file.size <= chatMaxUploadSizeMb * 1024 * 1024) return true;
         toast.error(t("fileTooLarge", { file: file.name, max: chatMaxUploadSizeMb }));
         return false;
@@ -900,7 +949,10 @@ export function ChatInput({
       // the row. The key is a counter: two files can share a name and a size.
       const queued = accepted.map((file) => {
         const key = pendingKey.current++;
-        const imageUrl = isRenderSafeImage(file.type) ? URL.createObjectURL(file) : undefined;
+        const imageUrl =
+          file.size <= DIRECT_UPLOAD_BYTES && isRenderSafeImage(file.type)
+            ? URL.createObjectURL(file)
+            : undefined;
         if (imageUrl) pendingPreviews.current.set(key, imageUrl);
         return { key, name: file.name, size: file.size, imageUrl };
       });
@@ -912,8 +964,31 @@ export function ChatInput({
       const readerAgentId = answering?.id ?? agentId;
       const readerDraft = answering ? false : mentionsFromDraft;
 
+      const organizationId = containerEndpoint ? useOrgStore.getState().activeOrgId : null;
       for (const [i, file] of accepted.entries()) {
         try {
+          if (containerEndpoint && file.size > DIRECT_UPLOAD_BYTES) {
+            const key = queued[i]!.key;
+            const path = await uploadWorkspaceFile(containerEndpoint, file, file.name, {
+              organizationId,
+              failed: t("uploadFailed"),
+              onPercent: (percent) =>
+                setPending((items) =>
+                  items.map((item) =>
+                    item.key === key ? { ...item, percent: percent ?? 0 } : item,
+                  ),
+                ),
+            });
+            if (
+              activeEndpoint.current === containerEndpoint &&
+              useOrgStore.getState().activeOrgId === organizationId
+            ) {
+              setMessage((current) =>
+                [current.trimEnd(), JSON.stringify(path)].filter(Boolean).join("\n"),
+              );
+            }
+            continue;
+          }
           const result = await uploadFile(file, readerAgentId, readerDraft);
           setAttachedFiles((prev) => [...prev, { file: result, pasted }]);
         } catch (err) {
@@ -929,7 +1004,17 @@ export function ChatInput({
         }
       }
     },
-    [agentId, mentions, mentionsFromDraft, chatMaxUploadSizeMb, t, tErrors],
+    [
+      agentId,
+      mentions,
+      mentionsFromDraft,
+      chatMaxUploadSizeMb,
+      t,
+      tErrors,
+      containerEndpoint,
+      containerProjectId,
+      project?.name,
+    ],
   );
 
   const attachedIncoming = useRef<number | null>(null);
@@ -945,6 +1030,8 @@ export function ChatInput({
   // app, which hands over only what the person tapped.
   const onPhone = isMobileShell(useShell());
   const tShare = useTranslations("mobile.share");
+  const common = useTranslations("common");
+  const [failedPicker, setFailedPicker] = useState<AttachSource | null>(null);
   const takeFromPhone = useCallback(
     (chosen: SharedContent | null) => {
       if (chosen === null) return;
@@ -960,15 +1047,19 @@ export function ChatInput({
     if (!onPhone && input) {
       // One input, told each time what to offer: a phone's browser opens the
       // camera for `capture` and its photos for `image/*`.
-      input.accept = source === "files" ? ACCEPTED : "image/*";
+      input.accept = source === "files" ? (containerEndpoint ? "" : ACCEPTED) : "image/*";
       if (source === "camera") input.setAttribute("capture", "environment");
       else input.removeAttribute("capture");
       input.click();
       return;
     }
+    setFailedPicker(null);
     openAttachSheet(source)
       .then(takeFromPhone)
-      .catch((error: unknown) => reportShellFailure("could not open the attach sheet", error));
+      .catch((error: unknown) => {
+        reportShellFailure("could not open the attach sheet", error);
+        setFailedPicker(source);
+      });
   };
   // The words that came with them, once per hand-off and after whatever is
   // already typed - written during render, as state that follows a prop is.
@@ -1067,7 +1158,8 @@ export function ChatInput({
         : isReading
           ? t("waitingForAttachments")
           : t("send");
-  const sendDisabled = disabled || isUploading || isReading || confirmingMentions || !hasDraft;
+  const sendDisabled =
+    needsRecipient || disabled || isUploading || isReading || confirmingMentions || !hasDraft;
 
   const stopButtonRef = useRef<HTMLButtonElement>(null);
   const sendHadFocus = useRef(false);
@@ -1103,10 +1195,37 @@ export function ChatInput({
       <span role="status" aria-live="polite" className="sr-only">
         {announcement}
       </span>
+      {failedPicker && (
+        <div
+          role="alert"
+          className="text-destructive-ink flex flex-wrap items-center gap-2 px-2 text-sm"
+        >
+          <span className="min-w-32 flex-1">{tShare("pickerFailed")}</span>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-12"
+            disabled={disabled || isUploading || confirmingMentions}
+            onClick={() => attach(failedPicker)}
+          >
+            {common("retry")}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="min-h-12"
+            onClick={() => setFailedPicker(null)}
+          >
+            {common("close")}
+          </Button>
+        </div>
+      )}
       <FileDropOverlay
         active={isDragging}
         title={t("dropFilesAttach")}
-        hint={t("dropMaxSize", { max: chatMaxUploadSizeMb })}
+        hint={
+          containerEndpoint ? t("containerDrop") : t("dropMaxSize", { max: chatMaxUploadSizeMb })
+        }
       />
       {mentionOpen && (
         <MentionPalette
@@ -1138,6 +1257,7 @@ export function ChatInput({
                 key={file.id}
                 file={file}
                 pasted={pasted}
+                onRead={finishReading}
                 onRemove={() => removeFile(file.id)}
               />
             ))}
@@ -1147,6 +1267,7 @@ export function ChatInput({
                 name={p.name}
                 size={p.size}
                 imageUrl={p.imageUrl}
+                percent={p.percent}
               />
             ))}
           </AttachmentRow>,
@@ -1202,7 +1323,7 @@ export function ChatInput({
           ref={fileInputRef}
           type="file"
           onChange={handleFileSelect}
-          accept={ACCEPTED}
+          accept={containerEndpoint ? undefined : ACCEPTED}
           multiple
           className="hidden"
         />
@@ -1211,6 +1332,7 @@ export function ChatInput({
           // Offer dictation in the menu only while its button is absent.
           onVoice={primary === "mic" || showDictate ? undefined : toggleDictation}
           onProject={onProject}
+          project={project}
           call={call}
           phoneRows={phoneRows}
           disabled={disabled || isUploading || confirmingMentions}
@@ -1274,11 +1396,11 @@ export function ChatInput({
               title={primaryLabel}
               className="chat-input-primary group relative size-9 shrink-0 rounded-full hover:bg-transparent active:bg-transparent"
             >
-              {primaryRing}
               <span
                 className={cn(PRIMARY_ACTION_FACE, "composer-action-face rounded-full")}
                 aria-hidden
               >
+                {primaryRing}
                 <span className="composer-action-icon" data-active={primary === "mic"}>
                   {isListening ? (
                     <MicOff className="composer-primary-glyph stroke-[2.25]" />

@@ -17,6 +17,7 @@ reads a secret, logs one, or puts one in a span attribute.
 """
 
 import logging
+from collections.abc import Callable
 from typing import Any
 
 import logfire
@@ -27,6 +28,8 @@ from pydantic_ai.models.instrumented import InstrumentationSettings, instrument_
 from pydantic_ai.tools import RunContext
 
 from app import __version__
+from app.agents.model_fallback import inherited_model
+from app.core.logfire_setup import RunPersonProcessor
 
 logger = logging.getLogger(__name__)
 
@@ -88,6 +91,8 @@ def instrument_agent(
         try:
             instance = logfire.configure(
                 local=True,
+                distributed_tracing=False,
+                additional_span_processors=[RunPersonProcessor()],
                 token=token,
                 service_name=service_name,
                 service_version=__version__,
@@ -150,7 +155,12 @@ def inherited_instrumentation(
     return host.instrument
 
 
-def auxiliary_model(ctx: RunContext[Any], model: Model | None = None) -> AbstractModel:
+def auxiliary_model(
+    ctx: RunContext[Any],
+    model: Model | None = None,
+    *,
+    beneath: Callable[[Model], Model] | None = None,
+) -> AbstractModel:
     """The run's model for an auxiliary call, traced the way the run is.
 
     A capability that writes through an `Agent` it builds itself - a system
@@ -172,8 +182,14 @@ def auxiliary_model(ctx: RunContext[Any], model: Model | None = None) -> Abstrac
 
     `model` is a model of the call's own - a run reviewer's, on a profile of its
     own - traced the same way the run's would be.
+
+    `beneath` wraps the model inside that instrumentation, never around it: an
+    `Agent` honours an `InstrumentedModel` only as the outermost model, and takes
+    the global default for anything else.
     """
-    chosen = ctx.model if model is None else model
+    chosen = inherited_model(ctx) if model is None else model
+    if beneath is not None and isinstance(chosen, Model):
+        chosen = beneath(chosen)
     settings = inherited_instrumentation(ctx.agent)
     if not isinstance(settings, InstrumentationSettings) or not isinstance(chosen, Model):
         return chosen

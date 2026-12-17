@@ -9,6 +9,11 @@ vi.mock("./link-cell", () => ({
     <span>{`link:${value.join(",")}:${links.map((linked) => linked.label).join(",")}`}</span>
   ),
 }));
+vi.mock("./principal-cell", () => ({
+  PrincipalCell: ({ kind, multiple }: { kind: string; multiple: boolean }) => (
+    <span>{`principal:${kind}:${String(multiple)}`}</span>
+  ),
+}));
 import type { ColumnDef } from "@/types/tables";
 
 function column(overrides: Partial<ColumnDef>): ColumnDef {
@@ -25,6 +30,35 @@ function column(overrides: Partial<ColumnDef>): ColumnDef {
 }
 
 describe("RecordCellEditor", () => {
+  it.each([
+    ["user", "principal:user:false"],
+    ["multi_user", "principal:user:true"],
+    ["agent", "principal:agent:false"],
+    ["multi_agent", "principal:agent:true"],
+  ] as const)("picks a %s from the people or agents it may name", (type, shown) => {
+    render(<RecordCellEditor column={column({ type })} value={null} onChange={vi.fn()} />);
+    expect(screen.getByText(shown)).toBeInTheDocument();
+  });
+
+  it("names a worked-out no in words", () => {
+    render(
+      <RecordCellEditor column={column({ type: "formula" })} value={false} onChange={vi.fn()} />,
+    );
+    expect(screen.getByText("False")).toBeInTheDocument();
+  });
+
+  it("shows an automatic number read-only, and says a new record gets one when saved", () => {
+    const numbered = column({ type: "autonumber", prefix: "AOS" });
+    const { rerender } = render(
+      <RecordCellEditor column={numbered} value={431} onChange={vi.fn()} />,
+    );
+    expect(screen.getByText("AOS-431")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).toBeNull();
+
+    rerender(<RecordCellEditor column={numbered} value={null} onChange={vi.fn()} />);
+    expect(screen.getByText("Given when saved")).toBeInTheDocument();
+  });
+
   it("renders a text control and reports the edited text on blur", () => {
     const onChange = vi.fn();
     render(<RecordCellEditor column={column({ type: "text" })} value="" onChange={onChange} />);

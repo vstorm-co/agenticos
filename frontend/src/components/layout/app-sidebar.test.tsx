@@ -399,6 +399,7 @@ describe("the navigation definition", () => {
     const open = new Set([
       "dashboard",
       "chat",
+      "explore",
       "inbox",
       "backgroundWork",
       "organizations",
@@ -456,9 +457,10 @@ describe("daily-work navigation", () => {
     sidebar.openGroups = [];
     renderNav();
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(hrefs.slice(0, 8)).toEqual([
+    expect(hrefs.slice(0, 9)).toEqual([
       "/dashboard",
       "/chat",
+      "/explore",
       "/inbox",
       "/projects",
       "/agents",
@@ -513,6 +515,30 @@ it("keeps the active destination in view when collapsing the navigation", () => 
     "nearest",
     "instant",
   );
+  currentPath.mockReturnValue("/dashboard");
+});
+
+it("keeps the current page in view as late rows push it down, until the reader scrolls", () => {
+  // Round 3: projects and the setup card arrive after the first render.
+  let grew: ResizeObserverCallback = () => undefined;
+  const Observer = vi.fn(function (this: unknown, callback: ResizeObserverCallback) {
+    grew = callback;
+    return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+  });
+  vi.stubGlobal("ResizeObserver", Observer);
+  can.mockReturnValue(true);
+  currentPath.mockReturnValue("/agents");
+  render(<SidebarNav />);
+  const active = screen.getByRole("link", { name: "agents" });
+  vi.mocked(scrollWithin).mockClear();
+  grew([], {} as ResizeObserver);
+  expect(scrollWithin).toHaveBeenCalledWith(active, "nearest", "instant");
+
+  vi.mocked(scrollWithin).mockClear();
+  fireEvent.wheel(active);
+  grew([], {} as ResizeObserver);
+  expect(scrollWithin).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
   currentPath.mockReturnValue("/dashboard");
 });
 

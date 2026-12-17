@@ -14,6 +14,7 @@ import {
   SKILL_IMPROVEMENT,
   SKILL_IMPROVEMENT_START,
   TABLE_DETAIL,
+  TABLE_RECORD,
 } from "@/lib/onboarding/tour";
 import { Perm, type Permission } from "@/types/permissions";
 
@@ -42,11 +43,13 @@ export type FlowId =
   | "create-mcp"
   | "create-org"
   | "create-group"
+  | "import-project"
   | "create-project-tracker"
   | "create-routine"
   | "create-dataset"
   | "create-table"
   | "create-event-source"
+  | "create-memory"
   | "create-workflow"
   | "explore-chat"
   | "test-change"
@@ -937,6 +940,24 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
   // that picked one for the reader would teach the wrong half. So it points at the
   // pair, says what each is for, and ends when a routine appears in the list,
   // whichever door it came through.
+  "import-project": {
+    id: "import-project",
+    permission: Perm.projectsEdit,
+    steps: [
+      {
+        id: "projects-import",
+        page: ROUTES.PROJECTS,
+        target: "projects-import",
+        signal: { kind: "opened" },
+      },
+      {
+        id: "flow-project-import-review",
+        page: ROUTES.PROJECTS,
+        target: "project-import-dialog",
+        inOverlay: true,
+      },
+    ],
+  },
   "create-project-tracker": {
     id: "create-project-tracker",
     permission: Perm.agentsEdit,
@@ -1013,6 +1034,19 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         page: ROUTES.EVENT_SOURCES,
         target: "event-sources-create",
         permission: Perm.eventSourcesEdit,
+        signal: { kind: "opened" },
+      },
+    ],
+  },
+  "create-memory": {
+    id: "create-memory",
+    steps: [
+      {
+        id: "flow-memory-open",
+        page: ROUTES.SETTINGS_MEMORY,
+        target: "memory-create-claim",
+        activate: "memory-claims-tab",
+        optional: true,
         signal: { kind: "opened" },
       },
     ],
@@ -1352,11 +1386,16 @@ export function flowForPage(pageId: string, systemAgent = false): FlowId | null 
       return "create-kb";
     case ROUTES.TABLES:
     case TABLE_DETAIL:
+    case TABLE_RECORD:
       return "create-table";
     case ROUTES.MCP_SERVERS:
       return "create-mcp";
+    case ROUTES.PROJECTS:
+      return "import-project";
     case PROJECT_DETAIL:
       return "create-project-tracker";
+    case ROUTES.SETTINGS_MEMORY:
+      return "create-memory";
     case ROUTES.EVENT_SOURCES:
       return "create-event-source";
     case ROUTES.ROUTINES:

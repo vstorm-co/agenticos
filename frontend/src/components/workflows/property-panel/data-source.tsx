@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Command } from "cmdk";
-import { Braces, Check, ChevronRight } from "lucide-react";
+import { Braces, Check, ChevronRight, SquareFunction } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
@@ -81,6 +81,7 @@ export function DataSourceMenu({
   pressed,
   current,
   referenced = [],
+  expression = false,
   onPick,
 }: {
   candidates: readonly SourceCandidate[];
@@ -93,6 +94,7 @@ export function DataSourceMenu({
   /** What the parameter reads now, marked in the tree. */
   current?: InUse;
   /** Outputs a text parameter's template names, which start open. */
+  expression?: boolean;
   referenced?: readonly Pick<InUse, "nodeId" | "port">[];
   onPick: (candidate: SourceCandidate) => void;
 }) {
@@ -109,8 +111,14 @@ export function DataSourceMenu({
           pressed && "bg-accent text-foreground",
         )}
       >
-        <Braces aria-hidden="true" className="size-3.5" />
-        {t("dataSourceButton")}
+        {expression ? (
+          <SquareFunction aria-hidden="true" className="size-3.5" />
+        ) : (
+          <>
+            <Braces aria-hidden="true" className="size-3.5" />
+            {t("dataSourceButton")}
+          </>
+        )}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 overflow-hidden p-0">
         <SourcePicker

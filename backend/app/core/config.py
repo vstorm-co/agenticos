@@ -118,6 +118,8 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     UPDATE_AGENT_SOCKET: Path | None = None
     UPDATE_PIPELINE_URL: str | None = None
+    # Set by the desktop app on the stack it runs: that stack updates from its menu.
+    UPDATE_MANAGED_BY: Literal["desktop"] | None = None
 
     @field_validator("UPDATE_PIPELINE_URL")
     @classmethod
@@ -170,19 +172,10 @@ class Settings(BaseSettings):
     TIMEZONE: str = "UTC"  # IANA timezone (e.g. "UTC", "Europe/Warsaw", "America/New_York")
     MODELS_CACHE_DIR: Path = Path("./models_cache")
     MEDIA_DIR: Path = Path("./media")
-    # The knowledge-base document cap: a file that will be parsed, chunked and
-    # embedded, and read back through retrieval rather than in one piece.
-    MAX_UPLOAD_SIZE_MB: int = 50
-    # What may be attached in chat, and deliberately a different number rather
-    # than the one above. A knowledge-base document is chunked; an attachment to
-    # an agent with no workspace is pasted whole into the prompt
-    # (`app/services/attachments.py`), so the two surfaces fail differently at
-    # the same size and one ceiling cannot be right for both. This was a
-    # hardcoded 10 MiB in `file_storage.py` that no operator could raise, while
-    # `/health` published the 50 above and the composer checked against it, so a
-    # 20MB attachment passed the client, crossed the wire and was refused by a
-    # limit no configuration produced (#498).
-    CHAT_MAX_UPLOAD_SIZE_MB: int = 10
+    # Keep the initial allowance aligned across upload surfaces. Deployments
+    # can still tune chat independently of documents and project files.
+    MAX_UPLOAD_SIZE_MB: int = Field(default=100, gt=0)
+    CHAT_MAX_UPLOAD_SIZE_MB: int = Field(default=100, gt=0)
     # An App task keeps its own copies of its input files, the snapshot each result
     # was made from, for as long as the task exists (#3712). An operator who wants
     # abandoned tasks cleaned sets this many idle days, after which the copies go;
@@ -223,7 +216,7 @@ class Settings(BaseSettings):
     # before a third-party parser opens them, so a small upload cannot decompress
     # to an unbounded amount of memory. Member sizes are measured by reading each
     # member, never trusting the forgeable central-directory `file_size`.
-    CHAT_ARCHIVE_MEMBER_MAX_BYTES: int = Field(default=50 * 1024 * 1024, gt=0)
+    CHAT_ARCHIVE_MEMBER_MAX_BYTES: int = Field(default=100 * 1024 * 1024, gt=0)
     CHAT_ARCHIVE_TOTAL_MAX_BYTES: int = Field(default=100 * 1024 * 1024, gt=0)
     CHAT_ARCHIVE_MAX_MEMBERS: int = Field(default=2000, gt=0)
 
@@ -237,7 +230,7 @@ class Settings(BaseSettings):
     WORKSPACE_ARCHIVE_MAX_RATIO: int = Field(default=100, gt=0)
     # One file in an attached archive: the most an unpack holds in memory at
     # once, since it writes one member at a time.
-    WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES: int = Field(default=50 * 1024 * 1024, gt=0)
+    WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES: int = Field(default=100 * 1024 * 1024, gt=0)
 
     # The layered text budget. Stored extracted text is capped so a ZIP/OLE
     # expansion cannot bloat the row; the per-file and per-turn prompt caps bound
@@ -302,7 +295,7 @@ class Settings(BaseSettings):
     DATASET_MAX_VERSION_ROWS_PER_ORG: int = Field(default=5_000_000, gt=0)
     # The largest file a dataset import reads, whole, before parsing a row. Ten
     # thousand cases of ordinary length fit with room to spare.
-    DATASET_IMPORT_MAX_BYTES: int = Field(default=10 * 1024 * 1024, gt=0)
+    DATASET_IMPORT_MAX_BYTES: int = Field(default=100 * 1024 * 1024, gt=0)
     # The rows one import may hold; parsing stops at the first row past it. A dataset's
     # own ceiling of 10,000 cases still applies to what an import adds.
     DATASET_IMPORT_MAX_ROWS: int = Field(default=10_000, gt=0)
@@ -346,21 +339,12 @@ class Settings(BaseSettings):
     # browsing agents drive: every byte a render needs comes from this API.
     ARTIFACT_RENDER_CDP_URL: str | None = None
 
-    # What a *stranger* may upload to a hosted page, in megabytes. Its own
-    # setting and much smaller, because the two callers are not comparable: a
-    # member uploading a fifty-megabyte export is somebody the organization
-    # employs, and the same allowance on a public link is a way to fill a disk
-    # from an address nobody knows. It is a ceiling on top of the allowlist and
-    # the chat path's own ceiling, never a way past either.
-    EMBED_MAX_UPLOAD_SIZE_MB: int = 5
-    # What one call to the standalone ML services may submit - a document to
-    # parse, a scan to recognise, a recording to transcribe. Its own number
-    # because the work is different in kind from storing a file: the bytes are
-    # parsed or sent to an engine inside one request rather than written down,
-    # so the ceiling is about what a single synchronous call may occupy. It sits
-    # at the transcription client's own 25 MB, which is the smallest engine
-    # ceiling behind this surface and so the first one a larger file would meet.
-    ML_MAX_UPLOAD_SIZE_MB: int = 25
+    # Public pages and unlinked channel senders have no member account.
+    EMBED_MAX_UPLOAD_SIZE_MB: int = Field(default=5, gt=0)
+    # Visitors can abandon a file without sending a message. Bound that pool per page.
+    EMBED_MAX_PENDING_UPLOAD_MB: int = Field(default=100, gt=0)
+    # Individual processing engines can impose lower limits.
+    ML_MAX_UPLOAD_SIZE_MB: int = Field(default=100, gt=0)
     # The most of one Docling result a worker reads when pictures are described:
     # they come base64-encoded in the body, twice, and the whole body is parsed in
     # memory (several times its size). A 40-page document with 30 pictures is about
@@ -1025,6 +1009,12 @@ class Settings(BaseSettings):
     TABLES_MAX_RECORD_BYTES: int = Field(default=1_000_000, ge=1)
     # Aggregate PostgreSQL JSONB payload storage: records, history, receipts and outbox.
     TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION: int = Field(default=1_073_741_824, ge=1)
+    # The largest CSV file a table imports in the background. Its parts are kept in
+    # file storage only until the import ends, or a day for an upload left unfinished.
+    TABLES_MAX_IMPORT_BYTES: int = Field(default=100 * 1024 * 1024, ge=1)
+    # What one organization's imports may hold in file storage at once: each unfinished
+    # import reserves its whole file, an ended one what it received until it is removed.
+    TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION: int = Field(default=10_737_418_240, ge=1)
     # How long an idempotency receipt answers a retry. After it, the same key is
     # a new write. Also the bound on how long a receipt's full copy of a record
     # is kept.
@@ -1169,7 +1159,8 @@ class Settings(BaseSettings):
     # row rather than a policy: past it, writes are refused with a message the
     # model reads. A run holds the whole document in memory, so the ceiling is
     # also what one open workspace may cost the API process.
-    SANDBOX_STATE_MAX_BYTES: int = 32 * 1024 * 1024
+    # A 100 MiB binary file needs about 134 MiB after base64 encoding.
+    SANDBOX_STATE_MAX_BYTES: int = 160 * 1024 * 1024
     # Above this, an attached image is written to the workspace and *not* also
     # sent inline. Below it the model gets both: it should see the picture, and
     # it should be able to run something over the file. The ceiling is where

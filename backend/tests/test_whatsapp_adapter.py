@@ -668,6 +668,30 @@ def _press(**overrides: Any) -> IncomingPress:
 
 
 class TestPrompts:
+    async def test_whatsapp_links_get_their_own_message_beside_replies(self, adapter, graph):
+        await adapter.send_prompt(
+            TOKEN,
+            PromptMessage(
+                platform_chat_id=CHAT,
+                text="Choose",
+                choices=[
+                    ChannelChoice(label="Open", value="", url="https://example.org"),
+                    ChannelChoice(label="Yes", value="callback"),
+                ],
+            ),
+        )
+        link, replies = [
+            call.kwargs["interactive"] for call in graph.send_interactive.await_args_list
+        ]
+        assert link["action"] == {
+            "name": "cta_url",
+            "parameters": {"url": "https://example.org", "display_text": "Open"},
+        }
+        assert replies["body"]["text"] == "Choose"
+        assert replies["action"]["buttons"] == [
+            {"type": "reply", "reply": {"id": "callback", "title": "Yes"}}
+        ]
+
     @pytest.mark.security
     async def test_an_approval_is_sent_as_two_buttons(self, adapter, graph):
         await adapter.send_prompt(TOKEN, _prompt())
@@ -1011,6 +1035,26 @@ class TestTheWindow:
             await _late_adapter(graph, window).send_message(TOKEN, message)
         assert window.held == []
         graph.upload_media.assert_not_awaited()
+
+    @pytest.mark.parametrize("state", ["open", "closed", "unknown", "refused"])
+    async def test_strict_workflow_text_never_falls_back_to_a_template(self, graph, state):
+        window = OpenWindow(template=TEMPLATE)
+        if state == "closed":
+            window = _closed(template=TEMPLATE)
+        if state == "unknown":
+            window = FakeWindowStore(record=False, template=TEMPLATE)
+        if state == "refused":
+            graph.send_text.side_effect = _refusal(CLOSED_WINDOW_CODE)
+        adapter = _late_adapter(graph, window)
+        if state == "open":
+            await adapter.send_message(TOKEN, _message("short"), require_open_window=True)
+        else:
+            with pytest.raises(WhatsAppWindowClosed):
+                await adapter.send_message(TOKEN, _message("short"), require_open_window=True)
+        assert window.closures == ([NOW] if state == "refused" else [])
+        assert graph.send_text.await_count == int(state in ("open", "refused"))
+        graph.send_template.assert_not_awaited()
+        assert window.held == []
 
     async def test_a_synchronous_131047_closes_the_window_and_takes_the_template_path(self, graph):
         graph.send_text.side_effect = _refusal(CLOSED_WINDOW_CODE)

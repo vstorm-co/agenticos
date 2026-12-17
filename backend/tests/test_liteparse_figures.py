@@ -570,6 +570,29 @@ def test_a_diagonal_or_a_shape_without_edge_segments_is_not_boxlike() -> None:
     assert _path(curve, graphics) == _figures.Path((100, 100, 300, 250), 0.0, False)
 
 
+def test_a_rounded_rectangle_is_boxlike_and_a_pill_or_a_circle_is_not() -> None:
+    # Chrome's code chip: a filled curve whose straight edges stop 1.5 pt short of
+    # each corner. A pill's ends are all curve; a circle has no straight part.
+    chip = VectorShape((333, 132, 130.5, 11.25), False, None, True, "fff5f5f5", True)
+    edges = [
+        (334.5, 132.0, 462.0, 132.0),
+        (334.5, 143.25, 462.0, 143.25),
+        (333.0, 133.5, 333.0, 141.75),
+        (463.5, 133.5, 463.5, 141.75),
+    ]
+    pill = VectorShape((100, 200, 120, 20), False, None, True, "fff5f5f5", True)
+    flat = [(110.0, 200.0, 210.0, 200.0), (110.0, 220.0, 210.0, 220.0)]
+    dot = VectorShape((300, 300, 2, 2), False, None, True, "ff000000", True)
+    graphics = VectorGraphics(
+        [chip, pill, dot],
+        [VectorLine(*e, False, None, None, False, None) for e in [*edges, *flat]],
+    )
+
+    assert _path(chip, graphics) == _figures.Path((333, 132, 463.5, 143.25), 0.0, True)
+    assert _path(pill, graphics) == _figures.Path((100, 200, 220, 220), 0.0, False)
+    assert _path(dot, graphics) == _figures.Path((300, 300, 302, 302), 0.0, False)
+
+
 def test_a_page_with_text_past_its_frame_or_mostly_sideways_has_no_regions() -> None:
     shapes, lines = two_boxes()
     past = drawn_page([item("Pump", 120, 900)], [], shapes, lines)
@@ -581,6 +604,22 @@ def test_a_page_with_text_past_its_frame_or_mostly_sideways_has_no_regions() -> 
 
     for page in (past, sideways, none):
         assert page_regions(page, [], min_area_percent=0, max_area_percent=100) == []
+
+
+def test_a_page_past_the_work_bound_has_no_drawn_figures(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Each shape is held against every line: a file of thousands of each would
+    # make the page's work their product, so past the bound it finds no figure.
+    from app.services.rag import _liteparse_figures
+
+    page = labelled()
+    graphics = page.vector_graphics
+    assert graphics is not None
+    assert len(page_regions(page, [], min_area_percent=0, max_area_percent=100)) == 1
+    monkeypatch.setattr(
+        _liteparse_figures, "PAGE_WORK", len(graphics.shapes) * len(graphics.lines) - 1
+    )
+
+    assert page_regions(page, [], min_area_percent=0, max_area_percent=100) == []
 
 
 def test_pictures_apart_or_placed_twice_at_one_box_are_not_a_group() -> None:
@@ -709,3 +748,41 @@ def test_a_cut_is_clipped_to_the_screenshot() -> None:
 
     with Image.open(io.BytesIO(crop(shot.getvalue(), page, (-10.0, 10.0, 60.0, 80.0)))) as cut:
         assert (cut.mode, cut.size) == ("RGB", (120, 80))
+
+
+def test_a_shaded_cell_inside_its_ruling_is_the_cell_not_a_box_in_it() -> None:
+    """Chrome shades a cell inside its 0.75 pt ruling; LiteParse boxes the cell over it."""
+    cells = [
+        [
+            LayoutCell(text="North", bbox=rect((100, 300, 160, 317))),
+            LayoutCell(text="12", bbox=rect((160, 300, 200, 317))),
+        ],
+        [
+            LayoutCell(text="South", bbox=rect((100, 317, 160, 334))),
+            LayoutCell(text="9", bbox=rect((160, 317, 200, 334))),
+        ],
+    ]
+    grid = LayoutBlock(kind="table", rows=cells)
+    lines = [_figures.Line((104, 320, 140, 330), "South", 10.0, 0)]
+    rule = _figures.Path((100, 316.6, 200, 317.4), 0.0, True)
+    shading = _figures.Path((100.75, 317.4, 159.25, 334), 0.0, True)
+    box_in_cell = _figures.Path((102, 318.5, 150, 333), 1.0, True)
+
+    assert _table(grid, [rule, shading], lines) is not None
+    assert _table(grid, [rule, box_in_cell], lines) is None
+
+
+def test_a_cell_merged_across_two_rows_needs_no_rule_between_them() -> None:
+    upper = [
+        LayoutCell(text="Crew", bbox=rect((100, 300, 160, 312))),
+        LayoutCell(text="Spring", bbox=rect((160, 300, 220, 312))),
+    ]
+    lower = [
+        LayoutCell(text="", bbox=rect((100, 312, 160, 324))),
+        LayoutCell(text="4:51", bbox=rect((160, 312, 220, 324))),
+    ]
+    grid = LayoutBlock(kind="table", rows=[upper, lower])
+    beside = _figures.Path((160, 311.6, 220, 312.4), 1.0, True)
+
+    assert _table(grid, [beside], []) is not None
+    assert _table(grid, [_figures.Path((100, 311.6, 150, 312.4), 1.0, True)], []) is None

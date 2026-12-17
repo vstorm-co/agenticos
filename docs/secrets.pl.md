@@ -1,5 +1,5 @@
 ---
-source_sha: "98e879557684"
+source_sha: "70d0740a6acd"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -175,7 +175,7 @@ albo przez wklejenie refresh tokenu. Krótkotrwały access token, zaczynający s
 od `sl.`, jest odrzucany.
 
 `microsoft_oauth_app` ma te same pola i jest wydawany inaczej: flow podłączania
-triggera Outlook loguje przez niego osobę, z delegowanym `Mail.Read` tego, kto
+triggera Outlook loguje przez niego osobę, z delegowanymi `Mail.Read` i `Mail.ReadWrite` tego, kto
 wyraża zgodę - jego własna skrzynka i współdzielone, które już może otworzyć -
 podczas gdy `entra_app` działa z uprawnieniami aplikacji przyznanymi dla całego
 tenanta. Jak `github_oauth_app` musi być widoczny dla organizacji i musi być

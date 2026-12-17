@@ -149,8 +149,10 @@ const openTools = () => {
 };
 
 /** One control inside that row. Every row names its fields the same way. */
-const toolField = (id: string, label: "Name" | "Description the model reads" | "Approval") =>
-  within(toolRow(id)).getByLabelText(label);
+const toolField = (
+  id: string,
+  label: "Name" | "Description the model reads" | "Approval" | "Shown in chat",
+) => within(toolRow(id)).getByLabelText(label);
 
 describe("CapabilitySettings", () => {
   it("shows every bound capability, configurable or not", () => {
@@ -863,6 +865,102 @@ describe("CapabilitySettings tool renaming", () => {
       within(toolRow("send_email")).getByRole("button", { name: "Reset name" }),
     );
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("CapabilitySettings tool visibility", () => {
+  it("hides a tool's calls by storing the choice against its id", async () => {
+    const onChange = vi.fn();
+    render(
+      <CapabilitySettings catalog={[EMAIL]} selected={[binding("email")]} onChange={onChange} />,
+    );
+
+    expect(toolField("send_email", "Shown in chat")).toHaveTextContent("Everything");
+    await userEvent.click(toolField("send_email", "Shown in chat"));
+    await userEvent.click(screen.getByRole("option", { name: "Nothing" }));
+
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tool_overrides: { send_email: { ui_visibility: "private" } } }),
+    );
+  });
+
+  it("marks a hidden tool as changed and keeps its rename beside it", () => {
+    render(
+      <CapabilitySettings
+        catalog={[EMAIL]}
+        selected={[
+          binding("email", {
+            tool_overrides: { send_email: { name: "send_invoice", ui_visibility: "redacted" } },
+          }),
+        ]}
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(toolField("send_email", "Shown in chat")).toHaveTextContent(
+      "Name and arguments, no result",
+    );
+    expect(within(toolRow("send_email")).getByText("overridden")).toBeInTheDocument();
+  });
+
+  it("stores showing everything as no key, and drops an entry left empty", async () => {
+    const onChange = vi.fn();
+    render(
+      <CapabilitySettings
+        catalog={[EMAIL]}
+        selected={[
+          binding("email", {
+            tool_overrides: {
+              send_email: { ui_visibility: "private" },
+              draft_email: { name: "draft", ui_visibility: "redacted" },
+            },
+          }),
+        ]}
+        onChange={onChange}
+      />,
+    );
+
+    await userEvent.click(toolField("send_email", "Shown in chat"));
+    await userEvent.click(screen.getByRole("option", { name: "Everything" }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        tool_overrides: { draft_email: { name: "draft", ui_visibility: "redacted" } },
+      }),
+    );
+
+    await userEvent.click(toolField("draft_email", "Shown in chat"));
+    await userEvent.click(screen.getByRole("option", { name: "Everything" }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        tool_overrides: {
+          send_email: { ui_visibility: "private" },
+          draft_email: { name: "draft" },
+        },
+      }),
+    );
+  });
+
+  it("keeps a hidden tool's entry when its rename is reset", async () => {
+    const onChange = vi.fn();
+    render(
+      <CapabilitySettings
+        catalog={[EMAIL]}
+        selected={[
+          binding("email", {
+            tool_overrides: { send_email: { name: "send_invoice", ui_visibility: "private" } },
+          }),
+        ]}
+        onChange={onChange}
+      />,
+    );
+
+    await userEvent.click(
+      within(toolRow("send_email")).getByRole("button", { name: "Reset name" }),
+    );
+
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tool_overrides: { send_email: { ui_visibility: "private" } } }),
+    );
   });
 });
 
