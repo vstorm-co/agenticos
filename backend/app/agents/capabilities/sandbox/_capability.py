@@ -13,8 +13,8 @@ approval and the model deciding when to call one should be looking at the same
 sentence; two copies in two repositories drift, and nothing reports it.
 """
 
+import ntpath
 from dataclasses import dataclass
-from posixpath import join, normpath, relpath
 from typing import Any
 
 from httpx import HTTPError
@@ -158,10 +158,13 @@ class _UploadedPDFReads(WrapperToolset[object]):
         from app.services.attachments import is_attachment
 
         base = await workspace.working_dir()
-        absolute = normpath(join(base, path))
+        # Device workspaces expose the native root without advertising a platform.
+        paths = workspace.paths if base.startswith("/") else ntpath
+        absolute = paths.normpath(paths.join(base, path))
+        relative = paths.relpath(absolute, base).replace(paths.sep, "/")
         companion = f"{path}.txt"
         if (
-            is_attachment(relpath(absolute, base))
+            is_attachment(relative)
             and await self._can_read_file(workspace, path, absolute)
             and await self._can_read_file(workspace, companion, f"{absolute}.txt")
         ):

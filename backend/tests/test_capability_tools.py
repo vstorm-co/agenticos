@@ -6,7 +6,9 @@ broken tool means it is built and then answers wrongly.
 """
 
 import asyncio
+import base64
 import json
+import ntpath
 from decimal import Decimal
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -67,6 +69,8 @@ from app.agents.capabilities.sandbox._capability import build_workspace
 from app.agents.capabilities.sandbox._permissions import workspace_ruleset
 from app.agents.capabilities.web_research._search import parse_web_search
 from app.agents.deps import AgentDeps
+from app.schemas.local_target import LocalTarget
+from app.services.device_hub import workspace as device_workspace
 from app.services.rag.models import ParentContextMode
 from app.services.rag.query_analysis import QueryExpansionFailed
 from tests.workspaces import document_workspace
@@ -836,7 +840,7 @@ def _pdf_parts(request: ModelRequest) -> list[BinaryContent]:
     ]
 
 
-async def _read_workspace_pdf(document: StateBackend, path: str) -> ModelRequest:
+async def _read_workspace_pdf(workspace: Workspace, path: str) -> ModelRequest:
     requests: list[ModelRequest] = []
 
     async def model(messages: list[ModelMessage], _: AgentInfo) -> ModelResponse:
@@ -850,20 +854,51 @@ async def _read_workspace_pdf(document: StateBackend, path: str) -> ModelRequest
         return ModelResponse(parts=[TextPart("done")])
 
     await Agent(FunctionModel(model), capabilities=[build_workspace(include_execute=False)]).run(
-        "Read the report", workspace=document_workspace(document)
+        "Read the report", workspace=workspace
     )
     [request] = requests
     return request
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("path", ["uploads/report.pdf", "uploads/report.PDF"])
-async def test_workspace_read_file_prefers_pdf_text_companion(path: str) -> None:
-    document = StateBackend()
-    document.write_bytes(path, b"%PDF-1.7\n")
-    document.write_bytes(f"{path}.txt", b"first marker\nsecond marker\nthird marker\n")
+@pytest.mark.parametrize(
+    "path", ["uploads/report.pdf", "uploads/report.PDF", r"uploads\report.pdf"]
+)
+async def test_workspace_read_file_prefers_pdf_text_companion(
+    path: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    files = {path: b"%PDF-1.7\n", f"{path}.txt": b"first marker\nsecond marker\nthird marker\n"}
+    if "\\" in path:
+        root = r"C:\workspace"
 
-    request = await _read_workspace_pdf(document, path)
+        async def rpc(
+            _session: object, operation: str, payload: dict[str, object], *, timeout: float
+        ) -> dict[str, object]:
+            requested = payload["path"]
+            assert isinstance(requested, str)
+            absolute = ntpath.normpath(requested)
+            relative = ntpath.relpath(absolute, root)
+            if operation == "fs.realpath":
+                return {"path": absolute}
+            if operation == "fs.exists":
+                return {"exists": relative in files}
+            data = files[relative]
+            if operation == "fs.stat":
+                return {"path": absolute, "size": len(data)}
+            assert operation == "fs.read"
+            return {"data": base64.b64encode(data).decode()}
+
+        monkeypatch.setattr(device_workspace._hub, "call", rpc)
+        workspace = Workspace(
+            device_workspace.DeviceWorkspace(uuid4(), uuid4(), LocalTarget(folder=root))
+        )
+    else:
+        document = StateBackend()
+        for filename, data in files.items():
+            document.write_bytes(filename, data)
+        workspace = document_workspace(document)
+
+    request = await _read_workspace_pdf(workspace, path)
 
     [returned] = [part for part in request.parts if isinstance(part, ToolReturnPart)]
     pdfs = _pdf_parts(request)
@@ -892,7 +927,7 @@ async def test_workspace_read_file_keeps_native_pdf(path: str, companion: str | 
     elif companion == "directory":
         document.make_dir(f"{path}.txt")
 
-    [part] = _pdf_parts(await _read_workspace_pdf(document, path))
+    [part] = _pdf_parts(await _read_workspace_pdf(document_workspace(document), path))
 
     assert part.data == pdf
 
@@ -903,7 +938,7 @@ async def test_workspace_read_file_reports_missing_original_with_orphan_companio
     path = "uploads/report.pdf"
     document.write_bytes(f"{path}.txt", b"first marker\nsecond marker\n")
 
-    request = await _read_workspace_pdf(document, path)
+    request = await _read_workspace_pdf(document_workspace(document), path)
 
     [returned] = [part for part in request.parts if isinstance(part, ToolReturnPart)]
     assert isinstance(returned.content, str)
@@ -931,7 +966,7 @@ async def test_workspace_pdf_redirect_respects_read_permissions(
         ),
     )
 
-    request = await _read_workspace_pdf(document, path)
+    request = await _read_workspace_pdf(document_workspace(document), path)
 
     if blocked.endswith(".txt"):
         [part] = _pdf_parts(request)
