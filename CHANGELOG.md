@@ -21,7 +21,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- Worker runs link to their traces, and each chat turn on a shared connection has its own trace. Resuming a parked run keeps its original trace link. (#4102)
+- Worker runs link to their traces, and each chat turn on a shared connection has its own trace. A run parked and resumed continues its original trace; a run parked before this change, which saved no parent, links to the trace of its resumed part. (#4102)
 
 ## [1.126.0] - 2026-12-16
 
