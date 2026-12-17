@@ -13638,6 +13638,21 @@
     "dataSourceWhole": "mọi thứ nó chuyển tiếp",
     "dataSourceInsert": "Chèn dữ liệu từ bước trước vào {field}",
     "dataSourceRead": "Lấy {field} từ bước trước",
+    "teamsCard": {
+      "section": "Thẻ thích ứng Teams",
+      "hint": "Nhập tiêu đề để bật thẻ. Ghép mỗi nhãn với một giá trị. Dùng URL HTTPS công khai. Để giữ liên kết khi cập nhật, hãy liên kết lại.",
+      "title": "Tiêu đề thẻ",
+      "completed": "Hiển thị là đã hoàn tất",
+      "status": "Trạng thái",
+      "subtitle": "Phụ đề",
+      "logo": "URL biểu trưng",
+      "label": "Nhãn {index}",
+      "value": "Giá trị {index}",
+      "linkLabel": "Nội dung nút liên kết",
+      "linkUrl": "URL liên kết",
+      "details": "Chi tiết có thể mở rộng",
+      "toggle": "Nội dung nút chi tiết"
+    },
     "messageButtons": {
       "title": "Nút",
       "label": "Nhãn nút",

@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Teams workflow steps can send an Adaptive Card with a logo, status, comparison, expandable details and a link. After a reply, Update a message can replace that card with a compact confirmation in the same thread.
+
 ## [1.126.0] - 2026-12-16
 
 ### Added

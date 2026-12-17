@@ -14493,6 +14493,21 @@
     "dataSourceWhole": "wszystko, co przekazuje",
     "dataSourceInsert": "Wstaw do pola {field} dane z wcześniejszego kroku",
     "dataSourceRead": "Weź {field} z wcześniejszego kroku",
+    "teamsCard": {
+      "section": "Karta adaptacyjna Teams",
+      "hint": "Wpisz tytuł, aby włączyć kartę. Do każdej etykiety dodaj wartość. Użyj publicznych adresów HTTPS. Aby zachować link po aktualizacji, powiąż go ponownie.",
+      "title": "Tytuł karty",
+      "completed": "Pokaż jako zakończone",
+      "status": "Status",
+      "subtitle": "Podtytuł",
+      "logo": "Adres URL logo",
+      "label": "Etykieta {index}",
+      "value": "Wartość {index}",
+      "linkLabel": "Tekst przycisku linku",
+      "linkUrl": "Adres URL linku",
+      "details": "Rozwijane szczegóły",
+      "toggle": "Tekst przycisku szczegółów"
+    },
     "messageButtons": {
       "title": "Przyciski",
       "label": "Etykieta",

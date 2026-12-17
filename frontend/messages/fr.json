@@ -12978,6 +12978,21 @@
     "dataSourceWhole": "tout ce qu’elle transmet",
     "dataSourceInsert": "Insérer des données d’une étape antérieure dans {field}",
     "dataSourceRead": "Prendre {field} depuis une étape antérieure",
+    "teamsCard": {
+      "section": "Carte adaptative Teams",
+      "hint": "Saisissez un titre pour activer la carte. Associez chaque libellé à une valeur. Utilisez des URL HTTPS publiques. Pour conserver un lien lors de la mise à jour, associez-le à nouveau.",
+      "title": "Titre de la carte",
+      "completed": "Afficher comme terminé",
+      "status": "Statut",
+      "subtitle": "Sous-titre",
+      "logo": "URL du logo",
+      "label": "Libellé {index}",
+      "value": "Valeur {index}",
+      "linkLabel": "Texte du bouton de lien",
+      "linkUrl": "URL du lien",
+      "details": "Détails dépliables",
+      "toggle": "Texte du bouton de détails"
+    },
     "messageButtons": {
       "title": "Boutons",
       "label": "Libellé",

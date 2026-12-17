@@ -13278,6 +13278,21 @@
     "dataSourceWhole": "alles, was er weitergibt",
     "dataSourceInsert": "Daten aus einem früheren Schritt in {field} einfügen",
     "dataSourceRead": "{field} aus einem früheren Schritt übernehmen",
+    "teamsCard": {
+      "section": "Adaptive Teams-Karte",
+      "hint": "Ein Titel aktiviert die Karte. Gib zu jeder Beschriftung einen Wert an. Verwende öffentliche HTTPS-Adressen. Binde den Link beim Aktualisieren erneut ein, um ihn zu behalten.",
+      "title": "Kartentitel",
+      "completed": "Als erledigt anzeigen",
+      "status": "Status",
+      "subtitle": "Untertitel",
+      "logo": "Logo-URL",
+      "label": "Beschriftung {index}",
+      "value": "Wert {index}",
+      "linkLabel": "Text der Linkschaltfläche",
+      "linkUrl": "Link-URL",
+      "details": "Ausklappbare Details",
+      "toggle": "Text der Detailschaltfläche"
+    },
     "messageButtons": {
       "title": "Schaltflächen",
       "label": "Beschriftung",

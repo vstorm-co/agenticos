@@ -1650,6 +1650,21 @@
     "dataSourceWhole": "aktardığı her şey",
     "dataSourceInsert": "Önceki bir adımdan {field} alanına veri ekle",
     "dataSourceRead": "{field} değerini önceki bir adımdan al",
+    "teamsCard": {
+      "section": "Teams Uyarlamalı Kartı",
+      "hint": "Kartı etkinleştirmek için başlık girin. Her etikete bir değer verin. Genel HTTPS adresleri kullanın. Güncellemede bağlantıyı korumak için yeniden bağlayın.",
+      "title": "Kart başlığı",
+      "completed": "Tamamlandı olarak göster",
+      "status": "Durum",
+      "subtitle": "Alt başlık",
+      "logo": "Logo adresi",
+      "label": "Etiket {index}",
+      "value": "Değer {index}",
+      "linkLabel": "Bağlantı düğmesi metni",
+      "linkUrl": "Bağlantı adresi",
+      "details": "Açılır ayrıntılar",
+      "toggle": "Ayrıntı düğmesi metni"
+    },
     "messageButtons": {
       "title": "Düğmeler",
       "label": "Düğme etiketi",

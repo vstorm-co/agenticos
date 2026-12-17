@@ -13678,6 +13678,21 @@
     "dataSourceWhole": "everything it hands on",
     "dataSourceInsert": "Insert data from an earlier step into {field}",
     "dataSourceRead": "Take {field} from an earlier step",
+    "teamsCard": {
+      "section": "Teams Adaptive Card",
+      "hint": "Enter a title to enable the card. Pair each label with a value. Use public HTTPS URLs. To keep a link on update, bind it again.",
+      "title": "Card title",
+      "completed": "Show as completed",
+      "status": "Status",
+      "subtitle": "Subtitle",
+      "logo": "Logo URL",
+      "label": "Label {index}",
+      "value": "Value {index}",
+      "linkLabel": "Link button text",
+      "linkUrl": "Link URL",
+      "details": "Expandable details",
+      "toggle": "Details button text"
+    },
     "messageButtons": {
       "title": "Buttons",
       "label": "Button label",

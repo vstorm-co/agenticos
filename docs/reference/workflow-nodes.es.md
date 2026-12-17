@@ -1,5 +1,5 @@
 ---
-source_sha: "fb645448f772"
+source_sha: "f6d7a5308104"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -843,6 +843,12 @@ vez.
 En **Enviar un mensaje** para Teams, Slack, Telegram o WhatsApp, añade hasta tres botones. Un enlace abre una dirección HTTPS. Si hay botones de respuesta, el paso espera a la primera selección en el chat. Usa `choice` en el paso siguiente para leer el valor o la etiqueta si lo dejaste vacío. Cualquiera en el chat puede responder. Para autorizar una acción, usa un paso de aprobación.
 
 Si solo hay enlaces, el flujo continúa de inmediato. Tras 24 horas sin respuesta, el paso falla con `CHANNEL_CHOICE_TIMEOUT`. En `whatsapp.message.send`, indica en `channel_id` el identificador de usuario del cliente para la empresa y deja el hilo vacío. Sin una ventana de 24 horas abierta, el paso falla con `CHANNEL_WINDOW_CLOSED`. Cada enlace llega por separado.
+
+**Tarjetas adaptables de Teams.** En cualquiera de los dos pasos de Teams, indica `card_title` para mostrar el campo obligatorio `text` en una tarjeta. Puedes vincular `card_status`, `card_subtitle`, `card_logo_url` y hasta tres pares desde `card_label_1` y `card_value_1` hasta `card_label_3` y `card_value_3`. Por ejemplo, compara *Previsto* (12 unidades) con *Recuento* (15 unidades). Teams determina el estilo. Usa direcciones HTTPS públicas sin credenciales. Teams carga el logotipo.
+
+Usa `card_details` para el texto adicional y, si quieres, `card_details_label` para la etiqueta del botón. Todos los destinatarios reciben también el texto oculto. Al desplegarlo o abrir un enlace, el flujo sigue esperando una respuesta. Deja lo esencial en `text` para los clientes sin esta función.
+
+Tras la selección, vincula los tres identificadores del envío al paso de actualización. Para una confirmación compacta, activa `card_completed`, escribe un título y un texto breves y omite la comparación. La actualización reemplaza todo el mensaje y muestra ✅ junto al título. Vuelve a vincular `card_link_label` y `card_link_url` para conservar un enlace. La actualización no admite botones de respuesta. Una tarjeta que supere los 24 000 bytes serializados falla con `CHANNEL_CARD_TOO_LARGE` antes del envío.
 
 ::: app.workflows.nodes._channels.ChannelBotConfig
 

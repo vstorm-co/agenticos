@@ -13562,6 +13562,21 @@
     "dataSourceWhole": "alles wat hij doorgeeft",
     "dataSourceInsert": "Gegevens van een eerdere stap invoegen in {field}",
     "dataSourceRead": "{field} uit een eerdere stap nemen",
+    "teamsCard": {
+      "section": "Teams-kaart",
+      "hint": "Vul een titel in om de kaart te gebruiken. Geef elk label een waarde. Gebruik openbare HTTPS-adressen. Koppel de link opnieuw om hem bij een update te behouden.",
+      "title": "Kaarttitel",
+      "completed": "Toon als afgehandeld",
+      "status": "Status",
+      "subtitle": "Ondertitel",
+      "logo": "Logo-URL",
+      "label": "Label {index}",
+      "value": "Waarde {index}",
+      "linkLabel": "Tekst van de linkknop",
+      "linkUrl": "Link-URL",
+      "details": "Uitklapbare toelichting",
+      "toggle": "Knoptekst voor toelichting"
+    },
     "messageButtons": {
       "title": "Knoppen",
       "label": "Knoptekst",
