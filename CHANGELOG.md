@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- MCP managers can now publish and withdraw personal server templates without
+  the audit entry blocking the change. (#4193)
+
 ## [1.126.0] - 2026-12-16
 
 ### Added
