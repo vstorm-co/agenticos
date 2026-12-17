@@ -209,10 +209,13 @@ class ManifestInstructionSource(BaseSchema):
 
     Attributes:
         kind: What the source is: `project`, `person`, `local_instructions`,
-            `skills`, `skill_catalog`, `context_files`, `mcp_server` or `delegates`.
+            `skills`, `skill_catalog`, `context_files`, `mcp_server`, `delegates`,
+            `channel_context`, `account_labels`, `integration_accounts` or
+            `specialist_instructions`.
         authority: The level it was sent at: `user`, followed as the user's
             request, or `none`, read as information.
-        name: Which one, where a run can have several of a kind: the MCP server's name.
+        name: Which one, where a run can have several of a kind: the MCP server's
+            name, or the product an integration's accounts belong to.
     """
 
     kind: Literal[
@@ -224,6 +227,10 @@ class ManifestInstructionSource(BaseSchema):
         "context_files",
         "mcp_server",
         "delegates",
+        "channel_context",
+        "account_labels",
+        "integration_accounts",
+        "specialist_instructions",
     ]
     authority: Literal["user", "none"]
     name: str | None = None
