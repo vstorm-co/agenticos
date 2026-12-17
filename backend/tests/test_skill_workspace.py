@@ -96,6 +96,37 @@ class _ListingFails(WrapperWorkspace):
         raise RuntimeError("the service is down")
 
 
+class _Unreadable(WrapperWorkspace):
+    """Lists every file, and refuses to read or measure the ones under `refused`."""
+
+    def __init__(self, wrapped: Workspace, refused: str) -> None:
+        super().__init__(wrapped)
+        self.refused = refused
+
+    async def list_dir(self, path: str) -> Sequence[FileEntry]:
+        return [
+            FileEntry(name=e.name, path=e.path, is_dir=e.is_dir, size=None)
+            for e in await super().list_dir(path)
+        ]
+
+    async def stat(self, path: str) -> FileEntry:
+        if path.startswith(self.refused):
+            raise PermissionError(path)
+        return await super().stat(path)
+
+    async def read_bytes(self, path: str) -> bytes:
+        if path.startswith(self.refused):
+            raise FileNotFoundError(path)
+        return await super().read_bytes(path)
+
+
+class _UnreadableMeasured(_Unreadable):
+    """The same refusal, from a listing that already carries sizes."""
+
+    async def list_dir(self, path: str) -> Sequence[FileEntry]:
+        return list(await self.wrapped.list_dir(path))
+
+
 class TestWritingSkillsIntoTheWorkspace:
     async def test_binary_assets_are_written_as_bytes_and_never_text_proposals(self):
         document, workspace = _document()
@@ -370,6 +401,30 @@ class TestCollectingWhatTheAgentChanged:
         state = await materialise(_document()[1], [_Skill()])
 
         assert await collect_changes(_ListingFails(document_workspace()), state) == []
+
+    @pytest.mark.parametrize("measured", [True, False])
+    async def test_an_unreadable_file_costs_only_itself(self, measured, caplog):
+        """A file listed and then refused - permission denied, or gone since the
+        listing - is left out, and every other skill's edit still comes back."""
+        document, workspace = _document()
+        state = await materialise(
+            workspace, [_Skill(), _Skill(name="returns", description="How returns work.")]
+        )
+        _write(document, f"{SKILLS_ROOT}/refunds/notes.md", "locked")
+        _write(
+            document,
+            f"{SKILLS_ROOT}/returns/SKILL.md",
+            "---\nname: returns\ndescription: How returns work.\n---\n\nCheck the label.",
+        )
+        reader: Workspace = _Unreadable(workspace, f"{SKILLS_ROOT}/refunds/notes.md")
+        if measured:
+            reader = _UnreadableMeasured(workspace, f"{SKILLS_ROOT}/refunds/notes.md")
+
+        [change] = await collect_changes(reader, state)
+
+        assert change.name == "returns"
+        assert change.content == "Check the label."
+        assert "skill_proposal_unreadable" in caplog.text
 
 
 @pytest.mark.parametrize(

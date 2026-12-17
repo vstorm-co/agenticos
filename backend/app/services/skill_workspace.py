@@ -286,15 +286,24 @@ async def _read_tree(
                     continue
                 if binary is not None and entry.path in binary:
                     continue
-                size = (
-                    entry.size
-                    if entry.size is not None
-                    else (await workspace.stat(entry.path)).size
-                )
-                if size is not None and size > MAX_PROPOSED_BYTES:
-                    logger.warning("skill_proposal_too_large", extra={"path": entry.path})
+                try:
+                    size = (
+                        entry.size
+                        if entry.size is not None
+                        else (await workspace.stat(entry.path)).size
+                    )
+                    if size is not None and size > MAX_PROPOSED_BYTES:
+                        logger.warning("skill_proposal_too_large", extra={"path": entry.path})
+                        continue
+                    raw = await workspace.read_bytes(entry.path)
+                except OSError as unreadable:
+                    # Listed but not readable - permission denied, or removed since the
+                    # listing. One such file must not cost every other skill its proposal.
+                    logger.warning(
+                        "skill_proposal_unreadable",
+                        extra={"path": entry.path, "reason": type(unreadable).__name__},
+                    )
                     continue
-                raw = await workspace.read_bytes(entry.path)
                 if len(raw) > MAX_PROPOSED_BYTES:
                     logger.warning("skill_proposal_too_large", extra={"path": entry.path})
                     continue
