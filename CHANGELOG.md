@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Workspace `read_file` returns the extracted text beside an uploaded PDF when
+  available, so the next model request carries the requested lines as text.
+
 ## [1.126.0] - 2026-12-16
 
 ### Added

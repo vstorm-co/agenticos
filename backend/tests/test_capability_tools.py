@@ -18,7 +18,16 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from pydantic_ai import Agent, ModelRetry, RunContext
 from pydantic_ai.exceptions import ModelHTTPError
-from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
+from pydantic_ai.messages import (
+    BinaryContent,
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+    UserPromptPart,
+)
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.instrumented import InstrumentationSettings
 from pydantic_ai.models.test import TestModel
@@ -26,7 +35,12 @@ from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import RequestUsage, RunUsage
 from pydantic_ai.workspaces import Workspace
 from pydantic_ai_backends import ConsoleCapability, StateBackend
-from pydantic_ai_backends.permissions import PermissionChecker
+from pydantic_ai_backends.permissions import (
+    OperationPermissions,
+    PermissionChecker,
+    PermissionRule,
+    PermissionRuleset,
+)
 
 from app.agents.capabilities.budget import (
     BudgetExceeded,
@@ -804,6 +818,128 @@ class TestChartTool:
 class TestWebSearchParsing:
     def test_parsing_junk_returns_nothing(self):
         assert parse_web_search("not results") is None
+
+
+def _pdf_parts(request: ModelRequest) -> list[BinaryContent]:
+    # Pydantic AI can carry media in the tool result or in a separate user prompt.
+    media = [part.content for part in request.parts if isinstance(part, ToolReturnPart)]
+    media.extend(
+        item
+        for part in request.parts
+        if isinstance(part, UserPromptPart) and not isinstance(part.content, str)
+        for item in part.content
+    )
+    return [
+        item
+        for item in media
+        if isinstance(item, BinaryContent) and item.media_type == "application/pdf"
+    ]
+
+
+async def _read_workspace_pdf(document: StateBackend, path: str) -> ModelRequest:
+    requests: list[ModelRequest] = []
+
+    async def model(messages: list[ModelMessage], _: AgentInfo) -> ModelResponse:
+        if len(messages) == 1:
+            return ModelResponse(
+                parts=[ToolCallPart("read_file", {"path": path, "offset": 1, "limit": 1})]
+            )
+        request = messages[-1]
+        assert isinstance(request, ModelRequest)
+        requests.append(request)
+        return ModelResponse(parts=[TextPart("done")])
+
+    await Agent(FunctionModel(model), capabilities=[build_workspace(include_execute=False)]).run(
+        "Read the report", workspace=document_workspace(document)
+    )
+    [request] = requests
+    return request
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("path", ["uploads/report.pdf", "uploads/report.PDF"])
+async def test_workspace_read_file_prefers_pdf_text_companion(path: str) -> None:
+    document = StateBackend()
+    document.write_bytes(path, b"%PDF-1.7\n")
+    document.write_bytes(f"{path}.txt", b"first marker\nsecond marker\nthird marker\n")
+
+    request = await _read_workspace_pdf(document, path)
+
+    [returned] = [part for part in request.parts if isinstance(part, ToolReturnPart)]
+    pdfs = _pdf_parts(request)
+    assert isinstance(returned.content, str) and not pdfs, (returned.content, pdfs)
+    assert "second marker" in returned.content
+    assert "first marker" not in returned.content
+    assert "third marker" not in returned.content
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("path", "companion"),
+    [
+        ("uploads/report.pdf", None),
+        ("uploads/report.pdf", "directory"),
+        ("report.pdf", "file"),
+        ("uploads/../report.pdf", "file"),
+    ],
+)
+async def test_workspace_read_file_keeps_native_pdf(path: str, companion: str | None) -> None:
+    document = StateBackend()
+    pdf = b"%PDF-1.7\n"
+    document.write_bytes(path, pdf)
+    if companion == "file":
+        document.write_bytes(f"{path}.txt", b"first marker\nsecond marker\n")
+    elif companion == "directory":
+        document.make_dir(f"{path}.txt")
+
+    [part] = _pdf_parts(await _read_workspace_pdf(document, path))
+
+    assert part.data == pdf
+
+
+@pytest.mark.anyio
+async def test_workspace_read_file_reports_missing_original_with_orphan_companion() -> None:
+    document = StateBackend()
+    path = "uploads/report.pdf"
+    document.write_bytes(f"{path}.txt", b"first marker\nsecond marker\n")
+
+    request = await _read_workspace_pdf(document, path)
+
+    [returned] = [part for part in request.parts if isinstance(part, ToolReturnPart)]
+    assert isinstance(returned.content, str)
+    assert f"file '{path}' not found" in returned.content
+    assert not _pdf_parts(request)
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+@pytest.mark.parametrize("blocked", ["/uploads/report.pdf", "/uploads/report.pdf.txt"])
+async def test_workspace_pdf_redirect_respects_read_permissions(
+    monkeypatch: pytest.MonkeyPatch, blocked: str
+) -> None:
+    document = StateBackend()
+    path = "uploads/report.pdf"
+    pdf = b"%PDF-1.7\n"
+    document.write_bytes(path, pdf)
+    document.write_bytes(f"{path}.txt", b"first marker\nsecond marker\n")
+    monkeypatch.setattr(
+        "app.agents.capabilities.sandbox._capability.workspace_ruleset",
+        lambda: PermissionRuleset(
+            read=OperationPermissions(
+                default="allow", rules=[PermissionRule(pattern=blocked, action="deny")]
+            )
+        ),
+    )
+
+    request = await _read_workspace_pdf(document, path)
+
+    if blocked.endswith(".txt"):
+        [part] = _pdf_parts(request)
+        assert part.data == pdf
+    else:
+        [returned] = [part for part in request.parts if isinstance(part, ToolReturnPart)]
+        assert "Permission denied" in str(returned.content)
+        assert not _pdf_parts(request)
 
 
 class TestTheWorkspaceRefusesAnOffLimitsPath:
