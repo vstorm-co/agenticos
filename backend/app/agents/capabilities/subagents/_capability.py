@@ -33,7 +33,8 @@ which has a handle and no task - and it says what the sweep does not guarantee.
 """
 
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import AsyncGenerator, Callable, Sequence
+from contextlib import asynccontextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from typing import Any, cast
 
@@ -74,6 +75,7 @@ from app.agents.subagent_runtime import (
     ResumedDelegation,
     SubagentRuntime,
 )
+from app.core.logfire_setup import tracing_person
 
 logger = logging.getLogger(__name__)
 
@@ -426,19 +428,35 @@ class _LazyAgent:
     def __getattr__(self, name: str) -> Any:
         return getattr(self._built(), name)
 
-    def run(self, *args: Any, **kwargs: Any) -> Any:
-        """Run the delegate once, on its own deps. Returns the library's coroutine."""
+    def _delegate_args(
+        self, args: tuple[Any, ...], kwargs: dict[str, Any]
+    ) -> tuple[tuple[Any, ...], dict[str, Any]]:
         resumed = self._journal.resuming()
         if resumed is None:
-            return self._built().run(*args, **self._own_run(kwargs))
-        return self._built().run(None, **self._own_run(self._continuing(kwargs, resumed)))
+            return args, self._own_run(kwargs)
+        return (None,), self._own_run(self._continuing(kwargs, resumed))
 
-    def iter(self, *args: Any, **kwargs: Any) -> Any:
-        """The same, for the streamed path. Returns the library's async context manager."""
-        resumed = self._journal.resuming()
-        if resumed is None:
-            return self._built().iter(*args, **self._own_run(kwargs))
-        return self._built().iter(None, **self._own_run(self._continuing(kwargs, resumed)))
+    async def run(self, *args: Any, **kwargs: Any) -> Any:
+        """Scope the caller for the entire coroutine, including resumed calls."""
+        args, kwargs = self._delegate_args(args, kwargs)
+        with (
+            nullcontext()
+            if self._delegate.trace_content
+            else tracing_person(None, include_content=False)
+        ):
+            return await self._built().run(*args, **kwargs)
+
+    @asynccontextmanager
+    async def iter(self, *args: Any, **kwargs: Any) -> AsyncGenerator[Any]:
+        """Keep the caller's policy restricted while the library consumes the stream."""
+        args, kwargs = self._delegate_args(args, kwargs)
+        with (
+            nullcontext()
+            if self._delegate.trace_content
+            else tracing_person(None, include_content=False)
+        ):
+            async with self._built().iter(*args, **kwargs) as run:
+                yield run
 
     @staticmethod
     def _continuing(kwargs: dict[str, Any], resumed: ResumedDelegation) -> dict[str, Any]:

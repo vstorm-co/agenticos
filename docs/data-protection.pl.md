@@ -1,5 +1,5 @@
 ---
-source_sha: "de84eb98e1a1"
+source_sha: "4bb01a1a4e8d"
 ---
 
 # Ochrona danych { #data-protection }
@@ -24,6 +24,8 @@ Inwentarz capability uwzględnia też lokalnego coding agenta wybieranego dla ko
 Eksport danych osobowych zawiera nazwy plików i patche zadań kodujących z rozmów objętych eksportem; ich JSON wlicza się do limitu rozmiaru przed pobraniem. Zakończenie członkostwa w organizacji usuwa osobiste połączenia kodujące w tej samej transakcji. Ponowne dołączenie wymaga nowego połączenia i nowej zgody; nie przywraca poprzedniego uprawnienia.
 
 Eksport danych osobowych obejmuje także prywatne tablice zadań, wartości rekordów, zachowaną historię zmian i schematy kolumn oraz przeglądy dostępu ich rutyn z ustawieniem każdego narzędzia. Te dane JSON wliczają się do limitu rozmiaru eksportu. Wspólne tabele projektów, grup i organizacji nie są eksportowane tylko dlatego, że osoba utworzyła w nich zadanie.
+
+Eksport danych osobowych pokazuje wywołania narzędzi tak, jak widzi je na czacie osoba spoza konfiguracji agenta: wywołanie, które agent ukrywa, jest pomijane, a wywołanie `redacted` zachowuje nazwę i argumenty bez wyniku. Organizacja nadal może sięgnąć do całego wywołania przez manifest runa, gdy odpowiada na żądanie dostępu. Zobacz [Ukryte wywołania narzędzi](governance.md#hidden-tool-calls).
 
 ## Co wychodzi domyślnie { #nothing-leaves-by-default }
 
@@ -389,6 +391,8 @@ jest luką — i tak jest nazwany.
 | Noty prawne | Własne adresy Regulaminu i Polityki prywatności wdrożenia zastępują strony wbudowane | [Wdrożenie](deployment.md#identity) |
 
 ### Trace'y { #traces }
+
+Spany agenta zawierają jego nazwę. W pełnych śladach `user.id` wskazuje UUID osoby, która zainicjowała wykonanie, również w wywołaniach delegowanych. Atrybut jest pomijany dla anonimowych użytkowników, wykonań w imieniu agenta i przy `content: none`. AgenticOS ignoruje przychodzący kontekst śledzenia i pomija baggage w wychodzących nagłówkach HTTP.
 
 `instrument_pydantic_ai()` działa z domyślnym ustawieniem biblioteki, więc span
 trzyma wiadomość użytkownika, odpowiedź modelu oraz każdy argument i wynik

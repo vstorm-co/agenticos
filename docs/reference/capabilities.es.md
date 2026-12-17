@@ -1,5 +1,5 @@
 ---
-source_sha: "298ebb15a9bb"
+source_sha: "ee20b459e399"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -3205,6 +3205,13 @@ del propio provider cuando la da. Un resumen se omite cuando el run ya está en 
 tope, y uno que cruza un tope detiene el run antes de que salga la petición para la
 que se hizo.
 
+**Un run registra cada llamada a herramienta que hizo, se haya compactado lo que se haya compactado.**
+Una compactación a mitad de un run saca sus mensajes anteriores del historial con el
+que termina. Su transcripción, sus aprobaciones y lo que entrega a un paso de workflow
+o a un canal siguen mostrando cada una de sus llamadas con el resultado que devolvió,
+leídas de lo que la compactación reemplazó. Las llamadas de turnos anteriores no se
+vuelven a registrar.
+
 **El indicador que hay al lado no forma parte de esta vinculación.** Lo llena que
 estaba la ventana lo informa cada agent, compacte o no; consulta
 [lo lleno que está el context window](../governance.md#how-full-the-context-window-is).
@@ -3924,7 +3931,7 @@ cambiar cuatro cosas:
 | `config` | Validado contra el esquema de esa capability **al publicar**, no en tiempo de ejecución |
 | `approval` | `default` \ | `required` \ | `never` para cada herramienta que aporte la capability |
 | `tool_approval` | Lo mismo, por herramienta, sobrescribiendo `approval` |
-| `tool_overrides` | El `name` y la `description` que ve el modelo, por herramienta |
+| `tool_overrides` | Por herramienta: el `name` y la `description` que ve el modelo, y `ui_visibility`, quién ve sus llamadas |
 | `secret_id` | Qué secreto de la organización satisface un requisito de clave declarado |
 | `enabled` | Apagada sin perder la configuración |
 
@@ -3950,6 +3957,8 @@ mundo.
     desatendida sin que nada lo informe. Un id que ninguna capability así expone
 
 se rechaza al publicar, y también un nombre que ningún modelo podría llamar, o uno que ya tiene otra herramienta del agent: la de otra capability, o una que la propia plataforma añade, como `request_capability`. Tampoco puede un nombre nuevo empezar por `agenticos_`, el prefijo de las herramientas propias de la plataforma. Quién puede aprobar una llamada nunca depende de su nombre: el binding de la plataforma marca sus propias herramientas, y la llamada guarda esa marca cuando espera aprobación.
+
+`ui_visibility` decide qué ven las personas de las llamadas de una herramienta; el modelo siempre lee el resultado completo. `public`, el valor por defecto, lo muestra todo. `redacted` muestra el nombre y los argumentos de la llamada y sustituye su resultado por `[REDACTED]`. `private` omite la llamada. Quien puede ver la configuración del agent sigue viendo todas las llamadas, marcadas con una etiqueta. [Llamadas de herramientas ocultas](../governance.md#hidden-tool-calls) enumera todas las superficies a las que llega el ajuste.
 
 ## Scopes { #scopes }
 

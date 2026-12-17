@@ -486,6 +486,30 @@ async def test_an_audio_only_delta_has_no_caption():
     assert frames == []
 
 
+@pytest.mark.security
+async def test_a_private_call_runs_and_is_saved_without_a_step_on_the_call():
+    pump, frames, started, _ = _pump()
+    started.prepared.built.deps.tool_definitions["look_up_account"] = ToolIdentity(
+        ui_visibility="private"
+    )
+    for event in (
+        FunctionToolCallEvent(
+            part=ToolCallPart(tool_name="look_up_account", args={}, tool_call_id="c1")
+        ),
+        FunctionToolResultEvent(
+            part=ToolReturnPart(tool_name="look_up_account", content="42", tool_call_id="c1")
+        ),
+        PartEndEvent(index=2, part=SpeechPart(speaker="assistant", transcript="Done.")),
+        RealtimeTurnCompleteEvent(),
+    ):
+        await pump.handle(event, _SESSION)
+
+    assert not [data for kind, data in frames if kind == "tool"]
+    assert ("state", {"state": "tool_running"}) not in frames
+    [tool] = started.writer.assistant_turn.await_args.kwargs["tools"]
+    assert (tool.ui_visibility, tool.result) == ("private", "42")
+
+
 def _message(role: str, turn_id: str):
     from datetime import UTC, datetime
 

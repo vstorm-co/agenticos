@@ -148,6 +148,29 @@ frame for them would be a notice that appeared and vanished within a frame.
 The finish frame is sent in a `finally`: a summary that raised would otherwise
 leave a surface spinning for ever, and the run carries on either way.
 
+Both frames carry core's `reason`: `threshold` from the trigger, or
+`context_overflow` when the provider refused the request and core compacts before
+sending it again. Core also publishes `CompactionStartEvent` for every attempt,
+including each tier `tiered` passes over without summarising, so the frames are
+sent from the summary rather than from that event.
+
+## Tool calls a compaction took away
+
+`result.new_messages()` reads the history a run ended with, and a compaction
+partway through has removed the run's earlier messages from it. The runner reads a
+run's tool calls through `run_messages`, which puts back what each kept
+`CompactionRecord.summarized` holds from this run (`message.run_id`). Messages
+from an earlier run, or from a history stored before messages carried a run id,
+are left out: whoever made them recorded them. Clearing tool results keeps the
+message and replaces its content, so a result goes to the latest call before it
+with its id that has none yet, and a cleared copy finds its call answered.
+
+A provider that names every response's call `call_0` relies on
+`UniqueToolCallIds` renaming a reused id as it arrives. After a compaction the
+earlier call is no longer in the history the next request carries, so the
+capability keeps the run's used ids itself, and the stream renames by the
+history plus what the run's compactions replaced. Both pick the same id.
+
 ## Metering
 
 `SummarizingCompaction` writes its summary through an `Agent` it constructs

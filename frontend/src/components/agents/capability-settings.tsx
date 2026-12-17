@@ -48,6 +48,7 @@ import type {
   CapabilityToolContract,
   JsonSchema,
   ToolOverride,
+  ToolUIVisibility,
   ToolParameterSchema,
 } from "@/types/agents";
 import { acceptsKind, addressOf, secretIsOffered, secretIsRequired } from "@/types/secrets";
@@ -74,6 +75,12 @@ interface CapabilitySettingsProps {
 const APPROVAL_OPTIONS: { value: ApprovalMode; words: string }[] = [
   { value: "required", words: "approvalAlways" },
   { value: "never", words: "approvalNever" },
+];
+
+const VISIBILITY_OPTIONS: { value: ToolUIVisibility; words: string }[] = [
+  { value: "public", words: "callsShownAll" },
+  { value: "redacted", words: "callsShownArgs" },
+  { value: "private", words: "callsShownNone" },
 ];
 
 /** What approval comes out to once every rule has been applied: ask, or don't. */
@@ -1168,7 +1175,7 @@ function ToolRow({ binding, tool, contract, onChange, disabled, native, approval
         {changed && <Badge variant="secondary">{t("overridden")}</Badge>}
       </div>
 
-      <div className={cn("grid gap-3", approvals && "sm:grid-cols-2")}>
+      <div className={cn("grid gap-3 sm:grid-cols-2", approvals && "lg:grid-cols-3")}>
         <ToolField
           htmlFor={fieldId("name")}
           label={t("name2")}
@@ -1215,6 +1222,26 @@ function ToolRow({ binding, tool, contract, onChange, disabled, native, approval
             </Select>
           </ToolField>
         )}
+        <ToolField htmlFor={fieldId("visibility")} label={t("callsShown")} disabled={disabled}>
+          <Select
+            value={binding.tool_overrides[tool.id]?.ui_visibility ?? "public"}
+            disabled={disabled}
+            onValueChange={(value) =>
+              onChange(withToolVisibility(binding, tool.id, value as ToolUIVisibility))
+            }
+          >
+            <SelectTrigger id={fieldId("visibility")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {VISIBILITY_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {t(option.words)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </ToolField>
       </div>
 
       <ToolField
@@ -1394,8 +1421,27 @@ function isToolOverridden(binding: CapabilityBindingSpec, toolId: string): boole
   return (
     overrideFor(binding, toolId) !== undefined ||
     overriddenText(binding, toolId, "name") ||
-    overriddenText(binding, toolId, "description")
+    overriddenText(binding, toolId, "description") ||
+    binding.tool_overrides[toolId]?.ui_visibility !== undefined
   );
+}
+
+/** Shown to everyone is stored as the absence of a key, like every other default here. */
+function withToolVisibility(
+  binding: CapabilityBindingSpec,
+  toolId: string,
+  visibility: ToolUIVisibility,
+): CapabilityBindingSpec {
+  const { ui_visibility: _previous, ...rest } = binding.tool_overrides[toolId] ?? {};
+  const entry: ToolOverride =
+    visibility === "public" ? rest : { ...rest, ui_visibility: visibility };
+  const tool_overrides = { ...binding.tool_overrides };
+  if (Object.keys(entry).length === 0) {
+    delete tool_overrides[toolId];
+  } else {
+    tool_overrides[toolId] = entry;
+  }
+  return { ...binding, tool_overrides };
 }
 
 /** Following the capability is stored as the absence of a key, not as a value. */
@@ -1453,7 +1499,11 @@ function withoutToolOverride(
   // An emptied entry is not the same as no entry to `isDirty`, which compares
   // the spec on screen against the one the server holds - leaving `{}` behind
   // would mark the draft unsaved for as long as it stayed open.
-  if (remaining.name === undefined && remaining.description === undefined) {
+  if (
+    remaining.name === undefined &&
+    remaining.description === undefined &&
+    remaining.ui_visibility === undefined
+  ) {
     delete tool_overrides[toolId];
   } else {
     tool_overrides[toolId] = remaining;

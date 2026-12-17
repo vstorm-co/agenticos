@@ -42,6 +42,38 @@ def portable_connection_settings(
     )
 
 
+class ProjectContent(BaseModel):
+    """Only member-visible links. No grants, chat history or live workspace identity."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+
+    name: str = Field(min_length=1, max_length=120)
+    description: str | None = Field(default=None, max_length=500)
+    instructions: str = Field(default="", max_length=20_000)
+    default_agent_id: UUID | None = Field(default=None, json_schema_extra={"x-resource": "agent"})
+    main_workflow_id: UUID | None = Field(
+        default=None, json_schema_extra={"x-resource": "workflow"}
+    )
+    agents: tuple[UUID, ...] = Field(
+        default=(), max_length=500, json_schema_extra={"x-resource": "agent"}
+    )
+    workflows: tuple[UUID, ...] = Field(
+        default=(), max_length=500, json_schema_extra={"x-resource": "workflow"}
+    )
+    apps: tuple[UUID, ...] = Field(
+        default=(), max_length=500, json_schema_extra={"x-resource": "app"}
+    )
+    tables: tuple[UUID, ...] = Field(
+        default=(), max_length=500, json_schema_extra={"x-resource": "table"}
+    )
+
+    @model_validator(mode="after")
+    def linked_workflow(self) -> Self:
+        if self.main_workflow_id and self.main_workflow_id not in self.workflows:
+            raise ValueError("The main workflow must be linked to the project")
+        return self
+
+
 class ContextContent(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
 

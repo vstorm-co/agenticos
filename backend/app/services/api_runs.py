@@ -25,6 +25,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from functools import partial
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
@@ -230,6 +231,9 @@ class ApiRunService:
             self.db, [str(file_id) for file_id in job.file_ids], user_id=ctx.subject_id
         )
         runner = AgentRunnerService(self.db)
+        # As the synchronous call does: an agent with an `output_schema`
+        # answers with an object, which the request's result carries too.
+        structured: list[dict[str, Any]] = []
         output, run = await runner.execute(
             ctx,
             job.agent_id,
@@ -240,6 +244,7 @@ class ApiRunService:
             environment_id=job.environment_id,
             project_execution_target=job.project_execution_target,
             attachments=attachments,
+            structured=structured,
             reports_failure=True,
             # Asked from a record comment: the prompt quotes the thread, which
             # people with less access than the asker may have written.
@@ -255,6 +260,7 @@ class ApiRunService:
             run_id=run.id,
             conversation_id=job.conversation_id,
             output=output,
+            structured=structured[0] if structured else None,
             status=run.status,
             cost_usd=run.cost_usd,
             cost_is_partial=run.cost_is_partial,

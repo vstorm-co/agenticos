@@ -1,6 +1,6 @@
 [project]
 name = "agenticos"
-version = "1.125.0"
+version = "1.126.0"
 description = "OS for your agents."
 requires-python = ">=3.15"
 license = { text = "Apache-2.0" }
@@ -793,6 +793,7 @@ include = [
     # public surface filters at - so a toggle that fails open sends an agent's
     # reasoning to a stranger.
     "app/services/run_stream.py",
+    "app/services/tool_visibility.py",
     "app/services/run_reaper.py",
     "app/services/run_heartbeat.py",
     # Agent presence: a person's agents and what each is doing for them now.
@@ -1239,6 +1240,7 @@ include = [
     "app/repositories/artifact_share_request.py",
     "app/services/artifact.py",
     "app/services/artifact_actions.py",
+    "app/services/public_app.py",
     "app/services/app_agent_actions.py",
     "app/db/models/app_task.py",
     "app/schemas/app_task.py",
@@ -1953,6 +1955,7 @@ include = [
     # public surface filters at - so a toggle that fails open sends an agent's
     # reasoning to a stranger.
     "app/services/run_stream.py",
+    "app/services/tool_visibility.py",
     "app/services/run_reaper.py",
     "app/services/run_heartbeat.py",
     # Agent presence: a person's agents and what each is doing for them now.
@@ -2429,6 +2432,7 @@ include = [
     "app/repositories/artifact_share_request.py",
     "app/services/artifact.py",
     "app/services/artifact_actions.py",
+    "app/services/public_app.py",
     "app/services/app_agent_actions.py",
     "app/db/models/app_task.py",
     "app/schemas/app_task.py",

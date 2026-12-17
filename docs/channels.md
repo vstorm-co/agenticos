@@ -396,6 +396,8 @@ The last column is Teams (#1985), standing for the chat platforms beside them.
 WhatsApp (#2076) reads and sends files and voice notes, answers in one message and
 offers approvals and questions as buttons: see [WhatsApp](#whatsapp).
 
+Every surface applies the same rule to a tool call its agent hides, deciding it for each reader: see [Hidden tool calls](governance.md#hidden-tool-calls). On the socket, a hidden call's frames also carry `ui_visibility` and `agent_id`.
+
 | | `/chat` (dashboard) | Raw WebSocket | The public API | Teams |
 |---|---|---|---|---|
 | Streaming | yes | yes, filtered by what the operator shows | **no** — the POST is the non-streaming path; an SSE variant is a separate question | a message rewritten as the answer arrives |

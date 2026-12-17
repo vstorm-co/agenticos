@@ -30,6 +30,7 @@ from app.services.channels.base import (
     IncomingPress,
     PromptMessage,
 )
+from app.services.tool_visibility import shown_as
 from app.services.transcript import RecordedToolCall
 
 logger = logging.getLogger(__name__)
@@ -67,7 +68,11 @@ def next_steps_of(called: list[RecordedToolCall]) -> list[str]:
     the retry notice as its result rather than JSON, and offers nothing.
     """
     for call in reversed(called):
-        if call.renderer_name != SUGGEST_NEXT_STEPS or call.result is None:
+        if (
+            call.renderer_name != SUGGEST_NEXT_STEPS
+            or call.result is None
+            or shown_as(call.ui_visibility) is not None
+        ):
             continue
         try:
             steps = json.loads(call.result).get("steps")
@@ -84,6 +89,7 @@ def buttons_of(called: list[RecordedToolCall]) -> MessageButtons:
             call.tool_id == "offer_buttons"
             and call.renderer_name == "offer_buttons"
             and call.result
+            and shown_as(call.ui_visibility) is None
         ):
             try:
                 return TypeAdapter(MessageButtons).validate_json(call.result)

@@ -26,6 +26,7 @@ from app.db.models.agent import AgentKind
 from app.db.models.agent_run import PartialReason, RunStatus
 from app.db.models.resource_grant import Visibility
 from app.schemas.base import BaseSchema
+from app.schemas.mcp_connection import McpPersonalField
 from app.schemas.promotion_gate import PromotionOverrideRead
 from app.schemas.resource_grant import AudienceChoice
 
@@ -236,6 +237,10 @@ class AgentRead(BaseSchema):
             "endpoints answer with the default rather than paying a count nobody reads."
         ),
     )
+    my_departments: list[str] = Field(
+        default_factory=list,
+        description="Departments the current member belongs to that have a grant on this resource.",
+    )
     shared_groups: list[str] = Field(
         default_factory=list,
         description=(
@@ -277,6 +282,13 @@ class AgentRead(BaseSchema):
         description=(
             "The explicit context window in tokens, set in the published compaction binding. "
             "Null when the binding leaves the window to the model. Filled by the listing."
+        ),
+    )
+    hides_tool_calls: bool = Field(
+        default=False,
+        description=(
+            "Whether the published version hides some tool calls from the people using it. "
+            "Asking about every tool then needs permission to view the configuration."
         ),
     )
     can_view_configuration: bool = False
@@ -395,6 +407,13 @@ class AgentCard(BaseSchema):
     can_edit: bool = False
     can_publish: bool = False
     can_view_configuration: bool
+    hides_tool_calls: bool = Field(
+        default=False,
+        description=(
+            "Whether the published version hides some tool calls from the people using it. "
+            "Asking about every tool then needs permission to view the configuration."
+        ),
+    )
     starters: list[str] = Field(default_factory=list)
 
 
@@ -938,6 +957,9 @@ class McpCatalogCheck(BaseSchema):
 class McpCatalogEntry(BaseSchema):
     """One connectable MCP server, curated, mirrored or custom."""
 
+    personal_fields: tuple[McpPersonalField, ...] = ()
+    field_revision: str | None = None
+
     key: str
     name: str
     description: str
@@ -1238,6 +1260,10 @@ class RunStep(BaseSchema):
     tool_name: str
     tool_id: str | None = None
     presentation_kind: Literal["draft", "generic", "platform"] | None = None
+    ui_visibility: Literal["redacted", "private"] | None = Field(
+        default=None,
+        description="How the agent's author hid this call; null for a public call.",
+    )
     args: dict[str, Any] = Field(default_factory=dict)
     result: str | None = Field(
         default=None,
@@ -1256,6 +1282,10 @@ class SettledCall(BaseSchema):
         description="The step a surface already drew, which is the one to update rather than add."
     )
     result: str
+    ui_visibility: Literal["redacted", "private"] | None = Field(
+        default=None,
+        description="How the agent's author hid this call; null for a public call.",
+    )
 
 
 class SettledDelegation(BaseSchema):

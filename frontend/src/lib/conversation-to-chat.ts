@@ -9,6 +9,7 @@ import type {
   MessageReply,
   ReactionGroup,
   ToolCall,
+  ToolUIVisibilityStamp,
   TurnFileSource,
 } from "@/types";
 
@@ -21,6 +22,7 @@ export interface RawToolCall {
   tool_name: string;
   tool_id?: string | null;
   presentation_kind?: "draft" | "generic" | "platform" | null;
+  ui_visibility?: ToolUIVisibilityStamp | null;
   args: Record<string, unknown>;
   result?: unknown;
   status: string;
@@ -74,6 +76,7 @@ export interface RawMessage {
   run_step_names?: string[];
   run_status?: string | null;
   run_error?: string | null;
+  run_waiting_reason?: string | null;
   run_duration_ms?: number | null;
   run_started_at?: string | null;
   /** The version number of the frozen spec that produced it. */
@@ -236,6 +239,7 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     name: tc.tool_name,
     tool_id: tc.tool_id,
     presentation_kind: tc.presentation_kind,
+    ui_visibility: tc.ui_visibility ?? null,
     args: tc.args,
     result: tc.result,
     status: replayedStatus(tc.status, msg.run_status),
@@ -289,6 +293,8 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     ),
     runStepNames: msg.run_step_names?.length ? msg.run_step_names : undefined,
     runError: msg.run_status === "failed" ? (msg.run_error ?? undefined) : undefined,
+    runWaitingReason:
+      msg.run_status === "awaiting_approval" ? (msg.run_waiting_reason ?? undefined) : undefined,
     turnId: msg.turn_id ?? undefined,
     interrupted: msg.interrupted === true || undefined,
     runDurationMs: msg.run_duration_ms ?? undefined,

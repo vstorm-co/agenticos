@@ -1234,7 +1234,11 @@
     "attachmentReaderMissing": "Máy chủ trình phân tích không còn khả dụng",
     "attachmentReaderOrganization": "Theo cài đặt của tổ chức",
     "attachmentReaderHint": "Thứ đọc tài liệu đính kèm trong các cuộc chat của tác nhân này thay cho lựa chọn của tổ chức. Máy chủ trình phân tích được kiểm tra khi xuất bản tác nhân.",
-    "profileSettings": "Cài đặt hồ sơ"
+    "profileSettings": "Cài đặt hồ sơ",
+    "callsShown": "Hiển thị trong chat",
+    "callsShownAll": "Tất cả",
+    "callsShownArgs": "Tên và đối số, không có kết quả",
+    "callsShownNone": "Không gì cả"
   },
   "auth": {
     "agreeToTerms": "Khi tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.",
@@ -1618,6 +1622,8 @@
       "permissionsSection": "Quyền",
       "waiverPermission": "Bạn cần có quyền quyết định phê duyệt để dùng chế độ này. Hãy hỏi quản trị viên tổ chức.",
       "waiverOrg": "Tổ chức của bạn đã tắt chế độ này. Có thể bật lại trong mục Budget và phê duyệt.",
+      "askAllLocked": "Agent này ẩn một số lệnh gọi công cụ, nên chế độ “Hỏi về mọi thứ” chỉ dành cho người được xem cấu hình của agent.",
+      "askAllStillWaiting": "Vẫn đang chờ: người đã bật “Hỏi về mọi thứ” không còn được xem cấu hình của agent này, nên các lệnh gọi đã quyết định không thể tiếp tục. Hãy dừng run hoặc xin quyền xem cấu hình.",
       "waiverUnknown": "Cài đặt phê duyệt của tổ chức chưa khả dụng. Hãy thử lại khi tổ chức đã tải xong.",
       "waiverSettings": "Mở cài đặt phê duyệt",
       "toolsTab": "Công cụ & tệp",
@@ -2411,7 +2417,10 @@
       "presentedFile": "Đã hiển thị tệp",
       "openingPicture": "Đang mở hình ảnh",
       "documentPicture": "Hình ảnh trong tài liệu",
-      "documentPictureFrom": "{document}, trang {page}"
+      "documentPictureFrom": "{document}, trang {page}",
+      "resultHidden": "Đã ẩn kết quả",
+      "hiddenFromOthers": "Ẩn với người khác",
+      "resultHiddenFromOthers": "Ẩn kết quả với người khác"
     },
     "turnWasStopped": "đã dừng",
     "unfavourite": "Bỏ khỏi mục yêu thích",
@@ -5444,6 +5453,19 @@
     "weDoNotTrainOnCustomerData": "<b>Chúng tôi không huấn luyện trên Dữ liệu khách hàng của bạn.</b> Chấm hết."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Máy chủ cá nhân",
+      "new": "Máy chủ mới",
+      "hint": "Mỗi thành viên nhập thông tin xác thực riêng. Hãy thiết lập các trường và đặt ít nhất một trường bắt buộc.",
+      "variable": "Biến",
+      "header": "Tiêu đề HTTP",
+      "help": "Gợi ý",
+      "required": "Bắt buộc",
+      "masked": "Ẩn",
+      "add": "Thêm trường",
+      "reauthorize": "Thay đổi hoặc xóa cấu hình sẽ thu hồi thông tin xác thực hiện tại. Thành viên phải kết nối lại.",
+      "publish": "Xuất bản"
+    },
     "accessToken": "Token truy cập",
     "accountsOnThisServer": "Từng tài khoản được kết nối với server này, và nơi có thể dùng chúng.",
     "addCustomServer": "Thêm server tuỳ chỉnh",
@@ -5641,7 +5663,37 @@
     "title": "Thành viên",
     "you": "(bạn)"
   },
+  "explore": {
+    "title": "Khám phá",
+    "description": "Tìm tác nhân và ứng dụng có sẵn.",
+    "all": "Tất cả",
+    "pinned": "Đã ghim",
+    "recent": "Dùng gần đây",
+    "mine": "Phòng ban của tôi",
+    "organization": "Toàn tổ chức",
+    "search": "Tìm tác nhân và ứng dụng",
+    "types": "Tất cả loại",
+    "agents": "Tác nhân",
+    "apps": "Ứng dụng",
+    "department": "Tất cả phòng ban",
+    "category": "Tất cả danh mục",
+    "tag": "Tất cả thẻ",
+    "clear": "Xóa bộ lọc",
+    "failed": "Không tải được danh mục.",
+    "noPins": "Ghim tác nhân hoặc ứng dụng tại đây và trên thanh bên.",
+    "empty": "Không có kết quả",
+    "agent": "Tác nhân",
+    "app": "Ứng dụng",
+    "pin": "Ghim {name}",
+    "unpin": "Bỏ ghim {name}",
+    "appFallback": "Ứng dụng đã xuất bản",
+    "chat": "Bắt đầu trò chuyện",
+    "open": "Mở",
+    "direct": "Quyền truy cập cá nhân",
+    "searchAgents": "Tìm tác nhân"
+  },
   "nav": {
+    "explore": "Khám phá",
     "accountActivity": "Hoạt động tài khoản",
     "members": "Thành viên",
     "roles": "Vai trò",
@@ -5819,6 +5871,10 @@
       "improvement-session": {
         "title": "Xem qua phiên này",
         "body": "Xem từng bước đã làm gì: các câu hỏi, câu trả lời hiện tại, kết quả, và việc xuất bản thay đổi gì ở nơi mọi người dùng agent."
+      },
+      "import-project": {
+        "title": "Sao chép dự án",
+        "body": "Chọn Nhập dự án để tạo bản sao riêng tư từ một gói."
       },
       "create-project-tracker": {
         "title": "Thiết lập một trình theo dõi dự án?",
@@ -6342,6 +6398,10 @@
         "title": "Bắt đầu từ mẫu",
         "body": "Hai mươi tám agent dựng sẵn theo ngành. Cài một agent sẽ tạo bản nháp với các skill đã được gắn sẵn."
       },
+      "explore": {
+        "title": "Khám phá",
+        "body": "Tìm theo tên hoặc phòng ban. Ghim tác nhân và ứng dụng vào thanh bên trên thiết bị này."
+      },
       "artifacts-list": {
         "title": "Trang đã xuất bản",
         "body": "Các báo cáo và bảng điều khiển mà agent của bạn đã xuất bản. Mở để xem, chọn phiên bản cũ hơn, chia sẻ với đồng nghiệp hoặc tạo liên kết công khai."
@@ -6554,6 +6614,10 @@
       "agent-identity": {
         "title": "Đặt tên dễ nhận biết",
         "body": "Mở menu ba chấm và chọn Chi tiết để sửa tên, mô tả, danh mục và thẻ. Đổi tên vẫn giữ nguyên handle mà các agent khác dùng."
+      },
+      "projects-import": {
+        "title": "Sao chép dự án",
+        "body": "Chọn Nhập dự án để tạo bản sao riêng tư từ một gói."
       },
       "projects-new": {
         "title": "Bắt đầu một dự án",
@@ -6910,6 +6974,10 @@
       "project-tracking": {
         "title": "Giữ dự án đúng tiến độ",
         "body": "Chọn Theo dõi dự án tự động. Xem xét một agent nguồn đã xuất bản và các tài khoản của nó trước khi xuất bản rõ ràng một trình theo dõi riêng tư cập nhật bảng công việc của dự án theo lịch."
+      },
+      "flow-project-import-review": {
+        "title": "Xem các tài nguyên liên kết",
+        "body": "Chọn tệp ZIP, YAML hoặc JSON. Trước khi nhập, hãy xem các tài nguyên cần tạo, dùng lại hoặc bỏ qua."
       },
       "flow-project-tracker-create": {
         "title": "Thiết lập một trình theo dõi dự án?",
@@ -14671,6 +14739,20 @@
     },
     "lightTheme": "Dùng giao diện app sáng",
     "darkTheme": "Dùng giao diện app tối",
+    "visitorTitle": "Quyền của khách",
+    "visitorEnabled": "Tương tác",
+    "visitorViewer": "Chỉ xem",
+    "visitorStop": "Tắt chạy",
+    "visitorWarning": "Bất kỳ ai có liên kết đều có thể chạy quy trình với quyền của bạn và xem kết quả. Hãy kiểm tra quy trình, tài khoản đã kết nối và chi phí trước.",
+    "visitorAction": "Quy trình",
+    "visitorRate": "Số lần chạy mỗi phút",
+    "visitorRetention": "Lưu giữ (giờ)",
+    "visitorUpload": "Cho phép tải tệp lên",
+    "visitorTypes": "Phần mở rộng tệp",
+    "visitorCount": "Số tệp tối đa",
+    "visitorLimit": "Tổng kích thước (MB)",
+    "visitorResults": "Cho phép xem trước và tải kết quả",
+    "visitorEnable": "Bật chạy công khai",
     "linkSettings": "Cài đặt liên kết",
     "passwordProtected": "Được bảo vệ bằng mật khẩu",
     "expiresOn": "Hết hạn {date}",
@@ -14688,6 +14770,18 @@
       "aProject": "một dự án",
       "chooseFiles": "Chọn tệp",
       "chooseFile": "Chọn một tệp",
+      "filing": "Dự án đích",
+      "filingWhy": "Tạo tác vụ khi thành viên thêm tệp vào quy trình này. Có thể dùng trường đầu ra để đặt tên thư mục con.",
+      "manual": "Chọn tác vụ thủ công",
+      "groupBy": "Trường đầu ra (tùy chọn)",
+      "layout": "Bố trí tệp",
+      "flatFiles": "Lưu tệp cùng nhau",
+      "separateFiles": "Tách đầu vào và kết quả",
+      "collision": "Nếu thư mục đã tồn tại",
+      "timestamp": "Tạo thư mục con có dấu thời gian",
+      "stopCollision": "Dừng lưu tệp",
+      "saveFiling": "Lưu đích",
+      "automaticWhy": "Thêm tệp sẽ tạo tác vụ trong dự án này. Quy trình sẽ điền tên thư mục trong dấu ngoặc nhọn.",
       "chooseWhy": "Trang yêu cầu điều này. Những gì bạn thêm được nhiệm vụ \"{task}\" giữ lại và dùng cho lần chạy tiếp theo.",
       "fromComputer": "Từ máy tính",
       "fromProject": "Từ dự án",
@@ -31642,6 +31736,14 @@
     "zipTooLarge": "Gói ZIP không được vượt quá 512 MiB.",
     "noTransferSelected": "Chưa chọn lượt chuyển",
     "noReviewedTransfer": "Chưa chọn lượt chuyển đã xem xét",
+    "exportProjectTitle": "Xuất dự án",
+    "importProjectTitle": "Nhập dự án",
+    "openProject": "Mở dự án",
+    "exportProjectDescription": "Chọn nội dung cho bản sao dự án riêng tư.",
+    "projectRootDefinition": "Cài đặt dự án · bắt buộc",
+    "projectFiles": "Tệp dự án",
+    "projectFilesHint": "Chọn tối đa 500 tệp. Kiểm tra dữ liệu bí mật trong từng tệp trước khi xuất.",
+    "projectFilesUnavailable": "Danh sách tệp chưa đầy đủ. Bạn vẫn có thể xuất cấu hình.",
     "exportWorkflowTitle": "Xuất quy trình",
     "exportWorkflowDescription": "Chọn định nghĩa quy trình và nội dung liên kết cần đưa vào.",
     "workflowRootDefinition": "Định nghĩa quy trình · bắt buộc",
@@ -31655,6 +31757,8 @@
     "layerDefinition": "Định nghĩa",
     "layerSkillFiles": "Tệp skill",
     "layerContext": "Nội dung ngữ cảnh",
+    "usePublished": "Dùng tác nhân và quy trình đã xuất bản thay cho bản nháp",
+    "layerRecords": "Bản ghi của bảng (chỉ ZIP)",
     "layerOriginals": "Tài liệu gốc",
     "layerParsedText": "Bản chụp văn bản đã phân tích",
     "unavailableLayer": "Lớp nội dung không khả dụng",
