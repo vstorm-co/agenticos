@@ -23,6 +23,10 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from pydantic_ai.messages import ModelMessage, ModelRequest, SystemPromptPart
 from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.usage import RequestUsage
@@ -290,6 +294,50 @@ async def _run(
         steering=steering,
         on_sandbox_wait=on_sandbox_wait,
     )
+
+
+async def test_socket_turns_store_distinct_exported_traces() -> None:
+    provider = TracerProvider()
+    exporter = InMemorySpanExporter()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    tracer = provider.get_tracer(__name__)
+    first, second = _prepared(), _prepared()
+    first.built.agent.instrument = second.built.agent.instrument = None
+    observed: dict[uuid.UUID, int] = {}
+
+    async def finish(prepared: PreparedRun, **kwargs: object) -> None:
+        observed[prepared.run.id] = trace.get_current_span().get_span_context().trace_id
+
+    async def turn(prepared: PreparedRun) -> None:
+        async def stream(agent_run: object) -> None:
+            with tracer.start_as_current_span(str(prepared.run.id)):
+                await asyncio.sleep(0)
+
+        await _run(_db(), stream=stream)
+        assert trace.get_current_span() is socket
+
+    with (
+        tracer.start_as_current_span("socket") as socket,
+        patch("app.agents.observability.trace.get_tracer", provider.get_tracer),
+        _runner(first) as runner,
+    ):
+        runner.prepare.side_effect = [first, second]
+        runner.finish.side_effect = finish
+        await asyncio.gather(asyncio.create_task(turn(first)), asyncio.create_task(turn(second)))
+        assert trace.get_current_span() is socket
+
+    spans = exporter.get_finished_spans()
+    socket_context = socket.get_span_context()
+    assert len(set(observed.values())) == 2
+    for prepared in (first, second):
+        child = next(span for span in spans if span.name == str(prepared.run.id))
+        assert child.context is not None
+        trace_id = observed[prepared.run.id]
+        assert trace_id == child.context.trace_id
+        assert trace_id != socket_context.trace_id
+        root = next(span for span in spans if span.context == child.parent)
+        assert root.parent is None
+        assert [link.context for link in root.links] == [socket_context]
 
 
 class TestKeepingASummary:
