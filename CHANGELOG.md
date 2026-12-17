@@ -19,11 +19,30 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- Text the agent's publisher did not write can no longer override the agent's
+  instructions. Project instructions, skills, injected context files, the
+  person's details and their local instruction files go to the model as the
+  user's request. MCP server instructions and the list of delegates go as
+  information only. The agent's instructions and the exposure's instructions
+  stay the system prompt. The run manifest names each source and its level,
+  never its text. A realtime voice call is unchanged. See
+  [instruction authority](docs/security.md#instruction-authority). (#3562)
+
 ### Fixed
 
 - Project chat menus hide Rename, Archive, Restore, and Delete from teammates
   who did not start the chat. A refused deletion reports that the action failed
   (#4211).
+
+### Upgrading
+
+- An agent that relied on an MCP server's instructions as commands now treats
+  them as information. Move any instruction the agent must follow into the
+  agent's own instructions. A run paused before the upgrade keeps its earlier
+  turns as they were sent, and states each skill it read again at the new level
+  when it continues.
 
 ## [1.126.0] - 2026-12-16
 

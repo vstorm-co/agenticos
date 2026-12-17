@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "3205c805c95c"
+source_sha: "bce3c3e0a419"
 ---
 
 # Proyectos { #projects }
@@ -107,7 +107,7 @@ explícitas de archivos del proyecto siempre usan el proyecto.
 
 | Área | Valor predeterminado y efecto |
 |---|---|
-| Contexto del proyecto | Archivos compartidos e instrucciones de referencia; se mantienen las reglas del agente y la plataforma |
+| Contexto del proyecto | Archivos compartidos e instrucciones de referencia, enviados en el nivel `user` por debajo de las reglas del agent y de la plataforma ([autoridad de las instrucciones](security.md#instruction-authority)) |
 | Workspace del agente | Predeterminado para archivos generales y comandos; conserva las herramientas configuradas |
 | Ejecutor del proyecto | Destino adicional para trabajar directamente con archivos de proyectos con sandbox |
 | Solo almacenar archivos | Herramientas de archivos sin shell; no hay ejecutor del proyecto |
