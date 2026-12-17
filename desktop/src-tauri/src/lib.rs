@@ -60,12 +60,14 @@ mod updater;
 mod webview_profile;
 mod widgets;
 
+use std::collections::HashSet;
 #[cfg(target_os = "macos")]
 use std::fs;
+use std::future::Future;
 #[cfg(target_os = "macos")]
 use std::io::ErrorKind;
 use std::net::{TcpStream, ToSocketAddrs};
-use std::sync::{mpsc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use agenticos_shell_core::device::{Endpoints, EndpointsAnswer};
@@ -118,6 +120,7 @@ const LOCAL_STOP: &str = "local-stop";
 const LOCAL_UPDATE: &str = "local-update";
 const PROBE_TIMEOUT: Duration = Duration::from_secs(1);
 const PROBE_DEADLINE: Duration = Duration::from_secs(2);
+const OAUTH_DISCOVERY_TIMEOUT: Duration = Duration::from_secs(10);
 const PENDING_SCREENSHOT_TTL: Duration = Duration::from_secs(120);
 /// Where the traffic lights sit on macOS: inset into the console's own sidebar
 /// header, vertically centred on its 56px row, the way Finder and Notes put them.
@@ -1063,9 +1066,9 @@ fn is_desktop_oauth_start(console: &Url, api: Option<&Url>, url: &Url) -> bool {
         && (url.origin() == console.origin() || api.is_some_and(|api| url.origin() == api.origin()))
 }
 
-async fn fetch_oauth_api_url(discovery_url: Url) -> Option<Url> {
+async fn fetch_oauth_endpoints(discovery_url: Url) -> Option<EndpointsAnswer> {
     let client = reqwest::Client::builder()
-        .timeout(PROBE_DEADLINE)
+        .timeout(OAUTH_DISCOVERY_TIMEOUT)
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .ok()?;
@@ -1073,23 +1076,68 @@ async fn fetch_oauth_api_url(discovery_url: Url) -> Option<Url> {
     if !response.status().is_success() {
         return None;
     }
-    let answer: EndpointsAnswer = response.json().await.ok()?;
-    browser_consent_url(&answer.api_url).ok()
+    response.json().await.ok()
 }
 
-fn discover_oauth_api_url(console: &Url) -> Option<Url> {
-    // The WebView needs its navigation decision synchronously. Run the request
-    // on the native runtime and wait only for the probe deadline.
-    let discovery_url = Endpoints::discovery_url(console);
-    let (send, receive) = mpsc::channel();
+type OAuthNavigationRetries = Arc<Mutex<HashSet<(String, Url)>>>;
+
+fn oauth_navigation<F: Future<Output = Option<EndpointsAnswer>> + Send + 'static>(
+    url: &Url,
+    retries: &OAuthNavigationRetries,
+    connection: impl Fn() -> Option<(Url, String)> + Send + 'static,
+    discover: impl FnOnce(Url) -> F + Send + 'static,
+    open_browser: impl FnOnce(Url, String) + Send + 'static,
+    resume: impl FnOnce(Url) -> bool + Send + 'static,
+) -> bool {
+    if !is_desktop_oauth_candidate(url) {
+        return true;
+    }
+    let Some((console, revision)) = connection() else {
+        return true;
+    };
+    let handoff = |url: &Url| {
+        let nonce = mint_nonce();
+        open_browser(external_sign_in_url(url, &nonce), nonce);
+    };
+    if is_desktop_oauth_start(&console, None, url) {
+        handoff(url);
+        return false;
+    }
+    let retry = (revision.clone(), url.clone());
+    if retries.lock().expect("OAuth navigation retries").remove(&retry) {
+        return true;
+    }
+
+    // Cancel this navigation now. A verified login goes to the browser, and
+    // an unrelated URL gets one pass through the callback when we resume it.
+    let retries = Arc::clone(retries);
+    let url = url.clone();
     tauri::async_runtime::spawn(async move {
-        let _ = send.send(fetch_oauth_api_url(discovery_url).await);
+        let api = discover(Endpoints::discovery_url(&console))
+            .await
+            .and_then(|answer| browser_consent_url(&answer.api_url).ok());
+        if connection() != Some((console.clone(), revision)) {
+            return;
+        }
+        let Some(api) = api else {
+            eprintln!("Could not start sign-in: the console's API address could not be verified. Try again.");
+            return;
+        };
+        if is_desktop_oauth_start(&console, Some(&api), &url) {
+            handoff(&url);
+        } else {
+            retries.lock().expect("OAuth navigation retries").insert(retry.clone());
+            if !resume(url) {
+                retries.lock().expect("OAuth navigation retries").remove(&retry);
+            }
+        }
     });
-    receive.recv_timeout(PROBE_DEADLINE).ok().flatten()
+    false
 }
 
 fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow> {
     let handle = app.clone();
+    let oauth_retries = OAuthNavigationRetries::default();
     let appearance = settings::current(app).appearance;
     let version = app.package_info().version.to_string();
     let mut builder = webview_profile::window(app, WINDOW, url)?
@@ -1106,39 +1154,39 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
         // what keeps the desktop from showing through before the page paints.
         .transparent(appearance::VIBRANCY)
         .background_color(loading_color(appearance, Theme::Light))
-        // The one navigation this window refuses. Everything else - including
-        // the provider's *return* to the console - loads here as it always did.
         .on_navigation(move |url| {
-            let before = settings::current(&handle);
-            let Some(console) = before.server_url.as_ref() else {
-                return true;
-            };
-            if !is_desktop_oauth_start(console, None, url) {
-                if !is_desktop_oauth_candidate(url) {
-                    return true;
-                }
-                let api = discover_oauth_api_url(console);
-                let current = settings::current(&handle);
-                if current.server_url.as_ref() != Some(console)
-                    || current.connection_revision != before.connection_revision
-                    || !is_desktop_oauth_start(console, api.as_ref(), url)
-                {
-                    return true;
-                }
-            }
-            if let Err(error) = handle.state::<SignInProof>().clear() {
-                eprintln!("Could not start sign-in: {error}");
-                return false;
-            }
-            let nonce = mint_nonce();
-            if let Ok(mut pending) = handle.state::<PendingSignIn>().0.lock() {
-                *pending = Some(nonce.clone());
-            }
-            let opened = external_sign_in_url(url, &nonce);
-            if let Err(e) = handle.opener().open_url(opened.as_str(), None::<&str>) {
-                eprintln!("Could not open the sign-in in your browser: {e}");
-            }
-            false
+            let settings_handle = handle.clone();
+            let browser_handle = handle.clone();
+            let window_handle = handle.clone();
+            oauth_navigation(
+                url,
+                &oauth_retries,
+                move || {
+                    let settings = settings::current(&settings_handle);
+                    settings.server_url.map(|url| (url, settings.connection_revision))
+                },
+                fetch_oauth_endpoints,
+                move |opened, nonce| {
+                    if let Err(error) = browser_handle.state::<SignInProof>().clear() {
+                        eprintln!("Could not start sign-in: {error}");
+                        return;
+                    }
+                    if let Ok(mut pending) = browser_handle.state::<PendingSignIn>().0.lock() {
+                        *pending = Some(nonce);
+                    }
+                    if let Err(e) = browser_handle.opener().open_url(opened.as_str(), None::<&str>) {
+                        eprintln!("Could not open the sign-in in your browser: {e}");
+                    }
+                },
+                move |url| {
+                    window_handle.get_webview_window(WINDOW).is_some_and(|window| {
+                        window
+                            .navigate(url)
+                            .map_err(|error| eprintln!("Could not resume navigation: {error}"))
+                            .is_ok()
+                    })
+                },
+            )
         });
     if is_first_window(app) {
         if let Some(monitor) = app.primary_monitor()? {
@@ -2007,18 +2055,86 @@ mod tests {
 
     #[test]
     fn split_origin_microsoft_login_is_handed_to_the_browser() {
-        let console = Url::parse("https://console.example.test").unwrap();
-        let api = Url::parse("https://api.example.test").unwrap();
-        let login = api.join("/api/v1/oauth/microsoft/login?invitation_handle=abc").unwrap();
+        use std::sync::mpsc;
 
-        assert!(super::is_desktop_oauth_start(&console, Some(&api), &login));
+        let console = Url::parse("https://console.example.test/pl/").unwrap();
+        let login = Url::parse("https://api.example.test/api/v1/oauth/microsoft/login?invitation_handle=abc").unwrap();
+        let (respond, ready) = tokio::sync::oneshot::channel();
+        let (opened, browser) = mpsc::channel();
 
-        let verifier = super::mint_nonce();
-        let opened = super::external_sign_in_url(&login, &verifier);
+        assert!(!super::oauth_navigation(
+            &login,
+            &Default::default(),
+            move || Some((console.clone(), "connection".into())),
+            move |url| async move {
+                assert_eq!(url.as_str(), "https://console.example.test/api/public/endpoints");
+                ready.await.unwrap();
+                Some(super::EndpointsAnswer {
+                    api_url: "https://api.example.test".into(),
+                    ws_url: "wss://api.example.test".into(),
+                })
+            },
+            move |url, verifier| opened.send((url, verifier)).unwrap(),
+            |_| panic!("A verified login must stay out of the WebView"),
+        ));
+        // Discovery can only complete after the native callback returns.
+        respond.send(()).unwrap();
+        let (opened, verifier) = browser.recv_timeout(Duration::from_secs(5)).unwrap();
         let challenge = agenticos_shell_core::sign_in_challenge(&verifier);
         assert_eq!(
             opened.as_str(),
             format!("{login}&client=desktop&desktop_nonce={challenge}")
+        );
+    }
+
+    #[test]
+    fn desktop_oauth_navigation_resumes_only_after_discovering_an_unrelated_origin() {
+        use std::sync::mpsc;
+
+        let connection = || Some((Url::parse("https://console.example.test").unwrap(), "connection".into()));
+        let login = Url::parse("https://other.example.test/api/v1/oauth/microsoft/login").unwrap();
+        let retries = super::OAuthNavigationRetries::default();
+        let (resume, resumed) = mpsc::channel();
+        assert!(!super::oauth_navigation(
+            &login,
+            &retries,
+            connection,
+            |_| async {
+                Some(super::EndpointsAnswer {
+                    api_url: "https://api.example.test".into(),
+                    ws_url: "wss://api.example.test".into(),
+                })
+            },
+            |_, _| panic!("An unrelated URL must stay in the WebView"),
+            move |url| resume.send(url).is_ok(),
+        ));
+        assert_eq!(resumed.recv_timeout(Duration::from_secs(5)).unwrap(), login);
+        assert!(super::oauth_navigation(
+            &login,
+            &retries,
+            connection,
+            |_| async { panic!("Resuming navigation must not repeat discovery") },
+            |_, _| panic!("An unrelated URL must stay in the WebView"),
+            |_| panic!("Navigation was already resumed"),
+        ));
+
+        let (open, opened) = mpsc::channel();
+        let (resume, resumed) = mpsc::channel();
+        assert!(!super::oauth_navigation(
+            &login,
+            &retries,
+            connection,
+            |_| async { None },
+            move |url, _| open.send(url).unwrap(),
+            move |url| resume.send(url).is_ok(),
+        ));
+        assert_eq!(
+            opened.recv_timeout(Duration::from_secs(5)),
+            Err(mpsc::RecvTimeoutError::Disconnected)
+        );
+        assert_eq!(
+            resumed.recv_timeout(Duration::from_secs(5)),
+            Err(mpsc::RecvTimeoutError::Disconnected)
         );
     }
 
