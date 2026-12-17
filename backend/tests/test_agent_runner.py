@@ -83,6 +83,7 @@ from app.agents.computer_on_use import RequestComputerOnUse
 from app.agents.connect_on_use import ConnectionRequest, ConnectOnUse
 from app.agents.deps import AgentDeps
 from app.agents.failures import OUTPUT_RETRIES, SCHEMA_MISMATCH
+from app.agents.instruction_authority import STANDING_TEXTS_RESOURCE
 from app.agents.isolation import InterceptedCall, RecordedCall, RunIsolation, ToolRecording
 from app.agents.loop_guard import ToolLoopStopped
 from app.agents.memory_scope import may_inject_memory, memory_owner_key
@@ -426,7 +427,15 @@ def _parked_run(**overrides):
 
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    "checkpoint", ["current", "legacy-linked", "legacy-unlinked", "cancelled", "cancelled-unlinked"]
+    "checkpoint",
+    [
+        "current",
+        "legacy-linked",
+        "legacy-unlinked",
+        "cancelled",
+        "cancelled-unlinked",
+        "no-exporter",
+    ],
 )
 async def test_resumed_run_keeps_its_trace(checkpoint: str) -> None:
     provider = TracerProvider()
@@ -458,9 +467,16 @@ async def test_resumed_run_keeps_its_trace(checkpoint: str) -> None:
         prepared.built.usage_limits = UsageLimits()
         prepared.built.agent.run = model_call(name)
 
+    first.built.logfire_project_url = "https://logfire.example/original"
+    if checkpoint == "no-exporter":
+        resumed.built.agent.instrument = False
+        resumed.built.logfire_project_url = None
+
     async def persist(db: object, **values: object) -> MagicMock:
         run.status = values["status"]
-        run.logfire_trace_id = values["logfire_trace_id"]
+        if values["logfire_trace_id"] is not None:
+            run.logfire_trace_id = values["logfire_trace_id"]
+            run.logfire_project_url = values["logfire_project_url"]
         run.paused_state = values["paused_state"]
         return run
 
@@ -528,6 +544,12 @@ async def test_resumed_run_keeps_its_trace(checkpoint: str) -> None:
     roots = [span for span in spans if span.name == "agent run"]
     first_child = next(span for span in spans if span.name == "first model")
     assert first_child.parent == first_root.context
+    if checkpoint == "no-exporter":
+        assert len(roots) == 1
+        assert finish.await_args.kwargs["logfire_trace_id"] is None
+        assert run.logfire_trace_id == original_id
+        assert run.logfire_project_url == "https://logfire.example/original"
+        return
     if checkpoint.startswith("cancelled"):
         assert len(roots) == 1
         assert run.status == RunStatus.CANCELLED.value
@@ -1430,7 +1452,10 @@ class TestPrepare:
             assert build.call_args.kwargs["extra_toolsets"] == []
         else:
             project_files.assert_awaited_once_with(ctx, project)
-        assert "Cite sources." in opened_spec.instructions
+        assert "## Project context" in opened_spec.instructions
+        assert "Cite sources." not in opened_spec.instructions
+        standing = build.call_args.kwargs["resources"][STANDING_TEXTS_RESOURCE]
+        assert [text.source for text in standing if "Cite sources." in text.text] == ["project"]
 
     @pytest.mark.anyio
     async def test_a_fire_acting_as_its_creator_is_the_creator_on_their_terms(self):
@@ -11535,7 +11560,11 @@ class TestPerRunLocalServices:
         )
         assert toolset in build.call_args.kwargs["extra_toolsets"]
         assert build.call_args.kwargs["resources"]["background_tasks.local"].device_id == session
-        assert build.call_args.args[0].instructions.endswith("Use it.")
+        assert "Use it." not in build.call_args.args[0].instructions
+        standing = build.call_args.kwargs["resources"][STANDING_TEXTS_RESOURCE]
+        assert [(text.source, text.text) for text in standing] == [
+            ("local_instructions", "### From this person's computer\nUse it.")
+        ]
 
     @pytest.mark.anyio
     @pytest.mark.parametrize("routine", [False, True])

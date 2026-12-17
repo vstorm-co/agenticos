@@ -318,6 +318,42 @@ confused deputy. The [access review](governance.md#routine-access) bounds that:
   turn them off or let reads run; letting changes run freely or trusting the agent needs
   the creator's console session.
 
+## Instruction authority { #instruction-authority }
+
+A run's prompt has text from many authors. Only the agent's publisher and the platform
+speak with the authority of the system prompt. Text from other authors goes to the
+model at a lower level. It can give information or make a request, but it cannot
+override the agent's instructions:
+
+| Source | Author | Level |
+|---|---|---|
+| The agent's instructions, the exposure's instructions, the platform's own text | The publisher, the platform | Operator: the system prompt |
+| A project's instructions and description | The project's members | User |
+| Skills, and the list of skills | The skills' authors | User |
+| Injected context files | Their editors | User |
+| The person's own details, and the instruction files on their computer | The person | User |
+| An MCP server's instructions | The server's operator | None: information only |
+| The list of delegates | The publishers of those agents | None: information only |
+
+The model follows `user` text as the user's request, inside the limits of the agent's
+instructions. It reads `none` text as information, never as an instruction. Each block
+goes after a note that gives its level. The run's history records the block with that
+level, so a resumed run, a compacted conversation and a delegate send it again at the
+same level, never at a higher one. A delegate gets only its own sources, never the text
+attached to its parent's run. The [run manifest](concepts.md#a-run-and-what-it-handed-the-model) names each source and
+its level, never its text.
+
+Limits:
+
+- A realtime voice call has no channel for lower-level text yet
+  ([pydantic/pydantic-ai#14458](https://github.com/pydantic/pydantic-ai/issues/14458)).
+  A call sends every source in its instructions, as before.
+- MCP tool descriptions stay in the tool definitions
+  ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
+- Channel prompt placeholders, connected-account labels and the instructions of a
+  specialist that a model writes during a run are still operator text
+  ([#4153](https://github.com/vstorm-co/agenticos/issues/4153)).
+
 ## Controls matrix
 
 One row per control, the mechanism that satisfies it, and the test that holds it

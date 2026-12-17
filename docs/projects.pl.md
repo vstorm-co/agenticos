@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "3205c805c95c"
+source_sha: "bce3c3e0a419"
 ---
 
 # Projekty { #projects }
@@ -102,7 +102,7 @@ samego wybranego wykonawcy. Jawne narzędzia plikowe projektu zawsze używają p
 
 | Obszar | Domyślne działanie i skutek |
 |---|---|
-| Kontekst projektu | Wspólne pliki i instrukcje referencyjne; nadal obowiązują zasady agenta i platformy |
+| Kontekst projektu | Wspólne pliki i instrukcje referencyjne, wysyłane na poziomie `user` poniżej zasad agenta i platformy ([uprawnienia instrukcji](security.md#instruction-authority)) |
 | Workspace agenta | Domyślny dla ogólnych narzędzi plikowych i poleceń; zachowuje narzędzia agenta |
 | Wykonawca projektu | Dodatkowy cel poleceń działających bezpośrednio na plikach projektu z sandboxem |
 | Tylko przechowywanie plików | Narzędzia plikowe działają bez powłoki; brak wykonawcy projektu |
