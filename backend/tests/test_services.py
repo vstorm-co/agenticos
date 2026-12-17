@@ -537,17 +537,21 @@ class TestUserServicePostgresql:
             patch("app.services.user.personal_data_repo") as mock_personal,
             patch("app.services.user.PersonalDataService") as mock_purge,
             patch("app.services.user.GeneratedMediaService") as mock_generated,
+            patch("app.services.user.RoomService") as mock_rooms,
             _lock_phase(user_service, mock_user),
             patch.object(user_service, "_release_owned_rows", new=AsyncMock()),
         ):
             mock_personal.attachment_paths_of = AsyncMock(return_value=[])
             mock_purge.return_value.purge = AsyncMock()
             mock_generated.return_value.forget_user = AsyncMock()
+            mock_rooms.return_value.leave_everywhere = AsyncMock()
             mock_repo.delete = AsyncMock(return_value=mock_user)
 
             result = await user_service.delete(mock_user.id)
 
             assert result == mock_user
+            # The rooms are left before the cascade takes the memberships (#3902).
+            mock_rooms.return_value.leave_everywhere.assert_awaited_once_with(mock_user.id)
 
     @pytest.mark.anyio
     async def test_deleting_an_account_unlinks_the_files_it_uploaded(
@@ -561,6 +565,7 @@ class TestUserServicePostgresql:
             patch("app.services.user.personal_data_repo") as mock_personal,
             patch("app.services.user.PersonalDataService") as mock_purge,
             patch("app.services.user.GeneratedMediaService") as mock_generated,
+            patch("app.services.user.RoomService") as mock_rooms,
             patch("app.services.user.spawn_after_commit") as spawned,
             _lock_phase(user_service, mock_user),
             patch.object(user_service, "_release_owned_rows", new=AsyncMock()),
@@ -569,6 +574,7 @@ class TestUserServicePostgresql:
             mock_personal.attachment_paths_of = AsyncMock(return_value=["chat/a/receipt.pdf"])
             mock_purge.return_value.purge = AsyncMock()
             mock_generated.return_value.forget_user = AsyncMock()
+            mock_rooms.return_value.leave_everywhere = AsyncMock()
 
             await user_service.delete(mock_user.id)
 
@@ -596,6 +602,7 @@ class TestUserServicePostgresql:
             patch("app.services.user.personal_data_repo") as mock_personal,
             patch("app.services.user.PersonalDataService") as mock_purge,
             patch("app.services.user.GeneratedMediaService") as mock_generated,
+            patch("app.services.user.RoomService") as mock_rooms,
             _lock_phase(user_service, mock_user),
             patch.object(user_service, "_release_owned_rows", new=released),
         ):
@@ -603,6 +610,7 @@ class TestUserServicePostgresql:
             mock_personal.attachment_paths_of = AsyncMock(return_value=[])
             mock_purge.return_value.purge = AsyncMock()
             mock_generated.return_value.forget_user = AsyncMock(side_effect=forgot)
+            mock_rooms.return_value.leave_everywhere = AsyncMock()
 
             await user_service.delete(mock_user.id)
 
@@ -757,12 +765,14 @@ class TestUserServicePostgresql:
             patch("app.services.user.personal_data_repo") as mock_personal,
             patch("app.services.user.PersonalDataService") as mock_purge,
             patch("app.services.user.GeneratedMediaService") as mock_generated,
+            patch("app.services.user.RoomService") as mock_rooms,
             _lock_phase(user_service, mock_user, app_admins=(uuid4(), uuid4())),
             patch.object(user_service, "_release_owned_rows", new=AsyncMock()),
         ):
             mock_personal.attachment_paths_of = AsyncMock(return_value=[])
             mock_purge.return_value.purge = AsyncMock()
             mock_generated.return_value.forget_user = AsyncMock()
+            mock_rooms.return_value.leave_everywhere = AsyncMock()
             mock_repo.delete = AsyncMock(return_value=mock_user)
 
             await user_service.admin_delete(mock_user.id, acting_admin_id=uuid4())
@@ -805,12 +815,14 @@ class TestUserServicePostgresql:
             patch("app.services.user.personal_data_repo") as mock_personal,
             patch("app.services.user.PersonalDataService") as mock_purge,
             patch("app.services.user.GeneratedMediaService") as mock_generated,
+            patch("app.services.user.RoomService") as mock_rooms,
             _lock_phase(user_service, mock_user, app_admins=(lone_admin,)),
             patch.object(user_service, "_release_owned_rows", new=AsyncMock()),
         ):
             mock_personal.attachment_paths_of = AsyncMock(return_value=[])
             mock_purge.return_value.purge = AsyncMock()
             mock_generated.return_value.forget_user = AsyncMock()
+            mock_rooms.return_value.leave_everywhere = AsyncMock()
             mock_repo.delete = AsyncMock(return_value=mock_user)
 
             await user_service.admin_delete(mock_user.id, acting_admin_id=lone_admin)

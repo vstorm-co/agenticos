@@ -345,6 +345,16 @@ class RoomService:
         for member, room in rooms:
             await self._step_out(room, member)
 
+    async def leave_everywhere(self, user_id: UUID) -> None:
+        """Take somebody whose account is being deleted out of every room they are in.
+
+        Their memberships would go by cascade with the account, which no leaving
+        sees, and a room they owned would keep no owner. Each is left as `leave`
+        leaves it instead, in every organization at once.
+        """
+        for member, room in await conversation_member_repo.of_user(self.db, user_id=user_id):
+            await self._step_out(room, member)
+
     async def _step_out(self, room: Conversation, member: ConversationMember) -> None:
         await conversation_member_repo.remove(self.db, member)
         if member.role != OWNER:

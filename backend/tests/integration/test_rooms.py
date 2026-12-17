@@ -472,6 +472,46 @@ async def test_leaving_the_organization_takes_somebody_out_of_its_rooms(db: Asyn
     assert await _members(db, theirs.id) == {org.id("ada"): "owner"}
 
 
+async def test_deleting_an_account_steps_its_owner_out_of_every_room(db: AsyncSession) -> None:
+    """An account's room memberships go by cascade with it, which no leaving ever
+    sees; the deletion steps the person out first, in every organization, so a
+    room they owned is handed on or archived rather than left with no owner."""
+    from app.services.user import UserService
+
+    org = await _org(db, "ada", "grace", "linus")
+    elsewhere = await _org(db, "eve")
+    service = RoomService(db)
+    shared = await service.create(org.ctx("ada"), RoomCreate(name="Launch", visibility="private"))
+    await service.add_members(
+        org.ctx("ada"), shared.id, RoomMembersAdd(user_ids=[org.id("grace"), org.id("linus")])
+    )
+    alone = await service.create(org.ctx("ada"), RoomCreate(name="Notes"))
+    db.add(
+        OrganizationMember(
+            organization_id=elsewhere.organization.id, user_id=org.id("ada"), role="member"
+        )
+    )
+    await db.flush()
+    theirs = await service.create(
+        AuthContext(
+            user_id=org.id("ada"), organization_id=elsewhere.organization.id, role="member"
+        ),
+        RoomCreate(name="Elsewhere"),
+    )
+
+    await UserService(db).delete(org.id("ada"))
+
+    assert await _members(db, shared.id) == {
+        org.id("grace"): "owner",
+        org.id("linus"): "member",
+    }
+    for room in (alone, theirs):
+        kept = await db.get(Conversation, room.id)
+        assert kept is not None
+        assert kept.is_archived
+        assert await _members(db, room.id) == {}
+
+
 async def test_joining_twice_at_once_answers_with_the_room_both_times(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:

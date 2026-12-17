@@ -75,6 +75,18 @@ async def in_organization(
     return [(member, room) for member, room in result.all()]
 
 
+async def of_user(
+    db: AsyncSession, *, user_id: UUID
+) -> list[tuple[ConversationMember, Conversation]]:
+    """This person's place in every room they are in, in every organization."""
+    result = await db.execute(
+        select(ConversationMember, Conversation)
+        .join(Conversation, Conversation.id == ConversationMember.conversation_id)
+        .where(ConversationMember.user_id == user_id)
+    )
+    return [(member, room) for member, room in result.all()]
+
+
 async def set_role(
     db: AsyncSession, member: ConversationMember, *, role: str
 ) -> ConversationMember:
