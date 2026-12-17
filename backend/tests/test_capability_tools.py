@@ -862,7 +862,14 @@ async def _read_workspace_pdf(workspace: Workspace, path: str) -> ModelRequest:
 
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    "path", ["uploads/report.pdf", "uploads/report.PDF", r"uploads\report.pdf"]
+    "path",
+    [
+        "uploads/report.pdf",
+        "uploads/report.PDF",
+        r"uploads\report.pdf",
+        r"UPLOADS\report.pdf",
+        r"UpLoAdS\report.pdf",
+    ],
 )
 async def test_workspace_read_file_prefers_pdf_text_companion(
     path: str, monkeypatch: pytest.MonkeyPatch
@@ -870,6 +877,7 @@ async def test_workspace_read_file_prefers_pdf_text_companion(
     files = {path: b"%PDF-1.7\n", f"{path}.txt": b"first marker\nsecond marker\nthird marker\n"}
     if "\\" in path:
         root = r"C:\workspace"
+        files = {ntpath.normcase(filename): data for filename, data in files.items()}
 
         async def rpc(
             _session: object, operation: str, payload: dict[str, object], *, timeout: float
@@ -877,7 +885,7 @@ async def test_workspace_read_file_prefers_pdf_text_companion(
             requested = payload["path"]
             assert isinstance(requested, str)
             absolute = ntpath.normpath(requested)
-            relative = ntpath.relpath(absolute, root)
+            relative = ntpath.normcase(ntpath.relpath(absolute, root))
             if operation == "fs.realpath":
                 return {"path": absolute}
             if operation == "fs.exists":

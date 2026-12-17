@@ -161,7 +161,7 @@ class _UploadedPDFReads(WrapperToolset[object]):
         # Device workspaces expose the native root without advertising a platform.
         paths = workspace.paths if base.startswith("/") else ntpath
         absolute = paths.normpath(paths.join(base, path))
-        relative = paths.relpath(absolute, base).replace(paths.sep, "/")
+        relative = paths.normcase(paths.relpath(absolute, base)).replace(paths.sep, "/")
         companion = f"{path}.txt"
         if (
             is_attachment(relative)
