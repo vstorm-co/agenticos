@@ -1,5 +1,5 @@
 ---
-source_sha: "be8be4e2ae18"
+source_sha: "e2b0e403eb1e"
 ---
 
 # Bezpieczeństwo { #security }
@@ -361,7 +361,9 @@ Ograniczenia:
 
 - Rozmowa głosowa w czasie rzeczywistym nie ma jeszcze kanału na tekst niższego poziomu
   ([pydantic/pydantic-ai#14458](https://github.com/pydantic/pydantic-ai/issues/14458)).
-  Rozmowa wysyła każde źródło w swoich instrukcjach, jak dotąd.
+  Rozmowa zachowuje w swoich instrukcjach tekst poziomu użytkownika i etykiety kont,
+  a pomija instrukcje serwera MCP
+  ([rozmowy głosowe](voice.md#what-a-call-can-use)).
 - Opisy narzędzi MCP zostają w definicjach narzędzi
   ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
 

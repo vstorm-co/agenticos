@@ -1,5 +1,5 @@
 ---
-source_sha: "be8be4e2ae18"
+source_sha: "e2b0e403eb1e"
 ---
 
 # Seguridad { #security }
@@ -373,7 +373,9 @@ Límites:
 
 - Una llamada de voz en tiempo real aún no tiene un canal para el texto de nivel más bajo
   ([pydantic/pydantic-ai#14458](https://github.com/pydantic/pydantic-ai/issues/14458)).
-  Una llamada envía cada fuente en sus instrucciones, como antes.
+  Una llamada mantiene en sus instrucciones el texto de nivel de usuario y las etiquetas
+  de las cuentas, y omite las instrucciones de un servidor MCP
+  ([conversaciones de voz](voice.md#what-a-call-can-use)).
 - Las descripciones de las herramientas MCP siguen en las definiciones de las herramientas
   ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
 

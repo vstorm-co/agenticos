@@ -1,5 +1,5 @@
 ---
-source_sha: "be8be4e2ae18"
+source_sha: "e2b0e403eb1e"
 ---
 
 # Sicherheit { #security }
@@ -395,7 +395,9 @@ Grenzen:
 
 - Ein Echtzeit-Sprachanruf hat noch keinen Kanal für Text niedrigerer Stufe
   ([pydantic/pydantic-ai#14458](https://github.com/pydantic/pydantic-ai/issues/14458)).
-  Ein Anruf sendet jede Quelle in seinen Anweisungen, wie bisher.
+  Ein Anruf behält den Text auf Benutzerstufe und die Kontobezeichnungen in seinen
+  Anweisungen und lässt die Anweisungen eines MCP-Servers weg
+  ([Sprachgespräche](voice.md#what-a-call-can-use)).
 - MCP-Toolbeschreibungen bleiben in den Tooldefinitionen
   ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
 
