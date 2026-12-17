@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Project chat menus hide Rename, Archive, Restore, and Delete from teammates
+  who did not start the chat. A refused deletion reports that the action failed
+  (#4211).
+
 ## [1.126.0] - 2026-12-16
 
 ### Added
