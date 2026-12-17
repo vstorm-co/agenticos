@@ -1,5 +1,5 @@
 ---
-source_sha: "3a9f05466066"
+source_sha: "b772a737767c"
 ---
 
 # Skills { #skills }
@@ -147,6 +147,11 @@ modelo con su nombre y su descripción y abierta cuando hace falta:
 | Skills disponibles | Nombres y descripciones de una línea de todo lo vinculado a este agent |
 | `read_skill` | El cuerpo completo de un skill, traído a la conversación |
 | `read_skill_resource` | Un archivo al lado de un skill |
+
+La lista de skills y el cuerpo de cada skill llegan al modelo en el nivel `user`. El
+agent sigue un skill como la petición del usuario, pero un skill no puede anular las
+instrucciones propias del agent
+([autoridad de las instrucciones](security.md#instruction-authority)).
 
 `read_skill` presenta el cargador diferido nativo del framework con nombres de
 skills. Las políticas de aprobación conservan la clave estable `load_capability`,

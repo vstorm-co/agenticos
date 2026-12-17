@@ -1,5 +1,5 @@
 ---
-source_sha: "3a9f05466066"
+source_sha: "b772a737767c"
 ---
 
 # Skills { #skills }
@@ -148,6 +148,11 @@ Beschreibung aufgelistet und bei Bedarf geöffnet:
 | Verfügbare Skills | Namen und einzeilige Beschreibungen von allem, was an diesen Agent gebunden ist |
 | `read_skill` | Der vollständige Textkörper eines Skills, in die Unterhaltung geholt |
 | `read_skill_resource` | Eine Datei neben einem Skill |
+
+Die Liste der Skills und der Text jedes Skills gehen auf der Stufe `user` an das Modell.
+Der Agent befolgt einen Skill als Bitte des Nutzers, aber ein Skill kann die eigenen
+Anweisungen des Agents nicht überstimmen
+([Autorität von Anweisungen](security.md#instruction-authority)).
 
 `read_skill` gibt dem nativen verzögerten Loader des Frameworks Skill-spezifische
 Namen. Freigaberichtlinien behalten den stabilen Schlüssel `load_capability`,

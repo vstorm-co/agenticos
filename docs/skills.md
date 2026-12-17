@@ -139,6 +139,10 @@ name and description and opened on demand:
 | `read_skill` | The full body of one skill, pulled into the conversation |
 | `read_skill_resource` | One file beside a skill |
 
+The list of skills and each skill's body go to the model at `user` authority. The
+agent follows a skill as the user's request, but a skill cannot override the agent's
+own instructions ([instruction authority](security.md#instruction-authority)).
+
 `read_skill` presents the framework's native deferred loader in skill-specific
 terms. Approval policies retain the stable key `load_capability`, so existing
 published specs and pending approvals keep working. The old `load_skill` approval

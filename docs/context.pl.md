@@ -1,5 +1,5 @@
 ---
-source_sha: "6ed5be54f7ae"
+source_sha: "76f52dcbed8d"
 ---
 
 # Pliki kontekstowe { #context-files }
@@ -45,8 +45,10 @@ Każde przypięcie pliku ma tryb w ustawieniach capability **Context** agenta. T
 
 === "`inject` — zawsze obecny"
 
-    Treść jest wklejana do instrukcji agenta dosłownie. Model zna ją zawsze,
-    bez decydowania, czy zajrzeć, i bez wywołania narzędzia.
+    Treść trafia do modelu w każdej turze, bez wywołania narzędzia. Trafia na
+    poziomie `user`, poniżej własnych instrukcji agenta: agent stosuje się do niej
+    tam, gdzie nie przeczy tym instrukcjom
+    ([uprawnienia instrukcji](security.md#instruction-authority)).
 
     Używaj go do rzeczy, których agent nigdy nie może pomylić: jak nazywają się
     Twoje produkty, do kogo eskalować, jak mówić o firmie.
