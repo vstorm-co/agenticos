@@ -40,7 +40,8 @@ type CreateConnection<T extends McpConnectionRecord> = (
     url: string;
     auth_token?: string;
     catalog_key: string;
-  } & Partial<AudiencePayload>,
+  } & Partial<AudiencePayload> &
+    Partial<NonNullable<ConnectionFormValues["personal"]>>,
 ) => Promise<T>;
 
 interface ConnectDialogProps<T extends McpConnectionRecord = McpConnectionRecord> {
@@ -214,6 +215,9 @@ function ConnectForm<T extends McpConnectionRecord>({
     setSubmitting(true);
     try {
       const created = await create({
+        // A server with personal fields is refused without the values and the
+        // revision of the definition they were filled against (#4194).
+        ...values.personal,
         name,
         url,
         ...(values.label.trim() ? { label: values.label.trim() } : {}),

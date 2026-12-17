@@ -19,6 +19,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Connecting your own account to an MCP server that asks for several
+  credentials now works from the Agent Builder and from chat. The form left
+  out the values typed into those fields, so the connection was refused with
+  "Reload the server definition and authorize its fields again". (#4194)
+
 ## [1.126.0] - 2026-12-16
 
 ### Added
