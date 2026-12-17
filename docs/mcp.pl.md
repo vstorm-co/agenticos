@@ -1,5 +1,5 @@
 ---
-source_sha: "775a8cfea349"
+source_sha: "29a5025adbeb"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -38,7 +38,7 @@ niczego do konfigurowania.
 | `auth_token` | Zapieczętowany w [vaulcie](secrets.md), nigdy nie zwracany przez żaden endpoint |
 | `allowed_tools` | Lista dozwolonych albo null, czyli „wszystko, co serwer oferuje”. Powiązanie zawęża ją dalej — zobacz niżej |
 | `is_enabled` | Wyłączenie bez utraty poświadczenia |
-| `include_instructions` | Dodaje własne instrukcje serwera z `initialize` do instrukcji agenta. Domyślnie wyłączone - to tekst operatora serwera, czytany jak instrukcje agenta - włączane w oknie Edit połączenia |
+| `include_instructions` | Wysyła modelowi własne instrukcje serwera z `initialize`. Trafiają jako informacja, na poziomie `none`, nigdy jako polecenia ([uprawnienia instrukcji](security.md#instruction-authority)). Domyślnie wyłączone - to tekst operatora serwera - włączane w oknie Edit połączenia |
 | `mcp_apps` | Pokazuje stronę, z którą przychodzi narzędzie ([MCP Apps](#pages-a-tool-comes-with)), pod odpowiedzią w czacie webowym i pozwala jej wywoływać narzędzia tego serwera. Domyślnie wyłączone - strona to kod operatora serwera - włączane w oknie Edit połączenia |
 | `last_status` | Co pokazało ostatnie odpytanie i kiedy |
 

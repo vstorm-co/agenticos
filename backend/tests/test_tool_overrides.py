@@ -517,7 +517,13 @@ class TestSkillsAreDeferredCapabilities:
         for capability in built.capabilities:
             capability.apply(registered.append)
 
-        assert [capability.id for capability in registered] == ["skills", "refunds", None]
+        # The loader (no id) keeps the read tool; the catalog is a block of its own.
+        assert [capability.id for capability in registered] == [
+            "skills",
+            "refunds",
+            None,
+            "skill-catalog",
+        ]
 
 
 class TestSpecVersion12WithdrewTwoSkillsTools:
