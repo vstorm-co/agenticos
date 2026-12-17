@@ -1543,6 +1543,10 @@
       },
       "more": "Jeszcze {count} · wpisz, by znaleźć"
     },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {Skill {name} jest niedostępny: wersja, do której przypięto agenta, została usunięta. Agent odpowiada bez niego.} fork_deleted {Skill {name} jest niedostępny: fork, za którym podąża agent, został usunięty. Agent odpowiada bez niego.} other {Skill {name} jest niedostępny: został usunięty. Agent odpowiada bez niego.}}",
+      "unnamed": "{reason, select, version_deleted {Jeden ze skilli tego agenta jest niedostępny: przypięta wersja została usunięta. Agent odpowiada bez niego.} fork_deleted {Jeden ze skilli tego agenta jest niedostępny: fork, za którym podąża, został usunięty. Agent odpowiada bez niego.} other {Jeden ze skilli tego agenta jest niedostępny: został usunięty. Agent odpowiada bez niego.}}"
+    },
     "workspace": {
       "title": "Obszar roboczy",
       "visuals": "Wizualizacje",

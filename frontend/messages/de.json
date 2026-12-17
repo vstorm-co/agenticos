@@ -2592,6 +2592,10 @@
       },
       "more": "{count} weitere · zum Finden tippen"
     },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {Der Skill {name} ist nicht verfügbar: Die Version, an die dieser Agent gebunden ist, wurde gelöscht. Der Agent antwortet ohne ihn.} fork_deleted {Der Skill {name} ist nicht verfügbar: Der Fork, dem dieser Agent folgt, wurde gelöscht. Der Agent antwortet ohne ihn.} other {Der Skill {name} ist nicht verfügbar: Er wurde gelöscht. Der Agent antwortet ohne ihn.}}",
+      "unnamed": "{reason, select, version_deleted {Ein Skill dieses Agenten ist nicht verfügbar: Die angeheftete Version wurde gelöscht. Der Agent antwortet ohne ihn.} fork_deleted {Ein Skill dieses Agenten ist nicht verfügbar: Der Fork, dem er folgt, wurde gelöscht. Der Agent antwortet ohne ihn.} other {Ein Skill dieses Agenten ist nicht verfügbar: Er wurde gelöscht. Der Agent antwortet ohne ihn.}}"
+    },
     "workspace": {
       "title": "Arbeitsbereich",
       "visuals": "Visuals",

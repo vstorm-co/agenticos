@@ -137,6 +137,7 @@ from app.services.agent_runner import (
     RecordedDelegation,
     RoutineBudgetSpent,
     RunSegment,
+    UnavailableSkillNotice,
     _answer_only,
     _classify_output,
     _connect_on_use,
@@ -166,6 +167,7 @@ from app.services.mcp_connection import (
 )
 from app.services.sandbox_workspace import OpenWorkspace
 from app.services.skill_workspace import SKILLS_ROOT
+from app.services.skills import UnavailableSkill
 from app.services.transcript import RecordedToolCall
 from app.services.workflow_execution import context as workflow_context
 from tests.workspaces import document_workspace
@@ -473,6 +475,78 @@ class TestPrepare:
         # Streaming surfaces run their own loop and need the deps the agent was
         # built with; re-deriving them there is how the two drift apart.
         assert prepared.deps is built.deps
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("may_view", [True, False])
+    async def test_a_bound_skill_that_did_not_load_is_told_to_the_model_and_the_person(
+        self, may_view
+    ):
+        """The run goes on without it. The model is told which one and why, so it
+        says so instead of improvising the procedure; the person is told too, by
+        name only where they may view the skill, and never the name of one gone."""
+        ctx = _ctx()
+        service = AgentRunnerService(_db())
+        agent = MagicMock(
+            id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
+        )
+        pinned = MagicMock(spec=Skill, id=uuid.uuid4(), organization_id=ctx.organization_id)
+        pinned.name = "refunds"
+        gone = uuid.uuid4()
+        spec = AgentSpec(name="Support", model_profile_id=uuid.uuid4(), skill_ids=[pinned.id, gone])
+
+        async def resolve(*_: object, unavailable: list[UnavailableSkill], **__: object):
+            unavailable.extend(
+                [
+                    UnavailableSkill(skill_id=pinned.id, reason="version_deleted", skill=pinned),
+                    UnavailableSkill(skill_id=gone, reason="deleted"),
+                ]
+            )
+            return []
+
+        with (
+            patch.object(
+                service.registry,
+                "get_runnable_spec",
+                new=AsyncMock(return_value=(agent, spec, agent.current_version_id)),
+            ),
+            patch.object(
+                service.models, "resolve", new=AsyncMock(return_value=_resolved_model("gpt-4.1"))
+            ),
+            patch.object(service.skills, "resolve_for_agent", new=resolve),
+            patch(
+                "app.services.agent_runner.accessible_ids",
+                new=AsyncMock(return_value={pinned.id} if may_view else set()),
+            ),
+            patch(
+                "app.services.agent_runner.agent_run_repo.create_run",
+                new=AsyncMock(return_value=MagicMock(id=uuid.uuid4())),
+            ),
+            patch("app.services.agent_runner.build_agent", return_value=MagicMock()),
+        ):
+            prepared = await service.prepare(ctx, agent.id, surface=RunSurface.WEB)
+
+        assert (
+            "These skills are bound to you but could not be loaded for this run: "
+            "`refunds` (the version it is pinned to was deleted); a skill that was deleted."
+        ) in prepared.spec.instructions
+        assert prepared.unavailable_skills == [
+            UnavailableSkillNotice(name="refunds" if may_view else None, reason="version_deleted"),
+            UnavailableSkillNotice(name=None, reason="deleted"),
+        ]
+
+    def test_a_skill_following_a_deleted_fork_is_briefed_as_such(self):
+        from app.services.agent_runner import _with_unavailable_skills
+
+        skill = MagicMock(spec=Skill, id=uuid.uuid4())
+        skill.name = "refunds"
+        spec = AgentSpec(name="Support", instructions="Help.")
+
+        briefed = _with_unavailable_skills(
+            spec, [UnavailableSkill(skill_id=skill.id, reason="fork_deleted", skill=skill)]
+        )
+
+        assert "`refunds` (the fork it follows was deleted)." in briefed.instructions
+        assert _with_unavailable_skills(spec, []) is spec
 
     @pytest.mark.anyio
     async def test_a_conversation_override_onto_a_speech_model_is_refused_before_the_run(self):

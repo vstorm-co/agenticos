@@ -2596,6 +2596,10 @@
       },
       "more": "Mais {count} · digite para encontrar"
     },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {O skill {name} não está disponível: a versão fixada para este agent foi excluída. O agent responde sem ele.} fork_deleted {O skill {name} não está disponível: o fork que este agent segue foi excluído. O agent responde sem ele.} other {O skill {name} não está disponível: foi excluído. O agent responde sem ele.}}",
+      "unnamed": "{reason, select, version_deleted {Um skill deste agent não está disponível: a versão fixada foi excluída. O agent responde sem ele.} fork_deleted {Um skill deste agent não está disponível: o fork que ele segue foi excluído. O agent responde sem ele.} other {Um skill deste agent não está disponível: foi excluído. O agent responde sem ele.}}"
+    },
     "visuals": {
       "drawing": "Desenhando…",
       "revising": "Revisando…",

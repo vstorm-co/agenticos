@@ -134,6 +134,7 @@ from app.services.agent_runner import (
     ParkedApproval,
     PersonalServiceGap,
     PreparedRun,
+    UnavailableSkillNotice,
     _classify_output,
 )
 from app.services.agent_session import AgentSession, _wire_text
@@ -4145,6 +4146,30 @@ class TestTellingTheClientWhatThePersonCannotReach:
                             "name": "Notion",
                             "gap": "not_connected",
                         }
+                    ]
+                },
+            )
+        ]
+
+
+class TestTellingTheClientWhichSkillsDidNotLoad:
+    async def test_the_frame_carries_each_skill_and_why_naming_only_what_may_be_named(self):
+        session = _session()
+
+        await session._unavailable_skills_event(
+            [
+                UnavailableSkillNotice(name="refunds", reason="fork_deleted"),
+                UnavailableSkillNotice(name=None, reason="deleted"),
+            ]
+        )
+
+        assert _sent_events(session) == [
+            (
+                "skills_unavailable",
+                {
+                    "skills": [
+                        {"name": "refunds", "reason": "fork_deleted"},
+                        {"name": None, "reason": "deleted"},
                     ]
                 },
             )

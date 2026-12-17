@@ -2596,6 +2596,10 @@
       },
       "more": "Nog {count} · typ om te zoeken"
     },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {De skill {name} is niet beschikbaar: de versie waaraan deze agent is vastgezet, is verwijderd. De agent antwoordt zonder.} fork_deleted {De skill {name} is niet beschikbaar: de fork die deze agent volgt, is verwijderd. De agent antwoordt zonder.} other {De skill {name} is niet beschikbaar: hij is verwijderd. De agent antwoordt zonder.}}",
+      "unnamed": "{reason, select, version_deleted {Een skill van deze agent is niet beschikbaar: de vastgezette versie is verwijderd. De agent antwoordt zonder.} fork_deleted {Een skill van deze agent is niet beschikbaar: de gevolgde fork is verwijderd. De agent antwoordt zonder.} other {Een skill van deze agent is niet beschikbaar: hij is verwijderd. De agent antwoordt zonder.}}"
+    },
     "visuals": {
       "drawing": "Tekenen…",
       "revising": "Herzien…",
