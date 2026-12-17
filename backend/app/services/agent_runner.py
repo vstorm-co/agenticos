@@ -3482,6 +3482,7 @@ def _connect_on_use(
     *,
     refs: Sequence[McpServerRef],
     user_id: UUID | None,
+    organization_id: UUID | None = None,
     request_connection: ConnectionCallback | None,
     taken_names: Mapping[str, str],
 ) -> tuple[ConnectOnUse | None, list[UnavailableBinding]]:
@@ -3508,6 +3509,7 @@ def _connect_on_use(
             connect_personal_toolset,
             personal[gap.catalog_key],
             user_id=user_id,
+            organization_id=organization_id,
             taken_names=taken_names,
         )
         pending.append(PendingService(request=request, resolve=resolve))
@@ -5885,6 +5887,7 @@ class AgentRunnerService:
             resolved.unavailable,
             refs=spec.mcp_servers,
             user_id=personal_mcp_user_id,
+            organization_id=ctx.organization_id,
             request_connection=request_connection,
             taken_names=taken_names,
         )

@@ -78,6 +78,7 @@ from app.services.conversation import ConversationService
 from app.services.mcp_app_approval import approval_status, authorize_app_action
 from app.services.mcp_app_policy import page_policy
 from app.services.mcp_connection import resolve_auth_headers
+from app.services.mcp_policy import require_connection
 
 logger = logging.getLogger(__name__)
 
@@ -625,6 +626,8 @@ class McpAppService:
                 )
             ):
                 raise NotFoundError(message=_GONE)
+            await require_connection(self.db, ceiling, organization_id)
+        await require_connection(self.db, connection, organization_id)
         return connection
 
     async def _relay[T](
