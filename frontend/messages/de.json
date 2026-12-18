@@ -1211,6 +1211,8 @@
     "observationScoreHint": "Das LLM liefert eine strukturierte Bewertung von 0 bis 100, keine kalibrierte Wahrscheinlichkeit.",
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Standardgenerierung",
+    "modelApiInteractions": "Interactions API",
+    "modelApiHintGoogle": "Standardgenerierung ist die Voreinstellung. Die Interactions API ist zustandslos: Jede Anfrage sendet die ganze Unterhaltung, und Google speichert nichts. Sie ignoriert top_k und die Penalty-Einstellungen und unterstützt kein Computer Use.",
     "observationTitle": "Automatisch an Gesprächen teilnehmen",
     "observationSummary": "Ein separates Modell entscheidet, wann ein Beitrag hilfreich ist.",
     "observationOn": "Ein",

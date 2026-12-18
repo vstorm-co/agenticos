@@ -1208,6 +1208,8 @@
     "observationScoreHint": "Het LLM geeft een gestructureerde score van 0 tot 100 terug. Dit is zijn beoordeling, geen gekalibreerde kans.",
     "modelApiDecisions": "Decisions-API",
     "modelApiNative": "Standaardgeneratie",
+    "modelApiInteractions": "Interactions-API",
+    "modelApiHintGoogle": "Standaardgeneratie is de standaard. De Interactions-API is stateless: elk verzoek stuurt het hele gesprek en Google slaat niets op. Ze negeert top_k en de penalty-instellingen en ondersteunt geen computergebruik.",
     "observationTitle": "Automatisch deelnemen aan gesprekken",
     "observationSummary": "Een apart model beslist wanneer een bijdrage zou helpen.",
     "observationOn": "Aan",

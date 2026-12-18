@@ -1184,6 +1184,8 @@
     "observationScoreHint": "LLM повертає структурований рахунок від 0 до 100. Це оцінка, а не калібрована ймовірність.",
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Стандартне створення",
+    "modelApiInteractions": "Interactions API",
+    "modelApiHintGoogle": "Типово використовується стандартне створення. Interactions API не зберігає стану: кожен запит надсилає всю розмову, а Google нічого не зберігає. Він ігнорує top_k і налаштування штрафів та не підтримує керування комп’ютером.",
     "observationTitle": "Автоматично приєднуватися до розмов",
     "observationSummary": "Окрема модель вирішує, коли їй допоможе внесок.",
     "observationOn": "Увімкнено",

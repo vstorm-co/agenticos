@@ -12368,6 +12368,8 @@
     "observationScoreHint": "LLM zwraca ustrukturyzowaną ocenę 0–100. To jego ocena, a nie skalibrowane prawdopodobieństwo.",
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Standardowe generowanie",
+    "modelApiInteractions": "Interactions API",
+    "modelApiHintGoogle": "Domyślne jest standardowe generowanie. Interactions API jest bezstanowe: każde żądanie wysyła całą rozmowę, a Google niczego nie przechowuje. Ignoruje top_k i ustawienia kar oraz nie obsługuje computer use.",
     "observationTitle": "Dołączaj automatycznie do rozmów",
     "observationSummary": "Osobny model ocenia, kiedy warto się odezwać.",
     "observationOn": "Włączone",

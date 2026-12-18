@@ -13,7 +13,7 @@ import type { AgentUsage } from "./agents";
 import type { SecretKind } from "./secrets";
 
 /** Which of OpenAI's two APIs a profile's requests go to. */
-export type ModelApi = "chat" | "responses" | "decisions";
+export type ModelApi = "chat" | "responses" | "decisions" | "interactions";
 
 /** Where a profile's requests may run, for a provider that takes a region (Stav). */
 export type ModelRegion = "eu" | "eea" | "global";
