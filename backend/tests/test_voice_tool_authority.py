@@ -1,5 +1,6 @@
 """A call's tools only narrow while it lasts, decided afresh each time one is called."""
 
+import hashlib
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -10,10 +11,13 @@ from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.tools import ToolDefinition
 
 from app.agents.capabilities import load_builtins
+from app.agents.mcp import MCP_ORIGIN, McpSourceIdentity, McpToolOrigin
 from app.agents.spec import (
     AgentSpec,
     CapabilityBindingSpec,
+    McpServerRef,
     OrgMcpServerRef,
+    PersonalMcpServerRef,
     PlatformMcpServerRef,
 )
 from app.core.exceptions import BadRequestError
@@ -28,6 +32,8 @@ _CTX = AuthContext(user_id=uuid4(), organization_id=_ORG, role="member")
 _SERVER = uuid4()
 _GENERATION = uuid4()
 _MCP_TOOL = "crm_delete_contact"
+_ACCOUNT = uuid4()
+_NOTION_URL = "https://mcp.notion.com/mcp"
 
 
 @pytest.fixture(autouse=True)
@@ -39,7 +45,8 @@ def _spec(
     *,
     fetch: bool = True,
     fetch_approval: str = "default",
-    server: OrgMcpServerRef | None = None,
+    server: McpServerRef | None = None,
+    servers: list[McpServerRef] | None = None,
 ) -> AgentSpec:
     return AgentSpec(
         name="a",
@@ -48,7 +55,7 @@ def _spec(
                 id="web_fetch", enabled=fetch, tool_approval={"web_fetch": fetch_approval}
             )
         ],
-        mcp_servers=[server] if server is not None else [],
+        mcp_servers=servers if servers is not None else [server] if server is not None else [],
     )
 
 
@@ -64,6 +71,29 @@ def _connection(**changes: object) -> SimpleNamespace:
         "url": "https://crm.example.com/mcp",
         "authorization_generation": _GENERATION,
         "allowed_tools": ["delete_contact", "find_contact"],
+    }
+    return SimpleNamespace(**{**values, **changes})
+
+
+def _personal(**changes: object) -> PersonalMcpServerRef:
+    return PersonalMcpServerRef(**{"account": "personal", "catalog_key": "notion", **changes})
+
+
+def _platform(**changes: object) -> PlatformMcpServerRef:
+    return PlatformMcpServerRef(account="platform", **changes)
+
+
+def _account(**changes: object) -> SimpleNamespace:
+    values: dict[str, object] = {
+        "organization_id": None,
+        "user_id": _CTX.user_id,
+        "scope": "user",
+        "catalog_key": "notion",
+        "purpose": "mcp",
+        "is_enabled": True,
+        "url": _NOTION_URL,
+        "authorization_generation": _GENERATION,
+        "allowed_tools": None,
     }
     return SimpleNamespace(**{**values, **changes})
 
@@ -89,6 +119,8 @@ class _World:
     def __init__(self, monkeypatch: pytest.MonkeyPatch, *, spec: AgentSpec) -> None:
         self.spec = spec
         self.connection: SimpleNamespace | None = _connection()
+        self.account: SimpleNamespace | None = _account()
+        self.keys_allowed = True
         self.policy_allows = True
         self.ctx: AuthContext | None = _CTX
         self.spec_error: Exception | None = None
@@ -102,9 +134,12 @@ class _World:
             f"{_M}.mcp_policy.connection_allowed",
             AsyncMock(side_effect=lambda *_a, **_k: self.policy_allows),
         )
+        monkeypatch.setattr(
+            f"{_M}.mcp_policy.allowed", AsyncMock(side_effect=lambda *_a, **_k: self.keys_allowed)
+        )
 
-    async def _get_connection(self, _db: object, _id: UUID, *, fresh: bool = False):
-        return self.connection
+    async def _get_connection(self, _db: object, connection_id: UUID, *, fresh: bool = False):
+        return self.account if connection_id == _ACCOUNT else self.connection
 
     async def _runnable(self, ctx: AuthContext, agent_id: UUID, *_args: object, **_kwargs: object):
         if self.spec_error is not None:
@@ -143,6 +178,29 @@ def _mcp(call_id: str = "m1") -> tuple[ToolCallPart, ToolDefinition]:
     return (
         ToolCallPart(tool_name=_MCP_TOOL, tool_call_id=call_id),
         ToolDefinition(name=_MCP_TOOL),
+    )
+
+
+def _notion(call_id: str = "n1", *, tool: str = "search") -> tuple[ToolCallPart, ToolDefinition]:
+    """A tool of the caller's own Notion, stamped as the call connected with it."""
+    identity = McpSourceIdentity(
+        endpoint_hash=hashlib.sha256(_NOTION_URL.encode()).hexdigest(),
+        authorization_generation=_GENERATION,
+        tool_prefix="notion",
+    )
+    return (
+        ToolCallPart(tool_name=f"notion_{tool}", tool_call_id=call_id),
+        ToolDefinition(
+            name=f"notion_{tool}",
+            metadata={MCP_ORIGIN: McpToolOrigin(_ACCOUNT, identity, tool)},
+        ),
+    )
+
+
+def _platform_tool(call_id: str = "p1", *, tool: str = "list_projects"):
+    return (
+        ToolCallPart(tool_name=f"agenticos_{tool}", tool_call_id=call_id),
+        ToolDefinition(name=f"agenticos_{tool}"),
     )
 
 
@@ -319,17 +377,147 @@ async def test_withdrawn_tools_are_named_to_the_model_once(monkeypatch):
     assert await authority.newly_withdrawn(MagicMock(), _CTX) == []
 
 
-async def test_a_platform_or_personal_servers_tool_stays_as_it_was_at_connect(monkeypatch):
-    """Only organization connections are re-checked: a tool with no organization origin
-    keeps running when its server is unbound, as the call connected with it."""
-    connected = _spec().model_copy(
-        update={"mcp_servers": [PlatformMcpServerRef(account="platform")]}
-    )
-    world = _World(monkeypatch, spec=_spec())
-    authority = await _authority(world, connected=connected)
+async def test_an_unchanged_personal_or_platform_server_keeps_its_tools(monkeypatch):
+    spec = _spec(servers=[_personal(), _platform()])
+    world = _World(monkeypatch, spec=spec)
+    authority = await _authority(world, connected=spec)
 
-    call = ToolCallPart(tool_name="list_projects", tool_call_id="p1")
-    assert await authority.verdict(call, ToolDefinition(name="list_projects")) == "allowed"
+    assert await authority.verdict(*_notion()) == "allowed"
+    assert await authority.verdict(*_platform_tool()) == "allowed"
+
+
+async def test_a_personal_server_unbound_mid_call_withdraws_its_tools(monkeypatch):
+    world = _World(monkeypatch, spec=_spec())
+    authority = await _authority(world, connected=_spec(server=_personal()))
+
+    assert await authority.verdict(*_notion()) == "withdrawn"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"is_enabled": False},
+        {"authorization_generation": uuid4()},
+        {"url": "https://elsewhere.example.com/mcp"},
+        {"user_id": uuid4()},
+        {"scope": "org"},
+        {"purpose": "account"},
+        {"catalog_key": "linear"},
+    ],
+)
+async def test_a_personal_account_that_changed_withdraws_its_tools(monkeypatch, change):
+    spec = _spec(server=_personal())
+    world = _World(monkeypatch, spec=spec)
+    authority = await _authority(world, connected=spec)
+    world.account = _account(**change)
+
+    assert await authority.verdict(*_notion()) == "withdrawn"
+
+
+async def test_a_deleted_or_policy_refused_personal_account_withdraws_its_tools(monkeypatch):
+    spec = _spec(server=_personal())
+    world = _World(monkeypatch, spec=spec)
+    authority = await _authority(world, connected=spec)
+
+    world.account = None
+    assert await authority.verdict(*_notion("a")) == "withdrawn"
+    world.account = _account()
+    world.policy_allows = False
+    assert await authority.verdict(*_notion("b")) == "withdrawn"
+    world.policy_allows = True
+    world.keys_allowed = False
+    assert await authority.verdict(*_notion("c")) == "withdrawn"
+
+
+async def test_an_account_moved_under_a_binding_added_since_is_not_trusted(monkeypatch):
+    world = _World(monkeypatch, spec=_spec(server=_personal(catalog_key="linear")))
+    authority = await _authority(world, connected=_spec(server=_personal()))
+    world.account = _account(catalog_key="linear")
+
+    assert await authority.verdict(*_notion()) == "withdrawn"
+
+
+async def test_a_personal_tool_narrowed_out_by_either_allowlist_is_withdrawn(monkeypatch):
+    spec = _spec(server=_personal())
+    world = _World(monkeypatch, spec=spec)
+    authority = await _authority(world, connected=spec)
+
+    world.spec = _spec(server=_personal(allowed_tools=["search", "fetch"]))
+    world.account = _account(allowed_tools=["search"])
+    assert await authority.verdict(*_notion("a")) == "allowed"
+    assert await authority.verdict(*_notion("b", tool="fetch")) == "withdrawn"
+    world.spec = _spec(server=_personal(allowed_tools=["fetch"]))
+    world.account = _account()
+    assert await authority.verdict(*_notion("c")) == "withdrawn"
+
+
+async def test_a_personal_binding_whose_approval_changed_asks_a_person(monkeypatch):
+    world = _World(monkeypatch, spec=_spec(server=_personal(approval="all")))
+    authority = await _authority(world, connected=_spec(server=_personal()))
+
+    assert await authority.verdict(*_notion()) == "ask"
+
+
+async def test_the_platform_server_unbound_mid_call_withdraws_its_tools(monkeypatch):
+    world = _World(monkeypatch, spec=_spec())
+    authority = await _authority(world, connected=_spec(server=_platform()))
+
+    assert await authority.verdict(*_platform_tool()) == "withdrawn"
+
+
+async def test_a_platform_tool_narrowed_out_or_newly_gated_is_withdrawn_or_asks(monkeypatch):
+    world = _World(monkeypatch, spec=_spec(server=_platform(allowed_tools=["list_agents"])))
+    authority = await _authority(world, connected=_spec(server=_platform()))
+
+    assert await authority.verdict(*_platform_tool("a")) == "withdrawn"
+    assert await authority.verdict(*_platform_tool("b", tool="list_agents")) == "allowed"
+    world.spec = _spec(server=_platform(approval="all"))
+    assert await authority.verdict(*_platform_tool("c")) == "ask"
+
+
+async def test_a_platform_named_tool_without_a_platform_binding_is_left_alone(monkeypatch):
+    world = _World(monkeypatch, spec=_spec())
+    authority = await _authority(world, connected=_spec())
+
+    assert await authority.verdict(*_platform_tool()) == "allowed"
+
+
+async def test_withdrawn_personal_and_platform_servers_are_named_by_prefix(monkeypatch):
+    spec = _spec(servers=[_personal(), _platform()])
+    world = _World(monkeypatch, spec=spec)
+    authority = await _authority(world, connected=spec)
+    await authority.verdict(*_notion())
+
+    world.account = _account(is_enabled=False)
+    assert await authority.newly_withdrawn(MagicMock(), _CTX) == ["notion_*"]
+    world.spec = _spec()
+    assert await authority.newly_withdrawn(MagicMock(), _CTX) == ["agenticos_*"]
+    assert await authority.newly_withdrawn(MagicMock(), _CTX) == []
+
+
+async def test_an_unbound_personal_server_is_named_before_any_of_its_tools_ran(monkeypatch):
+    world = _World(monkeypatch, spec=_spec())
+    authority = await _authority(world, connected=_spec(server=_personal()))
+
+    assert await authority.newly_withdrawn(MagicMock(), _CTX) == ["notion_*"]
+
+
+async def test_an_organization_tool_stamped_with_its_source_is_not_taken_for_a_personal_one(
+    monkeypatch,
+):
+    spec = _spec(server=_binding())
+    world = _World(monkeypatch, spec=spec)
+    authority = await _authority(world, connected=spec)
+    identity = McpSourceIdentity(
+        endpoint_hash="h", authorization_generation=_GENERATION, tool_prefix="crm"
+    )
+    stamped = ToolDefinition(
+        name=_MCP_TOOL,
+        metadata={MCP_ORIGIN: McpToolOrigin(uuid4(), identity, "delete_contact")},
+    )
+
+    assert await authority.verdict(ToolCallPart(tool_name=_MCP_TOOL), stamped) == "allowed"
+    assert await authority.newly_withdrawn(MagicMock(), _CTX) == []
 
 
 async def test_a_check_that_cannot_be_made_raises_rather_than_allowing_the_tool(

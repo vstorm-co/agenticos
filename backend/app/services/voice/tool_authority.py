@@ -4,13 +4,15 @@ A realtime session is shown its tools once, when it connects, and no provider
 can be told through Pydantic AI's public API that one was taken away. So the
 narrowing is enforced where the tool runs: every call to a tool re-reads, in
 its own transaction, what a call starting now would be allowed - the caller's
-access to the agent, the version the call answers for, and each organization
-MCP connection the call reaches - and compares it with what the call connected
-with. A change only ever narrows: a tool switched off since is refused, a tool
-gated since asks a person, and nothing switched on since is offered before the
-next call.
+access to the agent, the version the call answers for, and each MCP server the
+call reaches: an organization connection, the caller's own account on a personal
+binding, and the platform's own server - and compares it with what the call
+connected with. A change only ever narrows: a tool switched off since is refused,
+a tool gated since asks a person, and nothing switched on since is offered before
+the next call.
 """
 
+import hashlib
 import logging
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
@@ -23,13 +25,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities import get as get_capability
 from app.agents.capabilities.approval import approval_required_tools
-from app.agents.spec import AgentSpec, OrgMcpServerRef
+from app.agents.mcp import PLATFORM_MCP_PREFIX, McpSourceIdentity, McpToolOrigin, tool_origin
+from app.agents.mcp import tool_prefix as prefix_of
+from app.agents.spec import (
+    AgentSpec,
+    OrgMcpServerRef,
+    PersonalMcpServerRef,
+    PlatformMcpServerRef,
+)
 from app.agents.voice import ToolVerdict
 from app.core.exceptions import AppException
 from app.core.permissions import AuthContext
 from app.repositories import mcp_connection_repo
 from app.services import mcp_policy
 from app.services.agent_registry import AgentRegistryService
+from app.services.mcp_catalog import binding_name
 from app.services.voice.transcript import SessionFactory
 
 if TYPE_CHECKING:
@@ -58,6 +68,13 @@ class _ConnectionState:
 
 
 @dataclass(frozen=True)
+class _LiveAccount:
+    catalog_key: str
+    allowed_tools: frozenset[str] | None
+    """The binding's allowlist and the account's own, intersected; `None` when neither narrows."""
+
+
+@dataclass(frozen=True)
 class _Standing:
     """What a call starting now would be allowed, as far as it narrows this call."""
 
@@ -66,6 +83,14 @@ class _Standing:
     bindings: Mapping[UUID, OrgMcpServerRef]
     connections: frozenset[UUID]
     """The connected organization connections still bound and unchanged."""
+    personal: Mapping[str, PersonalMcpServerRef]
+    """The personal bindings still published and allowed, by catalog key."""
+    accounts: Mapping[UUID, _LiveAccount]
+    """The caller's accounts the call has used and may still use."""
+    platform: PlatformMcpServerRef | None
+
+
+_Ref = OrgMcpServerRef | PersonalMcpServerRef | PlatformMcpServerRef
 
 
 def _enabled(spec: AgentSpec) -> frozenset[str]:
@@ -74,6 +99,27 @@ def _enabled(spec: AgentSpec) -> frozenset[str]:
 
 def _org_bindings(spec: AgentSpec) -> dict[UUID, OrgMcpServerRef]:
     return {ref.connection_id: ref for ref in spec.mcp_servers if isinstance(ref, OrgMcpServerRef)}
+
+
+def _personal_bindings(spec: AgentSpec) -> dict[str, PersonalMcpServerRef]:
+    return {
+        ref.catalog_key: ref for ref in spec.mcp_servers if isinstance(ref, PersonalMcpServerRef)
+    }
+
+
+def _platform_binding(spec: AgentSpec) -> PlatformMcpServerRef | None:
+    return next((ref for ref in spec.mcp_servers if isinstance(ref, PlatformMcpServerRef)), None)
+
+
+def _gated(before: _Ref, now: _Ref) -> ToolVerdict:
+    """`ask` where a binding's approval changed since the call connected, else `allowed`."""
+    if (now.approval, now.tool_approval) != (before.approval, before.tool_approval):
+        return "ask"
+    return "allowed"
+
+
+def _allows(allowed: list[str] | frozenset[str] | None, tool: str) -> bool:
+    return allowed is None or tool in allowed
 
 
 def _state(connection: McpConnection) -> _ConnectionState:
@@ -123,6 +169,9 @@ class CallToolAuthority:
         self._approval_required: frozenset[str] = frozenset()
         self._bindings: dict[UUID, OrgMcpServerRef] = {}
         self._connections: dict[UUID, _ConnectionState] = {}
+        self._personal: dict[str, PersonalMcpServerRef] = {}
+        self._accounts: dict[UUID, McpSourceIdentity] = {}
+        self._platform: PlatformMcpServerRef | None = None
         self._capability_tools: dict[str, str] = {}
         self._decided: dict[str, ToolVerdict] = {}
         self._announced: set[str] = set()
@@ -134,6 +183,8 @@ class CallToolAuthority:
         self._capabilities = _enabled(spec)
         self._approval_required = prepared.built.approval_required_tools
         self._bindings = _org_bindings(spec)
+        self._personal = _personal_bindings(spec)
+        self._platform = _platform_binding(spec)
         self._capability_tools = {
             tool.name: binding.id
             for binding in spec.capabilities
@@ -153,12 +204,18 @@ class CallToolAuthority:
         """Whether this call to a tool may run, decided once per call from fresh rows."""
         if (known := self._decided.get(call.tool_call_id)) is not None:
             return known
+        origin = tool_origin(tool_def)
+        organization = {} if self._prepared is None else self._prepared.mcp_origins
+        if origin is not None and tool_def.name not in organization:
+            # A personal account is only known once its tools are listed, and the
+            # identity stamped on them is the one the call connected with.
+            self._accounts.setdefault(origin.connection_id, origin.identity)
         if self._reauthorize is None:
             decided: ToolVerdict = "withdrawn"
         else:
             async with self._sessions() as db:
                 standing = await self._standing(db, await self._reauthorize(db))
-            decided = self._judge(standing, tool_def.name, tool_def.capability_id)
+            decided = self._judge(standing, tool_def.name, tool_def.capability_id, origin)
         if decided != "allowed":
             logger.info(
                 "voice_tool_narrowed",
@@ -172,14 +229,31 @@ class CallToolAuthority:
         standing = await self._standing(db, ctx)
         origins = {} if self._prepared is None else self._prepared.mcp_origins
         tools = {**dict.fromkeys(origins), **self._capability_tools}
-        withdrawn = sorted(
+        found = {
             name
             for name, capability_id in tools.items()
-            if name not in self._announced
-            and self._judge(standing, name, capability_id) == "withdrawn"
-        )
+            if self._judge(standing, name, capability_id, None) == "withdrawn"
+        }
+        found.update(self._withdrawn_servers(standing))
+        withdrawn = sorted(found - self._announced)
         self._announced.update(withdrawn)
         return withdrawn
+
+    def _withdrawn_servers(self, standing: _Standing | None) -> set[str]:
+        """Personal and platform servers withdrawn whole, named by their tools' prefix."""
+        personal = {} if standing is None else standing.personal
+        accounts = {} if standing is None else standing.accounts
+        found = {
+            f"{prefix_of(binding_name(key))}_*" for key in self._personal if key not in personal
+        }
+        found.update(
+            f"{identity.tool_prefix}_*"
+            for account, identity in self._accounts.items()
+            if account not in accounts and identity.tool_prefix is not None
+        )
+        if self._platform is not None and (standing is None or standing.platform is None):
+            found.add(f"{PLATFORM_MCP_PREFIX}_*")
+        return found
 
     async def _standing(self, db: AsyncSession, ctx: AuthContext | None) -> _Standing | None:
         """What a call starting now would be allowed, or `None` when it would not start at all."""
@@ -212,15 +286,60 @@ class CallToolAuthority:
                 and await mcp_policy.connection_allowed(db, connection, self.organization_id)
             ):
                 connections.add(connection_id)
+        personal = {
+            key: ref
+            for key, ref in _personal_bindings(spec).items()
+            if await mcp_policy.allowed(db, self.organization_id, key=key)
+        }
         return _Standing(
             capabilities=_enabled(spec),
             approval_required=required,
             bindings=bindings,
             connections=frozenset(connections),
+            personal=personal,
+            accounts=await self._live_accounts(db, ctx, personal),
+            platform=_platform_binding(spec),
         )
 
+    async def _live_accounts(
+        self, db: AsyncSession, ctx: AuthContext, personal: Mapping[str, PersonalMcpServerRef]
+    ) -> dict[UUID, _LiveAccount]:
+        """The caller's accounts still theirs, unchanged and bound, with what each still allows."""
+        live: dict[UUID, _LiveAccount] = {}
+        for account_id, identity in self._accounts.items():
+            account = await mcp_connection_repo.get_by_id(db, account_id, fresh=True)
+            if (
+                account is None
+                or account.purpose != "mcp"
+                or account.scope != "user"
+                or not account.is_enabled
+                or ctx.user_id is None
+                or account.user_id != ctx.user_id
+                or account.catalog_key is None
+                or account.catalog_key not in personal
+                or hashlib.sha256(account.url.encode()).hexdigest() != identity.endpoint_hash
+                or account.authorization_generation != identity.authorization_generation
+                or not await mcp_policy.connection_allowed(db, account, self.organization_id)
+            ):
+                continue
+            key = account.catalog_key
+            allowed = [
+                frozenset(tools)
+                for tools in (personal[key].allowed_tools, account.allowed_tools)
+                if tools is not None
+            ]
+            live[account_id] = _LiveAccount(
+                catalog_key=key,
+                allowed_tools=frozenset.intersection(*allowed) if allowed else None,
+            )
+        return live
+
     def _judge(
-        self, standing: _Standing | None, name: str, capability_id: str | None
+        self,
+        standing: _Standing | None,
+        name: str,
+        capability_id: str | None,
+        source: McpToolOrigin | None,
     ) -> ToolVerdict:
         if standing is None:
             return "withdrawn"
@@ -231,11 +350,25 @@ class CallToolAuthority:
                 return "ask"
             return "allowed"
         origin = None if self._prepared is None else self._prepared.mcp_origins.get(name)
-        if origin is None or origin not in self._bindings:
-            return "allowed"
-        if origin not in standing.connections:
-            return "withdrawn"
-        before, now = self._bindings[origin], standing.bindings[origin]
-        if (now.approval, now.tool_approval) != (before.approval, before.tool_approval):
-            return "ask"
+        if origin is not None and origin in self._bindings:
+            if origin not in standing.connections:
+                return "withdrawn"
+            return _gated(self._bindings[origin], standing.bindings[origin])
+        if source is not None and source.connection_id in self._accounts:
+            return self._judge_personal(standing, source)
+        if self._platform is not None and name.startswith(f"{PLATFORM_MCP_PREFIX}_"):
+            now = standing.platform
+            tool = name.removeprefix(f"{PLATFORM_MCP_PREFIX}_")
+            if now is None or not _allows(now.allowed_tools, tool):
+                return "withdrawn"
+            return _gated(self._platform, now)
         return "allowed"
+
+    def _judge_personal(self, standing: _Standing, source: McpToolOrigin) -> ToolVerdict:
+        account = standing.accounts.get(source.connection_id)
+        if account is None or not _allows(account.allowed_tools, source.tool_id):
+            return "withdrawn"
+        before = self._personal.get(account.catalog_key)
+        if before is None:
+            return "withdrawn"
+        return _gated(before, standing.personal[account.catalog_key])
