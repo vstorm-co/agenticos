@@ -284,6 +284,7 @@ EXEMPT: dict[str, str] = {
     "tests/test_tool_errors.py::test_invalid_uuid_names_the_field_and_lookup_before_approval": "'approval' names validation ordering; this tests an argument schema, not an authorization decision",
     "tests/integration/test_workflows_capability.py::test_a_run_waiting_for_an_approval_ends_the_wait_at_once": "'approval' names the run status that ends a tool's wait; reporting, no refusal",
     "tests/test_tool_errors.py::test_repeated_unknown_names_are_unavailable_without_permission_claims": "'permission' names a diagnostic wording assertion; this tests tool registration, not permission enforcement",
+    "tests/test_harness_subagents_pilot.py::TestWhatAParkForwards::test_only_the_harness_engine_keeps_the_signals_approval_metadata": "which delegation engine records a park signal's metadata, not an approval refusal",
 }
 
 
