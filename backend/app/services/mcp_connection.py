@@ -98,7 +98,14 @@ from app.core.secret_kinds import (
     SecretKind,
     endpoint_origin,
 )
-from app.core.vault import SealedSecret, VaultScope, current_key_version, seal, unseal
+from app.core.vault import (
+    SealedSecret,
+    VaultScope,
+    VaultScopeKind,
+    current_key_version,
+    seal,
+    unseal,
+)
 from app.db.locks import LockScope, hold_name
 from app.db.models.mcp_connection import AUTHORIZATION_EXPIRED, McpConnection
 from app.db.models.resource_grant import Visibility
@@ -1425,6 +1432,17 @@ class McpConnectionService:
         )
         _refuse_an_unnamed_second_account([first] if first else [], name=name, label=label)
 
+    async def _may_manage_server(self, ctx: AuthContext, server: McpConnection) -> bool:
+        return await resolve_access(
+            self.db, ctx, server, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
+        )
+
+    async def _check_reauthorization(
+        self, ctx: AuthContext, existing: McpConnection | None
+    ) -> None:
+        if existing is not None and not await self._may_manage_server(ctx, existing):
+            raise NotFoundError(message="MCP connection not found")
+
     async def oauth_start_for_org(
         self,
         ctx: AuthContext,
@@ -1468,6 +1486,7 @@ class McpConnectionService:
         existing = await mcp_connection_repo.get_org_scoped_by_name(
             self.db, organization_id=ctx.organization_id, name=name
         )
+        await self._check_reauthorization(ctx, existing)
         # Only a new row: authorizing an existing account again is not a second one.
         if existing is None and catalog_key is not None:
             await self._refuse_an_unnamed_second_org_account(
@@ -1640,6 +1659,9 @@ class McpConnectionService:
         state = secrets.token_urlsafe(32)
         payload = McpOAuthPayload(
             mcp_organization_id=ctx.organization_id if ctx is not None else None,
+            mcp_initiator_id=ctx.subject_id
+            if ctx is not None and vault_scope.kind is VaultScopeKind.ORGANIZATION
+            else None,
             organization_oauth_client=shared_client is not None,
             account_source_organization_id=ctx.organization_id
             if ctx is not None and shared_client is not None
@@ -1806,6 +1828,7 @@ class McpConnectionService:
         payload = McpOAuthPayload(
             server_url=entry.url,
             started_at=_now_epoch(),
+            mcp_initiator_id=ctx.subject_id,
             authorization_endpoint=github_oauth.AUTHORIZE_ENDPOINT,
             token_endpoint=github_oauth.TOKEN_ENDPOINT,
             client_id=creds.client_id,
@@ -1830,6 +1853,7 @@ class McpConnectionService:
         ) or await mcp_connection_repo.get_org_scoped_by_name(
             self.db, organization_id=ctx.organization_id, name=catalog_key
         )
+        await self._check_reauthorization(ctx, existing)
         await self._stage_pending_oauth(
             name=catalog_key,
             url=entry.url,
@@ -2112,6 +2136,7 @@ class McpConnectionService:
             # A portal grant points at the API it reads rather than at an MCP
             # server. The column is not nullable and the value is not a lie: it is
             # where the token is spent.
+            mcp_initiator_id=ctx.subject_id,
             server_url=_POLLED_PORTAL_URL[portal_key],
             started_at=_now_epoch(),
             authorization_endpoint=authorization_endpoint,
@@ -3437,6 +3462,21 @@ class McpConnectionService:
             scopes=frozenset(account.granted_scopes or ()),
         )
 
+    async def _may_finish_org_consent(
+        self, connection: McpConnection, initiator_id: UUID, provider: str | None
+    ) -> bool:
+        """Repeat the start checks with current membership before exchanging the code."""
+        ctx = await PrincipalService(self.db).for_continuation(
+            organization_id=connection_scope(connection).subject_id, user_id=initiator_id
+        )
+        if ctx is None or not PrincipalService.holds(ctx, Perm.MCP_MANAGE):
+            return False
+        if connection.purpose == "portal":
+            return can_manage_shared_mcp(ctx)
+        if provider == github_oauth.PROVIDER and not can_manage_shared_mcp(ctx):
+            return False
+        return await self._may_manage_server(ctx, connection)
+
     async def oauth_callback(
         self,
         *,
@@ -3478,6 +3518,14 @@ class McpConnectionService:
             )
         if _now_epoch() - payload.started_at > mcp_oauth.FLOW_TTL_SECS:
             raise OAuthError("This authorization session has expired - start again.")
+        # Newly staged organization flows carry the initiator in the sealed
+        # pending payload. Discard it before promoting the credential.
+        if payload.mcp_initiator_id is not None:
+            if not await self._may_finish_org_consent(
+                connection, payload.mcp_initiator_id, payload.provider
+            ):
+                raise OAuthError("Your organization access changed. Start consent again.")
+            payload = payload.model_copy(update={"mcp_initiator_id": None})
         if connection.purpose == "account":
             if (
                 browser_nonce is None
@@ -4377,9 +4425,7 @@ class McpConnectionService:
         # Management, including a write under lock, always checks the row.
         if db_connection is None or (
             not (for_binding and db_connection.visibility == Visibility.ORG.value)
-            and not await resolve_access(
-                self.db, ctx, db_connection, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
-            )
+            and not await self._may_manage_server(ctx, db_connection)
         ):
             raise NotFoundError(
                 message="MCP connection not found",

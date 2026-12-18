@@ -5568,6 +5568,7 @@ class TestOrganizationConnections:
         other = self._org_connection(replace(ctx, user_id=uuid4()), name="shared", visibility="org")
         repo.list_org_scoped.return_value = ([own, other], 2)
         repo.get_org_scoped_by_id.return_value = other
+        repo.get_org_scoped_by_name.return_value = other
         monkeypatch.setattr(resource_grant_repo, "list_shared_ids", AsyncMock(return_value=[]))
         monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
 
@@ -5582,6 +5583,12 @@ class TestOrganizationConnections:
             )
         with pytest.raises(NotFoundError):
             await service.delete_for_org(manager, connection_id=other.id)
+        other.auth_type = "oauth"
+        discover = AsyncMock()
+        monkeypatch.setattr(mcp_oauth, "discover", discover)
+        with pytest.raises(NotFoundError):
+            await service.oauth_start_for_org(manager, name=other.name, url="https://srv/mcp")
+        discover.assert_not_awaited()
         with pytest.raises(NotFoundError):
             await service.test_for_org(manager, connection_id=other.id)
         with pytest.raises(NotFoundError):
@@ -5737,7 +5744,7 @@ class TestOrganizationConnections:
     async def test_authorizing_the_organizations_second_account_again_needs_no_label(
         self, service, ctx, repo, monkeypatch
     ):
-        existing = _connection(name="github-oss", catalog_key="github", scope="org")
+        existing = self._org_connection(ctx, name="github-oss", catalog_key="github")
         repo.get_org_scoped_by_name = AsyncMock(return_value=existing)
         repo.get_org_scoped_by_catalog_key = AsyncMock(
             return_value=_connection(name="github", catalog_key="github", scope="org")
@@ -6289,6 +6296,7 @@ class TestOrganizationConnections:
                 scope=VaultScope.organization(ctx.organization_id),
             )
         )
+        assert payload.mcp_initiator_id == ctx.subject_id
         # Staged only: the verifier the callback needs, and no tokens yet.
         assert payload.code_verifier and payload.access_token is None
 
@@ -7368,10 +7376,79 @@ class TestGithubPortalOAuth:
         with pytest.raises(AlreadyExistsError):
             await service.oauth_start_for_org_github(ctx, portal_key="github")
 
+    @pytest.mark.security
+    async def test_github_reauthorization_also_requires_access_to_the_selected_server(
+        self, service, ctx, repo, creds, monkeypatch
+    ) -> None:
+        from app.repositories import resource_grant_repo
+
+        builder = replace(ctx, role=OrgRoleName.BUILDER)
+        repo.get_org_scoped_by_catalog_key.return_value = _connection(
+            scope="org",
+            organization_id=ctx.organization_id,
+            user_id=None,
+            created_by_user_id=uuid4(),
+            visibility="private",
+            catalog_key="github",
+        )
+        monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
+        with pytest.raises(NotFoundError):
+            await service.oauth_start_for_org_github(builder, portal_key="github")
+        repo.update.assert_not_awaited()
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("change", ["membership", "permission", "server", "portal", "github"])
+    async def test_org_consent_rechecks_the_initiator_before_the_provider_exchange(
+        self, service, ctx, repo, monkeypatch, change: str
+    ) -> None:
+        from app.repositories import resource_grant_repo
+        from app.services.authz import PrincipalService
+
+        pending = _connection(
+            scope="org",
+            organization_id=ctx.organization_id,
+            user_id=None,
+            created_by_user_id=uuid4(),
+            visibility="org",
+            purpose="portal" if change == "portal" else "mcp",
+            auth_type="oauth",
+            oauth_state="state",
+        )
+        pending.oauth_pending_payload = _seal_into(
+            pending,
+            _base_payload(
+                mcp_initiator_id=ctx.user_id, provider="github" if change == "github" else None
+            ).model_dump_json(),
+        )
+        repo.get_by_oauth_state.return_value = pending
+        limited = replace(
+            ctx,
+            role=CUSTOM_ROLE,
+            custom_role_id=uuid4(),
+            role_perms=() if change == "permission" else ((Perm.MCP_MANAGE, Scope.OWN),),
+        )
+        current = AsyncMock(return_value=None if change == "membership" else limited)
+        monkeypatch.setattr(PrincipalService, "for_continuation", current)
+        monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
+        exchange = AsyncMock()
+        monkeypatch.setattr(mcp_connection_service, "_complete_mcp_flow", exchange)
+        with pytest.raises(mcp_oauth.OAuthError, match="organization access changed"):
+            await service.oauth_callback(state="state", code="code")
+        current.assert_awaited_once_with(organization_id=ctx.organization_id, user_id=ctx.user_id)
+        exchange.assert_not_awaited()
+        repo.update.assert_not_awaited()
+
+    @pytest.mark.parametrize("legacy", [False, True])
     async def test_the_callback_exchanges_the_code_and_persists_the_granted_scopes(
-        self, service, repo, monkeypatch
+        self, service, repo, monkeypatch, legacy: bool
     ):
+        from app.services.authz import PrincipalService
+
         organization_id = uuid4()
+        initiator = AuthContext(
+            user_id=uuid4(), organization_id=organization_id, role=OrgRoleName.OWNER
+        )
+        monkeypatch.setattr(PrincipalService, "for_continuation", AsyncMock(return_value=initiator))
         pending = _connection(
             scope="org",
             user_id=None,
@@ -7386,6 +7463,7 @@ class TestGithubPortalOAuth:
             pending,
             _base_payload(
                 provider="github",
+                mcp_initiator_id=None if legacy else initiator.user_id,
                 client_secret="ghsec-42",
                 code_verifier=None,
                 token_endpoint=github_oauth.TOKEN_ENDPOINT,
@@ -7422,6 +7500,7 @@ class TestGithubPortalOAuth:
         payload = McpOAuthPayload.model_validate_json(
             _open_from(pending, update_data["oauth_payload"])
         )
+        assert payload.mcp_initiator_id is None
         assert payload.access_token.get_secret_value() == "gho_live"
         # A classic OAuth App token neither refreshes nor expires.
         assert payload.refresh_token is None
