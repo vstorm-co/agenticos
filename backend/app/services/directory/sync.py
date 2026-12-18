@@ -45,7 +45,7 @@ from app.core.permissions import (
     Perm,
     RoleGrants,
     Scope,
-    outranks,
+    covers_permissions,
     role_perms_of,
 )
 from app.db.models.custom_role import CustomRole
@@ -152,10 +152,6 @@ def winning_role(mapped: Iterable[MappedRole]) -> MappedRole:
     return MappedRole(role=OrgRoleName.VIEWER.value)
 
 
-def _within(holder: MappedRole, role: MappedRole) -> bool:
-    return holder.same_role(role) or outranks(holder.perms(), role.perms())
-
-
 def retained_role(
     previous: MappedRole, confirmed: MappedRole | None, unread: frozenset[MappedRole]
 ) -> MappedRole | None:
@@ -163,18 +159,22 @@ def retained_role(
 
     Builder and operator are not ordered by authority, nor is a custom role
     against anything. A candidate is any role - built-in, the prior one or the
-    unread one - that both the prior role and the unread mapping's role hold or
-    strictly outrank. Proven grants may still promote; uncertain grants never
-    add permissions.
+    unread one - whose permissions both sides cover. Keep the prior assignment
+    when two different roles grant the same authority. Proven grants may still
+    promote. Uncertain grants never add permissions.
     """
     candidates = {confirmed} if confirmed is not None else set()
     built_in = [MappedRole(role=name) for name in ROLE_PERMS if name != OrgRoleName.OWNER]
+    held = previous.perms()
     for role in unread:
-        candidates.update(
-            candidate
-            for candidate in [*built_in, previous, role]
-            if _within(previous, candidate) and _within(role, candidate)
-        )
+        offered = role.perms()
+        if offered == held:
+            candidates.add(previous)
+            continue
+        for candidate in [*built_in, previous, role]:
+            required = candidate.perms()
+            if covers_permissions(held, required) and covers_permissions(offered, required):
+                candidates.add(candidate)
     return winning_role(candidates) if candidates else None
 
 

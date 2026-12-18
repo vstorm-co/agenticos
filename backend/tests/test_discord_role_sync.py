@@ -720,3 +720,18 @@ async def test_concurrent_server_discovery_is_refused_across_bots_in_one_org():
         finally:
             finish.set()
             await asyncio.wait_for(task, 1)
+
+
+@pytest.mark.security
+def test_unread_equivalent_mappings_keep_the_existing_custom_role() -> None:
+    from app.services.directory import MappedRole, retained_role
+
+    grants = ((Perm.AGENTS_VIEW, Scope.OWN),)
+    previous = MappedRole(role="custom", custom_role_id=uuid.uuid4(), grants=grants)
+    unread = MappedRole(role="custom", custom_role_id=uuid.uuid4(), priority=500, grants=grants)
+    assert retained_role(previous, None, frozenset({unread})) == previous
+
+    different = MappedRole(
+        role="custom", custom_role_id=uuid.uuid4(), grants=((Perm.SKILLS_VIEW, Scope.OWN),)
+    )
+    assert retained_role(previous, None, frozenset({different})) is None

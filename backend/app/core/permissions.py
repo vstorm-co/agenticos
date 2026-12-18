@@ -586,10 +586,10 @@ def outranks(holder: Mapping[Perm, Scope], offered: Mapping[Perm, Scope]) -> boo
     deleting a custom one - so nobody hands out or shapes authority they do not
     hold, and nobody creates their own level.
     """
-    return _reaches(holder, offered) and not _reaches(offered, holder)
+    return covers_permissions(holder, offered) and not covers_permissions(offered, holder)
 
 
-def _reaches(holder: Mapping[Perm, Scope], offered: Mapping[Perm, Scope]) -> bool:
+def covers_permissions(holder: Mapping[Perm, Scope], offered: Mapping[Perm, Scope]) -> bool:
     """Whether `holder` holds everything `offered` does, at least as widely."""
     return all(holder.get(perm, Scope.NONE) >= scope for perm, scope in offered.items())
 
