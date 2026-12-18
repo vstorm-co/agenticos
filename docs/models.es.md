@@ -1,5 +1,5 @@
 ---
-source_sha: "2e7a29faeeae"
+source_sha: "1bd8bfadd62b"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -658,7 +658,18 @@ respuesta en la que llegó, como `call_0_k3ZcR9aQ`, y a tu servidor le envía el
 identificador que él mismo escribió. Las aprobaciones, los dibujos y la
 transcripción usan el identificador guardado. Los demás providers conservan la
 protección de la plataforma: un identificador repetido pasa a llamarse
-`call_0~2`, y ese nombre es el que se le devuelve al provider.
+`call_0_r2`, y ese nombre es el que se le devuelve al provider.
+
+**Anthropic y Bedrock reciben identificadores que aceptan.** Sus API rechazan un
+identificador de llamada a herramienta con caracteres que no sean letras,
+dígitos, `_` y `-`, y Bedrock también uno de más de 64 caracteres. Un historial
+que les llega desde otro provider, por un fallback o por un run en pausa
+reanudado con otro perfil, puede tener un identificador así, como
+`functions.lookup:0` o el `call_0~2` de renombrados antiguos. Cada petición que
+reciben lleva una copia con esos identificadores sustituidos por un prefijo
+legible y un resumen corto, el mismo para una llamada y sus resultados. El
+historial guardado conserva el identificador original, y un historial cuyos
+identificadores ya encajan se envía sin cambios.
 
 **Embeddings a través del mismo gateway.** Un gateway al que llega un perfil de chat `openai_compatible` también
 puede generar embeddings: regístralo en Knowledge → Integrations como **conexión de servicio** con estilo de

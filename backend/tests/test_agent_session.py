@@ -2693,7 +2693,7 @@ class TestStreamingAModelResponse:
 
         await _frames(session).request(_events(), {"call_0"})
 
-        assert part.tool_call_id == "call_0~2"
+        assert part.tool_call_id == "call_0_r2"
         assert _sent_events(session) == [
             (
                 "part_start",
@@ -2701,7 +2701,7 @@ class TestStreamingAModelResponse:
                     "index": 0,
                     "part_type": "ToolCallPart",
                     "tool_name": "draw",
-                    "tool_call_id": "call_0~2",
+                    "tool_call_id": "call_0_r2",
                 },
             )
         ]
@@ -2770,7 +2770,7 @@ class TestStreamingAModelResponse:
             for part in message.parts
             if isinstance(part, ToolCallPart)
         ]
-        assert shown == kept == ["call_0", "call_0~2", "call_0~3"]
+        assert shown == kept == ["call_0", "call_0_r2", "call_0_r3"]
 
     async def test_the_frame_that_says_the_answer_has_started(self):
         session = _session()

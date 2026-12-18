@@ -84,6 +84,7 @@ from pydantic_ai.tools import RunContext
 from pydantic_ai.usage import RequestUsage
 
 from app import __version__
+from app.agents.tool_call_id_charset import STRICT_TOOL_CALL_ID_PROVIDERS, StrictToolCallIdModel
 from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import (
     ApiKeySecret,
@@ -1070,6 +1071,10 @@ def build_model(credential: ResolvedCredential, model: str, session: str | None 
         BadRequestError: If the provider has no catalog entry.
     """
     model_client = _build_model(credential, model, session)
+    if credential.provider in STRICT_TOOL_CALL_ID_PROVIDERS and not is_decision_api(
+        credential.provider, credential.api
+    ):
+        model_client = StrictToolCallIdModel(model_client)
     if (
         credential.provider in {"llmtr", "martllm", "requesty", "atlara", "straitly", "bf16"}
         and credential.custom_pricing is None
