@@ -117,7 +117,8 @@ async def test_the_delegates_model_and_tool_spans_carry_it_too(
 
 async def test_a_client_chosen_root_never_reaches_a_span(spans: InMemorySpanExporter) -> None:
     capability, _, _ = _delegation()
-    token = context.attach(baggage.set_baggage(ATTRIBUTE, "chosen-by-a-client"))
+    sent = baggage.set_baggage("client.request", "copied-onto-spans")
+    token = context.attach(baggage.set_baggage(ATTRIBUTE, "chosen-by-a-client", context=sent))
     try:
         await _run(capability)
     finally:
@@ -130,6 +131,10 @@ async def test_a_client_chosen_root_never_reaches_a_span(spans: InMemorySpanExpo
         if key.endswith(ATTRIBUTE)
     }
     assert values == {ROOT}
+    assert any(
+        (span.attributes or {}).get("client.request") == "copied-onto-spans"
+        for span in spans.get_finished_spans()
+    )
 
 
 async def test_tracing_changes_nothing_the_delegation_records_or_costs(

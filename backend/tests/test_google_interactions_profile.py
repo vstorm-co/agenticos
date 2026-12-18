@@ -1,8 +1,21 @@
 """A Google profile may send its requests through the stateless Interactions API."""
 
+import base64
+from typing import Any
 from uuid import uuid4
 
 import pytest
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    ThinkingPart,
+    ToolCallPart,
+    ToolReturnPart,
+    UserPromptPart,
+)
+from pydantic_ai.models import ModelRequestParameters
 from pydantic_ai.models.google import GoogleModel
 from pydantic_ai.models.google_interactions import GoogleInteractionsModel
 
@@ -10,6 +23,8 @@ from app.agents.model_resolver import PROVIDERS, ModelApi, ResolvedCredential, b
 from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import ApiKeySecret
 from app.services.model_profile import _check_shape
+
+pytestmark = pytest.mark.anyio
 
 
 def _google(api: ModelApi | None) -> ResolvedCredential:
@@ -81,5 +96,96 @@ class TestHowItDiffersFromGoogleModel:
         }
         assert "extra_body" not in GoogleInteractionsModel.unsupported_settings
 
-    def test_nothing_is_stored_with_google(self) -> None:
-        assert "store=False" in (GoogleInteractionsModel.__doc__ or "")
+
+class _Sent(Exception):
+    """Stops a request once the model has built it, before anything leaves the process."""
+
+
+def _conversation(provider: str) -> list[ModelMessage]:
+    """A finished tool-using turn written by `provider`, then the person's next question."""
+    signed = {"thought_signature": "c2lnbmVkLWNhbGw="} if provider == "google-gla" else None
+    return [
+        ModelRequest(parts=[UserPromptPart("What is 2+2?")]),
+        ModelResponse(
+            parts=[
+                ThinkingPart("Adding.", signature="c2lnbmVkLXRob3VnaHQ=", provider_name=provider),
+                ToolCallPart(
+                    "add",
+                    {"a": 2, "b": 2},
+                    tool_call_id="c1",
+                    provider_name=provider,
+                    provider_details=signed,
+                ),
+            ],
+            provider_name=provider,
+            model_name="gemini-3-flash",
+        ),
+        ModelRequest(parts=[ToolReturnPart("add", "4", tool_call_id="c1")]),
+        ModelResponse(
+            parts=[TextPart("It is 4.")], provider_name=provider, model_name="gemini-3-flash"
+        ),
+        ModelRequest(parts=[UserPromptPart("And 3+3?")]),
+    ]
+
+
+async def _sent(monkeypatch: pytest.MonkeyPatch, history: list[ModelMessage]) -> dict[str, Any]:
+    model = build_model(_google("interactions"), "gemini-3-flash")
+    assert isinstance(model, GoogleInteractionsModel)
+    seen: dict[str, Any] = {}
+
+    async def create(**kwargs: Any) -> None:
+        seen.update(kwargs)
+        raise _Sent
+
+    monkeypatch.setattr(model.client.aio.interactions, "create", create)
+    with pytest.raises(_Sent):
+        await model.request(history, None, ModelRequestParameters())
+    return seen["extra_body"]
+
+
+class TestAConversationMovingToIt:
+    """A profile switched to Interactions mid-conversation sends the whole history again."""
+
+    async def test_standard_generation_history_is_replayed_with_its_signed_thinking(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        body = await _sent(monkeypatch, _conversation("google-gla"))
+
+        assert body["store"] is False
+        assert body["input"] == [
+            {"type": "user_input", "content": [{"type": "text", "text": "What is 2+2?"}]},
+            {
+                "type": "thought",
+                "signature": "c2lnbmVkLXRob3VnaHQ=",
+                "summary": [{"type": "text", "text": "Adding."}],
+            },
+            {"type": "thought", "signature": "c2lnbmVkLWNhbGw="},
+            {"type": "function_call", "id": "c1", "name": "add", "arguments": {"a": 2, "b": 2}},
+            {
+                "type": "function_result",
+                "name": "add",
+                "call_id": "c1",
+                "is_error": False,
+                "result": [{"type": "text", "text": "4"}],
+            },
+            {"type": "model_output", "content": [{"type": "text", "text": "It is 4."}]},
+            {"type": "user_input", "content": [{"type": "text", "text": "And 3+3?"}]},
+        ]
+
+    async def test_another_providers_thinking_is_sent_as_text_and_never_as_a_signature(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        body = await _sent(monkeypatch, _conversation("anthropic"))
+
+        steps = body["input"]
+        assert not [step for step in steps if step["type"] == "thought"]
+        assert {
+            "type": "model_output",
+            "content": [{"type": "text", "text": "<think>\nAdding.\n</think>"}],
+        } in steps
+        (call,) = [step for step in steps if step["type"] == "function_call"]
+        assert base64.b64decode(call["signature"]) == b"skip_thought_signature_validator"
+        assert steps[-1] == {
+            "type": "user_input",
+            "content": [{"type": "text", "text": "And 3+3?"}],
+        }
