@@ -21,6 +21,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Use bf16.ai as an OpenAI-compatible provider with a vault key and the
+  default endpoint or your own URL. The model picker lists models available
+  to that key. Set token prices on the profile to use a spending limit.
 - Hide an MCP server tool's calls from people who may not configure its agent,
   as already possible for built-in tools. The eye beside each tool in the
   server's settings, or `tool_ui_visibility` on an organization MCP binding,
