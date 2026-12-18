@@ -1,0 +1,333 @@
+"""Measure Harness ConversationStore and StepPersistence beside AgenticOS's history checkpoint.
+
+One synthetic dataset, no provider calls and no database of the product: every run is
+a `FunctionModel`, the Harness stores write to SQLite files in a temporary directory,
+and AgenticOS's side is the checkpoint its own code would store for the same messages,
+serialized in memory. Everything is read back without changing what was saved.
+"""
+
+import argparse
+import asyncio
+import contextlib
+import json
+import sqlite3
+import tempfile
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from time import perf_counter
+from typing import Any
+from uuid import uuid4
+
+from pydantic_ai import Agent, BinaryContent, Conversation
+from pydantic_ai.conversation_store import ConversationConflict
+from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart, ToolReturnPart
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.usage import UsageLimits
+from pydantic_ai_harness import StepPersistence
+from pydantic_ai_harness.conversation_store import SqliteConversationStore
+from pydantic_ai_harness.step_persistence import SqliteStepStore, continue_run, fork_run
+from pydantic_ai_harness.step_persistence.recovery import inspect_recovery
+
+from app.agents.ephemeral_media import dump_messages
+from app.schemas.conversation import HistoryCheckpoint, HistoryProvenance
+from app.services.message_history import bounded_stored_history, without_standing_instructions
+
+INSTRUCTIONS = "Answer from the lookup tool. " + "Follow the house style guide. " * 70
+PROVENANCE = HistoryProvenance(agent_id=uuid4(), configuration_digest="0" * 64)
+IMAGE = BinaryContent(data=bytes(range(256)) * 800, media_type="image/png")
+_COUNTS = {
+    "conversation_records": "SELECT count(*) FROM conversation_records",
+    "conversation_entries": "SELECT count(*) FROM conversation_entries",
+    "conversation_messages": "SELECT count(*) FROM conversation_messages",
+    "conversation_branches": "SELECT count(*) FROM conversation_branches",
+    "media": "SELECT count(*) FROM media",
+    "runs": "SELECT count(*) FROM runs",
+    "events": "SELECT count(*) FROM events",
+    "snapshots": "SELECT count(*) FROM snapshots",
+    "snapshot_messages": "SELECT count(*) FROM snapshot_messages",
+    "snapshot_message_refs": "SELECT count(*) FROM snapshot_message_refs",
+    "tool_effects": "SELECT count(*) FROM tool_effects",
+}
+
+
+@dataclass
+class Dataset:
+    """The shape of the synthetic conversations.
+
+    Attributes:
+        conversations: How many conversations each store receives.
+        turns: Turns per conversation; each is a prompt, a tool call, its result and an answer.
+        image_every: Every n-th prompt carries a 200 KiB image; 0 for none.
+        forks: Conversations forked at their midpoint.
+    """
+
+    conversations: int
+    turns: int
+    image_every: int
+    forks: int
+
+
+@dataclass
+class Measured:
+    """What one dataset produced, for the report."""
+
+    rows: dict[str, int] = field(default_factory=dict)
+    numbers: dict[str, Any] = field(default_factory=dict)
+
+
+def _answering(turn: int) -> Callable[[list[ModelMessage], AgentInfo], ModelResponse]:
+    def respond(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        last = messages[-1].parts[-1]
+        if isinstance(last, ToolReturnPart):
+            return ModelResponse(
+                parts=[TextPart(f"Turn {turn}: the record says {last.content[:40]}")]
+            )
+        return ModelResponse(
+            parts=[ToolCallPart("lookup", {"key": f"k{turn}"}, tool_call_id=f"call_{turn}")]
+        )
+
+    return respond
+
+
+def _agent(turn: int, capabilities: Sequence[Any] = ()) -> Agent[None, str]:
+    agent = Agent(
+        FunctionModel(_answering(turn)), instructions=INSTRUCTIONS, capabilities=list(capabilities)
+    )
+
+    @agent.tool_plain
+    def lookup(key: str) -> str:
+        return f"{key}: " + "a recorded fact about the account. " * 60
+
+    return agent
+
+
+def _prompt(turn: int, data: Dataset) -> str | list[str | BinaryContent]:
+    text = f"Question {turn} about the account."
+    if data.image_every and turn % data.image_every == 0:
+        return [text, IMAGE]
+    return text
+
+
+def checkpoint_bytes(messages: Sequence[ModelMessage]) -> int:
+    """The bytes AgenticOS stores as `conversations.summary_messages` after a turn."""
+    checkpoint = HistoryCheckpoint(version=1, provenance=PROVENANCE, messages=[])
+    overhead = len(json.dumps(checkpoint.model_dump(mode="json"), ensure_ascii=False).encode())
+    checkpoint.messages = bounded_stored_history(
+        dump_messages(without_standing_instructions(messages)), overhead_bytes=overhead
+    )
+    return len(json.dumps(checkpoint.model_dump(mode="json"), ensure_ascii=False).encode())
+
+
+def _rows(database: Path) -> dict[str, int]:
+    with sqlite3.connect(database) as connection:
+        tables = [
+            name
+            for (name,) in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        ]
+        return {
+            name: connection.execute(_COUNTS[name]).fetchone()[0]
+            for name in tables
+            if name in _COUNTS
+        }
+
+
+def _size(database: Path) -> int:
+    with sqlite3.connect(database) as connection:
+        connection.execute("VACUUM")
+    return database.stat().st_size
+
+
+def _p(values: list[float], q: float) -> float:
+    ordered = sorted(values)
+    return round(ordered[min(len(ordered) - 1, int(q * len(ordered)))] * 1000, 2)
+
+
+async def conversations(data: Dataset, directory: Path) -> Measured:
+    """Save every turn to a ConversationStore and compute AgenticOS's checkpoint beside it."""
+    database = directory / "conversations.db"
+    store = SqliteConversationStore(connection=sqlite3.connect(database, check_same_thread=False))
+    measured = Measured()
+    saves: list[float] = []
+    loads: list[float] = []
+    ours_latest: list[int] = []
+    ours_written = 0
+    for index in range(data.conversations):
+        conversation_id = f"conv-{index}"
+        scope = f"org-{index % 2}"
+        latest = 0
+        for turn in range(data.turns):
+            started = perf_counter()
+            conversation = await store.load(conversation_id, scope=scope) or Conversation(
+                conversation_id=conversation_id
+            )
+            loads.append(perf_counter() - started)
+            result = await _agent(turn).run(
+                _prompt(turn, data),
+                conversation=conversation,
+                usage_limits=UsageLimits(request_limit=None),
+            )
+            started = perf_counter()
+            await store.save(result.conversation, scope=scope)
+            saves.append(perf_counter() - started)
+            latest = checkpoint_bytes(result.all_messages())
+            ours_written += latest
+        ours_latest.append(latest)
+    stored_messages = sum(
+        len(c.messages)
+        for c in [
+            await store.load(f"conv-{i}", scope=f"org-{i % 2}") for i in range(data.conversations)
+        ]
+        if c
+    )
+
+    source = await store.load("conv-0", scope="org-0")
+    assert source is not None
+    revision, entries = source.revision, len(source.messages)
+    for index in range(data.forks):
+        await store.fork(
+            f"conv-{index}",
+            at=data.turns * 2,
+            scope=f"org-{index % 2}",
+            new_conversation_id=f"fork-{index}",
+        )
+    again = await store.load("conv-0", scope="org-0")
+    assert again is not None
+    measured.numbers["fork_left_source_unchanged"] = (
+        again.revision == revision and len(again.messages) == entries
+    )
+
+    first = await store.load("conv-0", scope="org-0")
+    second = await store.load("conv-0", scope="org-0")
+    assert first is not None and second is not None
+    first.messages.append(first.messages[-1])
+    second.messages.append(second.messages[-1])
+    await store.save(first, scope="org-0")
+    try:
+        await store.save(second, scope="org-0")
+        measured.numbers["stale_save_refused"] = False
+    except ConversationConflict:
+        measured.numbers["stale_save_refused"] = True
+    measured.numbers["other_scope_load_is_none"] = await store.load("conv-0", scope="org-1") is None
+
+    shared = await store.load("conv-1", scope="org-1")
+    assert shared is not None
+    before = _rows(database)["conversation_messages"]
+    await store.save(
+        Conversation(conversation_id="copy-in-org-0", messages=shared.messages), scope="org-0"
+    )
+    measured.numbers["same_messages_in_another_scope_new_rows"] = (
+        _rows(database)["conversation_messages"] - before
+    )
+
+    measured.rows = _rows(database)
+    measured.numbers.update(
+        harness_bytes=_size(database),
+        harness_messages_held=stored_messages,
+        ours_latest_checkpoints_bytes=sum(ours_latest),
+        ours_checkpoint_bytes_written=ours_written,
+        save_ms_p50=_p(saves, 0.5),
+        save_ms_p95=_p(saves, 0.95),
+        load_ms_p50=_p(loads, 0.5),
+        load_ms_p95=_p(loads, 0.95),
+    )
+
+    if data.forks:
+        before = _rows(database)
+        await store.delete("conv-0", scope="org-0")
+        after = _rows(database)
+        forked = await store.load("fork-0", scope="org-0")
+        measured.numbers["source_deleted_fork_messages"] = len(forked.messages) if forked else 0
+        measured.numbers["source_deleted_message_rows"] = (
+            before["conversation_messages"],
+            after["conversation_messages"],
+        )
+    for record in await store.list_conversations(scope="org-0") + await store.list_conversations(
+        scope="org-1"
+    ):
+        await store.delete(record.conversation_id, scope=record.scope)
+    measured.numbers["after_delete_all"] = {
+        name: count
+        for name, count in _rows(database).items()
+        if name.startswith(("conversation", "media"))
+    }
+    return measured
+
+
+class _Crash(BaseException):
+    """Stands for the process dying inside a tool: nothing below it catches a BaseException."""
+
+
+async def recovery(directory: Path, *, max_snapshots: int | None) -> dict[str, Any]:
+    """A run killed inside a side-effecting tool, then read back without running anything."""
+    database = directory / f"steps-{max_snapshots}.db"
+    store = SqliteStepStore(database=str(database), max_snapshots_per_run=max_snapshots)
+    calls = 0
+
+    def respond(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        nonlocal calls
+        calls += 1
+        if calls <= 3:
+            return ModelResponse(
+                parts=[ToolCallPart("lookup", {"key": f"k{calls}"}, tool_call_id=f"call_{calls}")]
+            )
+        return ModelResponse(
+            parts=[ToolCallPart("charge", {"amount": 10}, tool_call_id="call_charge")]
+        )
+
+    agent = Agent(
+        FunctionModel(respond),
+        instructions=INSTRUCTIONS,
+        capabilities=[StepPersistence(store=store, run_id="run-1")],
+    )
+
+    @agent.tool_plain
+    def lookup(key: str) -> str:
+        return f"{key}: " + "a recorded fact. " * 40
+
+    @agent.tool_plain
+    def charge(amount: int) -> str:
+        raise _Crash(amount)
+
+    with contextlib.suppress(_Crash):
+        await agent.run("Settle the account.")
+    inspection = await inspect_recovery(store=store, run_id="run-1")
+    unresolved = await store.list_unresolved_tool_effects(run_id="run-1")
+    settled = await continue_run(store, run_id="run-1")
+    frontier = await fork_run(store, run_id="run-1", include_interrupted=True)
+    snapshots = await store.list_snapshots(run_id="run-1")
+    return {
+        "snapshots_kept": len(snapshots),
+        "unresolved_tools": [(record.tool_name, record.status) for record in unresolved],
+        "completed_tools": sorted(inspection.completed_tools),
+        "settled_history_messages": len(settled),
+        "interrupted_history_messages": len(frontier),
+        "bytes": _size(database),
+    }
+
+
+async def measure(data: Dataset) -> dict[str, Any]:
+    with tempfile.TemporaryDirectory() as temporary:
+        directory = Path(temporary)
+        measured = await conversations(data, directory)
+        return {
+            "dataset": data.__dict__,
+            "conversation_store": {"rows": measured.rows, **measured.numbers},
+            "recovery_unbounded": await recovery(directory, max_snapshots=None),
+            "recovery_bounded_2": await recovery(directory, max_snapshots=2),
+        }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--conversations", type=int, default=20)
+    parser.add_argument("--turns", type=int, default=30)
+    parser.add_argument("--image-every", type=int, default=10)
+    parser.add_argument("--forks", type=int, default=5)
+    args = parser.parse_args()
+    data = Dataset(args.conversations, args.turns, args.image_every, args.forks)
+    print(json.dumps(asyncio.run(measure(data)), indent=2, default=str))
+
+
+if __name__ == "__main__":
+    main()
