@@ -56,6 +56,7 @@ const asked = vi.hoisted(() => ({
   skillsView: true,
   skillsEdit: true,
   skillsCreate: false,
+  runsView: true,
 }));
 vi.mock("@/hooks/use-skill-merge", () => ({
   useBehindMain: (options: { enabled: boolean }) => {
@@ -72,7 +73,7 @@ vi.mock("@/hooks/use-permissions", () => ({
           ? asked.skillsEdit
           : permission === "skills:create"
             ? asked.skillsCreate
-            : true,
+            : permission !== "runs:view" || asked.runsView,
   }),
 }));
 
@@ -116,6 +117,7 @@ beforeEach(() => {
   asked.skillsView = true;
   asked.skillsEdit = true;
   asked.skillsCreate = false;
+  asked.runsView = true;
   checks.checks = [];
   checks.isLoading = false;
   checks.error = null;
@@ -462,6 +464,12 @@ function behindItem(overrides: Partial<BehindMain>): BehindMain {
     ...overrides,
   } as BehindMain;
 }
+
+it("does not fetch generated proposals for a skill editor without run access", () => {
+  asked.runsView = false;
+  widget();
+  expect(proposals.enabled).toBe(false);
+});
 
 it("includes new proposals for a skill creator without edit access", () => {
   asked.skillsEdit = false;

@@ -31,6 +31,7 @@ const MEMBER: OrganizationMember = {
 };
 
 const onRemove = vi.fn();
+const onClose = vi.fn();
 
 const onRoleChange = vi.fn().mockResolvedValue(undefined);
 
@@ -43,7 +44,7 @@ function open(canManage: boolean, member: OrganizationMember = MEMBER) {
       showMfa={false}
       roles={["admin", "member", "custom:editor"]}
       roleLabel={(role) => role}
-      onClose={vi.fn()}
+      onClose={onClose}
       onRoleChange={onRoleChange}
       onRemove={onRemove}
     />,
@@ -98,6 +99,17 @@ describe("MemberDetails", () => {
       expect(onRoleChange).toHaveBeenCalledWith("admin");
     },
   );
+
+  it("cancels a directory override and leaves the original role untouched", async () => {
+    open(true, { ...MEMBER, source: "directory" });
+    await userEvent.click(screen.getByRole("combobox"));
+    await userEvent.click(screen.getByRole("option", { name: "admin" }));
+    await userEvent.click(screen.getByRole("button", { name: "cancel" }));
+    expect(onRoleChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("combobox")).toHaveTextContent("member");
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledOnce();
+  });
 
   it("shows no actions tab to somebody who cannot manage members", () => {
     open(false);

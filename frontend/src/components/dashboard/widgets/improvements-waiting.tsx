@@ -54,7 +54,6 @@ export function ImprovementsWaitingWidget({ title, hint, options }: DashboardWid
   const readsSkills = can(Perm.skillsView);
   const behind = useBehindMain({ enabled: readsSkills });
   const checks = useSkillChecksAwaiting();
-  // Proposals are decided under skills:edit, and listed only to who may decide them.
   const reviewsSkills = can(Perm.runsView) && (can(Perm.skillsEdit) || can(Perm.skillsCreate));
   const proposals = useSkillProposalsAwaiting({ enabled: reviewsSkills });
   const reads = { agents, skills, checks, proposals, behind };

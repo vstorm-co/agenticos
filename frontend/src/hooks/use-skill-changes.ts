@@ -86,7 +86,7 @@ export function useSkillChanges(
   });
 
   return {
-    changes,
+    changes: enabled ? changes : [],
     isLoading,
     error: queryError ? getErrorMessage(queryError, tErrors, t("failedLoadProposedChanges")) : null,
     apply: async (change: SkillChangeRecord) => {
@@ -113,7 +113,7 @@ export function useSkillProposalsAwaiting({ enabled = true }: { enabled?: boolea
     enabled,
   });
   return {
-    changes: query.data ?? [],
+    changes: enabled ? (query.data ?? []) : [],
     isLoading: query.isLoading,
     error: query.error,
     refetch: query.refetch,
