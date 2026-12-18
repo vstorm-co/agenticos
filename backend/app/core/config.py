@@ -305,6 +305,68 @@ class Settings(BaseSettings):
     # a separate registrable domain that routes to this API, it also puts the
     # page on another site, which a security review may ask for.
     ARTIFACT_ORIGIN: str | None = None
+    # Where a sandbox dev server is shown (#3184). Unset, agents cannot open
+    # previews. Each preview is served at `<id>.<host>` of this address, so it needs
+    # wildcard DNS and a wildcard certificate routed to this API, on a registrable
+    # domain separate from the console's: a preview runs code the agent wrote, with
+    # its own cookies and storage, and must not share a site with the console.
+    SANDBOX_PREVIEW_BASE_URL: str | None = None
+    # How long one preview stays open after the agent opens it. Preview traffic does
+    # not extend it; the agent opens it again to get another hour.
+    SANDBOX_PREVIEW_TTL_SECONDS: int = Field(default=3600, ge=60, le=86_400)
+
+    @field_validator("SANDBOX_PREVIEW_BASE_URL")
+    @classmethod
+    def sandbox_preview_origin(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        url = urlsplit(value.strip())
+        host = url.hostname or ""
+        local = host == "localhost" or host.endswith(".localhost")
+        if (
+            url.scheme not in ({"http", "https"} if local else {"https"})
+            or not url.hostname
+            or url.username
+            or url.password
+            or url.path not in ("", "/")
+            or url.query
+            or url.fragment
+        ):
+            raise ValueError(
+                "SANDBOX_PREVIEW_BASE_URL must be an origin such as https://preview.example.net "
+                "(http only for a *.localhost host), with no path, query or credentials"
+            )
+        # A browser omits a default port from `Host`, so the stored origin does too.
+        default_port = 443 if url.scheme == "https" else 80
+        port = "" if url.port in (None, default_port) else f":{url.port}"
+        return f"{url.scheme}://{host}{port}"
+
+    @model_validator(mode="after")
+    def validate_sandbox_preview_site(self) -> Settings:
+        """A preview host nested in the console's, or the console in the preview's wildcard, is refused.
+
+        Either way a preview's code would run on the console's site. A sibling under
+        one registrable domain is not caught here - that needs the public suffix
+        list - which is why `docs/configuration.md` asks for a domain of its own.
+        """
+        if self.SANDBOX_PREVIEW_BASE_URL is None:
+            return self
+        preview = urlsplit(self.SANDBOX_PREVIEW_BASE_URL).hostname or ""
+        for console_url in (self.FRONTEND_URL, self.PUBLIC_BASE_URL):
+            console = urlsplit(console_url).hostname or ""
+            if console in {"localhost", "127.0.0.1"} and preview.endswith(".localhost"):
+                continue
+            if (
+                console == preview
+                or console.endswith(f".{preview}")
+                or preview.endswith(f".{console}")
+            ):
+                raise ValueError(
+                    "SANDBOX_PREVIEW_BASE_URL must be on a domain of its own, not the "
+                    "console's or the API's, nor a subdomain of either"
+                )
+        return self
+
     # How many page queries one page version may bind. Each binding is a query
     # run as the page's owner every time the page is shown or refreshed, so the
     # cap bounds what one open page costs the database, not what a page may say.

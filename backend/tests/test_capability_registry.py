@@ -307,6 +307,8 @@ class TestToolDeclarations:
         "system_reminders": {"goal_reanchor": {}},
         # Builds `None` naming no workflow: one named is what makes it offer its tools.
         "workflows": {"workflow_ids": ["00000000-0000-0000-0000-000000000002"]},
+        # `open_preview` is offered only when the binding turns previews on.
+        "sandbox": {"dev_server_preview": True},
     }
     """Configurations a capability needs before it offers anything.
 
@@ -689,6 +691,8 @@ class TestReadOnlyDeclarations:
             ("sandbox", "write_file"),
             ("sandbox", "edit_file"),
             ("sandbox", "execute"),
+            # Registers a port in sandboxd and records a row people can open.
+            ("sandbox", "open_preview"),
             ("visuals", "draw"),
             ("visuals", "revise_visual"),
             ("visuals", "read_visual"),

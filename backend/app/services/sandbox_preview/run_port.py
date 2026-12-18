@@ -1,0 +1,115 @@
+"""The run's side of `open_preview`: register, wait, record (#3184).
+
+Built by the runner only for a web chat run whose workspace is the
+conversation's own sandboxd container, so everything here may assume a
+conversation and a person. It opens its own sessions because a tool call runs
+inside the model call, after the runner committed, and because waiting for a
+dev server to answer must not hold a database connection.
+"""
+
+import json
+from datetime import timedelta
+from uuid import UUID
+
+from sqlalchemy.exc import IntegrityError
+
+from app.core.config import settings
+from app.core.exceptions import AppException
+from app.core.permissions import AuthContext
+from app.db.session import get_db_context
+from app.schemas.sandbox_preview import SandboxPreviewRead
+from app.services.sandbox_preview import remote
+from app.services.sandbox_preview.service import READY_WAIT_SECONDS, SandboxPreviewService, settle
+
+_MAX_PATH = 2048
+_MAX_TITLE = 200
+
+
+def clean_path(path: str) -> str | None:
+    """A path on the preview's own host, or `None` for one that could leave it."""
+    path = path.strip() or "/"
+    if not path.startswith("/"):
+        path = f"/{path}"
+    if (
+        path.startswith("//")
+        or "\\" in path
+        or len(path) > _MAX_PATH
+        or any(char.isspace() or ord(char) < 32 for char in path)
+    ):
+        return None
+    return path
+
+
+def _message(preview: SandboxPreviewRead) -> str:
+    if preview.state == "ready":
+        return "The app is open in the Preview tab beside the chat."
+    if preview.state == "starting":
+        return (
+            f"Nothing answered on port {preview.port} within {int(READY_WAIT_SECONDS)} "
+            "seconds. The Preview tab shows the app once the server listens; read the "
+            "server's log if it does not start."
+        )
+    return (
+        f"{preview.reason or 'The server is not running.'} Read the server's log, start "
+        "it again detached, and call open_preview again."
+    )
+
+
+class RunSandboxPreview:
+    """Opens previews of this run's conversation workspace."""
+
+    def __init__(
+        self,
+        ctx: AuthContext,
+        *,
+        conversation_id: UUID,
+        agent_workspace_id: UUID,
+        created_by_id: UUID | None,
+    ) -> None:
+        self.ctx = ctx
+        self.conversation_id = conversation_id
+        self.agent_workspace_id = agent_workspace_id
+        self.created_by_id = created_by_id
+
+    async def open_preview(self, port: int, *, path: str, title: str | None) -> str:
+        if not 1 <= port <= 65535:
+            return "The port must be between 1 and 65535."
+        cleaned = clean_path(path)
+        if cleaned is None:
+            return "The path must be a path on the app itself, such as / or /dashboard."
+        name = (title or "").strip()[:_MAX_TITLE] or f"App on port {port}"
+        try:
+            async with get_db_context() as db:
+                target = await SandboxPreviewService(db).prepare(
+                    self.ctx,
+                    conversation_id=self.conversation_id,
+                    agent_workspace_id=self.agent_workspace_id,
+                )
+            registered = await remote.register(
+                target.connection, session_id=target.session_id, port=port
+            )
+            settled = await settle(target, registered)
+            async with get_db_context() as db:
+                preview = await SandboxPreviewService(db).record(
+                    self.ctx,
+                    target,
+                    settled,
+                    conversation_id=self.conversation_id,
+                    created_by_id=self.created_by_id,
+                    port=port,
+                    path=cleaned,
+                    title=name,
+                    ttl=timedelta(seconds=settings.SANDBOX_PREVIEW_TTL_SECONDS),
+                )
+        except AppException as error:
+            return error.message
+        except IntegrityError:
+            return "Another preview opened in this conversation at the same moment. Call open_preview again."
+        return json.dumps(
+            {
+                "sandbox_preview": preview.model_dump(
+                    mode="json", include={"id", "title", "state", "reason", "port", "path"}
+                ),
+                "message": _message(preview),
+            }
+        )
