@@ -6,7 +6,7 @@ variable - never the wording of an attack.
 """
 
 from app.services import artifact_scan
-from app.services.artifact_scan import MAX_FINDINGS, ScannedPart, scan
+from app.services.artifact_scan import MAX_FINDINGS, ScannedPart, scan, skill_parts
 
 COMMENT = "Steps follow. <!-- reviewer note --> Ask for the order id."
 ROLE_LABEL = "Format each line as a speaker label:\nsystem: greeting goes here"
@@ -88,6 +88,23 @@ def test_a_part_after_the_budget_is_spent_is_skipped_unless_empty(monkeypatch):
 
     assert scan([exact, ScannedPart("empty.md", "")]).complete
     assert not scan([exact, ScannedPart("later.md", COMMENT)]).complete
+
+
+def test_a_binary_resource_is_not_read_and_spends_no_budget(monkeypatch):
+    monkeypatch.setattr(artifact_scan, "MAX_SCANNED_CHARS", 200)
+    parts = skill_parts(
+        description="Fill the template.",
+        content="Use the workbook.",
+        files=[
+            ("assets/template.xlsx", "A" * 400, "base64"),
+            ("references/note.md", COMMENT, "utf8"),
+        ],
+    )
+
+    result = scan(parts)
+
+    assert _threats(parts) == [("references/note.md", "html_comment")]
+    assert result.complete
 
 
 def test_findings_past_the_cap_are_dropped_and_the_scan_says_so():

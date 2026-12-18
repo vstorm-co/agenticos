@@ -154,3 +154,18 @@ class TestTheProposedChange:
         service, proposal = reviewing(status=ProposalStatus.DISCARDED.value)
 
         assert (await service.read(_ctx(), proposal.id)).scan is None
+
+    async def test_the_scan_reads_the_redacted_text(self, reviewing, monkeypatch):
+        """A finding's excerpt must not carry back a credential the read redacted."""
+        monkeypatch.setattr(
+            proposal_module,
+            "redact_credentials",
+            lambda text: ("[redacted]", 1) if text == FLAGGED else (text, 0),
+        )
+        service, proposal = reviewing()
+
+        read = await service.read(_ctx(), proposal.id)
+
+        assert read.content == "[redacted]"
+        assert read.scan is not None
+        assert read.scan.findings == []
