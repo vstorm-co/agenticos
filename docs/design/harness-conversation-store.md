@@ -43,7 +43,7 @@ run's answer and tool calls only when the run segment ends
 
 `evals/conversation_store/run.py` builds a synthetic dataset and reads everything back
 without changing it. Each turn is a prompt, a tool call, a 2 KiB tool result and an
-answer, under 2 KiB of instructions, from a `FunctionModel`: no provider is called.
+answer, about 2 KiB of instructions, from a `FunctionModel`: no provider is called.
 Every tenth prompt carries a 200 KiB image. Conversations alternate between two
 scopes standing for two organizations, and some are forked at their midpoint. The
 [README](../../evals/conversation_store/README.md) has the command and its options.
@@ -81,6 +81,10 @@ Two read-only cases are exercised:
 | Every conversation deleted | 0 records, entries and messages; the 1 media row stays |
 | Recovery, unbounded snapshots | 3 snapshots, 148 KiB; `charge` left `started`; `lookup` completed; 7 messages settled, 9 at the interrupted frontier |
 | Recovery, `max_snapshots_per_run=2` | 1 snapshot, 144 KiB; the same effects and histories |
+
+The bounded run kept one snapshot, not two. Pruning runs before the next snapshot is
+written, so a run that crashes inside a step keeps one fewer than its bound; a run that
+finishes keeps the full bound.
 
 ## The comparison, axis by axis
 
@@ -159,17 +163,18 @@ with external effects needs its own idempotency key, recorded with
 
 pydantic-deep's
 [Live Run Forking](https://github.com/vstorm-co/pydantic-deepagents/blob/5896e9dec4ccc7e6a8088d136c04f448fae0b205/docs/advanced/forking.md)
-splits one in-flight `agent.run()` into concurrent branches in the same process. Each
-branch copies the history, writes into its own overlay of the workspace and has its
+splits one in-flight `agent.run()` into concurrent branches in the same process. Every
+branch starts from the parent's history up to the fork point, held in memory. Each writes into its own
+overlay of the workspace and has its
 own budget, and one winner is kept. Its default state store is in memory, with
 checkpoints saved before and after the fork as the way back.
 
 | | Harness `fork` | AgenticOS fork | pydantic-deep live forking |
 |---|---|---|---|
 | When | Between runs | Between runs, from a chosen message | During a run |
-| History | Shared up to the fork point | Copied rows; checkpoint only if it ends at or before the point | Copied per branch |
+| History | Shared up to the fork point | Copied rows; checkpoint only if it ends at or before the point | The parent's history up to the fork point, in memory |
 | Files | Not covered | Not covered | Copy-on-write overlay per branch, the winner's writes flushed |
-| After a crash | Persisted entries | Persisted rows | In-memory branches are lost; checkpoints remain if enabled |
+| After a crash | Persisted entries | Persisted rows | In-memory branches are lost; checkpoints remain if a persistent checkpoint store is configured |
 
 ## Conclusion
 
