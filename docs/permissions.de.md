@@ -1,5 +1,5 @@
 ---
-source_sha: "f475db24cc69"
+source_sha: "0a90c8b9d7ec"
 ---
 
 # Berechtigungen { #permissions }
@@ -114,6 +114,8 @@ neue Zeilen anzulegen. Jede eingebaute Rolle hält `<resource>:create` genau dor
 wo sie `<resource>:edit` in irgendeinem Scope hält; ein Operator hält deshalb nur
 `projects:create`. Die Ausnahme sind MCP-Verbindungen: `mcp:manage` deckt das
 Hinzufügen ab.
+
+Um den installierten AgenticOS-Startagenten vorzubereiten, benötigen Sie die Berechtigung, diesen Agenten zu bearbeiten und zu veröffentlichen. Hat die Organisation noch keinen Startagenten, erfordert die Installation zusätzlich `agents:create`.
 
 Beim Erstellen einer Ressource können Sie festlegen, wer Zugriff erhält, und einzelne Personen und Gruppen auswählen. Für spätere Änderungen am Empfängerkreis benötigen Sie Bearbeitungsrechte für die Ressource.
 

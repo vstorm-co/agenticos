@@ -147,17 +147,25 @@ class ShippedAgentService:
             )
         )
 
-    async def starter(self, ctx: AuthContext) -> Agent:
-        """Find the installed starter by provenance, falling back to its legacy slug."""
+    async def installed_starter(self, ctx: AuthContext) -> Agent | None:
+        """Find the starter by provenance or its legacy slug, without changing it."""
         agent = await agent_repo.get_shipped_starter(self.db, organization_id=ctx.organization_id)
+        if agent is not None:
+            return agent
+        template = self._template(STARTER)
+        return await agent_repo.get_by_slug(
+            self.db, slugify(template.name), organization_id=ctx.organization_id
+        )
+
+    async def starter(self, ctx: AuthContext) -> Agent:
+        """Install or refresh the starter as the provisioning owner."""
+        return await self.install_or_refresh_starter(ctx, await self.installed_starter(ctx))
+
+    async def install_or_refresh_starter(self, ctx: AuthContext, agent: Agent | None) -> Agent:
+        """Use the same starter the caller looked up under the installation lock."""
         if agent is None:
-            template = self._template(STARTER)
-            agent = await agent_repo.get_by_slug(
-                self.db, slugify(template.name), organization_id=ctx.organization_id
-            )
-            if agent is None:
-                installed = await self.registry.install_template(ctx, STARTER)
-                agent = await self.registry.get(ctx, installed.agent_id)
+            installed = await self.registry.install_template(ctx, STARTER)
+            agent = await self.registry.get(ctx, installed.agent_id, perm=Perm.AGENTS_EDIT)
         return await self.refresh(ctx, agent, STARTER)
 
     async def refresh(

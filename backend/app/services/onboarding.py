@@ -76,6 +76,7 @@ class OnboardingService:
         if org is None:
             raise NotFoundError(message="Organization not found", details={})
         agents = await self._agents(ctx)
+        starter = await ShippedAgentService(self.db).installed_starter(ctx)
         policy = MemberSetupPolicy.model_validate(org.member_setup or {})
         setup_agent = await self._setup_agent(ctx) if not agents else None
         starter_ready = (
@@ -132,8 +133,8 @@ class OnboardingService:
             current_step=None if completed else member.onboarding_current_step,
             updated_at=member.onboarding_updated_at,
             snoozed_until=snoozed_until,
-            can_prepare=PrincipalService.holds(ctx, Perm.AGENTS_CREATE)
-            and PrincipalService.holds(ctx, Perm.AGENTS_PUBLISH),
+            can_prepare=(starter is None or starter.status != AgentStatus.ARCHIVED.value)
+            and await self._can_prepare(ctx, starter),
             can_configure_model=PrincipalService.holds(ctx, Perm.MODELS_MANAGE),
             support_email=owner.email if owner is not None else None,
             agents=agents,
@@ -429,6 +430,17 @@ class OnboardingService:
         await onboarding_repo.save(self.db, member=member, data=data)
         return await self.state(ctx)
 
+    async def _can_prepare(self, ctx: AuthContext, starter: Agent | None) -> bool:
+        """Preparing edits and publishes one starter. Only a missing starter needs creation."""
+        if starter is None:
+            return all(
+                PrincipalService.holds(ctx, perm)
+                for perm in (Perm.AGENTS_CREATE, Perm.AGENTS_EDIT, Perm.AGENTS_PUBLISH)
+            )
+        return await self.registry.may_edit(ctx, starter) and await self.registry.may_publish(
+            ctx, starter
+        )
+
     async def prepare(self, ctx: AuthContext, model_profile_id: UUID) -> OnboardingAgent:
         """Publish the organization's AgenticOS agent on a shared model, for the first task.
 
@@ -440,9 +452,14 @@ class OnboardingService:
         and scope validation.
         """
         await self._member(ctx)
-        if not PrincipalService.holds(ctx, Perm.AGENTS_CREATE) or not PrincipalService.holds(
-            ctx, Perm.AGENTS_PUBLISH
-        ):
+        # Use the install advisory lock: FOR UPDATE on the organization would
+        # invert the registry's ceiling lock -> organization FK lock order.
+        await organization_assistant_repo.lock_for_install(self.db, ctx.organization_id)
+        if await organization_repo.get_by_id(self.db, ctx.organization_id) is None:
+            raise NotFoundError(message="Organization not found", details={})
+        shipped = ShippedAgentService(self.db)
+        starter = await shipped.installed_starter(ctx)
+        if not await self._can_prepare(ctx, starter):
             raise AuthorizationError(
                 message="You cannot prepare an agent for this organization", details={}
             )
@@ -454,12 +471,7 @@ class OnboardingService:
                 message="Choose a shared chat model for the starter",
                 details={"model_profile_id": model_profile_id},
             )
-        # Use the install advisory lock: FOR UPDATE on the organization would
-        # invert the registry's ceiling lock -> organization FK lock order.
-        await organization_assistant_repo.lock_for_install(self.db, ctx.organization_id)
-        if await organization_repo.get_by_id(self.db, ctx.organization_id) is None:
-            raise NotFoundError(message="Organization not found", details={})
-        agent = await ShippedAgentService(self.db).starter(ctx)
+        agent = await shipped.install_or_refresh_starter(ctx, starter)
         if agent.status == AgentStatus.ARCHIVED.value:
             raise BadRequestError(
                 message="The AgenticOS agent is archived. Restore it under Agents first.",

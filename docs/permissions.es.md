@@ -1,5 +1,5 @@
 ---
-source_sha: "f475db24cc69"
+source_sha: "0a90c8b9d7ec"
 ---
 
 # Permisos { #permissions }
@@ -114,6 +114,8 @@ para añadir filas nuevas. Cada rol integrado tiene `<resource>:create` justo do
 tiene `<resource>:edit` en algún alcance, así que un Operator solo tiene
 `projects:create`. Las conexiones MCP son la excepción: `mcp:manage` cubre añadir
 una.
+
+Para preparar el agente inicial de AgenticOS ya instalado se necesitan permisos para editar y publicar ese agente. Si la organización aún no lo tiene, la instalación también requiere `agents:create`.
 
 Al crear un recurso, puedes elegir quién tendrá acceso, incluidas personas y grupos concretos. Para cambiar el acceso más adelante necesitas permiso para editar ese recurso.
 
