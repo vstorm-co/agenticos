@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: f52f18273a
+  commit: 63a1da11f9
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -7933,7 +7933,7 @@ entries:
     name: ChannelBindingRequestService._require_manager
     location:
       file: backend/app/services/channel_binding_requests.py
-      line: 256
+      line: 251
       symbol: ChannelBindingRequestService._require_manager
       anchor: 'def _require_manager(ctx: AuthContext) -> None:'
     area: channels_voice
@@ -7954,13 +7954,13 @@ entries:
     status: verified
     verified_by: agent:repin-verifier
     evidence:
-      - ref: backend/app/services/channel_binding_requests.py:256
+      - ref: backend/app/services/channel_binding_requests.py:251
         shows: channels:manage is required.
   - id: R-249
     name: ChannelBindingRequestService.list_for_agent visibility
     location:
       file: backend/app/services/channel_binding_requests.py
-      line: 303
+      line: 298
       symbol: ChannelBindingRequestService.list_for_agent
       anchor: async def list_for_agent(
     area: channels_voice
@@ -7982,9 +7982,9 @@ entries:
     status: verified
     verified_by: agent:repin-verifier
     evidence:
-      - ref: backend/app/services/channel_binding_requests.py:312
+      - ref: backend/app/services/channel_binding_requests.py:307
         shows: The agent must be one the caller may see.
-      - ref: backend/app/services/channel_binding_requests.py:316
+      - ref: backend/app/services/channel_binding_requests.py:311
         shows: channels:manage lifts the requester filter.
   - id: R-250
     name: binding a bot that answers unlinked people needs channels:manage or becomes a request

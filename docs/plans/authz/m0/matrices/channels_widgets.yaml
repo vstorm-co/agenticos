@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: f52f18273a
+  commit: 63a1da11f9
   scope: 'Widgets, public links and channels: publisher authority, a departed publisher becomes viewer, memory routing (#788)'
   prefix: CHN
   not_pinned:
@@ -1406,9 +1406,9 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/channel_binding_requests.py:256
+      - ref: backend/app/services/channel_binding_requests.py:251
         shows: "Deciding a request needs channels:manage."
-      - ref: backend/app/services/channel_binding_requests.py:359
+      - ref: backend/app/services/channel_binding_requests.py:354
         shows: "_pending starts with _require_manager, so even the requester is refused."
   - id: M-CHN-061
     principal: P-ADMIN
@@ -1428,7 +1428,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/channel_binding_requests.py:256
+      - ref: backend/app/services/channel_binding_requests.py:251
         shows: "channels:manage passes the gate and the request is applied."
   - id: M-CHN-062
     principal: P-BUILDER
@@ -1448,7 +1448,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/channel_binding_requests.py:316
+      - ref: backend/app/services/channel_binding_requests.py:311
         shows: "Without channels:manage the listing is narrowed to the caller's own requests."
   - id: M-CHN-063
     principal: P-ADMIN
@@ -1468,7 +1468,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/channel_binding_requests.py:316
+      - ref: backend/app/services/channel_binding_requests.py:311
         shows: "channels:manage lifts the requester filter, so every pending request on the agent is listed."
   - id: M-CHN-064
     principal: P-MEMBER
