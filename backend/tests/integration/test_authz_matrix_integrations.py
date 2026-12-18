@@ -1084,6 +1084,22 @@ async def _(w: World) -> Outcome:
         )
 
 
+@case("M-INT-062")
+async def _(w: World) -> Outcome:
+    ctx = await w.ctx("P-MEMBER")
+    return await outcome(
+        lambda: McpConnectionService(w.db).publish_template(ctx, "desk", None, "missing")
+    )
+
+
+@case("M-INT-063")
+async def _(w: World) -> Outcome:
+    ctx = await w.ctx("P-BUILDER")
+    return await outcome(
+        lambda: McpConnectionService(w.db).publish_template(ctx, "desk", None, "missing")
+    )
+
+
 @pytest.mark.parametrize("case_id", list(MATRIX))
 async def test_integrations_matrix(
     authz_world: World, case_id: str, record_property: Callable[[str, object], None]
