@@ -104,9 +104,7 @@ function DraftDestination({ kind, sourceId }: { kind: DraftKind; sourceId: strin
           description={t("restoreWarning", { source: draft.source, id: draft.id })}
           confirmText={draft.destination.trim()}
           confirmLabel={t("replaceDraft")}
-          onOpenChange={(open) => {
-            if (!open) review.reset();
-          }}
+          onOpenChange={review.reset}
           onConfirm={() => restore.mutate(draft)}
         />
       )}

@@ -94,6 +94,50 @@ it("keeps the existing agent identity and only restores reviewed bindings after 
     expected_revision: "reviewed",
   });
 });
+it("offers no replacement when the receipt contains no new drafts", () => {
+  render(
+    <ImportedDraftRestore
+      receipt={{ created: {}, reused: { original: "existing" }, roots: {}, skipped: [] }}
+      resources={[]}
+    />,
+  );
+  expect(screen.queryByRole("combobox")).toBeNull();
+});
+
+it("does not offer confirmation when the destination is read-only", async () => {
+  vi.spyOn(apiClient, "get")
+    .mockResolvedValueOnce(agent)
+    .mockResolvedValueOnce({ ...destination, can_edit: false });
+  const put = vi.spyOn(apiClient, "put").mockResolvedValue({});
+  await choose("agent");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Choose a different editable destination",
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(put).not.toHaveBeenCalled();
+});
+
+it("discards the reviewed revision when the operator cancels a restore", async () => {
+  vi.spyOn(apiClient, "get")
+    .mockResolvedValueOnce(agent)
+    .mockResolvedValueOnce(destination)
+    .mockResolvedValueOnce(agent)
+    .mockResolvedValueOnce({ ...destination, draft_revision: "edited-since" });
+  const put = vi.spyOn(apiClient, "put").mockResolvedValue({});
+  await choose("agent");
+  const dialog = await screen.findByRole("dialog", { name: /Replace the draft of Original/ });
+  await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(put).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: "Review replacement" }));
+  await confirm();
+  expect(await screen.findByRole("status")).toHaveTextContent("Draft replaced");
+  expect(put).toHaveBeenCalledExactlyOnceWith(
+    "/agents/existing/draft",
+    expect.objectContaining({ expected_revision: "edited-since" }),
+  );
+});
+
 it("requires a fresh workflow review after a failed revision check", async () => {
   const graph = { nodes: [{ id: "mapped" }] };
   vi.spyOn(apiClient, "get")

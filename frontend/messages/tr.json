@@ -5371,6 +5371,10 @@
       "runTestDescription": "Başladığı andaki taslağın test runı.",
       "runRealDescription": "Yayımlanmış sürümün runı.",
       "cancelRun": "Runı iptal et",
+      "activeRuns": "Etkin run’lar",
+      "noCancellableRunsOnPage": "Bu sayfada iptal edilebilecek run yok.",
+      "runAttemptsDraining": "Run iptal edildi. Bu adım denemeleri hâlâ nihai sonucu bekliyor.",
+      "runExternalWorkMayContinue": "Başlatılmış harici işler devam edebilir.",
       "runDuration": "Süre",
       "runCost": "Maliyet",
       "runBudget": "{limit} budgetın",
@@ -9363,7 +9367,9 @@
     "callsShown": "Sohbette görünür",
     "callsShownAll": "Her şey",
     "callsShownArgs": "Ad ve argümanlar, sonuç yok",
-    "callsShownNone": "Hiçbir şey"
+    "callsShownNone": "Hiçbir şey",
+    "callsShownForTool": "{tool} çağrılarını kimler görür",
+    "callsShownNow": "Sohbette görünür: {shown}"
   },
   "dashboard": {
     "edit": {
@@ -12547,6 +12553,10 @@
         "shareAndSend": "Paylaş ve gönder"
       },
       "more": "{count} tane daha · bulmak için yazın"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {{name} skill'i kullanılamıyor: bu agent'ın sabitlendiği sürüm silindi. Agent onsuz yanıt veriyor.} fork_deleted {{name} skill'i kullanılamıyor: bu agent'ın izlediği fork silindi. Agent onsuz yanıt veriyor.} other {{name} skill'i kullanılamıyor: silindi. Agent onsuz yanıt veriyor.}}",
+      "unnamed": "{reason, select, version_deleted {Bu agent'ın bir skill'i kullanılamıyor: sabitlenen sürüm silindi. Agent onsuz yanıt veriyor.} fork_deleted {Bu agent'ın bir skill'i kullanılamıyor: izlediği fork silindi. Agent onsuz yanıt veriyor.} other {Bu agent'ın bir skill'i kullanılamıyor: silindi. Agent onsuz yanıt veriyor.}}"
     },
     "workspace": {
       "title": "Çalışma alanı",

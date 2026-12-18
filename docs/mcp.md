@@ -31,7 +31,7 @@ Atlassian works alongside a streamable-HTTP one with nothing to configure.
 | `auth_token` | Sealed in the [vault](secrets.md), never returned by any endpoint |
 | `allowed_tools` | An allowlist, or null for "everything the server offers". A binding narrows within it — see below |
 | `is_enabled` | Off without losing the credential |
-| `include_instructions` | Send the server's own `initialize` instructions to the model. They go as information, at `none` authority, never as instructions ([instruction authority](security.md#instruction-authority)). Off by default - they are the server operator's text - and switched on in the connection's Edit dialog |
+| `include_instructions` | Send the server's own `initialize` instructions to the model. They go as information, at `none` authority, never as instructions ([instruction authority](security.md#instruction-authority)). A [voice call](voice.md#what-a-call-can-use) leaves them out. Off by default - they are the server operator's text - and switched on in the connection's Edit dialog |
 | `mcp_apps` | Show the page a tool comes with ([MCP Apps](#pages-a-tool-comes-with)) under the answer in web chat, and let it call this server's tools. Off by default - the page is the server operator's code - and switched on in the connection's Edit dialog |
 | `last_status` | What the last probe found, and when |
 
@@ -267,6 +267,33 @@ These rules also apply to channel runs and routine actions. They do not grant a
 linked identity, a connection, resource access or broader OAuth scopes. Only the
 platform's trusted in-process catalog supplies default-free exceptions; a remote
 server cannot obtain them by advertising matching metadata.
+
+### Who sees a tool's calls
+
+A server's tool can return what the agent needs and the people using it should
+not read. Its binding hides those calls the way a capability tool's
+[**Shown in chat**](governance.md#hidden-tool-calls) does. In the Builder, the eye
+beside the tool's shield chooses **Everything**, **Name and arguments, no result**
+or **Nothing**. The spec keeps the choice in the binding's `tool_ui_visibility`,
+keyed by the name the server gives the tool, and stores only the hidden tools:
+
+```yaml
+mcp_servers:
+  - account: organization
+    connection_id: 7b1e…
+    tool_ui_visibility:
+      get_balance: redacted
+      lookup_customer: private
+```
+
+A tool the map does not name is public. A person who may view the agent's
+configuration still sees every call. The setting is the binding's, not the
+server's: whatever a server writes on its own tool definition is replaced, so a
+server can neither hide its own calls nor show the ones an author hid. Only an
+organization binding carries it. A personal binding and the platform's own
+server do not, because their calls act with the account of the person asking,
+who should see what was done in their name. An
+improvement proposal never changes it.
 
 ### Whose account a binding speaks through
 
@@ -664,6 +691,11 @@ On a connection with `mcp_apps` switched on:
 - The page is read from the server each time it is shown, through a signed
   address that lasts five minutes, with the connection's credential. Nothing of
   the page is stored here.
+
+- A page is its call's result. When the agent's author hides the call,
+  redacted or private, only a person who may view the agent's configuration
+  gets the page, its tool calls and its resources; everyone else is told it is
+  gone. See [Who sees a tool's calls](#who-sees-a-tools-calls).
 
 - A page is attached to the exact stored message and tool call, so a provider
   reusing a tool-call ID in a later turn cannot replace an older page. Every

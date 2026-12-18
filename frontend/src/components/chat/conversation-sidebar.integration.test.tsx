@@ -1042,6 +1042,54 @@ describe("the favourites band", () => {
     expect(screen.getByRole("menuitem", { name: "Share" })).toBeInTheDocument();
   });
 
+  it.each([
+    { view: "active", archived: false, archiveAction: "Archive" },
+    { view: "archived", archived: true, archiveAction: "Restore" },
+  ])(
+    "limits management of $view project chats to their starter",
+    async ({ view, archived, archiveAction }) => {
+      useAuthStore.setState({ user: { id: "reader" } as User });
+      useChatListPreferencesStore.setState({ groupedByUser: { reader: false } });
+      urlParams = new URLSearchParams({ view });
+      const rows: Conversation[] = [
+        { ...conversation("theirs", "Their plan"), user_id: "starter" },
+        { ...conversation("mine", "My plan"), user_id: "reader" },
+      ].map((row) => ({ ...row, project_id: "p-1", is_archived: archived }));
+      serve(rows);
+      vi.mocked(apiClient.delete).mockResolvedValue(undefined);
+      mount();
+
+      const theirTitle = await within(list()).findByRole("button", { name: "Their plan" });
+      const theirRow = theirTitle.closest<HTMLElement>("[data-conversation-layout]")!;
+      await userEvent.click(within(theirRow).getByRole("button", { name: "Conversation actions" }));
+      const theirMenu = within(screen.getByRole("menu"));
+      expect(theirMenu.getByRole("menuitem", { name: "Favourite" })).toBeVisible();
+      expect(theirMenu.queryByRole("menuitem", { name: "Rename" })).toBeNull();
+      expect(theirMenu.queryByRole("menuitem", { name: archiveAction })).toBeNull();
+      expect(theirMenu.queryByRole("menuitem", { name: "Delete" })).toBeNull();
+      expect(theirMenu.queryByRole("menuitem", { name: "Remove from my chats" })).toBeNull();
+      await userEvent.keyboard("{Escape}");
+
+      await userEvent.click(theirTitle);
+      await waitFor(() =>
+        expect(useConversationStore.getState().currentConversationId).toBe("theirs"),
+      );
+      expect(apiClient.get).toHaveBeenCalledWith(
+        "/conversations/theirs/messages?latest=true&limit=101",
+        expect.anything(),
+      );
+
+      const myTitle = within(list()).getByRole("button", { name: "My plan" });
+      const myRow = myTitle.closest<HTMLElement>("[data-conversation-layout]")!;
+      await userEvent.click(within(myRow).getByRole("button", { name: "Conversation actions" }));
+      const myMenu = within(screen.getByRole("menu"));
+      expect(myMenu.getByRole("menuitem", { name: "Rename" })).toBeVisible();
+      expect(myMenu.getByRole("menuitem", { name: archiveAction })).toBeVisible();
+      await userEvent.click(myMenu.getByRole("menuitem", { name: "Delete" }));
+      expect(apiClient.delete).toHaveBeenCalledWith("/conversations/mine");
+    },
+  );
+
   it("draws no star on a starred row, since the band it sits in says so", async () => {
     serve([conversation("c-1", "Rota cover", true)]);
     mount();

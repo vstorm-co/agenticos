@@ -1,5 +1,5 @@
 ---
-source_sha: "e4c2570c1374"
+source_sha: "ace8f4e91586"
 ---
 
 # Koncepcje { #concepts }
@@ -624,6 +624,10 @@ Zobacz [Zdalni agenci przez A2A](reference/capabilities.md#remote-agents).
 Pod tym inline siedzi trzeci rodzaj: **specjalista dynamiczny**, wymyślony przez
 model w czasie uruchomienia pod
 [`allow_dynamic`](reference/capabilities.md#delegation).
+
+Zadanie, które pisze dla niego model, trafia do specjalisty jako prośba użytkownika,
+poniżej własnych instrukcji platformy, nigdy jako jego prompt systemowy
+([uprawnienia instrukcji](security.md#instruction-authority)).
 
 To specjalista, który nie jest nawet zapisany w specu rodzica i nie jest nigdzie
 utrwalany — zachowanie go oznaczałoby opublikowanie agenta, a publikacja jest

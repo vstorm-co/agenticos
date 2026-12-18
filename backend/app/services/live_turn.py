@@ -75,6 +75,7 @@ NOT_KEPT = frozenset(
         "conversation_created",
         "steer_unapplied",
         "session_ready",
+        "skills_unavailable",
     }
 )
 """Frames meant for the socket that sent the message, not for someone watching.
@@ -82,7 +83,8 @@ NOT_KEPT = frozenset(
 A live question, a connection request or a request for the computer waits on
 its original session. A parked question belongs to the person who started the
 run and is recovered from its saved transcript; the prompt is already there;
-`conversation_created` names a chat the follower already has open."""
+`conversation_created` names a chat the follower already has open. Which skills
+did not load names only those the person who asked may see, not every reader."""
 
 LIVE_ONLY = frozenset({"browser_frame", "browser_pointer"})
 """Frames sent to whoever is following now and never kept in the trace.

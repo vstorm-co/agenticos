@@ -1,5 +1,5 @@
 ---
-source_sha: "38f6b04ea0b2"
+source_sha: "bb7abbdd76a5"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -740,26 +740,16 @@ ohne seine Id zu ändern.
     - **Sie ist nicht die `auth.json` der Codex CLI.** Diese Datei hält die eigene
       Berechtigung der CLI. Refresh-Tokens sind nur einmal verwendbar, also würde
       die Seite, die zuerst erneuert, die andere abmelden.
-    - **Sie ist kein Zugang für die ganze Organisation.** Ein Secret wird
-      standardmäßig privat angelegt, und ein Modell darauf läuft nur für jemanden,
-      der die Anmeldung im Vault sehen darf und selbst fragt. Für alle anderen -
-      Besucher einer öffentlichen Seite oder eines Embeds, Aufrufer mit API-Key -
-      und für Arbeit im Hintergrund, etwa das Beschreiben der Bilder eines
-      Dokuments, wird das Modell abgelehnt, und ein Fallback darauf wird
-      übersprungen.
-    - **Nicht jeder darf darauf veröffentlichen.** Das Veröffentlichen, das
-      Zurückrollen auf oder das Promoten einer Version eines Agenten wird für
-      jemanden abgelehnt, der die Anmeldung im Vault nicht sehen kann, wenn ein
-      Modell, das seine Runs erreichen, darauf läuft: das Modell des Agenten,
-      eines Reviewers, eines Inline-Spezialisten oder einer eingeschalteten
-      Capability, das Modell eines
-      [angehefteten Delegaten](reference/capabilities.md#delegation) und dessen,
-      was dieser wiederum erreicht, oder einer der ersten drei Fallbacks eines
-      dieser Modelle. Der Inhaber der Anmeldung, Owner und Admins sowie alle,
-      mit denen sie geteilt wurde, dürfen es. Ein API-Schlüssel darf es nicht,
-      was auch immer sein Aussteller sehen kann, denn ein Run unter einem
-      Schlüssel verbraucht nie eine Anmeldung. Eine früher darauf
-      veröffentlichte Version läuft weiter.
+    - **Prüfen Sie die Sichtbarkeit im Vault.** Nur ein organisationsweit
+      sichtbares `openai_codex`-Secret ohne persönlichen Eigentümer erlaubt die
+      Nutzung des Abos in offenen Kanälen, über API und MCP, bei öffentlichen
+      Aufrufen und im Hintergrund. Das gilt auch für Ersatzmodelle. Prüfen Sie
+      bestehende Freigaben vor dem Upgrade. Lassen Sie persönliche Anmeldungen privat.
+    - **Die Veröffentlichung prüft jedes Modell.** Private und Team-Anmeldungen
+      verlangen eine angemeldete Person mit Leserecht. Ein API-Schlüssel erbt
+      dieses Recht nicht. Die Regel gilt für Rollbacks, Freigaben, Prüfer,
+      Spezialisten, Fähigkeiten, gebundene Delegaten und die ersten drei Ersatzmodelle.
+      Der Coding-Agent prüft vor der Übergabe an Codex weiterhin den persönlichen Zugriff.
     - **Sie wird keinem Spezialisten angeboten, den das Modell erfindet.** Unter
       [`allow_dynamic`](reference/capabilities.md#delegation) darf das Modell
       eines Runs das Modell eines Spezialisten aus den Profilen der Organisation

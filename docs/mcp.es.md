@@ -1,5 +1,5 @@
 ---
-source_sha: "29a5025adbeb"
+source_sha: "26a3a36d30e8"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -37,7 +37,7 @@ Atlassian funciona junto a uno de HTTP en streaming sin nada que configurar.
 | `auth_token` | Sellado en el [vault](secrets.md), nunca devuelto por ningún endpoint |
 | `allowed_tools` | Una lista de permitidos, o null para «todo lo que ofrezca el servidor». Una vinculación estrecha dentro de ella — ver más abajo |
 | `is_enabled` | Apagarla sin perder la credencial |
-| `include_instructions` | Envía al modelo las instrucciones propias del servidor en `initialize`. Llegan como información, en el nivel `none`, nunca como instrucciones ([autoridad de las instrucciones](security.md#instruction-authority)). Apagado por defecto - es texto del operador del servidor - y se enciende en el diálogo Edit de la conexión |
+| `include_instructions` | Envía al modelo las instrucciones propias del servidor en `initialize`. Llegan como información, en el nivel `none`, nunca como instrucciones ([autoridad de las instrucciones](security.md#instruction-authority)). Una [llamada de voz](voice.md#what-a-call-can-use) las omite. Apagado por defecto - es texto del operador del servidor - y se enciende en el diálogo Edit de la conexión |
 | `mcp_apps` | Muestra la página que trae una herramienta ([MCP Apps](#pages-a-tool-comes-with)) bajo la respuesta en el chat web, y le deja llamar a las herramientas de este servidor. Apagado por defecto - la página es código del operador del servidor - y se enciende en el diálogo Edit de la conexión |
 | `last_status` | Qué encontró el último sondeo, y cuándo |
 
@@ -294,6 +294,35 @@ Las reglas también se aplican a canales y acciones de rutinas. No otorgan ident
 vinculada, conexión, acceso a recursos ni ámbitos OAuth adicionales. Solo el catálogo
 interno de confianza de la plataforma proporciona excepciones; un servidor remoto
 no puede obtenerlas anunciando los mismos metadatos.
+
+### Quién ve las llamadas de una herramienta { #who-sees-a-tools-calls }
+
+Una herramienta de un servidor puede devolver lo que el agent necesita y las
+personas que lo usan no deberían leer. Su vinculación oculta esas llamadas como
+lo hace [**Visible en el chat**](governance.md#hidden-tool-calls) en una
+herramienta de una capability. En el Builder, el ojo junto al escudo de la
+herramienta elige **Todo**, **Nombre y argumentos, sin resultado** o **Nada**. La
+spec guarda la elección en `tool_ui_visibility` de la vinculación, con el nombre
+que el servidor da a la herramienta, y solo almacena las herramientas ocultas:
+
+```yaml
+mcp_servers:
+  - account: organization
+    connection_id: 7b1e…
+    tool_ui_visibility:
+      get_balance: redacted
+      lookup_customer: private
+```
+
+Una herramienta que el mapa no nombra es pública. Quien puede ver la
+configuración del agent sigue viendo cada llamada. El ajuste es de la
+vinculación, no del servidor: lo que un servidor escriba en su propia definición
+de la herramienta se sustituye, así que un servidor no puede ocultar sus propias
+llamadas ni mostrar las que un autor ocultó. Solo la lleva
+una vinculación de la organización. Una vinculación personal y el servidor
+propio de la plataforma no, porque sus llamadas actúan con la cuenta de la
+persona que pregunta, que debería ver lo que se hizo en su nombre. Una
+propuesta de mejora nunca lo cambia.
 
 ### A través de qué cuenta habla una vinculación { #whose-account-a-binding-speaks-through }
 
@@ -721,6 +750,12 @@ En una conexión con `mcp_apps` encendido:
 - La página se lee del servidor cada vez que se muestra, a través de una dirección
   firmada que dura cinco minutos, con la credencial de la conexión. Aquí no se
   guarda nada de la página.
+
+- Una página es el resultado de su llamada. Cuando el autor del agent oculta la
+  llamada, como `redacted` o `private`, solo quien puede ver la configuración
+  del agent recibe la página, sus llamadas de herramientas y sus recursos; a
+  los demás se les dice que ya no está. Vea
+  [Quién ve las llamadas de una herramienta](#who-sees-a-tools-calls).
 
 - Una página corresponde al mensaje y a la llamada de herramienta exactos que
   se guardaron: si un provider reutiliza un ID de llamada en otro turno, no
