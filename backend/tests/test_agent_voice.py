@@ -678,6 +678,33 @@ async def test_access_withdrawn_while_the_gate_settles_an_approval_is_refused_af
     assert json.loads(results[0]) == {"error": WITHDRAWN_TOOL.format(name="delete_contact")}
 
 
+@pytest.mark.security
+@pytest.mark.anyio
+async def test_nobody_is_asked_to_approve_a_tool_withdrawn_before_the_call():
+    asked: list[str] = []
+
+    async def settle(request):
+        asked.append(request.tool_name)
+        raise AssertionError("asked to approve a withdrawn tool")
+
+    ran: list[str] = []
+    built = build_agent(
+        AgentSpec(name="a"),
+        _model_spec(),
+        organization_id=uuid4(),
+        voice=VoiceOptions(
+            on_deferred=_deny, tool_authority=_Verdicts({"delete_contact": "withdrawn"})
+        ),
+        extra_toolsets=[_office_tools(ran)],
+    )
+    built.deps.request_approval = settle
+
+    results = await _settle(built, _ScriptedRealtime(["delete_contact"]), 1)
+
+    assert (asked, ran) == ([], [])
+    assert json.loads(results[0]) == {"error": WITHDRAWN_TOOL.format(name="delete_contact")}
+
+
 def test_a_calls_text_twin_is_held_to_the_same_authority():
     built_authority = _Verdicts({"send_invoice": "withdrawn"})
     built = build_agent(
