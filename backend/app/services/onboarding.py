@@ -219,7 +219,8 @@ class OnboardingService:
     ) -> AuthContext:
         # AuthContext is request-scoped; shared progress rechecks live identity and membership.
         return replace(
-            ctx, role=member.role, is_app_admin=person is not None and person.is_app_admin is True
+            PrincipalService.with_current_role(ctx, member),
+            is_app_admin=person is not None and person.is_app_admin is True,
         )
 
     @staticmethod

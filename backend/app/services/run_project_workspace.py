@@ -89,8 +89,10 @@ class ProjectRunAuthority:
                 )
             original = replace(
                 original,
-                role=current.role,
-                is_app_admin=current.is_app_admin,
+                is_app_admin=original.is_app_admin and current.is_app_admin,
+                deployment_admin_granted=(
+                    original.deployment_admin_granted and current.deployment_admin_granted
+                ),
                 key_scopes=(
                     current.key_scopes
                     if original.key_scopes is None
@@ -108,8 +110,7 @@ class ProjectRunAuthority:
         # The flag only narrows here: a key without the deployment-admin scope carries
         # none, and the user row must not hand it back; a revoked flag still drops.
         return replace(
-            original,
-            role=member.role,
+            PrincipalService.with_current_role(original, member),
             is_app_admin=original.is_app_admin and member.is_app_admin,
         )
 

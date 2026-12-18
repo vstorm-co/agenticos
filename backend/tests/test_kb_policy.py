@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import Visibility
 from app.services.authz import (
@@ -150,10 +150,10 @@ async def test_listing_reach_matches_visible_resource_ids_none_as_see_all() -> N
         "app.services.collection_policy.visible_resource_ids",
         new=AsyncMock(side_effect=[None, [uuid4()]]),
     ):
-        see_all, grants = await engine.listing_view_reach(ctx)
-        assert see_all and list(grants) == []
-        see_all, grants = await engine.listing_view_reach(ctx)
-        assert not see_all and len(grants) == 1
+        scope, grants = await engine.listing_view_reach(ctx)
+        assert scope is Scope.ALL and list(grants) == []
+        scope, grants = await engine.listing_view_reach(_ctx(role="member"))
+        assert scope is Scope.SHARED and len(grants) == 1
 
 
 async def test_candidate_set_row_answers_match_listing_shape() -> None:
@@ -246,3 +246,22 @@ async def test_job_principal_never_gets_admin_bypass_for_app_write() -> None:
         principal, Action.COLLECTIONS_EDIT, KnowledgeBaseTarget(kb.id, kb)
     )
     assert not decision.allowed
+
+
+async def test_a_mismatched_target_is_hidden_before_a_row_check() -> None:
+    kb = _kb(scope=KBScope.APP)
+    engine = AuthorizationService(MagicMock())
+    principal = PrincipalService.context_facts(_ctx(app_admin=True))
+    for target in (KnowledgeBaseTarget(uuid4(), kb), KnowledgeBaseTarget(kb.id, None)):
+        decision = await engine.authorize(principal, Action.COLLECTIONS_VIEW, target)
+        assert decision.reason is Reason.KB_NOT_FOUND
+
+
+async def test_an_absent_membership_does_not_restore_admin_rights_to_a_kb() -> None:
+    kb = _kb(scope=KBScope.APP)
+    principal = PrincipalService.context_facts(_ctx(role="", app_admin=True))
+    assert AuthorizationService.kb_context(principal).is_anonymous
+    decision = await AuthorizationService(MagicMock()).authorize(
+        principal, Action.COLLECTIONS_EDIT, KnowledgeBaseTarget(kb.id, kb)
+    )
+    assert decision.reason is Reason.KB_NOT_FOUND

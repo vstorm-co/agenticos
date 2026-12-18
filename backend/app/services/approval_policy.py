@@ -220,7 +220,7 @@ def may_decide_workflow_step(
     personal_session: bool,
     subject_id: UUID,
     named_user_ids: set[str],
-    named_via_groups: set[str],
+    named_via_groups: set[str] | None,
 ) -> bool:
     """Whether the caller may decide one workflow approval step.
 
@@ -230,8 +230,13 @@ def may_decide_workflow_step(
     """
     if not holds_approvals_decide:
         return personal_session and str(subject_id) in named_user_ids
-    named = named_user_ids | named_via_groups
-    return not named or str(subject_id) in named
+    # None means unrestricted by group. An empty set is a configured group
+    # without any eligible members, including a group that was deleted.
+    if not named_user_ids and named_via_groups is None:
+        return True
+    return str(subject_id) in named_user_ids or (
+        named_via_groups is not None and str(subject_id) in named_via_groups
+    )
 
 
 def may_resume_parked(*, holds_approvals_decide: bool, past_own_platform_call: bool) -> bool:

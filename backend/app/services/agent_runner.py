@@ -5045,7 +5045,7 @@ class AgentRunnerService:
         if (
             surface is RunSurface.WEB
             and spec.model_profile_id is not None
-            and not PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
+            and not PrincipalService.holds(ctx, Perm.MODELS_MANAGE)
         ):
             model_profile_id = None
         new_run = _NewRunRow()

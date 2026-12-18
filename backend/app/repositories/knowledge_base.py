@@ -7,8 +7,9 @@ from uuid import UUID
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import Scope
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
-from app.repositories._visibility import shared_with_caller, visible_to_caller
+from app.repositories._visibility import reached_by_scope, shared_with_caller
 
 
 async def get_by_id(db: AsyncSession, kb_id: UUID) -> KnowledgeBase | None:
@@ -84,7 +85,7 @@ async def get_accessible(
     *,
     user_id: UUID,
     organization_id: UUID | None = None,
-    see_all_org: bool,
+    org_scope: Scope,
     shared_org_ids: Sequence[UUID],
     shared_with_me: bool = False,
     include_personal: bool = True,
@@ -92,13 +93,11 @@ async def get_accessible(
     """All KBs visible to this user: personal + reachable org rows + app.
 
     Args:
-        see_all_org: True when the caller's `collections:view` reaches the
-            whole organization; the ownership/visibility predicate on org rows
-            is then skipped entirely.
+        org_scope: Effective collections:view scope after applying the credential ceiling.
         shared_org_ids: Org knowledge bases explicitly granted to this caller.
         shared_with_me: Narrow to org rows deliberately shared with the
             caller - org-visible or explicitly granted, and not their own -
-            whatever the role's scope. Personal rows are the caller's by
+            within the caller's reach. Personal rows are the caller's by
             construction and app rows are the deployment's, so both are
             excluded: neither was shared *with* anybody.
         include_personal: False when an API key lacks `collections:view` —
@@ -109,12 +108,21 @@ async def get_accessible(
     the two must keep agreeing, or a listing hides a base its detail route
     serves - or the reverse, which is worse.
     """
+    org_reach = reached_by_scope(
+        KnowledgeBase.owner_user_id,
+        KnowledgeBase.visibility,
+        KnowledgeBase.id,
+        scope=org_scope,
+        user_id=user_id,
+        granted_ids=shared_org_ids,
+    )
     if shared_with_me:
         if organization_id is None:
             return []
         shared_cond = (
             (KnowledgeBase.scope == KBScope.ORG.value)
             & (KnowledgeBase.organization_id == organization_id)
+            & org_reach
             & shared_with_caller(
                 KnowledgeBase.owner_user_id,
                 KnowledgeBase.visibility,
@@ -139,15 +147,7 @@ async def get_accessible(
         org_cond = (KnowledgeBase.scope == KBScope.ORG.value) & (
             KnowledgeBase.organization_id == organization_id
         )
-        if not see_all_org:
-            org_cond = org_cond & visible_to_caller(
-                KnowledgeBase.owner_user_id,
-                KnowledgeBase.visibility,
-                KnowledgeBase.id,
-                user_id=user_id,
-                shared_ids=shared_org_ids,
-            )
-        conditions.append(org_cond)
+        conditions.append(org_cond & org_reach)
     result = await db.execute(
         select(KnowledgeBase).where(or_(*conditions)).order_by(KnowledgeBase.created_at)
     )

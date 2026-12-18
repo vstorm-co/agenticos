@@ -39,11 +39,11 @@ from app.services.authz.types import (
 )
 
 
-def _custom_role_id(member: OrganizationMember | None) -> UUID | None:
+def _custom_role_id(member: OrganizationMember | AuthContext | None) -> UUID | None:
     return member.custom_role_id if member is not None and member.role == CUSTOM_ROLE else None
 
 
-def _role_perms(member: OrganizationMember | None) -> RoleGrants | None:
+def _role_perms(member: OrganizationMember | AuthContext | None) -> RoleGrants | None:
     return member.role_perms if member is not None and member.role == CUSTOM_ROLE else None
 
 
@@ -52,6 +52,18 @@ class PrincipalService:
 
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
+
+    @staticmethod
+    def with_current_role(
+        ctx: AuthContext, member: OrganizationMember | AuthContext
+    ) -> AuthContext:
+        """Refresh all membership facts together while preserving the original credential."""
+        return replace(
+            ctx,
+            role=member.role,
+            custom_role_id=_custom_role_id(member),
+            role_perms=_role_perms(member),
+        )
 
     def from_request(
         self, *, user: User, membership: OrganizationMember | None, organization_id: UUID
@@ -218,13 +230,17 @@ class PrincipalService:
         )
         if member is None:
             return None
+        # The handshake user can outlive both an admin revocation and this DB session.
+        account = await user_repo.get_by_id(self.db, user.id, refresh=True)
+        if account is None or not account.is_active:
+            return None
         return self._context(
             user_id=user.id,
             organization_id=organization_id,
             role=member.role,
             custom_role_id=_custom_role_id(member),
             role_perms=_role_perms(member),
-            account_is_app_admin=user.is_app_admin,
+            account_is_app_admin=account.is_app_admin,
             execution=Execution.SOCKET,
         )
 

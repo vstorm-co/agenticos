@@ -606,6 +606,39 @@ class TestPrepare:
     """Assembling a run: resolve the model, open the row, gather what the agent may reach."""
 
     @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("permission", "overrides"),
+        [(Perm.CONNECTIONS_MANAGE, False), (Perm.MODELS_MANAGE, True)],
+    )
+    async def test_web_model_override_requires_model_management(
+        self, permission: Perm, overrides: bool
+    ) -> None:
+        from app.core.permissions import CUSTOM_ROLE, Scope
+
+        ctx = replace(
+            _ctx(),
+            role=CUSTOM_ROLE,
+            custom_role_id=uuid.uuid4(),
+            role_perms=((permission, Scope.ALL),),
+        )
+        service = AgentRunnerService(_db())
+        agent = MagicMock(
+            id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
+        )
+        spec = AgentSpec(name="Support", model_profile_id=uuid.uuid4())
+        selected = uuid.uuid4()
+        with (
+            patch.object(
+                service.registry,
+                "get_runnable_spec",
+                new=AsyncMock(return_value=(agent, spec, agent.current_version_id)),
+            ),
+            patch.object(service, "_assemble", new=AsyncMock()) as assemble,
+        ):
+            await service.prepare(ctx, agent.id, surface=RunSurface.WEB, model_profile_id=selected)
+        assert assemble.await_args.kwargs["model_profile_id"] == (selected if overrides else None)
+
+    @pytest.mark.anyio
     async def test_preparing_a_run_opens_its_row_on_the_version_that_will_execute(self):
         """Accounting and history hang off that row, so it exists before a token is spent.
 
@@ -3123,7 +3156,7 @@ class TestAThreadsEarlierAttachmentsAreBroughtBack:
 
         with (
             patch(
-                "app.services.agent_runner.member_repo.get_active",
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=SimpleNamespace(role="member", role_perms=None)),
             ),
             patch.object(
@@ -5395,7 +5428,7 @@ class TestResume:
         opened_workspace = _sandbox(StateBackend())
         with (
             patch(
-                "app.services.agent_runner.member_repo.get_active",
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=SimpleNamespace(role="member", role_perms=None)),
             ),
             patch.object(service.workspaces, "open", new=AsyncMock(return_value=opened_workspace)),
@@ -9714,7 +9747,7 @@ class TestARunActingAsItsAgent:
                 new=AsyncMock(return_value=None),
             ),
             patch(
-                "app.services.agent_runner.member_repo.get_active",
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=MagicMock(role="owner")),
             ),
         ):

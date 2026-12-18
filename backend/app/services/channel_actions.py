@@ -5,7 +5,6 @@ import json
 import logging
 import re
 from collections.abc import Mapping
-from dataclasses import replace
 from uuid import UUID
 
 import httpx
@@ -36,6 +35,7 @@ from app.db.models.channel_bot import ChannelBot
 from app.db.session import get_db_context
 from app.repositories import agent_exposure_repo, channel_bot_repo, member_repo
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter
 from app.services.channels.base import REACTION_EMOJI, OutgoingMessage, split_thread
@@ -156,7 +156,7 @@ class ChannelActionService:
             )
             if member is None:
                 raise AuthorizationError(message="Your organization membership is no longer active")
-            ctx = replace(self.ctx, role=member.role)
+            ctx = PrincipalService.with_current_role(self.ctx, member)
             await AgentRegistryService(db).get(ctx, self.agent_id, perm=Perm.AGENTS_RUN)
             return ctx
 

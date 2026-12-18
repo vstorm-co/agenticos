@@ -128,6 +128,31 @@ async def test_no_publisher_or_subjectless_authority(
     setup.service.open_project.assert_not_awaited()
 
 
+@pytest.mark.parametrize("reassigned", [False, True])
+async def test_an_active_project_run_loses_permissions_when_its_custom_role_changes(
+    setup: SimpleNamespace, reassigned: bool
+) -> None:
+    from dataclasses import replace
+
+    from app.core.permissions import CUSTOM_ROLE, Perm, Scope
+
+    original = replace(
+        setup.ctx,
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid4(),
+        role_perms=((Perm.PROJECTS_USE, Scope.ALL),),
+    )
+    setup.selector.ctx = original
+    current = replace(
+        original, custom_role_id=uuid4() if reassigned else original.custom_role_id, role_perms=()
+    )
+    setup.member.return_value = current
+    actor = await setup.selector._actor(MagicMock())
+    assert actor.custom_role_id == current.custom_role_id
+    assert not PrincipalService.holds(actor, Perm.PROJECTS_USE)
+    assert PrincipalService.holds(original, Perm.PROJECTS_USE)
+
+
 async def test_rechecks_membership_role_and_project_on_every_operation(
     setup: SimpleNamespace,
 ) -> None:

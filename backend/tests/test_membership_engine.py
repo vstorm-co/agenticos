@@ -140,3 +140,52 @@ async def test_owner_who_is_app_admin_may_remove_a_co_owner() -> None:
         ),
     )
     assert decision.allowed
+
+
+@pytest.mark.parametrize(
+    "action", [Action.MEMBER_CHANGE_ROLE, Action.MEMBER_REMOVE, Action.MEMBER_INVITE]
+)
+def test_a_missing_role_is_not_authority_to_change_a_membership(action: Action) -> None:
+    decision = _engine().decide(_principal(role="owner"), action, MembershipTarget(_ORG))
+    assert decision.reason is Reason.NOT_ADMITTED
+
+
+@pytest.mark.parametrize(
+    ("action", "target", "reason"),
+    [
+        (
+            Action.MEMBER_CHANGE_ROLE,
+            MembershipTarget(_ORG, target_role="member", new_role="admin"),
+            Reason.ALLOWED,
+        ),
+        (
+            Action.MEMBER_CHANGE_ROLE,
+            MembershipTarget(_ORG, target_role="member", new_role="owner"),
+            Reason.ROLE_CEILING,
+        ),
+        (Action.MEMBER_REMOVE, MembershipTarget(_ORG, target_role="member"), Reason.ALLOWED),
+        (Action.MEMBER_REMOVE, MembershipTarget(_ORG, target_role="custom"), Reason.ROLE_CEILING),
+        (
+            Action.MEMBER_REMOVE,
+            MembershipTarget(_ORG, target_role="owner", owner_count=2),
+            Reason.TARGET_IS_OWNER,
+        ),
+        (Action.MEMBER_LEAVE, MembershipTarget(_ORG), Reason.NO_ACTIVE_MEMBER),
+        (Action.MEMBER_INVITE, MembershipTarget(_ORG, offered_role="owner"), Reason.ROLE_CEILING),
+        (Action.MEMBER_INVITE, MembershipTarget(_ORG, offered_role="custom"), Reason.ROLE_CEILING),
+        (Action.MEMBER_INVITE, MembershipTarget(_ORG, offered_role="viewer"), Reason.ALLOWED),
+    ],
+)
+def test_admin_bypass_still_respects_owner_and_unresolved_role_boundaries(
+    action: Action, target: MembershipTarget, reason: Reason
+) -> None:
+    decision = _engine().decide(_principal(role=None, app_admin=True), action, target)
+    assert decision.reason is reason
+
+
+@pytest.mark.parametrize(
+    ("role", "reason"), [("viewer", Reason.MISSING_PERMISSION), ("owner", Reason.LAST_OWNER)]
+)
+def test_cannot_remove_the_final_owner(role: str, reason: Reason) -> None:
+    target = MembershipTarget(_ORG, target_role="owner", owner_count=1)
+    assert _engine().decide(_principal(role=role), Action.MEMBER_REMOVE, target).reason is reason

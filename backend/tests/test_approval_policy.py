@@ -1,7 +1,7 @@
 """Parked-call approve/reject policy: roles alone cannot express person-only rules."""
 
-from unittest.mock import MagicMock
-from uuid import uuid4
+from unittest.mock import AsyncMock, MagicMock, patch
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -18,8 +18,9 @@ from app.services.approval_policy import (
 from app.services.authz import Action, AuthorizationService, ParkedCallTarget
 from app.services.authz.principals import PrincipalService
 from app.services.authz.types import Credential, Execution, Principal, Reason
+from app.services.workflow_execution.approvals import WorkflowApprovalService
 
-pytestmark = pytest.mark.anyio
+pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 _ORG = uuid4()
 _PERSON = uuid4()
@@ -202,6 +203,22 @@ def test_workflow_queue_admits_deciders_or_personal_sessions() -> None:
     assert not may_read_workflow_approvals(
         _ctx(api_key_id=uuid4(), key_scopes=frozenset()), impersonator_id=None
     )
+
+
+@pytest.mark.parametrize(
+    ("groups", "eligible", "allowed"),
+    [([], [], True), ([str(uuid4())], [], False), ([str(uuid4())], [_PERSON], True)],
+)
+async def test_group_only_approvals_do_not_become_unassigned_when_a_group_is_empty(
+    groups: list[str], eligible: list[UUID], allowed: bool
+) -> None:
+    approval = MagicMock(approver_user_ids=[], approver_group_ids=groups)
+    ctx = _ctx(role=OrgRoleName.OPERATOR.value)
+    with patch(
+        "app.services.workflow_execution.approvals.group_approvers",
+        AsyncMock(return_value=eligible),
+    ):
+        assert await WorkflowApprovalService(MagicMock())._eligible(ctx, approval) is allowed
 
 
 def test_workflow_step_names_constrain_deciders() -> None:

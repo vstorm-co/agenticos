@@ -265,7 +265,9 @@ def _authorize_api_key_issue(principal: Principal, target: ApiKeyIssuanceTarget)
 def _authorize_notification_org_admin(
     principal: Principal, target: NotificationContentTarget
 ) -> Decision:
-    holds = _holds(principal, Perm.ORG_SETTINGS)
+    holds = target.organization_id == principal.organization_id and _holds(
+        principal, Perm.ORG_SETTINGS
+    )
     if org_admin_or_app_admin_visible(
         is_app_admin=app_admin_bypass(principal),
         organization_id=target.organization_id,
@@ -338,7 +340,7 @@ class AuthorizationService:
         assert self.db is not None
         return await policy_allows_kb(self.db, ctx, kb, edit=edit)
 
-    async def listing_view_reach(self, ctx: AuthContext) -> tuple[bool, Sequence[UUID]]:
+    async def listing_view_reach(self, ctx: AuthContext) -> tuple[Scope, Sequence[UUID]]:
         assert self.db is not None
         return await policy_listing_view_reach(self.db, ctx)
 

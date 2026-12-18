@@ -49,9 +49,11 @@ async def current_probe_context(db: AsyncSession, admitted: AuthContext) -> Auth
             else admitted.key_scopes & current.key_scopes
         )
         return replace(
-            admitted,
-            role=current.role,
+            PrincipalService.with_current_role(admitted, current),
             is_app_admin=admitted.is_app_admin and current.is_app_admin,
+            deployment_admin_granted=(
+                admitted.deployment_admin_granted and current.deployment_admin_granted
+            ),
             key_scopes=scopes,
             key_internal=admitted.key_internal or current.key_internal,
         )
@@ -65,7 +67,8 @@ async def current_probe_context(db: AsyncSession, admitted: AuthContext) -> Auth
             message="Your organization membership is no longer active", details={}
         )
     return replace(
-        admitted, role=current.role, is_app_admin=admitted.is_app_admin and current.is_app_admin
+        PrincipalService.with_current_role(admitted, current),
+        is_app_admin=admitted.is_app_admin and current.is_app_admin,
     )
 
 

@@ -1,14 +1,22 @@
-"""Synchronous `decide` paths for notification content and artifact confirm (M5)."""
+"""Authorization dispatch, tenant boundaries, notification content and artifact consent."""
 
 from uuid import UUID, uuid4
+
+import pytest
 
 from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
 from app.services.authz import (
     Action,
+    ApiKeyIssuanceTarget,
     ArtifactConsentTarget,
     AuthorizationService,
+    KnowledgeBaseTarget,
+    MembershipTarget,
     NotificationContentTarget,
+    OrganizationTarget,
+    ParkedCallTarget,
     PrincipalService,
+    Target,
 )
 from app.services.authz.types import Credential, Execution, Principal, Reason
 
@@ -160,3 +168,66 @@ def test_artifact_confirm_context_facts_adapter() -> None:
         ),
     )
     assert decision.allowed
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("action", list(Action))
+async def test_an_action_refuses_an_unrelated_target(action: Action) -> None:
+    principal = _principal(role="owner", app_admin=True)
+    target = MembershipTarget(_ORG) if action is Action.ORG_ACT else OrganizationTarget(_ORG)
+    engine = AuthorizationService()
+    assert engine.decide(principal, action, target).reason is Reason.NOT_ADMITTED
+    assert (await engine.authorize(principal, action, target)).reason is Reason.NOT_ADMITTED
+
+
+_OTHER = uuid4()
+_PARKED = ParkedCallTarget(_OTHER, _USER, "lookup", always_asks=False, platform_call=False)
+_MEMBERSHIP = MembershipTarget(
+    _OTHER, target_role="member", new_role="viewer", offered_role="member"
+)
+
+
+@pytest.mark.parametrize(
+    ("action", "target"),
+    [
+        (Action.ORG_ACT, OrganizationTarget(_OTHER)),
+        (Action.MEMBER_REMOVE, _MEMBERSHIP),
+        (Action.MEMBER_CHANGE_ROLE, _MEMBERSHIP),
+        (Action.MEMBER_INVITE, _MEMBERSHIP),
+        (Action.MEMBER_LEAVE, _MEMBERSHIP),
+        (Action.MEMBER_TRANSFER, _MEMBERSHIP),
+        (Action.APPROVALS_APPROVE, _PARKED),
+        (Action.APPROVALS_REJECT, _PARKED),
+        (Action.API_KEY_ISSUE, ApiKeyIssuanceTarget(_OTHER)),
+        (Action.ARTIFACT_CONFIRM_DATA, ArtifactConsentTarget(_OTHER, _USER, Scope.ALL)),
+        (Action.NOTIFICATION_ORG_ADMIN_CONTENT, NotificationContentTarget(_OTHER)),
+    ],
+)
+def test_an_owner_cannot_reuse_their_role_in_another_organization(
+    action: Action, target: Target
+) -> None:
+    decision = AuthorizationService().decide(_principal(role="owner"), action, target)
+    assert decision.reason is Reason.NOT_ADMITTED
+
+
+@pytest.mark.parametrize("action", [Action.API_KEY_ISSUE, Action.API_KEY_SCOPE_CATALOG])
+def test_an_app_admin_needs_a_membership_to_issue_keys(action: Action) -> None:
+    decision = AuthorizationService().decide(
+        _principal(role=None, app_admin=True), action, ApiKeyIssuanceTarget(_ORG)
+    )
+    assert decision.reason is Reason.NO_ACTIVE_MEMBER
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("action", [Action.CLASSIFY_GAPS, Action.REQUEST_GAP_CLASSIFICATION])
+async def test_classification_requires_a_membership_even_for_an_app_admin(action: Action) -> None:
+    decision = await AuthorizationService().authorize(
+        _principal(role=None, app_admin=True), action, KnowledgeBaseTarget(uuid4(), None)
+    )
+    assert decision.reason is Reason.NO_ACTIVE_MEMBER
+
+
+@pytest.mark.parametrize("unknown", ["future:unsupported"])
+def test_unrecognized_actions_are_programming_errors(unknown: Action) -> None:
+    with pytest.raises(AssertionError):
+        AuthorizationService().decide(_principal(), unknown, OrganizationTarget(_ORG))

@@ -85,8 +85,8 @@ export function usePermissions() {
  * The platform's full permission catalog and what each built-in role bundles.
  *
  * Readable by any member - it describes the rules, not the org's data - and is
- * what the Users & Roles matrix renders. Cached indefinitely: the catalog only
- * changes when the backend is redeployed.
+ * what the Users & Roles matrix renders. Other administrators can edit custom
+ * roles while a picker is open, so revalidate stale data on focus or remount.
  */
 export function useRoleCatalog() {
   // Per organization: the catalog carries the organization's own custom roles.
@@ -94,7 +94,8 @@ export function useRoleCatalog() {
   const { data, isLoading, error } = useQuery({
     queryKey: qk.organizations.roleCatalog(activeOrgId ?? "current"),
     queryFn: () => apiClient.get<RoleCatalog>("/roles/catalog"),
-    staleTime: Infinity,
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
   });
 
   // `error` is returned because every role picker is derived from this: a

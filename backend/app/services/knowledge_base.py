@@ -253,8 +253,8 @@ class KnowledgeBaseService:
         shared with the caller - org-visible or explicitly granted, and not
         their own; personal and app-scope rows were never shared with anybody.
         """
-        see_all_org, grant_ids = await AuthorizationService(self.db).listing_view_reach(ctx)
-        if shared_with_me and see_all_org:
+        org_scope, grant_ids = await AuthorizationService(self.db).listing_view_reach(ctx)
+        if shared_with_me and org_scope is Scope.ALL:
             # A role that reaches everything never looks its grants up - but
             # "shared with me" is a question about grants and visibility, not
             # reach, and without them the answer would degenerate into "the
@@ -269,7 +269,7 @@ class KnowledgeBaseService:
             self.db,
             user_id=ctx.subject_id,
             organization_id=ctx.organization_id,
-            see_all_org=see_all_org,
+            org_scope=org_scope,
             shared_org_ids=grant_ids,
             shared_with_me=shared_with_me,
             include_personal=PrincipalService.key_allows(ctx, Perm.COLLECTIONS_VIEW),

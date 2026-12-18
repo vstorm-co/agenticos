@@ -170,7 +170,7 @@ class WorkflowApprovalService:
     async def _eligible(self, ctx: AuthContext, approval: WorkflowApproval) -> bool:
         named_users = {str(user_id) for user_id in approval.approver_user_ids}
         groups = [UUID(group_id) for group_id in approval.approver_group_ids or []]
-        named_via_groups: set[str] = set()
+        named_via_groups: set[str] | None = None
         if PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE) and groups:
             named_via_groups = {
                 str(user_id)

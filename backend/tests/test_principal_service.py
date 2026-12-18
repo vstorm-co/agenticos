@@ -27,7 +27,7 @@ from app.services.authz.policies import app_admin_bypass
 from app.services.authz.types import Credential
 from app.services.workflow_execution.exceptions import PrincipalRevokedError
 
-pytestmark = pytest.mark.anyio
+pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 _ORG = uuid4()
 _USER = uuid4()
@@ -188,8 +188,25 @@ class TestForDeferredMember:
 
 
 class TestForSocketMember:
+    async def test_a_handshake_cannot_keep_a_revoked_admin_flag(self) -> None:
+        db = MagicMock(get=AsyncMock(return_value=_user(app_admin=False)))
+        with patch.object(member_repo, "get_active", AsyncMock(return_value=_member("viewer"))):
+            ctx = await PrincipalService(db).for_socket_member(
+                organization_id=_ORG, user=_user(app_admin=True)
+            )
+        assert ctx is not None
+        assert not PrincipalService.app_admin_bypass_for(ctx)
+        assert not ctx.is_app_admin
+        assert db.get.await_args.kwargs["populate_existing"] is True
+
+    @pytest.mark.parametrize("account", [None, _user(active=False)])
+    async def test_account_lost_after_membership_lookup(self, account: object) -> None:
+        with _rows(user=account, active=_member("viewer")):
+            ctx = await _service().for_socket_member(organization_id=_ORG, user=_user())
+        assert ctx is None
+
     async def test_live_socket_carries_socket_execution_and_admin_bypass(self) -> None:
-        with _rows(active=_member("viewer")):
+        with _rows(user=_user(app_admin=True), active=_member("viewer")):
             ctx = await _service().for_socket_member(
                 organization_id=_ORG, user=_user(app_admin=True)
             )

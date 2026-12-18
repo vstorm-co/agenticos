@@ -18,6 +18,7 @@ or a `/rag` route the role gate refuses before its handler runs.
 import uuid
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from typing import Literal
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID
@@ -25,7 +26,7 @@ from uuid import UUID
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName, Perm, Scope
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import GrantLevel, Visibility
@@ -36,7 +37,7 @@ from app.schemas.project import ProjectCreate
 from app.schemas.sync_source import SyncSourceCreate
 from app.services import embedding_probe
 from app.services import embedding_probe_call as probe_call
-from app.services.collection_access import CollectionAccessService
+from app.services.collection_access import CollectionAccessService, readable_kb
 from app.services.embedding_probe import EmbeddingProbeService
 from app.services.ingestion_config import IngestionConfig, PdfParserName
 from app.services.knowledge_base import KnowledgeBaseService
@@ -730,6 +731,36 @@ async def _(w: World) -> Outcome:
 @case("M-KB-055")
 async def _(w: World) -> Outcome:
     return await _unassigned_source(w, "P-MEMBER", base=await _personal(w, "P-MEMBER"))
+
+
+@pytest.mark.parametrize("scope", [Scope.NONE, Scope.OWN, Scope.SHARED, Scope.TEAM, Scope.ALL])
+async def test_custom_role_knowledge_listing_matches_row_access(
+    authz_world: World, scope: Scope
+) -> None:
+    w = authz_world
+    ctx = replace(
+        await w.ctx("P-MEMBER"),
+        role=CUSTOM_ROLE,
+        role_perms=((Perm.COLLECTIONS_VIEW, scope),) if scope is not Scope.NONE else (),
+        custom_role_id=uuid.uuid4(),
+    )
+    own = await _org(w, "P-MEMBER", PRIVATE)
+    visible = await _org(w, "P-BUILDER", ORG)
+    granted = await _org(w, "P-BUILDER", PRIVATE)
+    hidden = await _org(w, "P-BUILDER", PRIVATE)
+    await w.grant(COLLECTION, granted.id, "P-MEMBER", GrantLevel.READ)
+    bases = KnowledgeBaseService(w.db)
+    names = await CollectionAccessService(w.db).readable_names(ctx)
+    listing = {kb.id for kb in await bases.list_accessible(ctx)}
+    shared = {kb.id for kb in await bases.list_accessible(ctx, shared_with_me=True)}
+    for kb in (own, visible, granted, hidden):
+        readable = await readable_kb(w.db, ctx, kb)
+        assert (kb.id in listing) == readable
+        assert (kb.collection_name in names) == readable
+        assert (kb.id in shared) == (readable and kb.id in {visible.id, granted.id})
+    assert granted.id in shared
+    if scope is Scope.OWN:
+        assert own.id in listing and visible.id not in listing
 
 
 @pytest.mark.parametrize("case_id", list(MATRIX))

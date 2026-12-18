@@ -5,7 +5,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext, Perm, Scope
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.repositories import member_repo
 from app.services.access import COLLECTION, resolve_access, visible_resource_ids
@@ -55,9 +55,9 @@ async def allows_kb(db: AsyncSession, ctx: AuthContext, kb: KnowledgeBase, *, ed
     )
 
 
-async def listing_view_reach(db: AsyncSession, ctx: AuthContext) -> tuple[bool, Sequence[UUID]]:
-    """`see_all_org` and grant ids for the SQL form of collections:view."""
+async def listing_view_reach(db: AsyncSession, ctx: AuthContext) -> tuple[Scope, Sequence[UUID]]:
+    """Effective role scope and explicit grants for the SQL form of collections:view."""
     shared = await visible_resource_ids(
         db, ctx, resource_type=COLLECTION, perm=Perm.COLLECTIONS_VIEW
     )
-    return shared is None, shared or []
+    return PrincipalService.scope_for(ctx, Perm.COLLECTIONS_VIEW), shared or []

@@ -198,12 +198,12 @@ class CollectionAccessService:
         return list(dict.fromkeys(kb.collection_name for kb in await self._readable_kbs(ctx)))
 
     async def _readable_kbs(self, ctx: AuthContext) -> list[KnowledgeBase]:
-        see_all_org, shared_org_ids = await AuthorizationService(self.db).listing_view_reach(ctx)
+        org_scope, shared_org_ids = await AuthorizationService(self.db).listing_view_reach(ctx)
         return await knowledge_base_repo.get_accessible(
             self.db,
             user_id=ctx.subject_id,
             organization_id=ctx.organization_id,
-            see_all_org=see_all_org,
+            org_scope=org_scope,
             shared_org_ids=shared_org_ids,
             include_personal=PrincipalService.key_allows(ctx, Perm.COLLECTIONS_VIEW),
         )
