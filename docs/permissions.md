@@ -294,6 +294,9 @@ description, and any of the permissions above at any scope. A membership holding
 one carries the role `custom` and the role's id, and what the role means is read
 with the membership on every request.
 
+Search the matrix and editor by name or permission ID. Select **Granted only**
+in the editor to see which permissions the role grants and at what scope.
+
 - **Only Owner and Admin define and give them.** Creating, changing, deleting and
   assigning a custom role takes `roles:manage`, and a custom role can never hold
   `roles:manage`, `members:manage` or `org:delete`, so administering roles and

@@ -1,5 +1,5 @@
 ---
-source_sha: "533c382fb3b3"
+source_sha: "e273e77aa2ce"
 ---
 
 # Uprawnienia { #permissions }
@@ -308,6 +308,10 @@ Organizacja może zdefiniować własne role na stronie **Role**: nazwę, opis i
 dowolne z powyższych uprawnień w dowolnym zakresie. Członkostwo z taką rolą niesie
 rolę `custom` i identyfikator roli, a to, co rola znaczy, jest czytane razem z
 członkostwem przy każdym żądaniu.
+
+W tabeli i edytorze możesz szukać po nazwie lub identyfikatorze uprawnienia.
+W edytorze zaznacz **Tylko nadane**, żeby sprawdzić, jakie uprawnienia ma rola
+i w jakim zakresie.
 
 - **Definiują je i nadają tylko Owner i Admin.** Tworzenie, zmiana, usuwanie i
   nadawanie roli własnej wymaga `roles:manage`, a rola własna nigdy nie może mieć

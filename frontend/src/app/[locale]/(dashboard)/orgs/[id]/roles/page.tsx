@@ -1,5 +1,6 @@
 "use client";
 
+import { PermissionLabel, usePermissionRows } from "@/components/orgs/permission-label";
 import { CustomRolesCard } from "@/components/orgs/custom-roles-card";
 import { roleKey, heldRoleKey } from "@/lib/assignable-roles";
 import { useId, useState } from "react";
@@ -50,6 +51,7 @@ export default function RolesPage() {
   const myRole = customRoleName ?? role;
   const currentKey = heldRoleKey({ role, custom_role_id: customRoleId });
   const catalogRoles = catalog?.roles;
+  const shown = usePermissionRows(catalog?.all_permissions ?? [], query);
   const focusedRole = catalogRoles?.find((role) => roleKey(role) === (roleFilter ?? currentKey));
   const visibleRoles = focusedRole ? [focusedRole] : (catalogRoles ?? []);
 
@@ -118,10 +120,6 @@ export default function RolesPage() {
     team: t("team"),
     all: t("all"),
   };
-  const shown = catalog.all_permissions.filter((permission) =>
-    permission.toLowerCase().includes(query.trim().toLowerCase()),
-  );
-
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       {/* What a role means in a sentence first; the permission ids are for whoever checks one. */}
@@ -132,20 +130,27 @@ export default function RolesPage() {
         description={myRole ? tr("yours", { role: myRole }) : tr("description")}
       >
         <ul className="divide-border divide-y">
-          {catalog.roles.map((role) => (
-            <li key={roleKey(role)} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0">
-              <span className="flex items-center gap-2 text-sm font-medium capitalize">
-                {role.name}
-                {roleKey(role) === currentKey && <Badge variant="secondary">{tr("you")}</Badge>}
-              </span>
-              {!role.custom_role_id && ROLE_SUMMARY.has(role.name) && (
-                <span className="text-muted-foreground text-[13px] leading-5">{tr(role.name)}</span>
-              )}
-            </li>
-          ))}
+          {catalog.roles
+            .filter((role) => !role.custom_role_id)
+            .map((role) => (
+              <li
+                key={roleKey(role)}
+                className="grid gap-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[9rem_1fr] sm:items-baseline sm:gap-4"
+              >
+                <span className="flex items-center gap-2 text-sm font-medium capitalize">
+                  {role.name}
+                  {roleKey(role) === currentKey && <Badge variant="secondary">{tr("you")}</Badge>}
+                </span>
+                {ROLE_SUMMARY.has(role.name) && (
+                  <span className="text-muted-foreground text-[13px] leading-5">
+                    {tr(role.name)}
+                  </span>
+                )}
+              </li>
+            ))}
         </ul>
       </SectionCard>
-      <CustomRolesCard catalog={catalog} />
+      <CustomRolesCard catalog={catalog} currentRoleId={customRoleId} />
       <SettingsFold
         title={tr("matrixTitle")}
         summary={tr("matrixSummary", { count: catalog.all_permissions.length })}
@@ -213,16 +218,17 @@ export default function RolesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {shown.map((permission) => (
+                  {shown.map(({ permission, label }) => (
                     <tr key={permission} className="border-b last:border-0">
                       <th
                         scope="row"
-                        className="bg-card sticky start-0 z-10 border-b px-4 py-3 text-start font-mono text-xs font-normal [overflow-wrap:anywhere] shadow-[1px_0_0_var(--border)] sm:px-5"
+                        className="bg-card sticky start-0 z-10 min-w-36 border-b px-4 py-2.5 text-start font-normal [overflow-wrap:anywhere] shadow-[1px_0_0_var(--border)] sm:px-5"
                       >
-                        {permission}
-                        {resourcePerms.has(permission) ? (
-                          <span className="text-muted-foreground"> {t("scoped")}</span>
-                        ) : null}
+                        <PermissionLabel
+                          permission={permission}
+                          label={label}
+                          scopeHint={resourcePerms.has(permission) ? t("scoped") : undefined}
+                        />
                       </th>
                       {visibleRoles.map((role) => {
                         const scope =

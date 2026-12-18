@@ -18,7 +18,7 @@ vi.mock("@/hooks", () => ({
     isLoading: false,
     catalog: {
       ...ROLE_CATALOG,
-      all_permissions: ["agents:view"],
+      all_permissions: ["agents:view", "future:export"],
       resource_permissions: ["agents:view"],
     },
   }),
@@ -102,4 +102,15 @@ it("filters the permission matrix and restores it after clearing an unmatched se
   expect(screen.getByRole("rowheader", { name: /agents:view/ })).toBeVisible();
   await userEvent.type(search, "AGENTS");
   expect(screen.getByRole("rowheader", { name: /agents:view/ })).toBeVisible();
+});
+
+it("keeps new server permissions discoverable alongside localized labels", async () => {
+  render(<RolesPage />);
+  await showPermissions();
+  expect(screen.getByText("Agents · View")).toBeVisible();
+  expect(screen.getByText("future:export")).toBeVisible();
+  const search = await screen.findByRole("textbox", { name: "Search permissions…" });
+  await userEvent.type(search, "Agents · View");
+  expect(screen.queryByText("future:export")).toBeNull();
+  expect(screen.getByText("agents:view")).toBeVisible();
 });

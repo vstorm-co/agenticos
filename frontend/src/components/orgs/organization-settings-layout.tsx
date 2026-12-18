@@ -120,8 +120,7 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
       : []),
   ];
   // What an owner sets up first leads - members, then the assistant and its
-  // services - and reference views close the row: Roles only explains the
-  // permission catalog, nothing on it is decided there.
+  // services. Roles closes the row with the catalog and custom role controls.
   const tabs: PageTab[] = [
     { href: memberHref, labelKey: "members", icon: Users, tour: "org-tab-members" },
   ];

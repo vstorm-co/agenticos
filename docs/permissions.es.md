@@ -1,5 +1,5 @@
 ---
-source_sha: "533c382fb3b3"
+source_sha: "e273e77aa2ce"
 ---
 
 # Permisos { #permissions }
@@ -322,6 +322,10 @@ Una organización puede definir sus propios roles en la página **Roles**: un
 nombre, una descripción y cualquiera de los permisos de arriba con cualquier
 alcance. Una membresía con uno de ellos lleva el rol `custom` y el id del rol, y lo
 que el rol significa se lee junto con la membresía en cada petición.
+
+En la matriz y en el editor puedes buscar por nombre o por ID de permiso.
+Selecciona **Granted only** en el editor para ver los permisos que concede el
+rol y el alcance de cada uno.
 
 - **Solo Owner y Admin los definen y los asignan.** Crear, cambiar, borrar y
   asignar un rol personalizado requiere `roles:manage`, y un rol personalizado

@@ -134,7 +134,7 @@ describe("the organization's custom roles", () => {
 
     const summary = within(dialog).getByRole("status");
     expect(summary).toHaveTextContent("3 people hold this role");
-    expect(summary).toHaveTextContent("They gain: audit:read");
+    expect(summary).toHaveTextContent("They gain: Audit log · Read");
     expect(summary).toHaveTextContent("API keys change too");
 
     await userEvent.click(within(dialog).getByRole("button", { name: "Save role" }));
@@ -156,7 +156,7 @@ describe("the organization's custom roles", () => {
     await waitFor(() => expect(scope).toBeEnabled());
     await userEvent.click(scope);
     await userEvent.click(screen.getByRole("option", { name: "Not allowed" }));
-    expect(within(dialog).getByRole("status")).toHaveTextContent("They lose: agents:view");
+    expect(within(dialog).getByRole("status")).toHaveTextContent("They lose: Agents · View");
     await userEvent.click(within(dialog).getByRole("button", { name: "Save role" }));
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenCalledWith("/roles/custom/r-1", {
@@ -165,6 +165,33 @@ describe("the organization's custom roles", () => {
         permissions: {},
       }),
     );
+  });
+
+  it("filters by translated names and assigned scopes without saving on Enter", async () => {
+    mount();
+    await userEvent.click(screen.getByRole("button", { name: "Edit Auditor" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const search = dialog.getByRole("textbox", { name: "Search permissions…" });
+    await userEvent.type(search, "audit log{Enter}");
+    expect(dialog.getByText("audit:read")).toBeVisible();
+    expect(dialog.queryByText("agents:view")).toBeNull();
+    await userEvent.click(dialog.getByRole("checkbox", { name: "Granted only" }));
+    expect(dialog.getByText("No permissions match your search")).toBeVisible();
+    await userEvent.clear(search);
+    expect(dialog.getByText("agents:view")).toBeVisible();
+    expect(dialog.queryByText("audit:read")).toBeNull();
+    expect(apiClient.patch).not.toHaveBeenCalled();
+  });
+
+  it("keeps the editor and draft open if the server refuses a save", async () => {
+    vi.mocked(apiClient.patch).mockRejectedValue(new Error("Cannot assign this scope"));
+    mount();
+    await userEvent.click(screen.getByRole("button", { name: "Edit Auditor" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.type(dialog.getByLabelText("Name"), " team");
+    await userEvent.click(dialog.getByRole("button", { name: "Save role" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(dialog.getByLabelText("Name")).toHaveValue("Auditor team");
   });
 
   it("deletes a role after asking", async () => {
@@ -213,7 +240,7 @@ describe("a role with nothing but a name", () => {
     await userEvent.click(screen.getByRole("option", { name: "Own" }));
     const summary = within(dialog).getByRole("status");
     expect(summary).toHaveTextContent("Nobody holds this role yet.");
-    expect(summary).toHaveTextContent("They lose: agents:view");
+    expect(summary).toHaveTextContent("They lose: Agents · View (Shared → Own)");
     expect(summary).not.toHaveTextContent("They gain");
   });
 });

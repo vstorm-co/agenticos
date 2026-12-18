@@ -1,5 +1,5 @@
 ---
-source_sha: "533c382fb3b3"
+source_sha: "e273e77aa2ce"
 ---
 
 # Berechtigungen { #permissions }
@@ -328,6 +328,10 @@ Namen, eine Beschreibung und beliebige der obigen Berechtigungen in beliebigem
 Umfang. Eine Mitgliedschaft mit einer solchen Rolle trägt die Rolle `custom` und
 die ID der Rolle, und was die Rolle bedeutet, wird bei jeder Anfrage mit der
 Mitgliedschaft gelesen.
+
+In der Matrix und im Editor kannst du nach Namen oder Berechtigungs-ID suchen.
+Wähle im Editor **Nur erteilte**, um die Berechtigungen der Rolle und ihren
+jeweiligen Geltungsbereich zu sehen.
 
 - **Nur Owner und Admin definieren und vergeben sie.** Eine benutzerdefinierte
   Rolle anzulegen, zu ändern, zu löschen und zu vergeben braucht `roles:manage`,
