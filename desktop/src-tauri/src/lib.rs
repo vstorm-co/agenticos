@@ -68,8 +68,10 @@ use std::net::{TcpStream, ToSocketAddrs};
 use std::sync::{mpsc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use agenticos_shell_core::device::{Endpoints, EndpointsAnswer};
 use agenticos_shell_core::{
-    browser_consent_url, external_sign_in_url, is_oauth_start, mint_nonce, parse_server_url, PendingSignIn, SignInProof,
+    browser_consent_url, external_sign_in_url, is_oauth_login_path, mint_nonce, parse_server_url, PendingSignIn,
+    SignInProof,
 };
 use base64::Engine;
 
@@ -116,6 +118,7 @@ const LOCAL_STOP: &str = "local-stop";
 const LOCAL_UPDATE: &str = "local-update";
 const PROBE_TIMEOUT: Duration = Duration::from_secs(1);
 const PROBE_DEADLINE: Duration = Duration::from_secs(2);
+const OAUTH_DISCOVERY_TIMEOUT: Duration = Duration::from_secs(10);
 const PENDING_SCREENSHOT_TTL: Duration = Duration::from_secs(120);
 /// Where the traffic lights sit on macOS: inset into the console's own sidebar
 /// header, vertically centred on its 56px row, the way Finder and Notes put them.
@@ -1049,8 +1052,117 @@ fn console_popup_web_url(url: &Url) -> Option<&str> {
         .then(|| url.as_str())
 }
 
+fn is_desktop_oauth_candidate(url: &Url) -> bool {
+    matches!(url.scheme(), "http" | "https")
+        && is_oauth_login_path(url)
+        && url.username().is_empty()
+        && url.password().is_none()
+}
+
+fn is_desktop_oauth_start(console: &Url, api: Option<&Url>, url: &Url) -> bool {
+    is_desktop_oauth_candidate(url)
+        && (url.origin() == console.origin() || api.is_some_and(|api| url.origin() == api.origin()))
+}
+
+async fn fetch_oauth_endpoints(discovery_url: Url) -> Option<EndpointsAnswer> {
+    let client = reqwest::Client::builder()
+        .timeout(OAUTH_DISCOVERY_TIMEOUT)
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .ok()?;
+    let response = client.get(discovery_url).send().await.ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    response.json().await.ok()
+}
+
+/// The API origin the console last published, for the connection it was read for.
+/// The navigation callback has to decide synchronously, so it only reads this cache;
+/// discovery runs ahead of it, when the console window opens and after each page load.
+#[derive(Default)]
+struct OAuthApiOrigin {
+    entry: Mutex<Option<OAuthApiEntry>>,
+}
+
+struct OAuthApiEntry {
+    console: Url,
+    revision: String,
+    api: Url,
+}
+
+impl OAuthApiOrigin {
+    /// The cached API origin, only if it was read for this console and connection revision.
+    fn get(&self, console: &Url, revision: &str) -> Option<Url> {
+        let entry = self.entry.lock().ok()?;
+        let entry = entry.as_ref()?;
+        (entry.console == *console && entry.revision == revision).then(|| entry.api.clone())
+    }
+
+    fn set(&self, console: Url, revision: String, api: Url) {
+        if let Ok(mut entry) = self.entry.lock() {
+            *entry = Some(OAuthApiEntry { console, revision, api });
+        }
+    }
+}
+
+/// Asks the console for its deployment's public API origin and caches it for the
+/// current connection. A result that arrives after a server switch is dropped.
+fn refresh_oauth_api_origin(app: &AppHandle) {
+    let settings = settings::current(app);
+    let Some(console) = settings.server_url else {
+        return;
+    };
+    let revision = settings.connection_revision;
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let Some(api) = fetch_oauth_endpoints(Endpoints::discovery_url(&console))
+            .await
+            .and_then(|answer| browser_consent_url(&answer.api_url).ok())
+        else {
+            return;
+        };
+        let current = settings::current(&handle);
+        if current.server_url.as_ref() != Some(&console) || current.connection_revision != revision {
+            return;
+        }
+        handle.state::<OAuthApiOrigin>().set(console, revision, api);
+    });
+}
+
+/// Decides a navigation synchronously. A login on the console's origin, or on the
+/// API origin discovered for this connection, goes to the system browser. Every
+/// other navigation, including an OAuth-shaped URL on another origin, loads as it
+/// is: it is never cancelled and replayed, so a subframe request or a POST keeps
+/// its frame, method and body.
+fn oauth_navigation(
+    url: &Url,
+    connection: Option<(Url, String)>,
+    cached_api: impl FnOnce(&Url, &str) -> Option<Url>,
+    open_browser: impl FnOnce(Url, String),
+) -> bool {
+    if !is_desktop_oauth_candidate(url) {
+        return true;
+    }
+    let Some((console, revision)) = connection else {
+        return true;
+    };
+    let api = if url.origin() == console.origin() {
+        None
+    } else {
+        cached_api(&console, &revision)
+    };
+    if !is_desktop_oauth_start(&console, api.as_ref(), url) {
+        return true;
+    }
+    let nonce = mint_nonce();
+    open_browser(external_sign_in_url(url, &nonce), nonce);
+    false
+}
+
 fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow> {
     let handle = app.clone();
+    refresh_oauth_api_origin(app);
     let appearance = settings::current(app).appearance;
     let version = app.package_info().version.to_string();
     let mut builder = webview_profile::window(app, WINDOW, url)?
@@ -1067,26 +1179,29 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
         // what keeps the desktop from showing through before the page paints.
         .transparent(appearance::VIBRANCY)
         .background_color(loading_color(appearance, Theme::Light))
-        // The one navigation this window refuses. Everything else - including
-        // the provider's *return* to the console - loads here as it always did.
         .on_navigation(move |url| {
-            let server = settings::current(&handle).server_url;
-            if !is_oauth_start(server.as_ref(), url) {
-                return true;
-            }
-            if let Err(error) = handle.state::<SignInProof>().clear() {
-                eprintln!("Could not start sign-in: {error}");
-                return false;
-            }
-            let nonce = mint_nonce();
-            if let Ok(mut pending) = handle.state::<PendingSignIn>().0.lock() {
-                *pending = Some(nonce.clone());
-            }
-            let opened = external_sign_in_url(url, &nonce);
-            if let Err(e) = handle.opener().open_url(opened.as_str(), None::<&str>) {
-                eprintln!("Could not open the sign-in in your browser: {e}");
-            }
-            false
+            let settings_handle = handle.clone();
+            let browser_handle = handle.clone();
+            oauth_navigation(
+                url,
+                {
+                    let settings = settings::current(&settings_handle);
+                    settings.server_url.map(|url| (url, settings.connection_revision))
+                },
+                |console, revision| settings_handle.state::<OAuthApiOrigin>().get(console, revision),
+                move |opened, nonce| {
+                    if let Err(error) = browser_handle.state::<SignInProof>().clear() {
+                        eprintln!("Could not start sign-in: {error}");
+                        return;
+                    }
+                    if let Ok(mut pending) = browser_handle.state::<PendingSignIn>().0.lock() {
+                        *pending = Some(nonce);
+                    }
+                    if let Err(e) = browser_handle.opener().open_url(opened.as_str(), None::<&str>) {
+                        eprintln!("Could not open the sign-in in your browser: {e}");
+                    }
+                },
+            )
         });
     if is_first_window(app) {
         if let Some(monitor) = app.primary_monitor()? {
@@ -1149,6 +1264,8 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
             if !matches!(payload.event(), PageLoadEvent::Finished) {
                 return;
             }
+            // A server switch or a changed deployment can move the API origin.
+            refresh_oauth_api_origin(window.app_handle());
             let pending_state = window.app_handle().state::<PendingScreenshot>();
             let Ok(mut slot) = pending_state.0.lock() else {
                 return;
@@ -1813,6 +1930,7 @@ pub fn run() {
         .manage(context::CapturedFiles::default())
         .manage(dropped::Dropped::default())
         .manage(device::Device::default())
+        .manage(OAuthApiOrigin::default())
         .manage(computer_access::Access::default())
         .manage(routine_access::Access::default())
         .setup(|app| {
@@ -1952,6 +2070,105 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::{zoom_step, ACTUAL_SIZE, ZOOM_IN, ZOOM_OUT, ZOOM_RESET, ZOOM_STEPS};
+
+    #[test]
+    fn split_origin_microsoft_login_is_handed_to_the_browser() {
+        let console = Url::parse("https://console.example.test/pl/").unwrap();
+        let api = Url::parse("https://api.example.test").unwrap();
+        let login = Url::parse("https://api.example.test/api/v1/oauth/microsoft/login?invitation_handle=abc").unwrap();
+        let cache = super::OAuthApiOrigin::default();
+        cache.set(console.clone(), "connection".into(), api);
+
+        let mut opened = None;
+        assert!(!super::oauth_navigation(
+            &login,
+            Some((console, "connection".into())),
+            |console, revision| cache.get(console, revision),
+            |url, verifier| opened = Some((url, verifier)),
+        ));
+        let (opened, verifier) = opened.expect("the split-host login opens in the browser");
+        let challenge = agenticos_shell_core::sign_in_challenge(&verifier);
+        assert_eq!(
+            opened.as_str(),
+            format!("{login}&client=desktop&desktop_nonce={challenge}")
+        );
+    }
+
+    #[test]
+    fn unrelated_oauth_shaped_navigation_loads_unchanged() {
+        let console = Url::parse("https://console.example.test").unwrap();
+        let api = Url::parse("https://api.example.test").unwrap();
+        let other = Url::parse("https://other.example.test/api/v1/oauth/microsoft/login").unwrap();
+        let cache = super::OAuthApiOrigin::default();
+        cache.set(console.clone(), "connection".into(), api);
+
+        // Allowed straight away, so the WebView keeps the request's frame, method and body.
+        assert!(super::oauth_navigation(
+            &other,
+            Some((console.clone(), "connection".into())),
+            |console, revision| cache.get(console, revision),
+            |_, _| panic!("An unrelated URL must stay in the WebView"),
+        ));
+        // Not discovered yet: the split-host login is not cancelled either.
+        let login = api_login();
+        assert!(super::oauth_navigation(
+            &login,
+            Some((console, "connection".into())),
+            |_, _| None,
+            |_, _| panic!("An unverified API origin must not open the browser"),
+        ));
+    }
+
+    fn api_login() -> Url {
+        Url::parse("https://api.example.test/api/v1/oauth/microsoft/login").unwrap()
+    }
+
+    #[test]
+    fn discovered_api_origin_is_only_used_for_its_own_connection() {
+        let console = Url::parse("https://console.example.test").unwrap();
+        let next = Url::parse("https://next.example.test").unwrap();
+        let api = Url::parse("https://api.example.test").unwrap();
+        let cache = super::OAuthApiOrigin::default();
+        cache.set(console.clone(), "before-switch".into(), api.clone());
+
+        assert_eq!(cache.get(&console, "before-switch"), Some(api.clone()));
+        // The server switch saved a new revision, or moved to another console.
+        assert_eq!(cache.get(&console, "after-switch"), None);
+        assert_eq!(cache.get(&next, "before-switch"), None);
+
+        // A login found while discovery was in flight is not handed off for the new connection.
+        assert!(super::oauth_navigation(
+            &api_login(),
+            Some((console, "after-switch".into())),
+            |console, revision| cache.get(console, revision),
+            |_, _| panic!("The previous connection's API origin must not be used"),
+        ));
+    }
+
+    #[test]
+    fn desktop_oauth_handoff_checks_the_deployments_origins() {
+        let console = Url::parse("https://console.example.test").unwrap();
+        let api = Url::parse("https://api.example.test").unwrap();
+        let path = "/api/v1/oauth/microsoft/login";
+        assert!(super::is_desktop_oauth_start(
+            &console,
+            None,
+            &console.join(path).unwrap()
+        ));
+        assert!(!super::is_desktop_oauth_start(&console, None, &api.join(path).unwrap()));
+
+        for url in [
+            console.join("/api/oauth/microsoft/login?flow=abc").unwrap(),
+            api.join("/api/v1/oauth/microsoft/callback?code=abc").unwrap(),
+            Url::parse(&format!("https://api.example.test.other.test{path}")).unwrap(),
+            Url::parse(&format!("https://api.example.test:444{path}")).unwrap(),
+            Url::parse(&format!("http://api.example.test{path}")).unwrap(),
+            Url::parse(&format!("https://user@api.example.test{path}")).unwrap(),
+            Url::parse(&format!("https://:password@console.example.test{path}")).unwrap(),
+        ] {
+            assert!(!super::is_desktop_oauth_start(&console, Some(&api), &url), "{url}");
+        }
+    }
 
     #[test]
     fn zoom_moves_one_step_and_stops_at_either_end() {

@@ -1,5 +1,5 @@
 ---
-source_sha: "858eb18f25bc"
+source_sha: "7e697c2b1c26"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -543,7 +543,9 @@ Lo que ocurre, en orden:
    donde puede leer la cookie httpOnly con una invitación preparada y adjuntarla.
 2. La ventana ve entonces una navegación al `/api/v1/oauth/<provider>/login` del
    _despliegue_, la pasa al navegador del sistema con `client=desktop` y un
-   `desktop_nonce` recién generado y no la sigue.
+   `desktop_nonce` recién generado y no la sigue. Cuando la API y la consola usan
+   orígenes distintos, la aplicación de escritorio obtiene de la consola el
+   origen de la API pública del despliegue.
 3. Inicias sesión allí, en un navegador de verdad con tus contraseñas, tus
    extensiones y el segundo factor que uses.
 4. El callback del despliegue ve que este intento era de escritorio - anotado en
