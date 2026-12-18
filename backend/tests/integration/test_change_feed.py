@@ -8,13 +8,14 @@ with Redis replaced by an in-memory bus, the one thing here that is transport.
 
 import json
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from typing import Any
 from unittest.mock import MagicMock
 
 import anyio
 import pytest
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import deps
@@ -33,8 +34,10 @@ from app.db.models.workflow import Workflow
 from app.main import app
 from app.schemas.api_key import ApiKeyCreate
 from app.schemas.change_event import ChangeEvent
-from app.services import change_feed
+from app.schemas.task import BoardEnsure
+from app.services import change_feed, org_presence, table_viewers
 from app.services.api_key import ApiKeyService
+from app.services.tasks import TaskService
 
 pytestmark = pytest.mark.anyio
 
@@ -43,12 +46,13 @@ class _PubSub:
     def __init__(self, bus: _Bus) -> None:
         self.bus = bus
         self.send, self.receive = anyio.create_memory_object_stream[str](16)
-        self.channel = ""
+        self.channels: tuple[str, ...] = ()
         self.closed = False
 
-    async def subscribe(self, channel: str) -> None:
-        self.channel = channel
-        self.bus.subscribers.setdefault(channel, []).append(self)
+    async def subscribe(self, *channels: str) -> None:
+        self.channels = channels
+        for channel in channels:
+            self.bus.subscribers.setdefault(channel, []).append(self)
         self.bus.listening.set()
 
     async def listen(self) -> AsyncIterator[dict[str, Any]]:
@@ -61,7 +65,8 @@ class _PubSub:
         await self.send.aclose()
 
     async def aclose(self) -> None:
-        self.bus.subscribers[self.channel].remove(self)
+        for channel in self.channels:
+            self.bus.subscribers[channel].remove(self)
         self.closed = True
 
 
@@ -76,7 +81,10 @@ class _Bus:
 
     async def publish(self, channel: str, data: str) -> None:
         event = ChangeEvent.model_validate_json(data)
-        assert channel == f"changes:{event.organization_id}"
+        # Presence has a channel of its own: a replica from before it existed
+        # listens on `changes:` alone and cannot parse the resource (#3902).
+        prefix = "presence-events" if event.resource in ("presence", "table_viewers") else "changes"
+        assert channel == f"{prefix}:{event.organization_id}"
         self.published.append(event)
         for pubsub in self.subscribers.get(channel, []):
             await pubsub.send.send(data)
@@ -769,6 +777,10 @@ class TestStream:
         real = change_feed._subscriber
 
         async def slow_subscriber(*args: Any) -> AuthContext | None:
+            # The check as the socket opens - whose console it is - passes straight
+            # through; the read #2241 is about is the one made for an event.
+            if not bus.listening.is_set():
+                return await real(*args)
             reading.set()
             await release.wait()
             ctx = await real(*args)
@@ -804,6 +816,65 @@ class TestStream:
 
         assert socket.closed == (1011, "Live updates were interrupted")
         assert bus.pubsubs[0].closed
+
+    @pytest.mark.security
+    async def test_a_console_session_keeps_its_person_online_and_nobody_else_does(
+        self, db: AsyncSession, bus: _Bus, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        owner = await _person(db)
+        organization = await _organization(db, owner)
+        viewer = await _join(db, organization, OrgRoleName.VIEWER)
+        outsider = await _person(db)
+        key = await _key(db, organization, owner)
+        await db.commit()
+        viewer_token = create_access_token(str(viewer.id))
+        beats: list[tuple[uuid.UUID, uuid.UUID]] = []
+        beaten = anyio.Event()
+
+        async def seen(organization_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+            beats.append((organization_id, user_id))
+            beaten.set()
+            return False
+
+        monkeypatch.setattr(org_presence, "seen", seen)
+
+        # The script holding the owner's key, a dead credential and someone from
+        # outside the organization; the viewer last, whose beat ends the wait.
+        for token in (key, "not-a-token", create_access_token(str(outsider.id)), viewer_token):
+            socket = _Socket()
+            async with anyio.create_task_group() as tasks:
+                tasks.start_soon(_stream, socket, organization, token)
+                await _settled(bus.listening)
+                if token == viewer_token:
+                    await _settled(beaten)
+                await socket.frame({"type": "websocket.disconnect"})
+            bus.listening = anyio.Event()
+
+        assert beats == [(organization.id, viewer.id)]
+
+    async def test_a_console_hears_an_arrival_on_the_presence_channel(
+        self, db: AsyncSession, bus: _Bus
+    ) -> None:
+        owner = await _person(db)
+        organization = await _organization(db, owner)
+        viewer = await _join(db, organization, OrgRoleName.VIEWER)
+        await db.commit()
+        socket = _Socket()
+
+        async with anyio.create_task_group() as tasks:
+            tasks.start_soon(_stream, socket, organization, create_access_token(str(viewer.id)))
+            await _settled(bus.listening)
+            await change_feed.publish(change_feed.presence_event(organization.id, owner.id))
+            await _settled(socket.heard)
+            await socket.frame({"type": "websocket.disconnect"})
+
+        assert [(frame["resource"], frame["id"]) for frame in socket.sent] == [
+            ("presence", str(owner.id))
+        ]
+        assert bus.subscribers == {
+            f"changes:{organization.id}": [],
+            f"presence-events:{organization.id}": [],
+        }
 
 
 class TestDatasetVisibility:
@@ -873,3 +944,269 @@ async def test_conversation_changes_preserve_legacy_socket_vocabulary(
     assert [event["resource"] for event in socket.sent] == (
         ["conversation", "organization"] if opted_in else ["organization"]
     )
+
+
+class _Transaction:
+    """A MULTI/EXEC: the commands are queued and run together at `execute`."""
+
+    def __init__(self, store: _Hashes) -> None:
+        self.store = store
+        self.calls: list[tuple[str, tuple[object, ...]]] = []
+
+    async def __aenter__(self) -> _Transaction:
+        return self
+
+    async def __aexit__(self, *_exc: object) -> None:
+        return None
+
+    def hget(self, *args: object) -> _Transaction:
+        self.calls.append(("hget", args))
+        return self
+
+    def hset(self, *args: object) -> _Transaction:
+        self.calls.append(("hset", args))
+        return self
+
+    def expire(self, *args: object) -> _Transaction:
+        self.calls.append(("expire", args))
+        return self
+
+    async def execute(self) -> list[object]:
+        self.store.transactions.append([name for name, _ in self.calls])
+        return [await getattr(self.store, name)(*args) for name, args in self.calls]
+
+
+class _Hashes:
+    """Redis hashes, in memory: who has which table open."""
+
+    def __init__(self) -> None:
+        self.hashes: dict[str, dict[str, str]] = {}
+        self.transactions: list[list[str]] = []
+
+    def pipeline(self, *, transaction: bool) -> _Transaction:
+        assert transaction
+        return _Transaction(self)
+
+    async def hget(self, key: str, field: str) -> str | None:
+        return self.hashes.get(key, {}).get(field)
+
+    async def hset(self, key: str, field: str, value: str) -> int:
+        self.hashes.setdefault(key, {})[field] = value
+        return 1
+
+    async def hdel(self, key: str, *fields: str) -> int:
+        held = self.hashes.get(key, {})
+        return sum(held.pop(field, None) is not None for field in fields)
+
+    async def hgetall(self, key: str) -> dict[str, str]:
+        return dict(self.hashes.get(key, {}))
+
+    async def expire(self, key: str, seconds: int) -> bool:
+        return True
+
+    def here(self) -> list[str]:
+        return [field for fields in self.hashes.values() for field in fields]
+
+
+@pytest.fixture
+def viewing() -> Iterator[_Hashes]:
+    hashes = _Hashes()
+    redis = MagicMock(spec=RedisClient)
+    redis.raw = hashes
+    table_viewers.configure(redis)
+    yield hashes
+    table_viewers.configure(None)
+
+
+async def _table(
+    db: AsyncSession, organization: Organization, owner: User, visibility: str
+) -> VirtualTable:
+    table = VirtualTable(
+        organization_id=organization.id,
+        owner_user_id=owner.id,
+        name=f"orders-{uuid.uuid4().hex[:6]}",
+        visibility=visibility,
+    )
+    db.add(table)
+    await db.flush()
+    return table
+
+
+def _on(table: VirtualTable | None) -> dict[str, Any]:
+    """The frame a console tab sends to say which table it is on, or that it left."""
+    return {
+        "type": "websocket.receive",
+        "text": json.dumps({"type": "viewing", "table_id": str(table.id) if table else None}),
+    }
+
+
+async def _announced(bus: _Bus, count: int) -> None:
+    with anyio.fail_after(5):
+        while len(bus.published) < count:  # noqa: ASYNC110
+            await anyio.sleep(0.01)
+
+
+class TestTableViewing:
+    """The console's socket also says which table its tab is on (#3902)."""
+
+    async def test_a_tab_on_a_table_is_kept_and_announced_until_it_leaves_or_closes(
+        self, db: AsyncSession, bus: _Bus, viewing: _Hashes
+    ) -> None:
+        owner = await _person(db)
+        organization = await _organization(db, owner)
+        table = await _table(db, organization, owner, Visibility.ORG.value)
+        await db.commit()
+        socket = _Socket()
+
+        async with anyio.create_task_group() as tasks:
+            tasks.start_soon(_stream, socket, organization, create_access_token(str(owner.id)))
+            await _settled(bus.listening)
+            await socket.frame(_on(table))
+            await _announced(bus, 1)
+            assert [field.partition(":")[0] for field in viewing.here()] == [str(owner.id)]
+            # A heartbeat on the same table is not news.
+            await socket.frame(_on(table))
+            await socket.frame(_on(None))
+            await _announced(bus, 2)
+            assert viewing.here() == []
+            await socket.frame(_on(table))
+            await _announced(bus, 3)
+            await socket.frame({"type": "websocket.disconnect"})
+
+        assert [(event.resource, event.id, event.actor_user_id) for event in bus.published] == [
+            ("table_viewers", table.id, owner.id)
+        ] * 4
+        assert viewing.here() == []
+        # The person's own tab hears it too: their other tabs show who is on the table.
+        assert socket.sent
+        assert {frame["resource"] for frame in socket.sent} == {"table_viewers"}
+
+    @pytest.mark.security
+    async def test_a_table_the_person_may_not_read_keeps_and_announces_nothing(
+        self, db: AsyncSession, bus: _Bus, viewing: _Hashes
+    ) -> None:
+        owner = await _person(db)
+        organization = await _organization(db, owner)
+        member = await _join(db, organization, OrgRoleName.MEMBER)
+        private = await _table(db, organization, owner, Visibility.PRIVATE.value)
+        shared = await _table(db, organization, owner, Visibility.ORG.value)
+        await db.commit()
+        socket = _Socket()
+
+        async with anyio.create_task_group() as tasks:
+            tasks.start_soon(_stream, socket, organization, create_access_token(str(member.id)))
+            await _settled(bus.listening)
+            await socket.frame(_on(private))
+            await socket.frame(_on(shared))
+            await _announced(bus, 1)
+            await socket.frame({"type": "websocket.disconnect"})
+
+        assert [event.id for event in bus.published] == [shared.id, shared.id]
+
+    @pytest.mark.security
+    async def test_a_person_removed_while_the_socket_is_open_is_not_kept(
+        self, db: AsyncSession, bus: _Bus, viewing: _Hashes
+    ) -> None:
+        owner = await _person(db)
+        organization = await _organization(db, owner)
+        member = await _join(db, organization, OrgRoleName.MEMBER)
+        table = await _table(db, organization, owner, Visibility.ORG.value)
+        await db.commit()
+        socket = _Socket()
+
+        async with anyio.create_task_group() as tasks:
+            tasks.start_soon(_stream, socket, organization, create_access_token(str(member.id)))
+            await _settled(bus.listening)
+            await db.execute(
+                delete(OrganizationMember).where(OrganizationMember.user_id == member.id)
+            )
+            await db.commit()
+            await socket.frame(_on(table))
+            await socket.frame({"type": "websocket.disconnect"})
+
+        assert viewing.here() == []
+        assert bus.published == []
+
+    @pytest.mark.security
+    async def test_a_key_s_socket_is_not_somebody_looking_at_a_table(
+        self, db: AsyncSession, bus: _Bus, viewing: _Hashes
+    ) -> None:
+        owner = await _person(db)
+        organization = await _organization(db, owner)
+        table = await _table(db, organization, owner, Visibility.ORG.value)
+        key = await _key(db, organization, owner, Perm.TABLES_VIEW)
+        await db.commit()
+        socket = _Socket()
+
+        async with anyio.create_task_group() as tasks:
+            tasks.start_soon(_stream, socket, organization, key)
+            await _settled(bus.listening)
+            await socket.frame(_on(table))
+            await socket.frame({"type": "websocket.disconnect"})
+
+        assert viewing.here() == []
+        assert bus.published == []
+
+    async def test_a_frame_that_is_not_a_place_in_a_table_is_dropped(
+        self, db: AsyncSession, bus: _Bus, viewing: _Hashes
+    ) -> None:
+        owner = await _person(db)
+        organization = await _organization(db, owner)
+        table = await _table(db, organization, owner, Visibility.ORG.value)
+        await db.commit()
+        socket = _Socket()
+        record_alone = json.dumps({"type": "viewing", "record_id": str(uuid.uuid4())})
+
+        async with anyio.create_task_group() as tasks:
+            tasks.start_soon(_stream, socket, organization, create_access_token(str(owner.id)))
+            await _settled(bus.listening)
+            for text in ("not json", record_alone, "x" * 5000, json.dumps({"type": "other"})):
+                await socket.frame({"type": "websocket.receive", "text": text})
+            await socket.frame({"type": "websocket.receive", "bytes": b"binary"})
+            await socket.frame(_on(table))
+            await _announced(bus, 1)
+            await socket.frame({"type": "websocket.disconnect"})
+
+        assert [event.id for event in bus.published] == [table.id, table.id]
+
+    @pytest.mark.security
+    async def test_who_is_viewing_a_table_is_heard_only_by_a_console_that_may_read_it(
+        self, db: AsyncSession
+    ) -> None:
+        owner = await _person(db)
+        organization = await _organization(db, owner)
+        member = await _join(db, organization, OrgRoleName.MEMBER)
+        private = await _table(db, organization, owner, Visibility.PRIVATE.value)
+        event = change_feed.table_viewers_event(organization.id, private.id, owner.id)
+        key = AuthContext(
+            user_id=owner.id,
+            organization_id=organization.id,
+            role=OrgRoleName.OWNER,
+            api_key_id=uuid.uuid4(),
+            key_scopes=frozenset({Perm.TABLES_VIEW}),
+        )
+
+        assert await change_feed.visible(db, _ctx(organization, owner, OrgRoleName.OWNER), event)
+        assert not await change_feed.visible(
+            db, _ctx(organization, member, OrgRoleName.MEMBER), event
+        )
+        assert not await change_feed.visible(db, key, event)
+
+    @pytest.mark.security
+    async def test_who_is_viewing_a_task_board_is_heard_only_by_whoever_may_read_the_board(
+        self, db: AsyncSession
+    ) -> None:
+        """Codex on #3945: a board is read through its private, project or group
+        scope, which a role reaching every table does not settle - an owner does
+        not see another member's private board, so is not told who has it open."""
+        owner = await _person(db)
+        organization = await _organization(db, owner)
+        other_owner = await _join(db, organization, OrgRoleName.OWNER)
+        mine = _ctx(organization, owner, OrgRoleName.OWNER)
+        board = await TaskService(db).ensure_board(mine, BoardEnsure())
+        event = change_feed.table_viewers_event(organization.id, board.table_id, owner.id)
+
+        assert await change_feed.visible(db, mine, event)
+        assert not await change_feed.visible(
+            db, _ctx(organization, other_owner, OrgRoleName.OWNER), event
+        )

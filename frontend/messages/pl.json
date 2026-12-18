@@ -1440,7 +1440,6 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} też tu jest} few {# osoby są tu z tobą} many {# osób jest tu z tobą} other {# osoby są tu z tobą}}",
-      "more": "+{count}",
       "typing": "{count, plural, =1 {{name} pisze} other {{name} piszą}}"
     },
     "rail": {
@@ -4623,7 +4622,7 @@
       "prefMcpServerRecoveredTrigger": "Serwer, który przestał odpowiadać, wrócił, a agenci, którzy z niego korzystają, znów mają jego narzędzia.",
       "agentContext": {
         "title": "Co twoi agenci o tobie wiedzą",
-        "description": "Każdy agent czyta to na początku rozmowy, więc nie musisz tego powtarzać w czacie.",
+        "description": "Każdy agent czyta to na początku rozmowy, więc nie musisz tego powtarzać w czacie. Członkowie Twojej organizacji widzą też Twoją rolę i lokalną godzinę na Twojej karcie.",
         "role": "Twoja rola",
         "rolePlaceholder": "Szef sprzedaży",
         "about": "Nad czym pracujesz",
@@ -6425,6 +6424,23 @@
           "description": "Podłącz serwer z katalogu - jego zdrowie wyląduje tutaj."
         },
         "description": "Czy podłączone serwery MCP nadal odpowiadają. Taki, który przestanie, po cichu zabiera swoje narzędzia każdemu agentowi, który z niego korzysta."
+      },
+      "reachable": {
+        "title": "Kto jest osiągalny",
+        "description": "Kto w organizacji jest teraz osiągalny i gdzie są pozostali.",
+        "unit": "{count, plural, one {osoba dostępna teraz} few {osoby dostępne teraz} many {osób dostępnych teraz} other {osoby dostępnej teraz}}",
+        "nobody": "Nikt inny nie jest teraz dostępny.",
+        "empty": {
+          "title": "Tylko ty",
+          "description": "Zaproś kogoś, aby zobaczyć, kto jest osiągalny."
+        },
+        "states": {
+          "available": "Dostępni",
+          "meeting": "Na spotkaniu",
+          "focus": "Skupienie",
+          "away": "Nieobecni",
+          "offline": "Offline"
+        }
       },
       "members": {
         "title": "Członkowie",
@@ -9456,6 +9472,10 @@
       "organization-switcher": {
         "title": "Wybierz swoją organizację",
         "body": "Ta nazwa wskazuje organizację, w której pracujesz. Otwórz menu, aby zmienić organizację, zarządzać organizacjami lub utworzyć nową. Agenty, wiedza i aktywność zmieniają się wraz z wyborem."
+      },
+      "my-status": {
+        "title": "Twój status",
+        "body": "Otwórz to menu, aby ustawić Skupienie lub Nieobecność do wybranej godziny, z krótkim opisem, jeśli chcesz. Inni widzą status przy Twoim awatarze, Skupienie wycisza powiadomienia o wzmiankach, a „Pokazuj spotkania z mojego kalendarza” decyduje, czy widzą Cię na spotkaniu."
       },
       "workflow-run-id": {
         "title": "Identyfikacja runu",
@@ -16400,6 +16420,11 @@
       "empty": "Brak wyników",
       "clear": "Wyczyść wybór",
       "unavailable": "Niedostępne"
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} ogląda tę tabelę} few {# osoby oglądają tę tabelę} many {# osób ogląda tę tabelę} other {# osoby oglądają tę tabelę}}",
+      "viewingRecord": "{count, plural, =1 {{name} ogląda ten rekord} few {# osoby oglądają ten rekord} many {# osób ogląda ten rekord} other {# osoby oglądają ten rekord}}",
+      "editing": "{name} edytuje komórkę {column}"
     },
     "directives": {
       "open": "Otwórz",
@@ -32169,5 +32194,51 @@
     "unexpectedEnd": "Wiersz {line}, kolumna {column}: JSON kończy się za wcześnie. Nie zamknięto nawiasu, klamry lub cudzysłowu.",
     "unexpectedCharacter": "Wiersz {line}, kolumna {column}: nieoczekiwany znak.",
     "format": "Sformatuj JSON"
+  },
+  "presence": {
+    "available": "Dostępność: można pisać",
+    "focus": "Skupienie do {until}",
+    "meeting": "Na spotkaniu do {until}",
+    "away": "Nieobecność do {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Pokaż kartę: {name}",
+    "failed": "Nie udało się wczytać tej karty.",
+    "localTime": "{time} czasu lokalnego",
+    "sharedProjects": "Wspólne projekty",
+    "noSharedProjects": "Nie pracujecie razem w żadnym projekcie.",
+    "moreProjects": "{count, plural, one {i jeszcze #} few {i jeszcze #} many {i jeszcze #} other {i jeszcze #}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "Status",
+    "focusHour": "Skupienie na godzinę",
+    "awayTomorrow": "Nieobecność do jutra, {time}",
+    "custom": "Własny…",
+    "clear": "Wyczyść status",
+    "failed": "Nie udało się zmienić statusu.",
+    "dialogTitle": "Ustaw status",
+    "dialogDescription": "Inni widzą go przy Twoim awatarze, dopóki się nie skończy, także gdy konsola jest zamknięta.",
+    "state": "Status",
+    "focus": "Skupienie",
+    "away": "Nieobecność",
+    "focusMeans": "Powiadomienia o wzmiankach docierają na Twoje urządzenia bez dźwięku.",
+    "awayMeans": "Współpracownicy widzą, że Cię nie ma i kiedy wrócisz.",
+    "until": "Do",
+    "untilHint": "W Twojej strefie czasowej, {zone}. Skupienie trwa najwyżej 24 godziny, nieobecność najwyżej 30 dni.",
+    "text": "Czym się zajmujesz (opcjonalnie)",
+    "textPlaceholder": "Wracam o 15",
+    "submit": "Ustaw status",
+    "problems": {
+      "invalid": "Wybierz datę i godzinę.",
+      "past": "Wybierz godzinę, która jeszcze nie minęła.",
+      "focusTooLong": "Skupienie trwa najwyżej 24 godziny.",
+      "awayTooLong": "Nieobecność trwa najwyżej 30 dni."
+    },
+    "calendarMeetings": "Pokazuj spotkania z mojego kalendarza"
   }
 }

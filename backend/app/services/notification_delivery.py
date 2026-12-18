@@ -51,6 +51,7 @@ from app.services.notification_center import (
 )
 from app.services.notification_routes import NotificationRouteService
 from app.services.notifications import onlooker_approval_calls
+from app.services.presence import PresenceService
 from app.services.push import PushService
 from app.services.routine_notifications import allowed_channels as routine_channels
 from app.services.web_push import PushMessage
@@ -73,6 +74,10 @@ CLAIM_LEASE = timedelta(minutes=2)
 # cancelled here, well before the lease would let another worker reclaim the
 # row, rather than left to hold its claim to the lease's edge.
 SEND_TIMEOUT_SECONDS = 30
+
+# What a person in Focus still receives, without a sound: a message somebody
+# wrote to them (#3902). Every other push is unchanged by Focus.
+QUIET_IN_FOCUS = frozenset({NotificationEventType.MENTIONED})
 
 # The roles holding `approvals:decide`, derived from the catalog rather than
 # listed, so a role gaining or losing the permission cannot leave the render
@@ -342,6 +347,18 @@ class NotificationDeliveryService:
         )
         return "sent"
 
+    async def _quiet(self, notification: Notification) -> bool:
+        """Whether this push reaches its recipient in Focus, in the organization
+        it is about, and is one Focus quiets."""
+        if (
+            NotificationEventType(notification.event_type) not in QUIET_IN_FOCUS
+            or notification.organization_id is None
+        ):
+            return False
+        return await PresenceService(self.db).in_focus(
+            notification.organization_id, notification.recipient_user_id
+        )
+
     async def _push(
         self, delivery: NotificationDelivery, claimed_at: datetime, notification: Notification
     ) -> str:
@@ -358,6 +375,7 @@ class NotificationDeliveryService:
             body=notification.summary,
             url=notification.context_url or "/dashboard",
             tag=str(notification.id),
+            silent=await self._quiet(notification),
         )
         try:
             outcome = await PushService(self.db).send(

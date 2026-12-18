@@ -27,6 +27,7 @@ import { NeedsAttentionWidget } from "./needs-attention";
 import { LatencyWidget } from "./latency";
 import { McpHealthWidget } from "./mcp-health";
 import { MembersWidget } from "./members";
+import { ReachableWidget } from "./reachable";
 import { ModelMixWidget } from "./model-mix";
 import { MyActivityWidget } from "./my-activity";
 import { MySummaryWidget } from "./my-summary";
@@ -107,6 +108,7 @@ export const WIDGET_COMPONENTS: Record<WidgetId, ComponentType<DashboardWidgetPr
   "mcp-health": McpHealthWidget,
   "knowledge-freshness": KnowledgeFreshnessWidget,
   members: MembersWidget,
+  reachable: ReachableWidget,
   "org-ratings": OrgRatingsWidget,
   "my-agents": MyAgentsWidget,
   conversations: ConversationsWidget,

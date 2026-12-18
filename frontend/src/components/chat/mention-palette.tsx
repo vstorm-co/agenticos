@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 
 import { COMMAND_ITEM_FOCUS, MENU_ROW, MENU_LABEL } from "@/components/ui/control-styles";
+import { Presence } from "@/components/presence/presence";
 import { cn } from "@/lib/utils";
 import type { MentionKind, Mentionable } from "@/types/mention";
 import { MentionMark } from "./mention-chip";
@@ -99,7 +100,13 @@ export function MentionPalette({
                     index === selectedIndex ? "bg-control" : "hover:bg-muted",
                   )}
                 >
-                  <MentionMark item={item} className="h-5 w-5 text-[9px]" />
+                  {item.kind === "member" ? (
+                    <Presence kind="person" userId={item.id} surface="popover">
+                      <MentionMark item={item} className="h-5 w-5 text-[9px]" />
+                    </Presence>
+                  ) : (
+                    <MentionMark item={item} className="h-5 w-5 text-[9px]" />
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm">{item.name}</span>
                     {/* A server's tool prefix is an identifier, not a description. */}

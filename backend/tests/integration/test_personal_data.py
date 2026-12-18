@@ -342,7 +342,8 @@ class TestTheExport:
 
     async def test_the_profile_carries_what_agents_are_told_about_them(self, db):
         """Codex on #2324: their role, their work, their hours, their language and
-        whether the nightly look may reach them are theirs to take away."""
+        whether the nightly look may reach them are theirs to take away - and, on
+        #3902, whether their calendar may show them as in a meeting."""
         user = await _person(db, "export-context@example.com")
         user_id = user.id
         user.job_title = "Head of sales"
@@ -351,6 +352,7 @@ class TestTheExport:
         user.locale = "pl"
         user.working_hours = {"days": [1, 2, 3, 4, 5], "start": "09:00", "end": "17:00"}
         user.proactive_opt_out = True
+        user.calendar_presence = False
         await db.flush()
 
         export = await PersonalDataService(db).export(user_id, actor_user_id=user_id)
@@ -361,6 +363,7 @@ class TestTheExport:
         assert export.profile["locale"] == "pl"
         assert export.profile["working_hours"]["start"] == "09:00"
         assert export.profile["proactive_opt_out"] is True
+        assert export.profile["calendar_presence"] is False
 
     async def test_it_carries_what_the_platform_proposed_to_them_declined_ones_too(self, db):
         """Codex on #2324: a suggestion is drawn from their requests and kept after a

@@ -10,7 +10,7 @@ import type { ChangeEvent, ChangeResource } from "@/types/change-events";
  * shareable with people also refreshes the sharing panels - a grant made in one
  * tab is the audience another tab is showing.
  */
-const STALE: Record<ChangeResource, (orgId: string) => QueryKey[]> = {
+const STALE: Record<ChangeResource, (orgId: string, id: string | null) => QueryKey[]> = {
   // An agent's environments live under it too: one moved by its eval suites
   // passing is announced as a change to the agent. The Architect's bubble says
   // whether there is an agent yet.
@@ -105,10 +105,14 @@ const STALE: Record<ChangeResource, (orgId: string) => QueryKey[]> = {
   knowledge_gap: () => [qk.knowledgeGaps.all(), qk.improvements.all()],
   // An improvement session moved on: its timeline, the proposal it wrote and the checks it ran.
   improvement: () => [qk.improvements.all(), qk.authoring.all(), qk.evalRuns.all()],
+  // A member arrived or changed their status: only their own faces are asked again.
+  presence: (orgId, id) => [qk.presence.of(orgId, id)],
+  // Somebody came to a table, moved in it or left: only who is on it is read again.
+  table_viewers: (_orgId, id) => (id ? [qk.tables.viewers(id)] : []),
 };
 
 export function staleQueries(event: ChangeEvent): QueryKey[] {
-  const keys = STALE[event.resource](event.organization_id);
+  const keys = STALE[event.resource](event.organization_id, event.id);
   if (
     ["run", "agent", "member", "group", "organization", "conversation", "secret"].includes(
       event.resource,

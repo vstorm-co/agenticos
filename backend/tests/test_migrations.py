@@ -5009,3 +5009,92 @@ def test_picture_warnings_and_cache_round_trip_keeps_documents_and_matches_model
         assert result.returncode == 0, result.stderr
     finally:
         engine.dispose()
+
+
+class TestCalendarPresenceStartsOffForExistingCalendars:
+    """Calendar presence asks nobody who connected a calendar before it existed (#3902).
+
+    They gave their consent for their agents, not for colleagues, so a person whose
+    Google or Microsoft account already completed its consent starts with it off;
+    everybody else, and everybody created later, starts with it on.
+    """
+
+    def test_people_with_a_connected_calendar_start_off_and_everybody_else_on(self) -> None:
+        # From head and back: upgrading to an older revision does nothing to a
+        # database already past it, so the migration under test would never run.
+        top = _alembic("upgrade", "head")
+        assert top.returncode == 0, top.stderr
+        before = _alembic("downgrade", "0492_user_statuses")
+        assert before.returncode == 0, before.stderr
+        people = {
+            name: uuid4()
+            for name in ("google", "microsoft", "switched_off", "pending", "slack", "none")
+        }
+        accounts = {
+            # Each: provider, OAuth payload, static token, switched on.
+            "google": ("google", "sealed", None, True),
+            "microsoft": ("microsoft", None, "sealed", True),
+            "switched_off": ("google", "sealed", None, False),
+            "pending": ("google", None, None, True),
+            "slack": ("slack", "sealed", None, True),
+        }
+        engine = create_engine(_url(MIGRATION_DATABASE))
+        try:
+            with engine.begin() as connection:
+                for person in people.values():
+                    connection.execute(
+                        text(
+                            "INSERT INTO users (id, email, is_active, is_app_admin) VALUES (:id, :email, true, false)"
+                        ),
+                        {"id": person, "email": f"{person}@example.com"},
+                    )
+                for name, (provider, payload, token, enabled) in accounts.items():
+                    connection.execute(
+                        text(
+                            "INSERT INTO mcp_connections (id, user_id, scope, purpose, name, url, "
+                            "secret_key_version, account_email, is_enabled, auth_type, catalog_key, "
+                            "oauth_payload, auth_token) VALUES (:id, :user, 'user', 'account', :name, "
+                            "'https://example.com', 1, :email, :enabled, 'oauth', :provider, :payload, :token)"
+                        ),
+                        {
+                            "id": uuid4(),
+                            "user": people[name],
+                            "name": f"account-{name}",
+                            "email": f"{name}@example.com",
+                            "enabled": enabled,
+                            "provider": provider,
+                            "payload": payload,
+                            "token": token,
+                        },
+                    )
+            up = _alembic("upgrade", "0493_user_calendar_presence")
+            assert up.returncode == 0, up.stderr
+            later = uuid4()
+            with engine.begin() as connection:
+                connection.execute(
+                    text(
+                        "INSERT INTO users (id, email, is_active, is_app_admin) VALUES (:id, :email, true, false)"
+                    ),
+                    {"id": later, "email": f"{later}@example.com"},
+                )
+                shown = dict(
+                    connection.execute(
+                        text("SELECT id, calendar_presence FROM users WHERE id = ANY(:ids)"),
+                        {"ids": [*people.values(), later]},
+                    ).all()
+                )
+            assert {name: shown[person] for name, person in people.items()} == {
+                "google": False,
+                "microsoft": False,
+                "switched_off": False,
+                "pending": True,
+                "slack": True,
+                "none": True,
+            }
+            assert shown[later] is True
+            again = _alembic("downgrade", "0492_user_statuses")
+            assert again.returncode == 0, again.stderr
+        finally:
+            engine.dispose()
+            top = _alembic("upgrade", "head")
+            assert top.returncode == 0, top.stderr

@@ -2495,7 +2495,6 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} também está aqui} other {# pessoas estão aqui com você}}",
-      "more": "+{count}",
       "typing": "{count, plural, =1 {{name} está digitando} other {{name} estão digitando}}"
     },
     "rail": {
@@ -3525,6 +3524,23 @@
         "title": "Integrações",
         "unchecked": "ainda não verificado",
         "description": "Se os servidores MCP conectados continuam respondendo. Um que para silenciosamente remove suas ferramentas de todos os agentes que o usam."
+      },
+      "reachable": {
+        "title": "Quem está acessível",
+        "description": "Quem na organização está acessível agora, e onde estão os demais.",
+        "unit": "{count, plural, one {pessoa disponível agora} other {pessoas disponíveis agora}}",
+        "nobody": "Ninguém mais está disponível agora.",
+        "empty": {
+          "title": "Só você",
+          "description": "Convide alguém para ver quem está acessível."
+        },
+        "states": {
+          "available": "Disponível",
+          "meeting": "Em reunião",
+          "focus": "Foco",
+          "away": "Ausente",
+          "offline": "Offline"
+        }
       },
       "members": {
         "empty": {
@@ -7084,6 +7100,10 @@
         "title": "Escolha sua organização",
         "body": "O nome aqui é a organização em que você está trabalhando. Abra o menu para trocar de organização, gerenciá-las ou criar outra. Agentes, base de conhecimento e atividade seguem a sua seleção."
       },
+      "my-status": {
+        "title": "Seu status",
+        "body": "Abra este menu para definir Foco ou Ausente até um horário, com uma nota curta se quiser. Seus colegas o veem no seu avatar, o Foco silencia as notificações de menções e “Mostrar reuniões da minha agenda” decide se eles veem você em reunião."
+      },
       "workflow-run-id": {
         "title": "Identificar esta execução",
         "body": "Copie o ID completo da execução para encontrá-la nos registros ou compartilhá-la com sua equipe."
@@ -9676,7 +9696,7 @@
       "prefArtifactShareRequestedTrigger": "Alguém pede para abrir ou compartilhar uma página que você possui, ou altera os dados que ela exibe.",
       "agentContext": {
         "title": "O que seus agentes sabem sobre você",
-        "description": "Todo agente lê isto no início de uma conversa, então você nunca precisa repetir em um chat.",
+        "description": "Todo agente lê isto no início de uma conversa, então você nunca precisa repetir em um chat. Os membros da sua organização também veem seu cargo e seu horário local no seu cartão.",
         "role": "Seu cargo",
         "rolePlaceholder": "Diretor de vendas",
         "about": "No que você trabalha",
@@ -15463,6 +15483,11 @@
       "empty": "Nenhum resultado",
       "clear": "Limpar seleção",
       "unavailable": "Indisponível"
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} está vendo esta tabela} other {# pessoas estão vendo esta tabela}}",
+      "viewingRecord": "{count, plural, =1 {{name} está vendo este registro} other {# pessoas estão vendo este registro}}",
+      "editing": "{name} está editando a célula {column}"
     },
     "directives": {
       "open": "Abrir",
@@ -32286,5 +32311,51 @@
     "unexpectedEnd": "Linha {line}, coluna {column}: o JSON termina cedo demais. Um colchete, chave ou aspa não foi fechado.",
     "unexpectedCharacter": "Linha {line}, coluna {column}: caractere inesperado.",
     "format": "Formatar JSON"
+  },
+  "presence": {
+    "available": "Disponível",
+    "focus": "Foco até {until}",
+    "meeting": "Em reunião até {until}",
+    "away": "Ausente até {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Mostrar o cartão de {name}",
+    "failed": "Não foi possível carregar este cartão.",
+    "localTime": "{time} no horário local",
+    "sharedProjects": "Projetos em comum",
+    "noSharedProjects": "Nenhum projeto em que vocês dois trabalham.",
+    "moreProjects": "{count, plural, one {e mais #} other {e mais #}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "Status",
+    "focusHour": "Foco por uma hora",
+    "awayTomorrow": "Ausente até amanhã, {time}",
+    "custom": "Personalizado…",
+    "clear": "Limpar status",
+    "failed": "Não foi possível alterar seu status.",
+    "dialogTitle": "Definir status",
+    "dialogDescription": "Seus colegas o veem no seu avatar até ele terminar, com o console aberto ou não.",
+    "state": "Status",
+    "focus": "Foco",
+    "away": "Ausente",
+    "focusMeans": "As notificações de menções chegam aos seus dispositivos sem som.",
+    "awayMeans": "Os colegas veem que você está fora e quando volta.",
+    "until": "Até",
+    "untilHint": "No seu fuso horário, {zone}. O foco dura no máximo 24 horas, a ausência no máximo 30 dias.",
+    "text": "O que você está fazendo (opcional)",
+    "textPlaceholder": "Volto às 15h",
+    "submit": "Definir status",
+    "problems": {
+      "invalid": "Escolha uma data e um horário.",
+      "past": "Escolha um horário que ainda não passou.",
+      "focusTooLong": "O foco dura no máximo 24 horas.",
+      "awayTooLong": "A ausência dura no máximo 30 dias."
+    },
+    "calendarMeetings": "Mostrar reuniões da minha agenda"
   }
 }

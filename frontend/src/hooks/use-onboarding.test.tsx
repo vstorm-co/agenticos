@@ -177,6 +177,7 @@ describe("useOnboardingTour", () => {
     act(() => useOnboardingStore.getState().openPage());
     expect(result.current.steps.map((step) => step.id)).toEqual([
       "organization-switcher",
+      "my-status",
       "dashboard-filters",
       "dashboard-customize",
       "notification-bell",

@@ -2495,7 +2495,6 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} is here too} other {# people are here with you}}",
-      "more": "+{count}",
       "typing": "{count, plural, =1 {{name} is typing} other {{name} are typing}}"
     },
     "rail": {
@@ -3525,6 +3524,23 @@
         "title": "Integrations",
         "unchecked": "not probed yet",
         "description": "Whether connected MCP servers are still answering. One that stops quietly takes its tools from every agent using it."
+      },
+      "reachable": {
+        "title": "Who can be reached",
+        "description": "Who in the organization can be reached now, and where everybody else is.",
+        "unit": "{count, plural, one {person available now} other {people available now}}",
+        "nobody": "Nobody else is available right now.",
+        "empty": {
+          "title": "Just you",
+          "description": "Invite somebody to see who can be reached."
+        },
+        "states": {
+          "available": "Available",
+          "meeting": "In a meeting",
+          "focus": "Focus",
+          "away": "Away",
+          "offline": "Offline"
+        }
       },
       "members": {
         "empty": {
@@ -7220,6 +7236,10 @@
         "title": "Choose your organization",
         "body": "The name here is the organization you're working in. Open the menu to switch organizations, manage them or create another. Agents, knowledge and activity follow your selection."
       },
+      "my-status": {
+        "title": "Your status",
+        "body": "Open this menu to set Focus or Away until a time, with a line of text if you like. Colleagues see it on your face, Focus keeps mention notifications quiet, and “Show meetings from my calendar” decides whether they see you in a meeting."
+      },
       "workflow-run-id": {
         "title": "Identify this run",
         "body": "Copy the full run ID to look up this run in logs or share it with someone on your team."
@@ -9792,7 +9812,7 @@
       "prefArtifactShareRequestedTrigger": "Someone asks to open or share a page you own, or changes the data it shows.",
       "agentContext": {
         "title": "What your agents know about you",
-        "description": "Every agent reads this at the start of a conversation, so you never have to repeat it in a chat.",
+        "description": "Every agent reads this at the start of a conversation, so you never have to repeat it in a chat. Members of your organization also see your role and your local time on your card.",
         "role": "Your role",
         "rolePlaceholder": "Head of sales",
         "about": "What you work on",
@@ -15579,6 +15599,11 @@
       "empty": "No matches",
       "clear": "Clear selection",
       "unavailable": "Unavailable"
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} is viewing this table} other {# people are viewing this table}}",
+      "viewingRecord": "{count, plural, =1 {{name} is viewing this record} other {# people are viewing this record}}",
+      "editing": "{name} is editing the cell {column}"
     },
     "directives": {
       "open": "Open",
@@ -32402,5 +32427,51 @@
     "unexpectedEnd": "Line {line}, column {column}: the JSON ends early. A bracket, brace or quote isn't closed.",
     "unexpectedCharacter": "Line {line}, column {column}: unexpected character.",
     "format": "Format JSON"
+  },
+  "presence": {
+    "available": "Available",
+    "focus": "Focus until {until}",
+    "meeting": "In a meeting until {until}",
+    "away": "Away until {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Show {name}'s card",
+    "failed": "Could not load this card.",
+    "localTime": "{time} local time",
+    "sharedProjects": "Projects you share",
+    "noSharedProjects": "No projects you both work in.",
+    "moreProjects": "{count, plural, other {and # more}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "Status",
+    "focusHour": "Focus for an hour",
+    "awayTomorrow": "Away until {time} tomorrow",
+    "custom": "Custom…",
+    "clear": "Clear status",
+    "failed": "Could not change your status.",
+    "dialogTitle": "Set a status",
+    "dialogDescription": "Colleagues see it on your face until it ends, whether or not you have the console open.",
+    "state": "Status",
+    "focus": "Focus",
+    "away": "Away",
+    "focusMeans": "Mention notifications reach your devices without a sound.",
+    "awayMeans": "Colleagues see that you are out and when you are back.",
+    "until": "Until",
+    "untilHint": "In your time zone, {zone}. Focus lasts up to 24 hours, Away up to 30 days.",
+    "text": "What you are doing (optional)",
+    "textPlaceholder": "Back at 3",
+    "submit": "Set status",
+    "problems": {
+      "invalid": "Choose a date and a time.",
+      "past": "Choose a time that has not passed yet.",
+      "focusTooLong": "Focus lasts at most 24 hours.",
+      "awayTooLong": "Away lasts at most 30 days."
+    },
+    "calendarMeetings": "Show meetings from my calendar"
   }
 }
