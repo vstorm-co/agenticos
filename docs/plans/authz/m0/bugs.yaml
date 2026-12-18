@@ -632,7 +632,7 @@ entries:
         resolved: true
       - by: agent:bugs-verifier
         field: preventable_by
-        note: "none. The worker rebuilt the principal correctly from the stored actor (job_context with run.actor_user_id, as in backend/app/services/improvement_search.py:959-628); the stored actor was stale because check_selection did not update it. A principal service (M1/M2) would read the same stale column; the fix is a data write in the service, improvement_pipeline.py:4368."
+        note: "none. The worker rebuilt the principal correctly from the stored actor (job_context with run.actor_user_id, as in backend/app/services/improvement_search.py:959-965); the stored actor was stale because check_selection did not update it. A principal service (M1/M2) would read the same stale column; the fix is a data write in the service, improvement_pipeline.py:4368."
         resolved: true
     evidence:
       - ref: "backend/app/api/routes/v1/improvements.py:240"
@@ -1077,7 +1077,7 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: preventable_by
-        note: "none. The withdrawal rule itself was right (issue #3290: 'The withdrawal itself is right ... It is too broad'); the defect was which triggers publish selected, every unpinned trigger instead of those whose environment moved. The fix narrows the selection to environment_ids, backend/app/services/agent_registry.py:4759-4227. A named consent policy (M5) decides whether a person may consent, not which rows a publish touches."
+        note: "none. The withdrawal rule itself was right (issue #3290: 'The withdrawal itself is right ... It is too broad'); the defect was which triggers publish selected, every unpinned trigger instead of those whose environment moved. The fix narrows the selection to environment_ids, backend/app/services/agent_registry.py:4792-4798. A named consent policy (M5) decides whether a person may consent, not which rows a publish touches."
         resolved: true
     evidence:
       - ref: "backend/app/services/agent_registry.py:4761"

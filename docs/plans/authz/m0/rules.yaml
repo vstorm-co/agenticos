@@ -1395,7 +1395,7 @@ entries:
     disagreements:
       - by: agent:routines-verifier
         field: evidence
-        note: The value is right, but backend/app/core/permissions.py:831 is `if self.api_key_id is None:`, the session branch. The external key with personal:consent condition is backend/app/core/permissions.py:834-676 (`not self.key_internal`, `self.key_scopes is not None`, `self.has(Perm.PERSONAL_CONSENT)`); the ref should point at :676.
+        note: The original reference pointed to the session branch. For an external key the consent check now lives in backend/app/services/personal_policy.py:46 and the caller checks the scope at backend/app/services/personal_policy.py:151.
         resolved: true
   - id: R-032
     name: "ChannelBotService._refuse_unless_mappings_removable"
@@ -7404,7 +7404,7 @@ entries:
     disagreements:
       - by: agent:rules-verifier-r233
         field: existing_tests
-        note: "[] -> [backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_with_a_token_is_refused_under_an_impersonation, backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_without_a_token_is_allowed_under_an_impersonation]. Both call McpConnectionService.create under _impersonating() (#1492): with auth_token it raises AuthorizationError and repo.create is not called; without a token repo.create is called once. All other judgment fields agree with backend/app/services/mcp_connection.py:1146-962 and backend/app/services/impersonation.py:116-117 (AuthorizationError, 403 to the POST /api/v1/me/mcp-connections caller via backend/app/core/exceptions.py:119); no other R- entry covers this line."
+        note: "[] -> [backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_with_a_token_is_refused_under_an_impersonation, backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_without_a_token_is_allowed_under_an_impersonation]. Both call McpConnectionService.create under _impersonating() (#1492): with auth_token it raises AuthorizationError and repo.create is not called; without a token repo.create is called once. All other judgment fields agree with backend/app/services/mcp_connection.py:1146-1147 and backend/app/services/impersonation.py:116-117 (AuthorizationError, 403 to the POST /api/v1/me/mcp-connections caller via backend/app/core/exceptions.py:119); no other R- entry covers this line."
         resolved: true
   - id: R-234
     name: _authenticate_api_key (route surface gate for API keys)

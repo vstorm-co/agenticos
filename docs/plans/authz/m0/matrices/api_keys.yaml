@@ -483,7 +483,7 @@ entries:
     disagreements:
       - by: agent:api_keys-matrix-verifier
         field: evidence
-        note: "The deciding fact is that P-MEMBER's role lacks runs:view when the full_access preset is resolved (Member block backend/app/core/permissions.py:462-457 has no RUNS_VIEW) and that Builder holds it (permissions.py:376), but neither is cited; the cited permissions.py:458 is the Viewer block, which this case never uses. Suggest replacing it with refs to the Member and Builder blocks. expected and test agree."
+        note: "The deciding fact is that P-MEMBER's role lacks runs:view when the full_access preset is resolved (Member block backend/app/core/permissions.py:462-507 has no RUNS_VIEW) and that Builder holds it (permissions.py:407), but neither is cited; the cited permissions.py:508 is the Viewer block, which this case never uses. Suggest replacing it with refs to the Member and Builder blocks. expected and test agree."
         resolved: true
   - id: M-KEY-025
     principal: P-KEY-FULL
