@@ -1,5 +1,5 @@
 ---
-source_sha: "24d5bc8329d8"
+source_sha: "0b36dc41b1da"
 ---
 
 # Skille { #skills }
@@ -52,7 +52,9 @@ południu. Bez deployu, bez pull requesta, bez inżyniera.
     [Kolekcja wiedzy](file-processing.md) to korpus zbyt duży, żeby go przeczytać,
     dostępny przez wyszukiwanie.
 
-W kreatorze agenta wybierz **Skills → New skill**, aby napisać skill bez opuszczania panelu zdolności. Zapis tworzy wpis w bibliotece, dołącza go do bieżącego szkicu i włącza zdolność Skills. Publikacja pozostaje osobnym krokiem. Akcja wymaga uprawnień do edycji agenta i skilli.
+W kreatorze agenta wybierz **Skills → New skill**, aby napisać skill bez opuszczania panelu zdolności. Zapis tworzy wpis w bibliotece, dołącza go do bieżącego szkicu i włącza zdolność Skills. Publikacja pozostaje osobnym krokiem. Potrzebujesz prawa do edycji agenta i uprawnienia `skills:create` do utworzenia skilla.
+
+Gdy dodajesz pliki w oknie **New skill**, konsola wysyła instrukcje razem z plikami do `POST /skills/with-files`. Wszystkie trafiają do pierwszej wersji. Jeśli serwer odrzuci plik, skill nie powstanie. Późniejsze zmiany plików wymagają prawa do edycji tego skilla.
 
 ## Import kompletnego pakietu skilla { #importing-a-package }
 

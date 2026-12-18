@@ -1,5 +1,5 @@
 ---
-source_sha: "24d5bc8329d8"
+source_sha: "0b36dc41b1da"
 ---
 
 # Skills { #skills }
@@ -53,7 +53,9 @@ request, sin ingeniero.
     [colección de conocimiento](file-processing.md) es un corpus demasiado
     grande para leerlo, al que se llega por búsqueda.
 
-En Agent Builder, **Skills → New skill** permite escribir un skill sin salir del panel de capacidades. Al guardar se crea la entrada de biblioteca, se vincula al borrador actual y se activa la capacidad Skills. La publicación sigue siendo un paso separado. La acción requiere permisos para editar tanto el agente como los skills.
+En Agent Builder, **Skills → New skill** permite escribir un skill sin salir del panel de capacidades. Al guardar se crea la entrada de biblioteca, se vincula al borrador actual y se activa la capacidad Skills. La publicación sigue siendo un paso separado. Necesitas permiso para editar el agente y `skills:create` para crear el skill.
+
+Al adjuntar archivos en **New skill**, la consola envía las instrucciones y los archivos juntos a `POST /skills/with-files`. La primera versión incluye todos los archivos. Si el servidor rechaza uno, el skill no se crea. Los cambios posteriores en los archivos requieren permiso para editar ese skill.
 
 ## Importar un paquete de habilidad completo { #importing-a-package }
 

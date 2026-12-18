@@ -1,5 +1,5 @@
 ---
-source_sha: "24d5bc8329d8"
+source_sha: "0b36dc41b1da"
 ---
 
 # Skills { #skills }
@@ -53,7 +53,9 @@ kein Pull Request, kein Entwickler.
     [Knowledge-Collection](file-processing.md) ist ein Korpus, der zu groß zum
     Lesen ist und über Suche erreicht wird.
 
-Im Agent Builder öffnet **Skills → New skill** die Erstellung direkt im Fähigkeitspanel. Beim Speichern entsteht ein Bibliothekseintrag, der dem aktuellen Entwurf zugeordnet wird; zugleich wird die Fähigkeit Skills aktiviert. Das Veröffentlichen bleibt ein eigener Schritt. Die Aktion erfordert Bearbeitungsrechte für den Agenten und Skills.
+Im Agent Builder öffnet **Skills → New skill** die Erstellung direkt im Fähigkeitspanel. Beim Speichern entsteht ein Bibliothekseintrag, der dem aktuellen Entwurf zugeordnet wird; zugleich wird die Fähigkeit Skills aktiviert. Das Veröffentlichen bleibt ein eigener Schritt. Du brauchst Bearbeitungsrechte für den Agenten und `skills:create` zum Erstellen des Skills.
+
+Wenn du in **New skill** Dateien anhängst, sendet die Konsole die Anweisungen und Dateien gemeinsam an `POST /skills/with-files`. Die erste Version enthält alle Dateien. Lehnt der Server eine Datei ab, wird kein Skill erstellt. Spätere Änderungen an den Dateien erfordern Bearbeitungsrechte für diesen Skill.
 
 ## Ein vollständiges Skill-Paket importieren { #importing-a-package }
 
