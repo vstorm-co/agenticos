@@ -16,6 +16,14 @@ for the same history, so the console and the transcript agree on it.
 A compaction takes messages out of the history a request is sent with, and the
 run still records the calls they held, so an id stays used for the rest of the
 run once a compaction removed it.
+
+The providers in `RESPONSE_SCOPED_TOOL_CALL_IDS` (`app/agents/model_resolver.py`)
+have Pydantic AI qualify each id with its response instead (`call_0_k3ZcR9aQ`)
+and send the provider back the id it issued (#3560). Those ids arrive unique, so
+nothing here renames them unless the qualification itself collides - a server
+that repeats its response id too - and that is why this stays on every agent.
+A history renamed here before keeps its `~N` ids: nothing rewrites them, and
+they go back to any provider as stored.
 """
 
 from collections.abc import Iterable

@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- Custom (OpenAI-compatible), Ollama and LiteLLM profiles on Chat Completions
+  keep repeated tool call IDs apart with Pydantic AI's response-scoped IDs. The
+  server gets back the ID it issued instead of a renamed one. New calls store
+  IDs such as `call_0_k3ZcR9aQ`; stored `call_0~2` IDs and parked approvals
+  resume unchanged. Other profiles keep the existing renaming (#3560).
+
 ## [1.126.0] - 2026-12-16
 
 ### Added

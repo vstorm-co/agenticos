@@ -1129,6 +1129,8 @@ def _build_model(credential: ResolvedCredential, model: str, session: str | None
             provider=_build_provider(spec, credential, session),
             profile=OpenAIModelProfile(openai_supports_strict_tool_definition=False),
         )
+    if spec.id in RESPONSE_SCOPED_TOOL_CALL_IDS:
+        return _response_scoped_chat_model(spec, credential, model, session)
     if spec.id == "stav":
         from app.agents.stav_cost import StavChatModel
 
@@ -1182,6 +1184,35 @@ def _build_decision_model(credential: ResolvedCredential, model: str) -> Model:
     if credential.provider == "typesafe" and isinstance(provider, TypeSafeProvider):
         return TypeSafeModel(model, provider=provider)
     raise BadRequestError(message="This provider does not serve a supported decision API")
+
+
+RESPONSE_SCOPED_TOOL_CALL_IDS = frozenset({"openai_compatible", "ollama", "litellm"})
+"""Providers whose Chat Completions tool call ids Pydantic AI scopes to their response (#3560).
+
+The self-hosted servers behind these may number each response's calls from zero.
+Pydantic AI stores each id qualified by its response and sends the server back the
+one it issued; the list grows only with a provider a repeating server has been
+exercised against, and `UniqueToolCallIds` still covers every other one.
+"""
+
+
+def _response_scoped_chat_model(
+    spec: ProviderSpec, credential: ResolvedCredential, model: str, session: str | None
+) -> Model:
+    """The Chat Completions model `infer_model` would build, its tool call ids response-scoped.
+
+    The profile is partial, merged over the one the provider resolves for the model.
+    """
+    from pydantic_ai.models.ollama import OllamaModel
+    from pydantic_ai.models.openai import OpenAIChatModel
+    from pydantic_ai.profiles import ModelProfile
+
+    model_class = OllamaModel if spec.id == "ollama" else OpenAIChatModel
+    return model_class(
+        model,
+        provider=_build_provider(spec, credential, session),
+        profile=ModelProfile(tool_call_ids_are_response_scoped=True),
+    )
 
 
 def _openrouter_model(spec: ProviderSpec, credential: ResolvedCredential, model: str) -> Model:
