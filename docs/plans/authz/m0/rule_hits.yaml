@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: 3aa0ca3319
+  commit: d25f65b1c1
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -2567,7 +2567,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-13
     file: backend/app/repositories/table_home.py
-    line: 62
+    line: 63
     disposition: not_a_check
     note: The Mine tab groups already visible tables by ownership or private task board.
     filled_by: agent:data_layer-filler
@@ -2580,14 +2580,14 @@ entries:
         shows: The tab condition narrows that visible set.
   - search: S-13
     file: backend/app/repositories/table_home.py
-    line: 109
+    line: 110
     disposition: rule
     rule_id: R-029
     filled_by: agent:data_layer-filler
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: backend/app/repositories/table_home.py:109
+      - ref: backend/app/repositories/table_home.py:110
         shows: Only shared views and the caller's own views contribute kinds to a table card.
       - ref: backend/app/services/virtual_tables/table_views.py:874
         shows: The per-view visibility check uses the same shared-or-owned predicate.
@@ -2764,7 +2764,7 @@ entries:
         shows: "A project board is managed only by the project's owner."
   - search: S-13
     file: backend/app/services/virtual_tables/home.py
-    line: 125
+    line: 104
     disposition: not_a_check
     note: Ownership selects the label on a table card after the caller's visible tables are loaded.
     filled_by: agent:routines-filler
@@ -2773,7 +2773,7 @@ entries:
     evidence:
       - ref: backend/app/services/virtual_tables/tables.py:259
         shows: Only visible tables reach the card builder.
-      - ref: backend/app/services/virtual_tables/home.py:126
+      - ref: backend/app/services/virtual_tables/home.py:105
         shows: A table owned by the caller gets the me label.
   - search: S-13
     file: backend/app/services/virtual_tables/table_views.py
