@@ -2,7 +2,7 @@
 title: "Sprachgespräche"
 seo_title: "Sprachgespräche: mit einem veröffentlichten Agent sprechen"
 description: "Einen veröffentlichten Agent anrufen und mit ihm sprechen: Realtime-Modelle, Freigaben im Anruf, Zeitlimits und Budgets, Auflege-Sicherungen, Transkripte als Text."
-source_sha: "0fa28659ab05"
+source_sha: "d546365eed67"
 ---
 
 # Sprachgespräche { #voice-conversations }
@@ -156,8 +156,10 @@ spricht, wird verworfen, und eine anhaltende Flut beendet den Anruf.
 
 Ein Anruf führt den Agent aus, den sein veröffentlichter Spec beschreibt, gebaut
 von derselben Factory wie ein Text-Run. Die Unterschiede kommen von der
-Realtime-Sitzung: Ihre Tools stehen fest, sobald der Anruf verbunden ist, sie
-kann nicht für eine Freigabe pausieren, und sie trägt keinen Workspace, keinen
+Realtime-Sitzung: Ihre Tools stehen fest, sobald der Anruf verbunden ist, und
+können sich währenddessen nur verengen (siehe
+[Wenn sich der Zugriff während eines Anrufs ändert](#when-access-changes-during-a-call)),
+sie kann nicht für eine Freigabe pausieren, und sie trägt keinen Workspace, keinen
 Browser, keinen Desktop und keine Delegates. Diese übergibt der Anruf stattdessen dem eigenen
 Textmodell des Agenten.
 
@@ -268,6 +270,37 @@ kann, und der Anruf geht weiter.
 Endet ein Anruf, aus welchem Grund auch immer, läuft alles ab, worauf er noch
 gewartet hat.
 
+## Wenn sich der Zugriff während eines Anrufs ändert { #when-access-changes-during-a-call }
+
+Ein Realtime-Modell bekommt seine Tools einmal gezeigt, wenn der Anruf verbunden
+wird, und keine neue Liste, solange der Anruf läuft. Was der Anruf noch tun darf,
+prüft deshalb der Server, jedes Mal, wenn der Agent ein Tool aufruft. Die Prüfung
+liest in diesem Moment, was ein jetzt beginnender Anruf dürfte:
+
+- den Zugriff des Anrufers auf den Agent, so wie der Heartbeat ihn prüft;
+- die veröffentlichte Version, für die der Anruf antwortet (die Version, die eine
+  Telefonnummer festlegt, oder die, die die Umgebung des Anrufs ausführt);
+- jede Organisations-MCP-Verbindung, die der Anruf erreicht: weiterhin
+  aktiviert, weiterhin an den Agent gebunden, von der Server-Richtlinie erlaubt,
+  mit derselben Adresse und Autorisierung und einer Positivliste, die jedes ihrer
+  Tools behalten hat.
+
+Eine Änderung verengt den Anruf nur:
+
+| Seit der Anruf verbunden ist | Wenn der Agent das Tool aufruft |
+|---|---|
+| Der Anrufer hat den Zugriff auf den Agent verloren | Jedes Tool wird abgelehnt; der nächste Heartbeat beendet den Anruf |
+| Eine Capability wurde in der veröffentlichten Version ausgeschaltet | Ihre Tools werden abgelehnt |
+| Ein MCP-Server wurde entbunden oder seine Verbindung deaktiviert, gelöscht, verlegt, neu autorisiert oder eingeschränkt | Seine Tools werden abgelehnt |
+| Ein Tool braucht jetzt eine Freigabe | Es fragt die Person im Anruf, wie unter [Freigaben in einem Anruf](#approvals-in-a-call); der Anruf eines Besuchers lehnt es ab |
+| Eine Capability oder ein Tool kam hinzu, oder eine Freigabe entfiel | Bis zum nächsten Anruf ändert sich nichts |
+
+Ein abgelehntes Tool läuft nicht. Dem Modell wird gesagt, dass das Tool während
+des Anrufs entzogen wurde, der Agent sagt, dass er das nicht mehr tun kann, und
+der Anruf geht weiter. Der nächste Heartbeat sagt dem Modell außerdem einmal,
+welche seiner Tools entzogen wurden, damit es sie nicht mehr anbietet. Dieselbe
+Prüfung gilt für die Arbeit, die ein Anruf an das Textmodell des Agents übergibt.
+
 ## Limits und Kosten { #limits-and-cost }
 
 **Zeit.** Ein Anruf läuft höchstens so lange wie der längste Anruf des Agents:
@@ -335,7 +368,11 @@ Das Auflegen ist also Aufgabe des Servers, auf jedem Pfad:
    langsamer Start nicht für einen verlorenen Anruf gehalten wird. Jeder
    Heartbeat prüft außerdem erneut die Sitzung des Anrufers, seine
    Mitgliedschaft, ihren Zugriff auf den Agent und den veröffentlichten Zustand
-   des Agents und beendet den Anruf, wenn eines davon nicht mehr gilt. Der
+   des Agents und beendet den Anruf, wenn eines davon nicht mehr gilt. Er sagt
+   dem Modell auch, welche seiner Tools seit dem letzten Heartbeat entzogen
+   wurden (siehe
+   [Wenn sich der Zugriff während eines Anrufs ändert](#when-access-changes-during-a-call)).
+   Der
    Anruf eines Besuchers braucht außerdem sein Embed weiterhin aktiv, mit
    eingeschalteten Anrufen und auf denselben Agent zeigend.
 3. **Der Sweep.** Ein geplanter Job, jede Minute und einmal beim Start, legt

@@ -1,5 +1,5 @@
 ---
-source_sha: "0fa28659ab05"
+source_sha: "d546365eed67"
 title: "Rozmowy głosowe"
 seo_title: "Rozmowy głosowe: rozmawiaj z opublikowanym agentem"
 description: "Zadzwoń do opublikowanego agenta i porozmawiaj z nim: modele realtime, zatwierdzenia w rozmowie, limity czasu i budżety, bezpieczne rozłączanie i transkrypcje."
@@ -148,7 +148,9 @@ utrzymujący się zalew kończy rozmowę.
 
 Rozmowa uruchamia agenta opisanego przez jego opublikowany spec, zbudowanego
 przez tę samą fabrykę co run tekstowy. Różnice wynikają z sesji realtime: jej
-narzędzia są ustalane w chwili połączenia, nie może się wstrzymać na
+narzędzia są ustalane w chwili połączenia i w jej trakcie mogą się tylko zawęzić
+(zobacz [Gdy dostęp zmienia się w trakcie rozmowy](#when-access-changes-during-a-call)),
+nie może się wstrzymać na
 zatwierdzenie i nie udźwignie workspace'u, przeglądarki, pulpitu ani delegatów. Te
 rozmowa przekazuje zamiast tego modelowi tekstowemu agenta.
 
@@ -254,6 +256,37 @@ zrobić, a rozmowa toczy się dalej.
 Zakończenie rozmowy, z dowolnego powodu, powoduje wygaśnięcie wszystkiego, na co
 jeszcze czekała.
 
+## Gdy dostęp zmienia się w trakcie rozmowy { #when-access-changes-during-a-call }
+
+Model realtime widzi swoje narzędzia raz, w chwili połączenia, i dopóki rozmowa
+trwa, nie dostaje nowej listy. To, co rozmowa nadal może zrobić, sprawdza więc
+serwer, za każdym razem, gdy agent wywołuje narzędzie. Sprawdzenie odczytuje w
+tej chwili, na co pozwolono by rozmowie zaczynanej teraz:
+
+- dostęp rozmówcy do agenta, tak jak sprawdza go heartbeat;
+- opublikowaną wersję, w imieniu której toczy się rozmowa (wersję przypiętą do
+  numeru telefonu albo tę, którą uruchamia środowisko rozmowy);
+- każde połączenie MCP organizacji, przez które rozmowa sięga do narzędzi: nadal
+  włączone, nadal powiązane z agentem, dozwolone przez politykę serwerów, z tym
+  samym adresem i autoryzacją oraz z listą dozwolonych narzędzi, która zachowała
+  wszystkie dotychczasowe.
+
+Zmiana może rozmowę tylko zawęzić:
+
+| Od połączenia rozmowy | Gdy agent wywoła narzędzie |
+|---|---|
+| Rozmówca utracił dostęp do agenta | Każde narzędzie jest odrzucane; następny heartbeat kończy rozmowę |
+| W opublikowanej wersji wyłączono capability | Jej narzędzia są odrzucane |
+| Odpięto serwer MCP albo jego połączenie wyłączono, usunięto, przeniesiono, ponownie autoryzowano lub zawężono | Jego narzędzia są odrzucane |
+| Narzędzie wymaga teraz zatwierdzenia | Pyta osobę w rozmowie, jak w [Zatwierdzenia w rozmowie](#approvals-in-a-call); rozmowa odwiedzającego je odrzuca |
+| Dodano capability lub narzędzie albo zdjęto wymóg zatwierdzenia | Nic się nie zmienia do następnej rozmowy |
+
+Odrzucone narzędzie się nie uruchamia. Model dowiaduje się, że narzędzie zostało
+wycofane w trakcie rozmowy, agent mówi, że już tego nie zrobi, a rozmowa toczy się
+dalej. Następny heartbeat mówi też modelowi, jeden raz, które z jego narzędzi
+wycofano, żeby przestał je proponować. To samo sprawdzenie obejmuje pracę, którą
+rozmowa przekazuje modelowi tekstowemu agenta.
+
 ## Limity i koszt { #limits-and-cost }
 
 **Czas.** Rozmowa trwa najwyżej tyle, ile najdłuższa rozmowa agenta: 10 minut,
@@ -318,7 +351,10 @@ Dlatego rozłączanie jest zadaniem serwera, na każdej ścieżce:
    i sekundy, już od początku zestawiania, więc powolny start nie zostaje wzięty
    za utraconą rozmowę. Każdy heartbeat sprawdza też na nowo sesję rozmówcy, jego
    członkostwo, jego dostęp do agenta i stan publikacji agenta i kończy
-   rozmowę, gdy którekolwiek z nich zawiedzie. Rozmowa odwiedzającego wymaga
+   rozmowę, gdy którekolwiek z nich zawiedzie. Mówi też modelowi, które z jego
+   narzędzi wycofano od poprzedniego heartbeatu (zobacz
+   [Gdy dostęp zmienia się w trakcie rozmowy](#when-access-changes-during-a-call)).
+   Rozmowa odwiedzającego wymaga
    ponadto, by jej embed był nadal aktywny, miał włączone rozmowy i wskazywał
    tego samego agenta.
 3. **Przemiatanie.** Zaplanowane zadanie, co minutę i raz przy starcie, rozłącza
