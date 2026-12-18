@@ -33,6 +33,7 @@ from app.core.exceptions import (
     ConflictError,
     NotFoundError,
 )
+from app.core.field_errors import refused_field
 from app.core.memory_keys import (
     GROUP_PREFIX,
     INDEX_NAME,
@@ -42,15 +43,18 @@ from app.core.memory_keys import (
     person_owner_key,
 )
 from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.secret_kinds import may_send
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
 from app.db.models.memory import AgentMemoryFile
 from app.db.models.memory_claim import (
     MemoryClaim,
+    MemoryEmbeddingConfig,
     MemoryObject,
     MemoryObjectBackfill,
     MemoryObjectMerge,
 )
+from app.db.models.service_connection import ServiceConnectionKind
 from app.repositories import (
     agent_repo,
     audit_log_repo,
@@ -59,7 +63,9 @@ from app.repositories import (
     memory_claim,
     memory_repo,
     organization_repo,
+    organization_secret_repo,
     personal_data_repo,
+    service_connection_repo,
 )
 from app.repositories import workflow as workflow_repo
 from app.schemas.dataset import DatasetCaseContent, DatasetCaseRead
@@ -75,6 +81,8 @@ from app.schemas.memory import (
     MemoryClaimRead,
     MemoryClaimShare,
     MemoryConflictResolve,
+    MemoryEmbeddingConfigRead,
+    MemoryEmbeddingConfigUpdate,
     MemoryErasureResult,
     MemoryInboxDecisionCount,
     MemoryInboxRuleRead,
@@ -109,9 +117,11 @@ from app.schemas.memory import (
 from app.services.access import AGENT, resolve_access
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
-from app.services.memory import _claims
+from app.services.embedding_resolution import public_address
+from app.services.memory import _claims, _embeddings
 from app.services.memory._native import person_still_exists
 from app.services.memory_inbox_policy import queue_inbox_change
+from app.services.rag import embedding_providers
 from app.worker.jobs import BACKFILL_MEMORY_OBJECTS, BackfillMemoryObjects
 
 logger = logging.getLogger(__name__)
@@ -705,6 +715,175 @@ class MemoryService:
             )
             for change, outcome, count in rows
         ]
+
+    async def _embedding_config_read(self, row: MemoryEmbeddingConfig) -> MemoryEmbeddingConfigRead:
+        embedded, pending = await memory_claim.count_embedding_progress(
+            self.db,
+            organization_id=row.organization_id,
+            model=row.embedding_model,
+            dim=row.embedding_dim,
+        )
+        return MemoryEmbeddingConfigRead(
+            embedding_provider=row.embedding_provider,
+            embedding_model=row.embedding_model,
+            embedding_dim=row.embedding_dim,
+            embedding_secret_id=row.embedding_secret_id,
+            embedding_endpoint_id=row.embedding_endpoint_id,
+            embedding_base_url=public_address(row.embedding_base_url),
+            embedded_claims=embedded,
+            pending_claims=pending,
+        )
+
+    async def embedding_config(self, ctx: AuthContext) -> MemoryEmbeddingConfigRead | None:
+        """Read the organization's semantic memory embedding settings, if configured."""
+        self._require_memory_owner(ctx)
+        row = await memory_claim.get_embedding_config(self.db, organization_id=ctx.organization_id)
+        return None if row is None else await self._embedding_config_read(row)
+
+    async def update_embedding_config(
+        self, ctx: AuthContext, data: MemoryEmbeddingConfigUpdate
+    ) -> MemoryEmbeddingConfigRead:
+        """Configure or switch the embedding provider/model for semantic claim recall."""
+        self._require_memory_owner(ctx)
+        provider = embedding_providers.get(data.embedding_provider)
+        if provider is None:
+            offered = ", ".join(item.provider for item in embedding_providers.providers())
+            raise refused_field(
+                "embedding_provider",
+                f"'{data.embedding_provider}' is not an embedding provider this build offers. "
+                f"Choose one of: {offered}.",
+            )
+        if provider.any_model:
+            if data.embedding_dim is None:
+                raise refused_field(
+                    "embedding_dim",
+                    "Specify the vector width for a custom embedding model.",
+                )
+            dim = data.embedding_dim
+        else:
+            matched = next(
+                (entry for entry in provider.models if entry.model == data.embedding_model),
+                None,
+            )
+            dim = (
+                matched.dim
+                if data.embedding_dim is None and matched is not None
+                else (data.embedding_dim or 0)
+            )
+            embedding_providers.require(provider.provider, model=data.embedding_model, dim=dim)
+
+        if provider.via_connection:
+            if data.embedding_secret_id is not None:
+                raise refused_field(
+                    "embedding_secret_id",
+                    f"{provider.name} is reached through a service connection; do not set a separate vault key.",
+                )
+            if data.embedding_base_url is not None:
+                raise refused_field(
+                    "embedding_base_url",
+                    f"{provider.name} takes its address from the service connection.",
+                )
+            if data.embedding_endpoint_id is None:
+                raise refused_field(
+                    "embedding_endpoint_id",
+                    f"{provider.name} requires an active embedding service connection.",
+                )
+            endpoint = await service_connection_repo.get_visible(
+                self.db, data.embedding_endpoint_id, organization_id=ctx.organization_id
+            )
+            if (
+                endpoint is None
+                or endpoint.kind != ServiceConnectionKind.EMBEDDING.value
+                or endpoint.provider != provider.provider
+                or not endpoint.is_active
+            ):
+                raise refused_field(
+                    "embedding_endpoint_id",
+                    f"Choose an active {provider.name} embedding service connection.",
+                )
+        else:
+            if data.embedding_endpoint_id is not None:
+                raise refused_field(
+                    "embedding_endpoint_id",
+                    f"{provider.name} is reached at its own address; a service connection does not apply.",
+                )
+            if data.embedding_secret_id is None:
+                raise refused_field(
+                    "embedding_secret_id",
+                    f"{provider.name} requires a vault key from this organization.",
+                )
+            secret = await organization_secret_repo.get(
+                self.db, data.embedding_secret_id, organization_id=ctx.organization_id
+            )
+            if secret is None or secret.kind != provider.secret_kind.value:
+                raise refused_field(
+                    "embedding_secret_id",
+                    f"Choose a valid {provider.secret_kind.value} vault entry in this organization.",
+                )
+            if provider.provider == "bedrock" and secret.purpose != provider.provider:
+                raise refused_field(
+                    "embedding_secret_id",
+                    "Choose an AWS credentials vault entry stored for Amazon Bedrock.",
+                )
+            if (
+                data.embedding_base_url is not None
+                and data.embedding_base_url != (provider.base_url or "")
+                and not may_send(secret.endpoints, data.embedding_base_url)
+            ):
+                raise refused_field(
+                    "embedding_base_url",
+                    "That vault key is not authorized for the chosen embedding endpoint.",
+                )
+
+        row = await memory_claim.upsert_embedding_config(
+            self.db,
+            organization_id=ctx.organization_id,
+            provider=provider.provider,
+            model=data.embedding_model,
+            dim=dim,
+            base_url=data.embedding_base_url,
+            secret_id=data.embedding_secret_id,
+            endpoint_id=data.embedding_endpoint_id,
+        )
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            action="memory.embedding_config.updated",
+            target_type="organization",
+            target_id=str(ctx.organization_id),
+            details={
+                "provider": row.embedding_provider,
+                "model": row.embedding_model,
+                "dim": row.embedding_dim,
+                "base_url": public_address(row.embedding_base_url),
+                "endpoint_id": str(row.embedding_endpoint_id)
+                if row.embedding_endpoint_id is not None
+                else None,
+                "secret_id": str(row.embedding_secret_id)
+                if row.embedding_secret_id is not None
+                else None,
+            },
+        )
+        await _embeddings.enqueue_claim_embedding(self.db, organization_id=ctx.organization_id)
+        return await self._embedding_config_read(row)
+
+    async def delete_embedding_config(self, ctx: AuthContext) -> None:
+        """Disable semantic memory embeddings and purge stored claim vectors for this org."""
+        self._require_memory_owner(ctx)
+        await memory_claim.delete_embedding_config(self.db, organization_id=ctx.organization_id)
+        removed = await memory_claim.delete_claim_embeddings(
+            self.db, organization_id=ctx.organization_id
+        )
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            action="memory.embedding_config.deleted",
+            target_type="organization",
+            target_id=str(ctx.organization_id),
+            details={"embeddings_removed": removed},
+        )
 
     async def _publication_target(self, ctx: AuthContext, group_id: UUID | None) -> str:
         await self._library_keys(ctx, "personal")

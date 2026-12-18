@@ -23,10 +23,12 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    REAL,
     CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     Text,
     UniqueConstraint,
@@ -476,3 +478,90 @@ class MemoryMailEvent(Base):
     )
     claim_statement: Mapped[str | None] = mapped_column(Text)
     observation_source: Mapped[str | None] = mapped_column(String(260))
+
+
+class MemoryEmbeddingConfig(Base, TimestampMixin):
+    """Per-organization embedding target for semantic claim recall.
+
+    Opt-in, mirroring `KnowledgeBase`: an organization chooses the provider,
+    model, width and vault key or service connection that pays for embedding
+    its claims. Absent means lexical recall only, with no deployment-wide key
+    fallback.
+    """
+
+    __tablename__ = "memory_embedding_configs"
+    __table_args__ = (
+        CheckConstraint(
+            "embedding_dim BETWEEN 1 AND 4000",
+            name="ck_memory_embedding_configs_dim",
+        ),
+    )
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    embedding_provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    embedding_model: Mapped[str] = mapped_column(String(128), nullable=False)
+    embedding_dim: Mapped[int] = mapped_column(Integer, nullable=False)
+    embedding_base_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    embedding_secret_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("organization_secrets.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    embedding_endpoint_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("service_connections.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+
+    def __repr__(self) -> str:
+        return (
+            f"<MemoryEmbeddingConfig(org={self.organization_id}, "
+            f"provider={self.embedding_provider!r}, model={self.embedding_model!r})>"
+        )
+
+
+class MemoryClaimEmbedding(Base, TimestampMixin):
+    """Stored float32 embedding vector for one memory claim.
+
+    Stored as PostgreSQL `real[]` and cast to pgvector `vector` at query time
+    after filtering `(organization_id, model, dim)`, so organizations can pick
+    different models and switch models without `ALTER TABLE` or dimension
+    collisions across tenants.
+    """
+
+    __tablename__ = "memory_claim_embeddings"
+    __table_args__ = (
+        CheckConstraint("dim BETWEEN 1 AND 4000", name="ck_memory_claim_embeddings_dim"),
+        Index(
+            "ix_memory_claim_embeddings_org_model",
+            "organization_id",
+            "model",
+            "dim",
+            "claim_id",
+        ),
+    )
+
+    claim_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("memory_claims.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    model: Mapped[str] = mapped_column(String(128), nullable=False)
+    dim: Mapped[int] = mapped_column(Integer, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    embedding: Mapped[list[float]] = mapped_column(ARRAY(REAL), nullable=False)
+
+    def __repr__(self) -> str:
+        return (
+            f"<MemoryClaimEmbedding(claim={self.claim_id}, model={self.model!r}, dim={self.dim})>"
+        )

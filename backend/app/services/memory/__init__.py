@@ -15,6 +15,7 @@ External callers import from here, not from the submodules.
 """
 
 from app.services.memory import _claims as claims
+from app.services.memory import _embeddings as embeddings
 from app.services.memory import _runtime as runtime
 from app.services.memory import extraction
 from app.services.memory._native import (
@@ -42,6 +43,7 @@ __all__ = [
     "claims",
     "delete_file",
     "edit_file",
+    "embeddings",
     "extraction",
     "list_files",
     "read_file",

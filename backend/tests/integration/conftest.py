@@ -197,6 +197,7 @@ async def _create_schema(url: str) -> None:
     engine = create_async_engine(url)
     try:
         async with engine.begin() as connection:
+            await connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
             await connection.run_sync(Base.metadata.create_all)
             await connection.execute(text(_RAG_SAFE_TO_DATE_DDL))
     finally:

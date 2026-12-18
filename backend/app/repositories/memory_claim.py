@@ -16,11 +16,13 @@ from uuid import UUID, uuid5
 from sqlalchemy import (
     ARRAY,
     JSON,
+    REAL,
     Select,
     Text,
     Uuid,
     and_,
     case,
+    cast,
     column,
     func,
     literal,
@@ -38,14 +40,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute, aliased
 from sqlalchemy.orm.util import AliasedClass
 from sqlalchemy.sql.elements import ColumnElement
+from sqlalchemy.types import UserDefinedType
 
 from app.core.memory_keys import organization_owner_key
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
 from app.db.models.memory_claim import (
     MemoryClaim,
+    MemoryClaimEmbedding,
     MemoryClaimEvidence,
     MemoryClaimRevision,
+    MemoryEmbeddingConfig,
     MemoryInboxDecision,
     MemoryInboxRule,
     MemoryInboxShadowDecision,
@@ -66,6 +71,66 @@ class ClaimScope:
 
     scope_key: str
     agent_id: UUID | None = None
+
+
+@dataclass(frozen=True)
+class ClaimEmbeddingWrite:
+    """One claim vector ready to upsert into `memory_claim_embeddings`."""
+
+    claim_id: UUID
+    organization_id: UUID
+    model: str
+    dim: int
+    content_hash: str
+    embedding: Sequence[float]
+
+
+class _PgVectorType(UserDefinedType[object]):
+    """Unbounded pgvector SQL type used when casting stored `real[]` vectors."""
+
+    cache_ok = True
+
+    def get_col_spec(self, **kw: object) -> str:
+        return "vector"
+
+
+_EMBEDDABLE_STATUSES = ("current", "disputed", "superseded")
+# Rank-based fusion is model-agnostic across different cosine similarity scales.
+# With k=10 and a 10:1 semantic-to-lexical weight ratio, an exact lexical #1 hit
+# can lift a close semantic #2 candidate (e.g. near-identical codes like TK-204
+# vs TK-240) to rank 1, while noisy single-word substring overlaps at lower
+# semantic ranks cannot displace top semantic matches. Unembedded claims still
+# surface cleanly through the lexical branch while backfill catches up.
+_RRF_K = 10
+_RRF_SEMANTIC_WEIGHT = 1.0
+_RRF_LEXICAL_WEIGHT = 0.1
+
+
+def _fuse_rrf(
+    semantic: Sequence[tuple[MemoryClaim, str]],
+    lexical: Sequence[tuple[MemoryClaim, str]],
+    *,
+    limit: int,
+) -> list[MemoryClaim]:
+    """Combine semantic and lexical candidate lists via weighted RRF."""
+    scores: dict[UUID, float] = {}
+    items: dict[UUID, tuple[MemoryClaim, str]] = {}
+    for rank, (claim, status) in enumerate(semantic, start=1):
+        scores[claim.id] = scores.get(claim.id, 0.0) + _RRF_SEMANTIC_WEIGHT / (_RRF_K + rank)
+        items[claim.id] = (claim, status)
+    for rank, (claim, status) in enumerate(lexical, start=1):
+        scores[claim.id] = scores.get(claim.id, 0.0) + _RRF_LEXICAL_WEIGHT / (_RRF_K + rank)
+        items.setdefault(claim.id, (claim, status))
+    ordered = sorted(
+        items.values(),
+        key=lambda pair: (
+            -scores[pair[0].id],
+            0 if pair[1] == "current" else 1,
+            -pair[0].observed_at.timestamp(),
+            pair[0].id,
+        ),
+    )
+    return [claim for claim, _ in ordered[:limit]]
 
 
 async def hold_scope_write_lock(db: AsyncSession, *, organization_id: UUID, scope_key: str) -> None:
@@ -422,9 +487,30 @@ async def search(
     object_id: UUID | None = None,
     related_to: UUID | None = None,
     subject: str | None = None,
+    query_embedding: Sequence[float] | None = None,
+    embedding_model: str | None = None,
+    embedding_dim: int | None = None,
 ) -> list[MemoryClaim]:
-    """Rank matches inside the approved scope and validity window, before limiting."""
-    if not scopes or (not terms and object_id is None and related_to is None and subject is None):
+    """Rank matches inside the approved scope and validity window, before limiting.
+
+    When `query_embedding` is provided alongside `embedding_model` and `embedding_dim`,
+    fuses pgvector cosine similarity with substring matches via RRF inside the same
+    scope, visibility and temporal predicates.
+    """
+    if query_embedding is not None:
+        if embedding_model is None or embedding_dim is None:
+            raise ValueError("query_embedding requires both embedding_model and embedding_dim")
+        if len(query_embedding) != embedding_dim:
+            raise ValueError(
+                f"query_embedding length {len(query_embedding)} does not match embedding_dim {embedding_dim}"
+            )
+    if not scopes or (
+        not terms
+        and query_embedding is None
+        and object_id is None
+        and related_to is None
+        and subject is None
+    ):
         return []
     matches = [
         or_(
@@ -448,27 +534,77 @@ async def search(
             .scalar_subquery()
         )
         status = func.coalesce(known_status, MemoryClaim.status)
-    result = await db.execute(
-        select(MemoryClaim)
-        .where(
-            MemoryClaim.organization_id == organization_id,
-            _in_scopes(scopes),
-            _visible(),
-            _at(as_of, known_at),
-            or_(*matches) if matches else true(),
-            MemoryClaim.subject == subject if subject is not None else true(),
-            MemoryClaim.object_id == object_id if object_id is not None else true(),
-            MemoryClaim.related_object_id == related_to if related_to is not None else true(),
+    base_filters = (
+        MemoryClaim.organization_id == organization_id,
+        _in_scopes(scopes),
+        _visible(),
+        _at(as_of, known_at),
+        MemoryClaim.subject == subject if subject is not None else true(),
+        MemoryClaim.object_id == object_id if object_id is not None else true(),
+        MemoryClaim.related_object_id == related_to if related_to is not None else true(),
+    )
+    if query_embedding is None:
+        result = await db.execute(
+            select(MemoryClaim)
+            .where(*base_filters, or_(*matches) if matches else true())
+            .order_by(
+                rank.desc(),
+                (status == "current").desc(),
+                MemoryClaim.observed_at.desc(),
+                MemoryClaim.id,
+            )
+            .limit(limit)
         )
+        return list(result.scalars().all())
+
+    candidate_limit = max(limit * 4, 32)
+    # Materialize the tenant+model+dim slice before casting to pgvector `vector` so
+    # PostgreSQL can never evaluate `<=>` against a row from a different model width.
+    matched = (
+        select(
+            MemoryClaimEmbedding.claim_id.label("claim_id"),
+            MemoryClaimEmbedding.embedding.label("embedding"),
+        )
+        .where(
+            MemoryClaimEmbedding.organization_id == organization_id,
+            MemoryClaimEmbedding.model == embedding_model,
+            MemoryClaimEmbedding.dim == embedding_dim,
+        )
+        .cte("matched_claim_embeddings")
+        .prefix_with("MATERIALIZED")
+    )
+    query_vec = cast(literal(list(query_embedding), type_=ARRAY(REAL)), _PgVectorType())
+    distance = cast(matched.c.embedding, _PgVectorType()).op("<=>")(query_vec)
+    semantic_result = await db.execute(
+        select(MemoryClaim, status)
+        .join(matched, matched.c.claim_id == MemoryClaim.id)
+        .where(*base_filters)
         .order_by(
-            rank.desc(),
+            distance.asc(),
             (status == "current").desc(),
             MemoryClaim.observed_at.desc(),
             MemoryClaim.id,
         )
-        .limit(limit)
+        .limit(candidate_limit)
     )
-    return list(result.scalars().all())
+    semantic_rows: list[tuple[MemoryClaim, str]] = [
+        (claim, str(row_status)) for claim, row_status in semantic_result.all()
+    ]
+    lexical_rows: list[tuple[MemoryClaim, str]] = []
+    if matches:
+        lexical_result = await db.execute(
+            select(MemoryClaim, status)
+            .where(*base_filters, or_(*matches))
+            .order_by(
+                rank.desc(),
+                (status == "current").desc(),
+                MemoryClaim.observed_at.desc(),
+                MemoryClaim.id,
+            )
+            .limit(candidate_limit)
+        )
+        lexical_rows = [(claim, str(row_status)) for claim, row_status in lexical_result.all()]
+    return _fuse_rrf(semantic_rows, lexical_rows, limit=limit)
 
 
 async def put_object(
@@ -1692,3 +1828,173 @@ async def readable_event_ids(
             )
         )
     )
+
+
+async def get_embedding_config(
+    db: AsyncSession, *, organization_id: UUID
+) -> MemoryEmbeddingConfig | None:
+    """Return the organization's semantic memory embedding config, or `None`."""
+    return await db.scalar(
+        select(MemoryEmbeddingConfig).where(
+            MemoryEmbeddingConfig.organization_id == organization_id
+        )
+    )
+
+
+async def upsert_embedding_config(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    provider: str,
+    model: str,
+    dim: int,
+    base_url: str | None,
+    secret_id: UUID | None,
+    endpoint_id: UUID | None,
+) -> MemoryEmbeddingConfig:
+    """Create or replace an organization's memory embedding configuration."""
+    insert_stmt = pg_insert(MemoryEmbeddingConfig).values(
+        organization_id=organization_id,
+        embedding_provider=provider,
+        embedding_model=model,
+        embedding_dim=dim,
+        embedding_base_url=base_url,
+        embedding_secret_id=secret_id,
+        embedding_endpoint_id=endpoint_id,
+    )
+    stmt = insert_stmt.on_conflict_do_update(
+        index_elements=[MemoryEmbeddingConfig.organization_id],
+        set_={
+            "embedding_provider": insert_stmt.excluded.embedding_provider,
+            "embedding_model": insert_stmt.excluded.embedding_model,
+            "embedding_dim": insert_stmt.excluded.embedding_dim,
+            "embedding_base_url": insert_stmt.excluded.embedding_base_url,
+            "embedding_secret_id": insert_stmt.excluded.embedding_secret_id,
+            "embedding_endpoint_id": insert_stmt.excluded.embedding_endpoint_id,
+            "updated_at": func.now(),
+        },
+    ).returning(MemoryEmbeddingConfig)
+    result = await db.execute(stmt.execution_options(populate_existing=True))
+    return result.scalar_one()
+
+
+async def delete_embedding_config(db: AsyncSession, *, organization_id: UUID) -> bool:
+    """Remove an organization's memory embedding configuration."""
+    result = await db.execute(
+        sa_delete(MemoryEmbeddingConfig)
+        .where(MemoryEmbeddingConfig.organization_id == organization_id)
+        .returning(MemoryEmbeddingConfig.organization_id)
+    )
+    return result.scalar_one_or_none() is not None
+
+
+async def upsert_claim_embeddings(db: AsyncSession, *, rows: Sequence[ClaimEmbeddingWrite]) -> int:
+    """Insert or update claim embeddings in one batch."""
+    if not rows:
+        return 0
+    payload = [
+        {
+            "claim_id": row.claim_id,
+            "organization_id": row.organization_id,
+            "model": row.model,
+            "dim": row.dim,
+            "content_hash": row.content_hash,
+            "embedding": list(row.embedding),
+        }
+        for row in rows
+    ]
+    insert_stmt = pg_insert(MemoryClaimEmbedding).values(payload)
+    stmt = insert_stmt.on_conflict_do_update(
+        index_elements=[MemoryClaimEmbedding.claim_id],
+        set_={
+            "model": insert_stmt.excluded.model,
+            "dim": insert_stmt.excluded.dim,
+            "content_hash": insert_stmt.excluded.content_hash,
+            "embedding": insert_stmt.excluded.embedding,
+            "updated_at": func.now(),
+        },
+    )
+    await db.execute(stmt)
+    return len(payload)
+
+
+async def delete_claim_embeddings(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+) -> int:
+    """Remove all stored claim embeddings for an organization."""
+    result = await db.execute(
+        sa_delete(MemoryClaimEmbedding)
+        .where(MemoryClaimEmbedding.organization_id == organization_id)
+        .returning(MemoryClaimEmbedding.claim_id)
+    )
+    return len(result.all())
+
+
+async def claims_needing_embeddings(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    model: str,
+    dim: int,
+    claim_ids: Sequence[UUID] | None = None,
+    limit: int = 64,
+) -> list[tuple[MemoryClaim, str | None]]:
+    """Return embeddable claims missing a current-model vector, newest first."""
+    if claim_ids is not None and not claim_ids:
+        return []
+    result = await db.execute(
+        select(MemoryClaim, MemoryObject.name)
+        .outerjoin(MemoryClaimEmbedding, MemoryClaimEmbedding.claim_id == MemoryClaim.id)
+        .outerjoin(MemoryObject, MemoryObject.id == MemoryClaim.object_id)
+        .where(
+            MemoryClaim.organization_id == organization_id,
+            MemoryClaim.status.in_(_EMBEDDABLE_STATUSES),
+            _visible(),
+            MemoryClaim.id.in_(list(claim_ids)) if claim_ids is not None else true(),
+            or_(
+                MemoryClaimEmbedding.claim_id.is_(None),
+                MemoryClaimEmbedding.model != model,
+                MemoryClaimEmbedding.dim != dim,
+            ),
+        )
+        .order_by(MemoryClaim.observed_at.desc(), MemoryClaim.id.asc())
+        .limit(limit)
+    )
+    return [(claim, object_name) for claim, object_name in result.all()]
+
+
+async def count_embedding_progress(
+    db: AsyncSession, *, organization_id: UUID, model: str, dim: int
+) -> tuple[int, int]:
+    """Return `(embedded_claims, pending_claims)` for the active model and width."""
+    total = int(
+        await db.scalar(
+            select(func.count())
+            .select_from(MemoryClaim)
+            .where(
+                MemoryClaim.organization_id == organization_id,
+                MemoryClaim.status.in_(_EMBEDDABLE_STATUSES),
+                _visible(),
+            )
+        )
+        or 0
+    )
+    embedded = int(
+        await db.scalar(
+            select(func.count())
+            .select_from(MemoryClaim)
+            .join(MemoryClaimEmbedding, MemoryClaimEmbedding.claim_id == MemoryClaim.id)
+            .where(
+                MemoryClaim.organization_id == organization_id,
+                MemoryClaim.status.in_(_EMBEDDABLE_STATUSES),
+                _visible(),
+                MemoryClaimEmbedding.organization_id == organization_id,
+                MemoryClaimEmbedding.model == model,
+                MemoryClaimEmbedding.dim == dim,
+            )
+        )
+        or 0
+    )
+    return embedded, max(total - embedded, 0)

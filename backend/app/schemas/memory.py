@@ -403,3 +403,36 @@ class SharedMemoryNoteRead(BaseSchema):
 class SharedMemoryNotePage(BaseSchema):
     items: list[SharedMemoryNoteRead]
     next_cursor: UUID | None = None
+
+
+class MemoryEmbeddingConfigUpdate(BaseSchema):
+    """Select the provider, model and credential that embed this organization's memory claims."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    embedding_provider: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)
+    ]
+    embedding_model: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)
+    ]
+    embedding_dim: int | None = Field(default=None, ge=1, le=4000)
+    embedding_secret_id: UUID | None = None
+    embedding_endpoint_id: UUID | None = None
+    embedding_base_url: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2048)]
+        | None
+    ) = None
+
+
+class MemoryEmbeddingConfigRead(BaseSchema):
+    """An organization's semantic memory embedding settings and backfill progress."""
+
+    embedding_provider: str
+    embedding_model: str
+    embedding_dim: int
+    embedding_secret_id: UUID | None = None
+    embedding_endpoint_id: UUID | None = None
+    embedding_base_url: str | None = None
+    embedded_claims: int = 0
+    pending_claims: int = 0

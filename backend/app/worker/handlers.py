@@ -209,6 +209,7 @@ def production() -> Handlers:
             Handler(jobs.DELIVER_MEMORY_INBOX, memory_tasks.notify_memory_change),
             Handler(jobs.SHADOW_MEMORY_INBOX, memory_tasks.shadow_memory_change),
             Handler(jobs.BACKFILL_MEMORY_OBJECTS, memory_tasks.backfill_memory_objects),
+            Handler(jobs.EMBED_MEMORY_CLAIMS, memory_tasks.embed_memory_claims),
             Handler(jobs.DIAL_PHONE, voice_tasks.dial_phone),
             Handler(jobs.END_PHONE, voice_tasks.end_phone),
             Handler(jobs.REAP_VOICE_CALLS, _each_tick(voice_tasks.reap_voice_calls)),
