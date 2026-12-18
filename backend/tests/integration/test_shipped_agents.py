@@ -15,6 +15,7 @@ from app.db.models.credential import ModelProfile
 from app.db.models.organization import Organization
 from app.repositories import agent_repo, skill_repo
 from app.schemas.skill import SkillUpdate
+from app.services import agent_templates
 from app.services.agent_defaults import STARTER, baseline, fingerprint
 from app.services.agent_registry import AgentRegistryService
 from app.services.assistant import AssistantService
@@ -809,6 +810,11 @@ async def test_installing_the_shipped_avatar_needs_create_but_replacing_it_needs
     owner = await _owner(db)
     creator = replace(owner, key_scopes=frozenset(p for p in Perm if p != Perm.AGENTS_EDIT))
     registry = AgentRegistryService(db)
+    # Copying protected gallery skills is a separate administrator operation.
+    # The installer can reuse those skills without being allowed to rewrite them.
+    template = agent_templates.get(STARTER)
+    assert template is not None and template.avatar is not None
+    await registry.template_skills(owner, template)
     result = await registry.install_template(creator, STARTER)
     installed = await registry.get(owner, result.agent_id)
     assert installed.avatar_url
