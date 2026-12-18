@@ -5,6 +5,7 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
+from google.genai import interactions as gi
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -103,7 +104,7 @@ class _Sent(Exception):
 
 def _conversation(provider: str) -> list[ModelMessage]:
     """A finished tool-using turn written by `provider`, then the person's next question."""
-    signed = {"thought_signature": "c2lnbmVkLWNhbGw="} if provider == "google-gla" else None
+    signed = {"thought_signature": "c2lnbmVkLWNhbGw="} if provider == "google" else None
     return [
         ModelRequest(parts=[UserPromptPart("What is 2+2?")]),
         ModelResponse(
@@ -143,13 +144,13 @@ async def _sent(monkeypatch: pytest.MonkeyPatch, history: list[ModelMessage]) ->
     return seen["extra_body"]
 
 
-class TestAConversationMovingToIt:
-    """A profile switched to Interactions mid-conversation sends the whole history again."""
+class TestAConversationMovingBetweenTheTwo:
+    """A profile switched between the two APIs mid-conversation sends the whole history again."""
 
     async def test_standard_generation_history_is_replayed_with_its_signed_thinking(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        body = await _sent(monkeypatch, _conversation("google-gla"))
+        body = await _sent(monkeypatch, _conversation("google"))
 
         assert body["store"] is False
         assert body["input"] == [
@@ -189,3 +190,60 @@ class TestAConversationMovingToIt:
             "type": "user_input",
             "content": [{"type": "text", "text": "And 3+3?"}],
         }
+
+    async def test_interactions_history_is_replayed_on_standard_generation(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        interactions = build_model(_google("interactions"), "gemini-3-flash")
+        default = build_model(_google("chat"), "gemini-3-flash")
+        assert isinstance(interactions, GoogleInteractionsModel)
+        assert isinstance(default, GoogleModel)
+
+        async def answered(**_: Any) -> gi.Interaction:
+            return gi.Interaction.model_validate(
+                {
+                    "id": "interaction-1",
+                    "status": "requires_action",
+                    "model": "gemini-3-flash",
+                    "created": "2026-12-18T10:00:00Z",
+                    "steps": [
+                        {
+                            "type": "thought",
+                            "signature": "c2lnbmVkLXRob3VnaHQ=",
+                            "summary": [{"type": "text", "text": "Adding."}],
+                        },
+                        {
+                            "type": "function_call",
+                            "id": "c1",
+                            "name": "add",
+                            "arguments": {"a": 2, "b": 2},
+                        },
+                    ],
+                }
+            )
+
+        monkeypatch.setattr(interactions.client.aio.interactions, "create", answered)
+        asked: list[ModelMessage] = [ModelRequest(parts=[UserPromptPart("What is 2+2?")])]
+        replied = await interactions.request(asked, None, ModelRequestParameters())
+
+        seen: dict[str, Any] = {}
+
+        async def generate_content(**kwargs: Any) -> None:
+            seen.update(kwargs)
+            raise _Sent
+
+        monkeypatch.setattr(default.client.aio.models, "generate_content", generate_content)
+        history = [
+            *asked,
+            replied,
+            ModelRequest(parts=[ToolReturnPart("add", "4", tool_call_id="c1")]),
+        ]
+        with pytest.raises(_Sent):
+            await default.request(history, None, ModelRequestParameters())
+
+        _, model_turn, tool_turn = seen["contents"]
+        thought, call = model_turn["parts"]
+        assert (thought["text"], thought["thought"]) == ("Adding.", True)
+        assert call["function_call"]["id"] == "c1"
+        assert call["thought_signature"] == base64.b64decode("c2lnbmVkLXRob3VnaHQ=")
+        assert tool_turn["parts"][0]["function_response"]["response"] == {"return_value": "4"}
