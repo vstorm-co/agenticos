@@ -1,5 +1,5 @@
 ---
-source_sha: "dc27bb00810f"
+source_sha: "b1f3d51f00cb"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -718,24 +718,16 @@ el secreto, que vuelve a iniciar sesión sin cambiar su id.
     - **No es el `auth.json` de la CLI de Codex.** Ese archivo guarda la
       concesión propia de la CLI. Los refresh tokens son de un solo uso, así que
       cualquiera de los dos que renovara primero cerraría la sesión del otro.
-    - **No es una credencial de la organización.** Un secreto se crea privado por
-      defecto, y un modelo sobre él solo funciona para quien puede ver ese inicio de
-      sesión en el vault y pregunta él mismo. Para cualquier otro - un visitante de
-      una página pública o un embed, quien llama con una clave API - y para el
-      trabajo en segundo plano como describir las imágenes de un documento, el
-      modelo se rechaza y un fallback sobre él se omite.
-    - **No cualquiera puede publicar sobre él.** Publicar, hacer rollback a o
-      promover una versión de un agente se rechaza para quien no puede ver el
-      inicio de sesión en el vault cuando funciona sobre él un modelo al que
-      llegan sus runs: el modelo del agente, el de un revisor, el de un
-      especialista inline o el de una capability activada, el modelo de un
-      [delegado que fija](reference/capabilities.md#delegation) y de lo que ese
-      delegado alcanza a su vez, o uno de los tres primeros fallbacks de
-      cualquiera de ellos. Pueden hacerlo el dueño del inicio de sesión, los
-      owners y admins, y cualquiera con quien se haya compartido. Una clave de
-      API no puede, vea lo que vea quien la emitió, porque un run con una clave
-      nunca gasta un inicio de sesión. Una versión publicada antes sobre él
-      sigue funcionando.
+    - **Revisa la visibilidad en Vault.** Solo un secreto `openai_codex`
+      visible para toda la organización y sin propietario individual permite
+      usar la suscripción en canales abiertos, por API y MCP, en ejecuciones
+      públicas y en segundo plano. También se aplica a los modelos alternativos.
+      Revisa los secretos compartidos antes de actualizar. Mantén privados los accesos personales.
+    - **La publicación comprueba cada modelo.** Los accesos privados y de equipo
+      requieren una persona autenticada que pueda ver el secreto. Una clave API
+      no hereda ese permiso. Se aplica a restauraciones, promociones, revisores,
+      especialistas, capacidades, delegados fijados y las tres primeras alternativas.
+      El agente de programación sigue comprobando el acceso personal antes de entregar las credenciales a Codex.
     - **No se ofrece a un especialista que invente el modelo.** Con
       [`allow_dynamic`](reference/capabilities.md#delegation) el modelo de un run
       puede elegir el modelo de un especialista entre los perfiles de la

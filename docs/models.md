@@ -686,22 +686,16 @@ again without changing its id.
     - **It is not the Codex CLI's `auth.json`.** That file holds the CLI's own
       grant. Refresh tokens are single-use, so whichever of the two refreshed
       first would sign the other out.
-    - **It is not an organization credential.** A secret is created private by
-      default, and a model on it runs only for somebody who may see the sign-in in
-      the vault and is asking themselves. For anybody else - a visitor on a public
-      page or an embed, a caller with an API key - and for background work such as
-      describing a document's images, the model is refused, and a fallback on it is
-      skipped.
-    - **It is not anybody's to publish on.** Publishing, rolling back to or
-      promoting a version of an agent is refused for somebody who cannot see the
-      sign-in in the vault when a model its runs reach is on one: the agent's
-      model, a reviewer's, an inline specialist's or an enabled capability's,
-      the model of a [delegate it pins](reference/capabilities.md#delegation)
-      and of what that delegate reaches in turn, or one of the first three
-      fallbacks of any of them. The sign-in's owner, owners and admins, and
-      anybody it was shared with may. An API key may not, whatever its issuer
-      can see, because a run under a key never spends a sign-in. A version
-      published on it earlier keeps running.
+    - **Check the Vault audience before sharing.** Only an `openai_codex`
+      secret with organization visibility and no individual owner allows an
+      organization model to spend the subscription in open channels, API and
+      MCP runs, public runs and background jobs. This also applies to fallbacks.
+      Review existing shared secrets before upgrading. Keep personal sign-ins private.
+    - **Publishing checks every model.** Private and team sign-ins require a
+      signed-in person who can view the secret. An API key cannot borrow its
+      issuer's grant. The same check applies to rollbacks, promotion, reviewers,
+      specialists, capabilities, pinned delegates and the first three fallbacks.
+      Coding agents still check personal access before passing credentials to Codex.
     - **It is not offered to a specialist the model invents.** Under
       [`allow_dynamic`](reference/capabilities.md#delegation) a run's model may
       pick a specialist's model from the organization's profiles. A profile on a

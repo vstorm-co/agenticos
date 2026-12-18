@@ -10,6 +10,7 @@ agent run.
 import json
 import re
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -1816,6 +1817,51 @@ class TestASignInIsItsOwnersAlone:
             patch.object(VaultCodexCredentials, "visible_to", AsyncMock(return_value=sees)),
         ):
             return await ModelProfileService(_db()).resolve(ctx or _ctx())
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("visibility", "owned", "allowed"),
+        [
+            ("org", False, True),
+            ("org", True, False),
+            ("private", True, False),
+            ("team", False, False),
+        ],
+    )
+    async def test_only_organization_codex_models_allow_unattended_spend(
+        self, visibility: str, owned: bool, allowed: bool
+    ) -> None:
+        ctx = _ctx()
+        secret = _vault_secret(ctx, purpose="openai_codex", value=codex_secret())
+        secret.kind = SecretKind.OPENAI_CODEX.value
+        secret.visibility = visibility
+        secret.owner_user_id = ctx.user_id if owned else None
+        profile = _profile(ctx, secret, provider="openai_codex")
+        service = ModelProfileService(_db())
+        with patch(
+            "app.services.model_profile.organization_secret_repo.get",
+            AsyncMock(return_value=secret),
+        ):
+            credential = await service.resolve_credential(ctx.organization_id, profile)
+        spec = self._spec(credential, credential, self._sign_in())
+        for caller in (
+            replace(ctx, api_key_id=uuid.uuid4()),
+            replace(ctx, subject_is_publisher_fallback=True),
+        ):
+            if allowed:
+                resolved = await self._resolve(spec, sees=False, ctx=caller)
+                assert [item.credential for item in resolved.fallbacks] == [credential]
+            else:
+                with pytest.raises(AuthorizationError):
+                    await self._resolve(spec, sees=True, ctx=caller)
+        with patch.object(ModelProfileService, "_resolve_in", AsyncMock(return_value=spec)):
+            if allowed:
+                resolved = await service.resolve_for_organization(ctx.organization_id)
+                assert [item.credential for item in resolved.fallbacks] == [credential]
+            else:
+                with pytest.raises(BadRequestError):
+                    await service.resolve_for_organization(ctx.organization_id)
 
     @pytest.mark.anyio
     async def test_its_owner_runs_on_it(self):

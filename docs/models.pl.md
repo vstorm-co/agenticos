@@ -1,5 +1,5 @@
 ---
-source_sha: "dc27bb00810f"
+source_sha: "b1f3d51f00cb"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -704,23 +704,16 @@ jego id.
     - **To nie jest `auth.json` z Codex CLI.** Ten plik przechowuje własny grant
       CLI. Refresh tokeny są jednorazowe, więc to z nich, które odświeżyłoby się
       pierwsze, wylogowałoby drugie.
-    - **To nie jest poświadczenie organizacji.** Sekret jest domyślnie tworzony jako
-      prywatny, a model na nim działa tylko dla kogoś, kto może zobaczyć to
-      logowanie w vault i sam pyta. Dla każdego innego - odwiedzającego publiczną
-      stronę lub embed, wywołującego z kluczem API - i dla pracy w tle, jak
-      opisywanie obrazów z dokumentu, model jest odrzucany, a fallback na nim
-      pomijany.
-    - **Nie każdy może na nim publikować.** Publikacja, rollback do wersji lub
-      promocja wersji agenta jest odrzucana dla kogoś, kto nie widzi logowania w
-      vault, gdy działa na nim model, do którego docierają runy agenta: model
-      agenta, recenzenta, wbudowanego specjalisty albo włączonej capability,
-      model [przypiętego delegata](reference/capabilities.md#delegation) i tego,
-      do czego ten delegat dociera dalej, lub jeden z pierwszych trzech
-      fallbacków któregokolwiek z nich. Mogą to zrobić osoba, do której należy
-      logowanie, właściciele (owner) i administratorzy (admin) organizacji oraz
-      każdy, komu je udostępniono. Klucz API nie może, niezależnie od tego, co
-      widzi jego wystawca, bo run pod kluczem nigdy nie wydaje logowania.
-      Wersja opublikowana na nim wcześniej działa dalej.
+    - **Sprawdź widoczność w sejfie.** Tylko sekret `openai_codex` widoczny
+      dla całej organizacji i bez indywidualnego właściciela pozwala korzystać
+      z subskrypcji na otwartych kanałach, przez API i MCP, w uruchomieniach
+      publicznych oraz w tle. Dotyczy to też modeli zapasowych. Przed aktualizacją
+      sprawdź udostępnione sekrety. Osobiste logowania pozostaw prywatne.
+    - **Publikacja sprawdza każdy model.** Sekrety prywatne i zespołowe wymagają
+      zalogowanej osoby, która może je zobaczyć. Klucz API nie dziedziczy jej
+      uprawnień. Zasada obejmuje przywracanie i promowanie wersji, recenzentów,
+      specjalistów, funkcje, przypiętych delegatów i pierwsze trzy modele zapasowe.
+      Agent programistyczny nadal sprawdza dostęp osoby przed przekazaniem danych do Codex.
     - **Nie jest oferowane specjaliście, którego wymyśla model.** Przy
       [`allow_dynamic`](reference/capabilities.md#delegation) model runu może
       wybrać model specjalisty spośród profili organizacji. Profil na logowaniu

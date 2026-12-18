@@ -821,7 +821,7 @@ export interface WorkflowRunStart {
 export interface RunHistoryQuery {
   /** One workflow's runs; every workflow the caller may see when unset. */
   workflowId?: Uuid;
-  status?: WorkflowRunStatus;
+  status?: WorkflowRunStatus | readonly WorkflowRunStatus[];
   mode?: "real" | "test";
   /** Only step tests when true; leaves them out when false. */
   stepTest?: boolean;

@@ -134,6 +134,7 @@ from app.services.agent_runner import (
     ParkedApproval,
     PersonalServiceGap,
     PreparedRun,
+    UnavailableSkillNotice,
     _classify_output,
 )
 from app.services.agent_session import AgentSession, _wire_text
@@ -920,6 +921,20 @@ class TestATurnThatFinished:
 
         assert chat.answer.await_args.kwargs["run_id"] == turn.run_id
         assert chat.runner.run.await_args.kwargs["prompt_message_id"] == prompt_message_id
+
+    async def test_the_turn_hands_the_runner_where_unreachable_services_and_skills_are_said(
+        self,
+    ):
+        """The frames are sent by these sinks; a turn that did not pass them would
+        brief the model and leave the person with nothing on screen."""
+        session = _session()
+
+        with _chat(AsyncMock(return_value=_finished_turn())) as chat:
+            await session.process_message(_message())
+
+        handed = chat.runner.run.await_args.kwargs
+        assert handed["on_personal_gaps"] == session._personal_gaps_event
+        assert handed["on_unavailable_skills"] == session._unavailable_skills_event
 
     async def test_a_turn_in_an_existing_conversation_does_not_announce_one(self):
         """The client creates a thread in its sidebar on this frame, so a second
@@ -4145,6 +4160,30 @@ class TestTellingTheClientWhatThePersonCannotReach:
                             "name": "Notion",
                             "gap": "not_connected",
                         }
+                    ]
+                },
+            )
+        ]
+
+
+class TestTellingTheClientWhichSkillsDidNotLoad:
+    async def test_the_frame_carries_each_skill_and_why_naming_only_what_may_be_named(self):
+        session = _session()
+
+        await session._unavailable_skills_event(
+            [
+                UnavailableSkillNotice(name="refunds", reason="fork_deleted"),
+                UnavailableSkillNotice(name=None, reason="deleted"),
+            ]
+        )
+
+        assert _sent_events(session) == [
+            (
+                "skills_unavailable",
+                {
+                    "skills": [
+                        {"name": "refunds", "reason": "fork_deleted"},
+                        {"name": None, "reason": "deleted"},
                     ]
                 },
             )
