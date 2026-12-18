@@ -61,15 +61,15 @@ Two read-only cases are exercised:
 
 | Dataset | Harness SQLite file | Messages held | AgenticOS checkpoints kept | AgenticOS checkpoint bytes written |
 |---|---|---|---|---|
-| 20 conversations × 30 turns, an image every 10 turns, 5 forks | 8.27 MiB | 2,400 | 18.55 MiB | 357.9 MiB |
-| 20 × 30, no images, 5 forks | 8.06 MiB | 2,400 | 2.91 MiB | 45.2 MiB |
-| 5 × 80, no images, 1 fork | 5.46 MiB | 1,600 | 1.22 MiB, capped at 200 messages each | 67.4 MiB |
+| 20 conversations × 30 turns, an image every 10 turns, 5 forks | 8.23 MiB | 2,400 | 18.55 MiB | 217.2 MiB |
+| 20 × 30, no images, 5 forks | 8.02 MiB | 2,400 | 2.91 MiB | 45.2 MiB |
+| 5 × 80, no images, 1 fork | 5.37 MiB | 1,600 | 1.22 MiB, capped at 200 messages each | 67.4 MiB |
 
 | Dataset | Save p50 / p95 | Load p50 / p95 |
 |---|---|---|
-| 20 × 30 with images | 1.63 / 2.50 ms | 3.11 / 5.18 ms |
-| 20 × 30 without images | 1.61 / 2.02 ms | 1.97 / 3.36 ms |
-| 5 × 80 without images | 1.58 / 2.17 ms | 4.42 / 8.51 ms |
+| 20 × 30 with images | 1.48 / 2.35 ms | 2.45 / 4.33 ms |
+| 20 × 30 without images | 1.52 / 1.96 ms | 1.88 / 3.22 ms |
+| 5 × 80 without images | 1.49 / 1.73 ms | 4.26 / 8.05 ms |
 
 | Check | Result |
 |---|---|
@@ -92,7 +92,7 @@ finishes keeps the full bound.
 it keeps every message, with the instructions on every request, and we keep at most
 200 messages without them. With images, ours is larger: the picture is inline in each
 conversation's checkpoint, and Harness stores it once for all 20. Our real cost is
-write amplification: each turn rewrites the whole checkpoint, so we wrote 15 to 56
+write amplification: each turn rewrites the whole checkpoint, so we wrote 12 to 56
 times what we keep. The `media` capability's offloading, not measured here, reduces
 the image case.
 

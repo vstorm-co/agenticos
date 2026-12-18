@@ -104,7 +104,7 @@ def _agent(turn: int, capabilities: Sequence[Any] = ()) -> Agent[None, str]:
 
 def _prompt(turn: int, data: Dataset) -> str | list[str | BinaryContent]:
     text = f"Question {turn} about the account."
-    if data.image_every and turn % data.image_every == 0:
+    if data.image_every and (turn + 1) % data.image_every == 0:
         return [text, IMAGE]
     return text
 
@@ -210,15 +210,16 @@ async def conversations(data: Dataset, directory: Path) -> Measured:
         measured.numbers["stale_save_refused"] = True
     measured.numbers["other_scope_load_is_none"] = await store.load("conv-0", scope="org-1") is None
 
-    shared = await store.load("conv-1", scope="org-1")
+    shared = await store.load("conv-0", scope="org-0")
     assert shared is not None
     before = _rows(database)["conversation_messages"]
     await store.save(
-        Conversation(conversation_id="copy-in-org-0", messages=shared.messages), scope="org-0"
+        Conversation(conversation_id="copy-in-org-1", messages=shared.messages), scope="org-1"
     )
     measured.numbers["same_messages_in_another_scope_new_rows"] = (
         _rows(database)["conversation_messages"] - before
     )
+    await store.delete("copy-in-org-1", scope="org-1")
 
     measured.rows = _rows(database)
     measured.numbers.update(
