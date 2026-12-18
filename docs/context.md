@@ -131,6 +131,10 @@ Anything genuinely secret does not go in one — a context file is text an agent
 reads out loud when asked the right question. Credentials belong in
 [the vault](secrets.md).
 
+A file's editors see the text in it that matches a known attack pattern, in the
+file's editor and on a waiting change to it. The warning blocks nothing. See
+[pattern warnings](security.md#pattern-warnings).
+
 ## Recap
 
 - A context file is **standing knowledge written once, bound to many agents**.

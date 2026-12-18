@@ -21,6 +21,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- See the text in a skill or a context file that matches a known attack
+  pattern - an instruction to ignore the agent's instructions, a new role, a
+  credential sent to an address, a hidden HTML comment or invisible characters.
+  The import preview, a skill's page, a context file's editor and a waiting
+  change show the findings to the people who may change the source. They are
+  warnings only: nothing is blocked and nothing is stored (#3574).
 - Use bf16.ai as an OpenAI-compatible provider with a vault key and the
   default endpoint or your own URL. The model picker lists models available
   to that key. Set token prices on the profile to use a spending limit.
