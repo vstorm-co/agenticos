@@ -2,7 +2,7 @@
 title: "Sprachgespräche"
 seo_title: "Sprachgespräche: mit einem veröffentlichten Agent sprechen"
 description: "Einen veröffentlichten Agent anrufen und mit ihm sprechen: Realtime-Modelle, Freigaben im Anruf, Zeitlimits und Budgets, Auflege-Sicherungen, Transkripte als Text."
-source_sha: "531cae3a8bfb"
+source_sha: "0fa28659ab05"
 ---
 
 # Sprachgespräche { #voice-conversations }
@@ -214,6 +214,19 @@ Freigabe wartet, statt zuerst ein Ergebnis zu behaupten. Im Anruf eines
 Besuchers ist von Freigaben keine Rede; stattdessen soll der Agent klar sagen,
 was er in diesem Anruf nicht kann. Der eigene Hinweis zur Stimme des Agents
 folgt darauf.
+
+**Text anderer Autoren.** Ein Text-Run sendet Text, den der Herausgeber des Agents
+nicht geschrieben hat, auf einer niedrigeren Stufe (siehe
+[Autorität von Anweisungen](security.md#instruction-authority)). Eine
+Echtzeitsitzung hat noch keinen Kanal für diese Stufe, deshalb behandelt ein Anruf
+diesen Text anders:
+
+- Projektanweisungen, Skills, Kontextdateien, die Angaben der Person und die
+  Bezeichnungen verbundener Konten bleiben in den Anweisungen des Anrufs, mit der
+  Autorität des Herausgebers. Der Anruf braucht sie für seine Arbeit.
+- Die Anweisungen eines MCP-Servers werden im Anruf weggelassen. Die Tools des
+  Servers bleiben verfügbar. Braucht der Agent in Anrufen eine Regel aus diesen
+  Anweisungen, schreiben Sie sie in die eigenen Anweisungen des Agents.
 
 Über WebRTC wird der Agent zweimal aufgelöst, einmal, um das Angebot zu
 beantworten, und einmal für die Sideband-Verbindung. MCP-Server werden zweimal
