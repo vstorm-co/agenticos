@@ -37,7 +37,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.exceptions import ValidationError as InvalidCaseError
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.audit_log import AppAdminAuditLog
@@ -1558,6 +1558,55 @@ async def _every_shape(db, owner: AuthContext) -> list[Dataset]:
     return rows
 
 
+@pytest.mark.security
+@pytest.mark.parametrize("scope", list(Scope))
+async def test_custom_view_scope_limits_rows_counts_and_shared_tabs(
+    db: AsyncSession, scope: Scope
+) -> None:
+    owner = await _owner(db)
+    rows = await _every_shape(db, owner)
+    ctx = AuthContext(
+        organization_id=owner.organization_id,
+        user_id=owner.user_id,
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid.uuid4(),
+        role_perms=((Perm.DATASETS_VIEW, scope),) if scope is not Scope.NONE else (),
+    )
+    granted = rows[3]  # Somebody else's private dataset.
+    db.add(
+        ResourceGrant(
+            organization_id=ctx.organization_id,
+            subject_user_id=ctx.subject_id,
+            resource_type="dataset",
+            resource_id=granted.id,
+            level=GrantLevel.EDIT.value,
+        )
+    )
+    await db.flush()
+    expected = {
+        row.id for row in rows if row.id == granted.id or _scope_allows(scope, row, ctx.subject_id)
+    }
+    service = DatasetService(db)
+    page = await service.list_readable(ctx)
+    assert page.total == len(expected)
+    assert {row.id for row in page.items} == expected
+    first = await service.list_readable(ctx, limit=1)
+    assert first.total == len(expected)
+    assert len(first.items) == 1
+    assert first.items[0].id in expected
+
+    shared = await service.list_readable(ctx, shared_with_me=True)
+    shared_ids = {
+        row.id
+        for row in rows
+        if row.id in expected
+        and row.owner_user_id != ctx.subject_id
+        and (row.visibility == "org" or row.id == granted.id)
+    }
+    assert {row.id for row in shared.items} == shared_ids
+    assert shared.total == len(shared_ids)
+
+
 async def _admitted(db, owner: AuthContext, predicate: ColumnElement[bool]) -> set[uuid.UUID]:
     return set(
         await db.scalars(
@@ -1607,6 +1656,7 @@ async def test_the_visible_predicate_admits_what_a_shared_scope_or_a_grant_does(
             Dataset.visibility,
             Dataset.id,
             user_id=owner.user_id,
+            scope=Scope.SHARED,
             shared_ids=granted,
         ),
     )

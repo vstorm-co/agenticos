@@ -1402,7 +1402,7 @@ class ConversationService:
             self.db,
             organization_id=organization_id,
             user_id=user_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.PROJECTS_VIEW),
             shared_ids=[] if shared is None else shared,
         )
 

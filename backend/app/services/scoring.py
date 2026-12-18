@@ -1119,12 +1119,12 @@ class ScoringService:
         shared = await visible_resource_ids(
             self.db, ctx, resource_type=DATASET, perm=Perm.DATASETS_VIEW
         )
-        see_all, shared_ids = shared is None, [] if shared is None else shared
+        view_scope, shared_ids = PrincipalService.scope_for(ctx, Perm.DATASETS_VIEW), shared or []
         items, total = await case_score_repo.list_pending(
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=see_all,
+            view_scope=view_scope,
             shared_ids=shared_ids,
             skip=skip,
             limit=limit,
@@ -1133,7 +1133,7 @@ class ScoringService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=see_all,
+            view_scope=view_scope,
             shared_ids=shared_ids,
         )
         reads = await self._reads(ctx, [score for score, _ in items])
@@ -1166,7 +1166,7 @@ class ScoringService:
             organization_id=ctx.organization_id,
             judge_id=judge_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.DATASETS_VIEW),
             shared_ids=[] if shared is None else shared,
         )
         pairs = [

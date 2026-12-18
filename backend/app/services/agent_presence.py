@@ -205,7 +205,7 @@ class AgentPresenceService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW),
             shared_ids=shared or [],
             only_ids=agent_ids,
             limit=len(agent_ids),

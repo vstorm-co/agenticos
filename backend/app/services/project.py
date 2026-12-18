@@ -241,7 +241,7 @@ class ProjectService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.PROJECTS_VIEW),
             shared_ids=[] if shared is None else shared,
             search=search,
             only_ids=await shared_with_group(

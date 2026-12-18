@@ -25,7 +25,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
 from app.core.security import create_artifact_view_token, get_password_hash
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion, ConsentState
@@ -1381,7 +1381,7 @@ class TestAgentFilter:
             (item.id, item.name, item.slug, item.has_avatar, item.avatar_color)
             for item in result.items
         ] == [(agent_id, "Reporter", "reporter", True, 3)]
-        assert agents.await_args.kwargs["see_all"] is False
+        assert agents.await_args.kwargs["view_scope"] is Scope.SHARED
         assert agents.await_args.kwargs["shared_ids"] == shared
 
     async def test_the_listing_passes_the_agent_and_names_each_environment(self) -> None:

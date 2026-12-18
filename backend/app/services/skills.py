@@ -31,7 +31,7 @@ from app.core.exceptions import (
 )
 from app.core.excerpt import excerpt
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext, Perm, Scope
 from app.core.skill_files import (
     MAX_SKILL_FILE_BYTES,
     MAX_SKILL_PACKAGE_BYTES,
@@ -187,7 +187,7 @@ class _ListingScope(TypedDict):
 
     organization_id: UUID
     user_id: UUID
-    see_all: bool
+    view_scope: Scope
     shared_ids: list[UUID]
     shared_with_me: bool
     only_ids: Sequence[UUID] | None
@@ -424,10 +424,6 @@ class SkillService:
         One place for the flat page, the arranged sections and a section's own
         pages, so the three can never disagree about which rows a caller sees.
         """
-        # `None` is `visible_resource_ids` saying the role already reaches every
-        # skill, which is exactly what `see_all` tells the query - so both come
-        # from the one call rather than from the scope being read twice and the
-        # two answers being trusted to agree.
         shared = await visible_resource_ids(
             self.db, ctx, resource_type=SKILL, perm=Perm.SKILLS_VIEW
         )
@@ -446,7 +442,7 @@ class SkillService:
         return _ListingScope(
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.SKILLS_VIEW),
             shared_ids=grant_ids,
             shared_with_me=shared_with_me,
             only_ids=(
@@ -1446,7 +1442,7 @@ class SkillService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.SKILLS_VIEW),
             shared_ids=shared or [],
         )
 

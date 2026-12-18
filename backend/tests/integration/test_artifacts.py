@@ -31,7 +31,7 @@ from app.agents.capabilities.artifacts._toolset import (
 )
 from app.agents.deps import AgentDeps
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Scope
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion
 from app.db.models.audit_log import AppAdminAuditLog
@@ -573,7 +573,7 @@ class TestListing:
             db,
             organization_id=organization.id,
             user_id=user.id,
-            see_all=True,
+            view_scope=Scope.ALL,
             shared_ids=[mine.artifact_id, theirs.artifact_id],
             shared_with_me=True,
         )
@@ -581,7 +581,7 @@ class TestListing:
             db,
             organization_id=organization.id,
             user_id=user.id,
-            see_all=True,
+            view_scope=Scope.ALL,
             shared_ids=[],
             search="quarterly",
         )
@@ -598,16 +598,24 @@ class TestListing:
         colleague = uuid.uuid4()
 
         mine, _ = await artifact_repo.list_visible(
-            db, organization_id=organization.id, user_id=user.id, see_all=False, shared_ids=[]
+            db,
+            organization_id=organization.id,
+            user_id=user.id,
+            view_scope=Scope.SHARED,
+            shared_ids=[],
         )
         theirs, total = await artifact_repo.list_visible(
-            db, organization_id=organization.id, user_id=colleague, see_all=False, shared_ids=[]
+            db,
+            organization_id=organization.id,
+            user_id=colleague,
+            view_scope=Scope.SHARED,
+            shared_ids=[],
         )
         granted, _ = await artifact_repo.list_visible(
             db,
             organization_id=organization.id,
             user_id=colleague,
-            see_all=False,
+            view_scope=Scope.SHARED,
             shared_ids=[published.artifact_id],
         )
 
@@ -627,7 +635,7 @@ class TestListing:
             db,
             organization_id=other.id,
             user_id=user.id,
-            see_all=True,
+            view_scope=Scope.ALL,
             shared_ids=[published.artifact_id],
         )
 
@@ -1439,7 +1447,7 @@ class TestAProjectsApps:
             db,
             organization_id=organization.id,
             user_id=user.id,
-            see_all=True,
+            view_scope=Scope.ALL,
             shared_ids=[],
             project_id=project.id,
         )

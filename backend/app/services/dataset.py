@@ -482,10 +482,9 @@ class DatasetService:
         that run's question - read from the run, so the question itself never
         travels in a URL. A run the caller may not read narrows to nothing.
 
-        Scoped like every shared resource: a role reaching the whole organization
-        lists everything, anyone else their own, the org-visible ones and those
-        shared with them - the set :func:`resolve_access` admits one row at a
-        time. `can_edit` costs one grant query for the page, not one per row.
+        Apply the role's view scope and explicit grants before counting and paging.
+        The shared tab narrows that set to rows shared by others. `can_edit` costs
+        one grant query for the page, not one per row.
         """
         asking = None
         if asked_by_run is not None:
@@ -519,7 +518,7 @@ class DatasetService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.DATASETS_VIEW),
             shared_ids=grant_ids,
             shared_with_me=shared_with_me,
             edit_scope=PrincipalService.scope_for(ctx, Perm.DATASETS_EDIT) if editable else None,

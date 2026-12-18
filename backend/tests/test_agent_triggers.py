@@ -34,7 +34,7 @@ from app.core.exceptions import (
     NotFoundError,
     ValidationError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.agent_run import PartialReason, RunStatus, RunSurface
 from app.schemas.agent_trigger import TriggerAttemptRead, TriggerCreate, TriggerRead, TriggerUpdate
 from app.services.agent_trigger import (
@@ -709,11 +709,11 @@ class TestOrgListing:
             repo.list_for_organization = AsyncMock(
                 return_value=([(_read(), shared_agent), (_read(), shared_agent)], 2)
             )
-            items, total = await service.list_for_organization(_ctx())
+            items, total = await service.list_for_organization(_ctx(OrgRoleName.MEMBER))
         # The grant ids are the *shared* set, combined by the repo with the
         # owned-or-org-visible predicate - not the whole filter.
         assert repo.list_for_organization.call_args.kwargs["shared_ids"] == [reachable]
-        assert repo.list_for_organization.call_args.kwargs["see_all"] is False
+        assert repo.list_for_organization.call_args.kwargs["view_scope"] is Scope.SHARED
         assert repo.list_for_organization.call_args.kwargs["user_id"] == _CALLER
         assert total == 2
         # The row is named with its agent, which a bare trigger does not carry -
@@ -727,7 +727,7 @@ class TestOrgListing:
         assert resolve.await_count == 2
 
     async def test_a_role_that_reaches_every_agent_asks_for_no_predicate(self):
-        """`visible_resource_ids` returning None means "sees all" - `see_all` True."""
+        """The owner reaches all agents without a grant lookup."""
         service = _service()
         with (
             patch(
@@ -738,7 +738,7 @@ class TestOrgListing:
         ):
             repo.list_for_organization = AsyncMock(return_value=([], 0))
             await service.list_for_organization(_ctx())
-        assert repo.list_for_organization.call_args.kwargs["see_all"] is True
+        assert repo.list_for_organization.call_args.kwargs["view_scope"] is Scope.ALL
         assert repo.list_for_organization.call_args.kwargs["shared_ids"] == []
 
     async def test_a_caller_with_no_grants_still_reads_owned_and_org_visible(self):
@@ -755,11 +755,10 @@ class TestOrgListing:
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
         ):
             repo.list_for_organization = AsyncMock(return_value=([], 0))
-            await service.list_for_organization(_ctx())
-        # The repo is called - not skipped - with an empty shared set and see_all
-        # false, so it applies the owned-or-org-visible predicate.
+            await service.list_for_organization(_ctx(OrgRoleName.MEMBER))
+        # An empty grant list still includes owned and organization-visible agents.
         repo.list_for_organization.assert_awaited_once()
-        assert repo.list_for_organization.call_args.kwargs["see_all"] is False
+        assert repo.list_for_organization.call_args.kwargs["view_scope"] is Scope.SHARED
         assert repo.list_for_organization.call_args.kwargs["shared_ids"] == []
 
 

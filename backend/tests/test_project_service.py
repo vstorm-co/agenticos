@@ -18,7 +18,7 @@ from pydantic_ai_backends.workspaces import StateWorkspaceBackend
 
 from app.agents.capabilities.sandbox._capped import CappedStateBackend
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.project import Project
 from app.db.models.resource_grant import Visibility
 from app.schemas.project import ProjectCreate, ProjectUpdate
@@ -405,7 +405,7 @@ class TestListing:
         ):
             page = await service.list_projects(_ctx(), search="lau")
 
-        assert listed.await_args.kwargs["see_all"] is True
+        assert listed.await_args.kwargs["view_scope"] is Scope.ALL
         first, second, third = page.items
         assert first.has_unread_chats and not second.has_unread_chats
         assert (third.default_agent_id, third.default_agent_name) == (None, None)

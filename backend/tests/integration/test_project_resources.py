@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Scope
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact
 from app.db.models.project_resource import ProjectResource
@@ -162,7 +162,7 @@ async def test_registry_filters_count_before_paging_and_preserve_visibility(db: 
     args = {
         "organization_id": org.id,
         "user_id": reader.id,
-        "see_all": False,
+        "view_scope": Scope.SHARED,
         "shared_ids": [],
         "skip": 0,
         "limit": 1,

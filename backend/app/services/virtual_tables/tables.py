@@ -238,7 +238,7 @@ class TableOperations(Operations):
         where = virtual_table_repo.visible_tables_where(
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.TABLES_VIEW),
             shared_ids=shared or [],
             managed_ids=managed,
             excluded_ids=excluded,
@@ -283,7 +283,7 @@ class TableOperations(Operations):
             where=virtual_table_repo.visible_tables_where(
                 organization_id=ctx.organization_id,
                 user_id=ctx.subject_id,
-                see_all=shared is None,
+                view_scope=PrincipalService.scope_for(ctx, Perm.TABLES_VIEW),
                 shared_ids=shared or [],
                 managed_ids=managed,
                 excluded_ids=excluded,

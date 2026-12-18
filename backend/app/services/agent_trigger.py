@@ -688,7 +688,7 @@ class AgentTriggerService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.user_id,
-            see_all=visible is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW),
             shared_ids=visible or [],
             trigger_ids=trigger_ids,
         )
@@ -777,7 +777,7 @@ class AgentTriggerService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.user_id,
-            see_all=visible is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW),
             shared_ids=visible or [],
             skip=skip,
             limit=limit,

@@ -1685,19 +1685,15 @@ class AgentRegistryService:
 
     async def _visible_scope(
         self, ctx: AuthContext, *, shared_with_me: bool
-    ) -> tuple[bool, list[UUID]]:
-        """Whether the caller's role reaches every agent, and the ids granted to them."""
-        # `None` is `visible_resource_ids` saying the role already reaches every
-        # agent, which is exactly what `see_all` tells the query - so both come
-        # from the one call rather than from the scope being read twice and the
-        # two answers being trusted to agree.
+    ) -> tuple[Scope, list[UUID]]:
+        """The caller's view scope and the grants needed for the selected listing."""
         shared = await visible_resource_ids(
             self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW
         )
         if shared is not None:
-            return False, shared
+            return PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW), shared
         if not shared_with_me:
-            return True, []
+            return Scope.ALL, []
         # A role that reaches everything never looks its grants up - but
         # "shared with me" is a question about grants and visibility, not
         # reach, and without them a Builder's answer would degenerate into
@@ -1709,16 +1705,16 @@ class AgentRegistryService:
             resource_type=AGENT.key,
             minimum_level=GrantLevel.USE_ONLY,
         )
-        return True, grant_ids
+        return Scope.ALL, grant_ids
 
     async def any_visible(self, ctx: AuthContext) -> bool:
         """Whether the caller sees at least one agent: the listing's own scope, one row of it."""
-        see_all, grant_ids = await self._visible_scope(ctx, shared_with_me=False)
+        view_scope, grant_ids = await self._visible_scope(ctx, shared_with_me=False)
         agents, _total = await agent_repo.list_visible(
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=see_all,
+            view_scope=view_scope,
             shared_ids=grant_ids,
             limit=1,
         )
@@ -1743,7 +1739,7 @@ class AgentRegistryService:
                 self.db,
                 organization_id=ctx.organization_id,
                 user_id=ctx.subject_id,
-                see_all=grants is None,
+                view_scope=PrincipalService.scope_for(ctx, Perm.AGENTS_RUN),
                 shared_ids=grants or [],
                 after=cursor,
             )
@@ -1772,7 +1768,7 @@ class AgentRegistryService:
 
         Scoped exactly like `list_agents` and unaffected by its filter and paging.
         """
-        see_all, grant_ids = await self._visible_scope(ctx, shared_with_me=shared_with_me)
+        view_scope, grant_ids = await self._visible_scope(ctx, shared_with_me=shared_with_me)
         archive_ids = (
             await visible_resource_ids(
                 self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_CONFIGURATION
@@ -1784,7 +1780,7 @@ class AgentRegistryService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=see_all,
+            view_scope=view_scope,
             shared_ids=grant_ids,
             shared_with_me=shared_with_me,
             include_archived=include_archived,
@@ -1827,7 +1823,7 @@ class AgentRegistryService:
         norm_tags = normalize_labels_query(list(tags), max_items=MAX_TAGS)
         if norm_categories is None or norm_tags is None:
             return [], 0
-        see_all, grant_ids = await self._visible_scope(ctx, shared_with_me=shared_with_me)
+        view_scope, grant_ids = await self._visible_scope(ctx, shared_with_me=shared_with_me)
         archive_ids = (
             await visible_resource_ids(
                 self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_CONFIGURATION
@@ -1847,7 +1843,7 @@ class AgentRegistryService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=see_all,
+            view_scope=view_scope,
             shared_ids=grant_ids,
             shared_with_me=shared_with_me,
             include_archived=include_archived,

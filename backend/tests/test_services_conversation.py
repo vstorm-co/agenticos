@@ -14,7 +14,7 @@ from pydantic_ai.messages import ModelMessagesTypeAdapter, ModelRequest, SystemP
 
 from app.agents.failures import ASK_ALL_OWNER_LOST_CONFIGURATION
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext, Perm, Scope
 from app.db.models.conversation import ToolCall
 from app.repositories import conversation_repo, conversation_share_repo
 from app.repositories.conversation import RunOutcome
@@ -1083,7 +1083,7 @@ class TestConversationServiceListConversations:
 
         assert found == [project]
         members.get_active.assert_not_awaited()
-        assert projects.visible_ids.call_args.kwargs["see_all"] is True
+        assert projects.visible_ids.call_args.kwargs["view_scope"] is Scope.ALL
 
     @pytest.mark.anyio
     async def test_a_context_without_a_role_reaches_no_project(self, service: ConversationService):

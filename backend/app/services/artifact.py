@@ -1813,12 +1813,15 @@ async def list_for_run_with(
     )
     if reader is None:
         return ArtifactListing(items=[], total=0)
-    see_all, shared_ids = False, []
+    view_scope, shared_ids = Scope.NONE, []
     if not room:
         shared = await visible_resource_ids(
             db, reader, resource_type=ARTIFACT, perm=Perm.ARTIFACTS_VIEW
         )
-        see_all, shared_ids = shared is None, shared or []
+        view_scope, shared_ids = (
+            PrincipalService.scope_for(reader, Perm.ARTIFACTS_VIEW),
+            shared or [],
+        )
     items, total = await artifact_repo.list_for_agent(
         db,
         organization_id=organization_id,
@@ -1826,7 +1829,7 @@ async def list_for_run_with(
         environment_id=environment_id,
         reader_id=reader_user_id,
         room=room,
-        see_all=see_all,
+        view_scope=view_scope,
         shared_ids=shared_ids,
         limit=limit,
     )
@@ -2686,12 +2689,12 @@ class ArtifactService:
             updated_at=artifact.updated_at,
         )
 
-    async def _visibility(self, ctx: AuthContext) -> tuple[bool, list[UUID]]:
-        """Whether the caller's role reaches every artifact, and which ones are shared with it."""
+    async def _visibility(self, ctx: AuthContext) -> tuple[Scope, list[UUID]]:
+        """The caller's artifact view scope and explicit grants."""
         shared = await visible_resource_ids(
             self.db, ctx, resource_type=ARTIFACT, perm=Perm.ARTIFACTS_VIEW
         )
-        return shared is None, [] if shared is None else shared
+        return PrincipalService.scope_for(ctx, Perm.ARTIFACTS_VIEW), shared or []
 
     async def list_readable(
         self,
@@ -2722,7 +2725,7 @@ class ArtifactService:
         """
         if project_id is not None:
             await ProjectService(self.db).get(ctx, project_id)
-        see_all, grant_ids = await self._visibility(ctx)
+        view_scope, grant_ids = await self._visibility(ctx)
         edit_ids = (
             await visible_resource_ids(
                 self.db, ctx, resource_type=ARTIFACT, perm=Perm.ARTIFACTS_EDIT
@@ -2730,7 +2733,7 @@ class ArtifactService:
             if include_archived
             else None
         )
-        if shared_with_me and see_all:
+        if shared_with_me and view_scope is Scope.ALL:
             grant_ids = await resource_grant_repo.list_shared_ids(
                 self.db,
                 organization_id=ctx.organization_id,
@@ -2741,7 +2744,7 @@ class ArtifactService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=see_all,
+            view_scope=view_scope,
             shared_ids=grant_ids,
             shared_with_me=shared_with_me,
             include_archived=include_archived,
@@ -2785,12 +2788,12 @@ class ArtifactService:
 
     async def publishing_agents(self, ctx: AuthContext) -> ArtifactAgentList:
         """The agents behind the artifacts this caller may open - the list's agent filter."""
-        see_all, grant_ids = await self._visibility(ctx)
+        view_scope, grant_ids = await self._visibility(ctx)
         agents = await artifact_repo.publishing_agents(
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=see_all,
+            view_scope=view_scope,
             shared_ids=grant_ids,
         )
         return ArtifactAgentList(

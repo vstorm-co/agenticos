@@ -193,7 +193,7 @@ class OrganizationSecretService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.SECRETS_VIEW),
             shared_ids=[] if shared is None else shared,
             purposes=purposes,
         )

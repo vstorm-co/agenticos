@@ -22,7 +22,7 @@ import pytest
 from sqlalchemy.exc import DBAPIError
 
 from app.core.exceptions import DatabaseError, NotFoundError, RateLimitError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
 from app.core.security import create_artifact_view_token, verify_special_token
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion
 from app.db.models.resource_grant import Visibility
@@ -476,7 +476,7 @@ class TestListing:
         ):
             result = await _service().list_readable(ctx)
         assert result.total == 0
-        assert listing.await_args.kwargs["see_all"] is True
+        assert listing.await_args.kwargs["view_scope"] is Scope.ALL
 
     async def test_a_project_s_apps_are_asked_for_only_once_the_project_is_seen(self) -> None:
         """A project the caller cannot see answers 404, as opening it does, rather

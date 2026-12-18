@@ -40,7 +40,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.agent import AgentKind, AgentStatus
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import GrantLevel, Visibility
@@ -763,7 +763,7 @@ class TestList:
             await AgentRegistryService(_db()).list_agents(ctx)
 
         assert shared_ids.await_count == 0
-        assert list_visible.call_args.kwargs["see_all"] is True
+        assert list_visible.call_args.kwargs["view_scope"] is Scope.ALL
         assert list_visible.call_args.kwargs["shared_ids"] == []
 
     @pytest.mark.anyio
@@ -855,7 +855,7 @@ class TestList:
             )
 
         assert shared_ids.call_args.kwargs["minimum_level"] is GrantLevel.READ
-        assert list_visible.call_args.kwargs["see_all"] is False
+        assert list_visible.call_args.kwargs["view_scope"] is Scope.SHARED
         assert list_visible.call_args.kwargs["shared_ids"] == [shared]
         assert list_visible.call_args.kwargs["include_archived"] is True
         assert (list_visible.call_args.kwargs["skip"], list_visible.call_args.kwargs["limit"]) == (
@@ -887,7 +887,7 @@ class TestList:
             await AgentRegistryService(_db()).list_agents(ctx, shared_with_me=True)
 
         assert shared_ids.await_count == 1
-        assert list_visible.call_args.kwargs["see_all"] is True
+        assert list_visible.call_args.kwargs["view_scope"] is Scope.ALL
         assert list_visible.call_args.kwargs["shared_with_me"] is True
         assert list_visible.call_args.kwargs["shared_ids"] == [granted]
 
@@ -910,7 +910,7 @@ class TestList:
             await AgentRegistryService(_db()).list_agents(ctx, shared_with_me=True)
 
         assert shared_ids.await_count == 1
-        assert list_visible.call_args.kwargs["see_all"] is False
+        assert list_visible.call_args.kwargs["view_scope"] is Scope.SHARED
         assert list_visible.call_args.kwargs["shared_with_me"] is True
         assert list_visible.call_args.kwargs["shared_ids"] == [granted]
 
@@ -935,7 +935,7 @@ class TestList:
         assert labels == (["sales"], ["eu"])
         assert list_labels.call_args.kwargs["organization_id"] == ctx.organization_id
         assert list_labels.call_args.kwargs["user_id"] == ctx.subject_id
-        assert list_labels.call_args.kwargs["see_all"] is False
+        assert list_labels.call_args.kwargs["view_scope"] is Scope.SHARED
         assert list_labels.call_args.kwargs["shared_ids"] == [granted]
         assert list_labels.call_args.kwargs["shared_with_me"] is False
         assert list_labels.call_args.kwargs["include_archived"] is True
@@ -957,7 +957,7 @@ class TestList:
         ):
             await AgentRegistryService(_db()).list_labels(ctx, shared_with_me=True)
 
-        assert list_labels.call_args.kwargs["see_all"] is True
+        assert list_labels.call_args.kwargs["view_scope"] is Scope.ALL
         assert list_labels.call_args.kwargs["shared_with_me"] is True
         assert list_labels.call_args.kwargs["shared_ids"] == [granted]
 
