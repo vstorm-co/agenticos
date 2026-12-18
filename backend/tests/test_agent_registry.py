@@ -326,6 +326,51 @@ class TestSlugify:
 
 
 class TestGet:
+    @pytest.mark.security
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("role", [OrgRoleName.VIEWER, OrgRoleName.MEMBER, OrgRoleName.OPERATOR])
+    async def test_publications_distinguish_discovery_from_configuration(self, role: str) -> None:
+        ctx = _ctx(role)
+        agent = _agent(ctx, owner_user_id=uuid.uuid4(), visibility=Visibility.ORG.value)
+        service = AgentRegistryService(_db())
+        with (
+            patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
+            patch(
+                "app.services.access.resource_grant_repo.get_level",
+                new=AsyncMock(return_value=None),
+            ) as grants,
+        ):
+            assert await service.publication_access(ctx, agent.id) == (agent, False)
+            agent.status = AgentStatus.ARCHIVED.value
+            with pytest.raises(NotFoundError):
+                await service.publication_access(ctx, agent.id)
+            grants.return_value = GrantLevel.READ
+            assert await service.publication_access(ctx, agent.id) == (agent, True)
+            grants.return_value = None
+            agent.status = AgentStatus.DRAFT.value
+            agent.visibility = Visibility.PRIVATE.value
+            if role == OrgRoleName.OPERATOR:
+                # Operators can discover even private agents, but cannot read their settings.
+                assert await service.publication_access(ctx, agent.id) == (agent, False)
+            else:
+                with pytest.raises(NotFoundError):
+                    await service.publication_access(ctx, agent.id)
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_configuration_only_key_keeps_full_publication_details(self) -> None:
+        from dataclasses import replace
+
+        ctx = replace(
+            _ctx(), api_key_id=uuid.uuid4(), key_scopes=frozenset({Perm.AGENTS_CONFIGURATION})
+        )
+        agent = _agent(ctx)
+        with patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)):
+            assert await AgentRegistryService(_db()).publication_access(ctx, agent.id) == (
+                agent,
+                True,
+            )
+
     @pytest.mark.anyio
     async def test_a_forbidden_agent_is_indistinguishable_from_a_missing_one(self):
         """Otherwise the error message becomes an oracle for enumerating agent ids.

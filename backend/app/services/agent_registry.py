@@ -1558,6 +1558,20 @@ class AgentRegistryService:
                 details={"agent_id": agent.id, "reason": "architect_admin_only"},
             )
 
+    async def publication_access(self, ctx: AuthContext, agent_id: UUID) -> tuple[Agent, bool]:
+        """Resolve publication visibility and whether the caller can read settings.
+
+        Configuration-only keys retain access. Discovery follows the public card's
+        archive rule and never grants access to the settings behind a channel.
+        """
+        try:
+            return await self.get(ctx, agent_id, perm=Perm.AGENTS_CONFIGURATION), True
+        except NotFoundError:
+            agent = await self.get(ctx, agent_id, perm=Perm.AGENTS_VIEW)
+            if agent.status == AgentStatus.ARCHIVED.value:
+                raise
+            return agent, False
+
     async def may_view_configuration(self, ctx: AuthContext, agent: Agent) -> bool:
         """Configuration authority is independent of permission to chat."""
         if agent.workflow_id is not None:

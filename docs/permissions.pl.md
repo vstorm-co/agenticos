@@ -1,5 +1,5 @@
 ---
-source_sha: "456626065bda"
+source_sha: "763ed5aa7b06"
 ---
 
 # Uprawnienia { #permissions }
@@ -784,6 +784,8 @@ Administracja instalacją przez MCP wymaga bieżącej flagi administratora aplik
 ## Profile agentów i konfiguracja { #agent-profiles-and-configuration }
 
 `agents:view` pozwala odnaleźć agenta i odczytać publiczne metadane czatu. Nie udostępnia instrukcji, szkiców spec, powiązań narzędzi, eksportów ani historii wersji. `GET /agents/{id}/card` zwraca nazwę, opis, avatar, opublikowane wiadomości początkowe i flagi dostępu wywołującego. Konsola montuje Builder dopiero po potwierdzeniu dostępu do konfiguracji; pozostali widzą profil publiczny oraz, jeśli mają uprawnienie, przycisk otwarcia czatu.
+
+Na listach kanałów i widżetów (`GET /agents/{id}/exposures` i `GET /agents/{id}/embeds`) osoby z samym prawem podglądu widzą wyłącznie platformę kanału lub typ widżetu oraz informację, czy dana publikacja jest aktywna. Dane bota, prompty, narzędzia, ustawienia obserwacji, klucze widżetów i kontekst wymagają dostępu do konfiguracji. Tylko osoby z takim dostępem mogą wyświetlić publikacje zarchiwizowanych agentów.
 
 `agents:configuration` pozwala czytać zapisaną konfigurację. Właściciele, administratorzy i builderzy mają zakres `ALL`; pozostałe role wbudowane mają `OWN`. Grant `use_only`, dostępny tylko dla agentów, pozwala odnaleźć agenta i korzystać z czatu bez konfiguracji. Istniejący `read` pozwala czytać konfigurację, `use` dodatkowo korzystać z czatu, a `edit` także edytować. Granty bezpośrednie i grupowe łączą się: `read` razem z `use_only` zachowuje obie czynności. Dialog domyślnie udostępnia nowego agenta jako Can use (`use_only`); Can view configuration odpowiada `use`. Istniejące udostępnienia tylko do odczytu mają osobną etykietę.
 

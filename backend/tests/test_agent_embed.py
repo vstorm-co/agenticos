@@ -22,12 +22,14 @@ from pydantic import TypeAdapter, ValidationError
 
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, RateLimitError
+from app.core.permissions import AuthContext, OrgRoleName
 from app.core.vault import VaultScope, rewrap, seal_fields
 from app.db.models.agent_run import RunSurface
 from app.repositories import conversation_repo
 from app.schemas.agent_embed import (
     EmbedConfig,
     EmbedCreate,
+    EmbedList,
     EmbedUpdate,
     EmbedVariable,
     WidgetConfig,
@@ -87,6 +89,32 @@ def _embed(**overrides):
 def _service(embed=None) -> AgentEmbedService:
     service = AgentEmbedService(MagicMock())
     return service
+
+
+@pytest.mark.security
+@pytest.mark.anyio
+@pytest.mark.parametrize("configured", [True, False])
+async def test_widget_discovery_withholds_keys_and_context(configured: bool) -> None:
+    embed = _embed(context="internal", created_at=_AT, updated_at=_AT)
+    ctx = AuthContext(
+        user_id=uuid.uuid4(), organization_id=embed.organization_id, role=OrgRoleName.VIEWER
+    )
+    service = _service()
+    with (
+        patch.object(
+            service.agents,
+            "publication_access",
+            new=AsyncMock(return_value=(MagicMock(id=embed.agent_id), configured)),
+        ),
+        patch(f"{MODULE}.agent_embed_repo.list_for_agent", new=AsyncMock(return_value=[embed])),
+    ):
+        items = await service.list_for_agent(ctx, embed.agent_id)
+    row = EmbedList(items=items, total=1).model_dump(mode="json")["items"][0]
+    if configured:
+        assert row["context"] == "internal"
+        assert row["public_key"] == embed.public_key
+    else:
+        assert row == {"kind": "widget", "is_active": True}
 
 
 @contextmanager

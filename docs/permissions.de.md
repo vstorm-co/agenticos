@@ -1,5 +1,5 @@
 ---
-source_sha: "456626065bda"
+source_sha: "763ed5aa7b06"
 ---
 
 # Berechtigungen { #permissions }
@@ -849,6 +849,8 @@ Installationsadministration über MCP erfordert das aktuelle Anwendungsadministr
 ## Agent-Profile und Konfiguration { #agent-profiles-and-configuration }
 
 `agents:view` erlaubt die Suche nach einem Agent und seinen öffentlichen Chat-Metadaten. Anweisungen, Spec-Entwürfe, Tool-Bindungen, Exporte und Versionsverlauf sind nicht enthalten. `GET /agents/{id}/card` liefert Namen, Beschreibung, Avatar, veröffentlichte Einstiegsnachrichten und aufruferspezifische Zugriffsflags. Die Konsole lädt den Builder erst nach erlaubtem Konfigurationszugriff; andere Leser sehen das öffentliche Profil und bei entsprechender Berechtigung die Aktion zum Öffnen des Chats.
+
+Die Listen der Kanäle und Widgets (`GET /agents/{id}/exposures` und `GET /agents/{id}/embeds`) zeigen Personen mit reinem Lesezugriff auf das öffentliche Profil nur die Kanalplattform oder den Widget-Typ und den Aktivitätsstatus der jeweiligen Veröffentlichung. Bot-Identitäten, Prompts, Werkzeuge, Beobachtungseinstellungen, Widget-Schlüssel und Kontext erfordern Zugriff auf die Konfiguration. Nur mit diesem Zugriff lassen sich die Veröffentlichungen archivierter Agenten auflisten.
 
 `agents:configuration` liest gespeicherte Konfiguration. Owner, Admins und Builder haben `ALL`; andere eingebaute Rollen haben `OWN`. Der nur für Agents verfügbare Grant `use_only` erlaubt Suche und Chat ohne Konfiguration. Bestehende Grants `read` lesen Konfiguration, `use` erlaubt zusätzlich Chat und `edit` auch Änderungen. Direkte und Gruppen-Grants werden kombiniert: `read` mit `use_only` behält beide Aktionen. Neue Agent-Freigaben verwenden standardmäßig Can use (`use_only`); Can view configuration verwendet `use`. Bestehende reine Lesefreigaben behalten eine eigene Bezeichnung.
 

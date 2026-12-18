@@ -1,5 +1,5 @@
 ---
-source_sha: "456626065bda"
+source_sha: "763ed5aa7b06"
 ---
 
 # Permisos { #permissions }
@@ -810,6 +810,8 @@ La administración de la instalación mediante MCP requiere el indicador vigente
 ## Perfiles de agents y configuración { #agent-profiles-and-configuration }
 
 `agents:view` permite descubrir un agent y sus metadatos públicos de chat. No permite leer instrucciones, borradores de spec, enlaces de herramientas, exportaciones ni historial de versiones. `GET /agents/{id}/card` devuelve nombre, descripción, avatar, mensajes iniciales publicados y permisos del solicitante. La consola monta el Builder solo cuando se permite leer la configuración; los demás lectores ven el perfil público y, si tienen permiso, la acción para abrir el chat.
+
+En las listas de canales y widgets (`GET /agents/{id}/exposures` y `GET /agents/{id}/embeds`), quienes solo pueden consultar el perfil público ven únicamente la plataforma del canal o el tipo de widget y si cada publicación está activa. Las identidades de los bots, los prompts, las herramientas, los ajustes de observación, las claves de los widgets y el contexto requieren acceso a la configuración. Solo quienes tienen ese acceso pueden consultar las publicaciones de agentes archivados.
 
 `agents:configuration` permite leer configuración almacenada. Propietarios, administradores y builders tienen `ALL`; los demás roles incorporados tienen `OWN`. La concesión `use_only`, exclusiva de agents, permite descubrimiento y chat sin configuración. Las concesiones existentes `read` leen configuración, `use` también permite chat y `edit` permite además cambios. Las concesiones directas y de grupo se combinan: `read` junto con `use_only` conserva ambas acciones. El diálogo usa Can use (`use_only`) por defecto para nuevos destinatarios; Can view configuration utiliza `use`. Las concesiones existentes de solo lectura mantienen una etiqueta explícita.
 

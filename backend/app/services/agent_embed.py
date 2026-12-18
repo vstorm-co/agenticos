@@ -58,6 +58,7 @@ from app.schemas.agent_embed import (
     EmbedConfig,
     EmbedCreate,
     EmbedRead,
+    EmbedSummary,
     EmbedUpdate,
     EmbedVariable,
     PageConfig,
@@ -174,17 +175,19 @@ class AgentEmbedService:
         self.db = db
         self.agents = AgentRegistryService(db)
 
-    async def list_for_agent(self, ctx: AuthContext, agent_id: UUID) -> list[EmbedRead]:
-        """Every widget publishing one agent.
-
-        Needs only `agents:view`: where an agent answers is part of what it is,
-        and hiding it from somebody who can already read the agent would make
-        the Builder lie by omission.
-        """
-        agent = await self.agents.get(ctx, agent_id, perm=Perm.AGENTS_VIEW)
+    async def list_for_agent(
+        self, ctx: AuthContext, agent_id: UUID
+    ) -> list[EmbedRead | EmbedSummary]:
+        """List widget kinds without disclosing keys, context or settings to discovery readers."""
+        agent, configured = await self.agents.publication_access(ctx, agent_id)
         rows = await agent_embed_repo.list_for_agent(
             self.db, agent_id=agent.id, organization_id=ctx.organization_id
         )
+        if not configured:
+            return [
+                EmbedSummary.model_validate({"kind": row.kind, "is_active": row.is_active})
+                for row in rows
+            ]
         return [self._read(row) for row in rows]
 
     async def create(self, ctx: AuthContext, data: EmbedCreate) -> EmbedRead:
