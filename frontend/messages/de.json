@@ -22237,7 +22237,7 @@
       },
       "outlook_message_mark": {
         "name": "Nachricht markieren",
-        "description": "Einer Nachricht im Outlook-Postfach der Organisation Kategorien hinzufügen, sie als gelesen markieren oder in einen Ordner verschieben."
+        "description": "Einer Nachricht im Outlook-Postfach der Organisation Kategorien hinzufügen, sie als gelesen oder ungelesen markieren oder in einen Ordner verschieben."
       },
       "slack_channels_find": {
         "name": "Kanäle finden",
@@ -24396,6 +24396,10 @@
           },
           "mark_read": {
             "title": "Als gelesen markieren"
+          },
+          "mark_unread": {
+            "title": "Als ungelesen markieren",
+            "description": "Schalten Sie zuerst „Als gelesen markieren“ aus. Lassen Sie beide Optionen ausgeschaltet, um den Lesestatus beizubehalten."
           },
           "move_to_folder": {
             "title": "In Ordner verschieben",

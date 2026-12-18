@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.127.0] - 2026-12-18
+
 ### Security
 
 - Operators can restrict remote MCP servers by deployment and organization,
@@ -30,6 +32,9 @@ Two things are versioned separately from this file and worth knowing about:
 - Use bf16.ai as an OpenAI-compatible provider with a vault key and the
   default endpoint or your own URL. The model picker lists models available
   to that key. Set token prices on the profile to use a spending limit.
+- **Outlook workflows** can mark a message as unread before moving it. Enable
+  **Mark as unread** on **Mark a message**. Existing workflows keep their
+  previous behaviour.
 - Hide an MCP server tool's calls from people who may not configure its agent,
   as already possible for built-in tools. The eye beside each tool in the
   server's settings, or `tool_ui_visibility` on an organization MCP binding,
@@ -25340,7 +25345,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.126.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.127.0...HEAD
+[1.127.0]: https://github.com/vstorm-co/agenticos/compare/v1.126.0...v1.127.0
 [1.126.0]: https://github.com/vstorm-co/agenticos/compare/v1.125.0...v1.126.0
 [1.125.0]: https://github.com/vstorm-co/agenticos/compare/v1.124.0...v1.125.0
 [1.124.0]: https://github.com/vstorm-co/agenticos/compare/v1.123.2...v1.124.0
