@@ -106,10 +106,10 @@ entries:
         shows: An operator lacks models:manage, which a custom base_url requires.
   - id: M-PLT-006
     principal: P-BUILDER
-    resource: same listing with connections:manage and no models:manage
+    resource: same listing with models:manage and no vault key
     action: list provider models from a custom endpoint
     entry_point: GET /api/v1/providers/{provider}/models?base_url=...
-    expected: authorization_error
+    expected: invalid_input
     source:
       - R-063
     pinned_as: current
@@ -119,7 +119,7 @@ entries:
     verified_by: agent:platform-matrix-verifier
     evidence:
       - ref: backend/app/api/routes/v1/model_providers.py:513
-        shows: Managing connections alone cannot authorize a custom model endpoint.
+        shows: A builder passes the model gate. Listing this endpoint still requires a key.
   - id: M-PLT-007
     principal: P-ADMIN
     resource: group a directory mapping places people in as admin
@@ -746,7 +746,7 @@ entries:
         shows: An operator holds runs:view.
   - id: M-PLT-043
     principal: P-BUILDER
-    resource: new model profile with custom prices (builder holds connections:manage, not budgets:manage)
+    resource: new model profile with custom prices (builder holds models:manage, not budgets:manage)
     action: set custom prices
     entry_point: ModelProfileService.create_profile
     expected: authorization_error

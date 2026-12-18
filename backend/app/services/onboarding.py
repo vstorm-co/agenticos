@@ -80,7 +80,7 @@ class OnboardingService:
         setup_agent = await self._setup_agent(ctx) if not agents else None
         starter_ready = (
             setup_agent is not None
-            and not PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
+            and not PrincipalService.holds(ctx, Perm.MODELS_MANAGE)
             and policy.hide_models
             and policy.default_model_profile_id is not None
             and (setup_agent.shipped_template or {}).get("key") == STARTER
@@ -360,7 +360,7 @@ class OnboardingService:
     async def member_chat_model(self, ctx: AuthContext, agent: Agent) -> UUID | None:
         """A centrally chosen model for the model-independent starter in member chat."""
         if (
-            PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
+            PrincipalService.holds(ctx, Perm.MODELS_MANAGE)
             or (agent.shipped_template or {}).get("key") != STARTER
         ):
             return None

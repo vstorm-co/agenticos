@@ -1913,7 +1913,7 @@
       "agentModel": "Model van de agent",
       "chooseProvider": "Een provider kiezen",
       "model": "Model",
-      "needsConnectionsManage": "Een ander model kiezen vereist een recht dat je niet hebt. Iemand die de koppelingen van deze organisatie mag beheren, kan het wijzigen.",
+      "needsModelsManage": "Alleen wie de modellen van deze organisatie mag beheren, kan een ander model kiezen.",
       "noProviderKey": "Nog geen {provider}-sleutel in de vault.",
       "notAChatModel": "{model} is geen chatmodel, dus dit gesprek kan er niet op draaien. Kies een ander model.",
       "modelHasNoKey": "{model} is opgeslagen zonder sleutel, dus dit gesprek kan er niet op draaien. Geef het eerst een sleutel in het modelpaneel van een agent.",

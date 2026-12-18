@@ -113,12 +113,12 @@ class ShippedAgentService:
         """Whether this person can give a setup candidate its model themselves.
 
         The rule the console's setup card offers its connection choices by:
-        managing the organization's connections and editing the agent. The
+        managing model profiles and editing the agent. The
         Architect is also the organization's assistant, which only `org:settings`
         changes. Everybody else is pointed at an administrator instead.
         """
         if not (
-            PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
+            PrincipalService.holds(ctx, Perm.MODELS_MANAGE)
             and PrincipalService.holds(ctx, Perm.AGENTS_EDIT)
         ):
             return False

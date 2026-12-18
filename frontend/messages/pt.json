@@ -1913,7 +1913,7 @@
       "agentModel": "Modelo do agente",
       "chooseProvider": "Escolha um provedor",
       "model": "Modelo",
-      "needsConnectionsManage": "Escolher outro modelo exige uma permissão que você não tem. Alguém que possa gerenciar as conexões desta organização pode alterá-lo.",
+      "needsModelsManage": "Apenas quem pode gerir os modelos desta organização pode escolher outro modelo.",
       "noProviderKey": "Ainda não há chave de {provider} no cofre.",
       "notAChatModel": "{model} não é um modelo de chat, então esta conversa não pode ser executada nele. Escolha outro modelo.",
       "modelHasNoKey": "{model} está salvo sem chave, então esta conversa não pode ser executada nele. Primeiro adicione uma chave no painel de modelo de um agente.",

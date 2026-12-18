@@ -1,5 +1,5 @@
 ---
-source_sha: "256bd23a5391"
+source_sha: "436c60de5e4e"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -212,7 +212,7 @@ ein anderes Profil.
 
 `models:manage` ist damit die Befugnis, jeden Agent auf einem Modell
 umzustellen, auch Agents, die Sie nicht bearbeiten dürfen: ein neuer Endpunkt
-erhält ihre Anfragen ab dem nächsten Run. Nur Owner und Admin haben sie; eine
+erhält ihre Anfragen ab dem nächsten Run. Owner, Admin und Builder haben sie. Eine
 [benutzerdefinierte Rolle](permissions.md#custom-roles) kann sie den Personen geben, die die
 Modelle der Organisation verwalten.
 
@@ -552,7 +552,7 @@ Chatkataloge zeigen alle chatfähigen Einträge, statt die Liste unbemerkt auf 1
 
 Im Einrichtungsgespräch kann der Anwendungsadministrator die KI-Frage mit **My subscription** beantworten und sich mit einem Claude- oder ChatGPT-Abonnement anmelden, das er bereits bezahlt. Das ist optional, wird ausgeblendet, wenn das Deployment kein Abonnement-Gateway hat, und das Konto bleibt persönlich: Es konfiguriert nicht das gemeinsame Startmodell der Organisation. Der Start eines Mitglieds hat keinen Abonnementschritt; Mitglieder verbinden ihre eigenen Konten unter **Einstellungen → Abonnements**.
 
-Mit `connections:manage` kannst du in einer neuen Organisation den integrierten AgenticOS nutzen, indem du ein eigenes Chatmodell auswählst. Dabei gelten die mitgelieferten Einstellungen; das gemeinsame Modell und unveröffentlichte Änderungen im Builder bleiben unverändert. Ohne diese Berechtigung zeigt die Auswahl das verwendete Modell und sagt, dass es jemand ändern kann, der die Verbindungen der Organisation verwalten darf. Ohne ein Chatmodell oder ein für die Organisation konfiguriertes Modell bleibt die Einrichtungskarte sichtbar und sagt allen, die kein Modell verbinden dürfen, dass ein Administrator eines für das Team verbindet. Andere Agenten müssen vor einem normalen Chat weiterhin veröffentlicht werden.
+Mit `models:manage` kannst du in einer neuen Organisation den integrierten AgenticOS nutzen, indem du ein eigenes Chatmodell auswählst. Dabei gelten die mitgelieferten Einstellungen; das gemeinsame Modell und unveröffentlichte Änderungen im Builder bleiben unverändert. Ohne diese Berechtigung zeigt die Auswahl das verwendete Modell und sagt, dass es jemand ändern kann, der die Modelle der Organisation verwalten darf. Ohne ein Chatmodell oder ein für die Organisation konfiguriertes Modell bleibt die Einrichtungskarte sichtbar und sagt allen, die kein Modell verbinden dürfen, dass ein Administrator eines für das Team verbindet. Andere Agenten müssen vor einem normalen Chat weiterhin veröffentlicht werden.
 
 Bei mehreren verbundenen persönlichen Konten öffnen Sie den Reiter **Konto** und wählen Sie das Konto wie einen gespeicherten API-Schlüssel. Abonnementmodelle verwenden dieselbe durchsuchbare Liste wie API-Anbieter; die Auswahl eines Modells wendet es sofort an. Die Modellauswahl bindet es über eine undurchsichtige Route an dieses Konto; sie wechselt nicht still zu einem anderen Konto. Kontogebundene Profile benötigen das verbundene Konto der ausführenden Person. Beim erneuten Öffnen werden Konto und Modell wiederhergestellt, ohne die Kontoroute im Modellnamen anzuzeigen.
 

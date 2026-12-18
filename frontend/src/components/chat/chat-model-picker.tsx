@@ -646,7 +646,7 @@ export function ChatModelPicker({
       )}
 
       {!can(Perm.modelsManage) ? (
-        <p className="text-muted-foreground text-xs">{t("needsConnectionsManage")}</p>
+        <p className="text-muted-foreground text-xs">{t("needsModelsManage")}</p>
       ) : (
         <div>
           <Button

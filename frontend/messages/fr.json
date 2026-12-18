@@ -1876,7 +1876,7 @@
       "agentModel": "Modèle de l’agent",
       "chooseProvider": "Choisir un provider",
       "model": "Modèle",
-      "needsConnectionsManage": "Choisir un autre modèle nécessite une permission que vous n’avez pas. Une personne qui peut gérer les connexions de cette organisation peut le changer.",
+      "needsModelsManage": "Seules les personnes qui peuvent gérer les modèles de cette organisation peuvent choisir un autre modèle.",
       "noProviderKey": "Aucune clé {provider} dans le vault pour l’instant.",
       "notAChatModel": "{model} n’est pas un modèle de chat ; cette conversation ne peut donc pas s’exécuter dessus. Choisissez un autre modèle.",
       "modelHasNoKey": "{model} est enregistré sans clé ; cette conversation ne peut donc pas s’exécuter dessus. Donnez-lui d’abord une clé dans le panneau de modèle d’un agent.",

@@ -28,7 +28,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
-- **Model profiles take `models:manage`.** Creating, changing and deleting a model profile, and listing models from a custom endpoint, moved from `connections:manage` to `models:manage`, which only Owner and Admin hold. A Builder keeps `connections:manage` for sandbox hosts and sync integrations but no longer edits the model every agent on a profile talks to.
+- **Model profiles take `models:manage`.** Owners, Admins and Builders keep creating, editing and deleting profiles and listing models from custom endpoints. A custom role can manage models separately from sandbox hosts and sync integrations.
 - **`api_keys:manage` is replaced by `api_keys:view` and `api_keys:revoke`.** Owner and Admin hold both, so nothing changes for them. A client reading `api_keys:manage` from `GET /me/permissions` should read the two new permissions.
 - Who decides workflow approvals, who decides a page's requests, which roles a page's data disclosure names and who receives approval emails are now found by the permission a role holds rather than by a list of role names, so a custom role holding `approvals:decide` or `artifacts:edit` at scope `all` is included.
 
@@ -54,7 +54,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Migration `0494_create_permissions` adds `<resource>:create` to every stored API key, OAuth grant, OAuth refresh token and run key scope that holds `<resource>:edit`, so existing keys keep creating what they created before. Narrow a key afterwards if it should edit but no longer create. A client that decided whether to show a create control from `<resource>:edit` in `GET /me/permissions` should read `<resource>:create` instead.
 - Migration `0495_custom_roles` adds the `custom_roles` table, a `custom_role_id` beside the role on memberships, invitations, directory and Discord mappings and the deployment default, and a `priority` on directory and Discord mappings. No data moves. Downgrading refuses while custom roles exist: move everyone to a built-in role and delete them first.
-- Migration `0496_models_manage` adds `models:manage` to every stored API key, OAuth grant, OAuth refresh token and run key scope that holds `connections:manage`, so an Owner's or Admin's keys keep managing models. A Builder's key gains nothing it can use, because a key never holds more than its issuer.
+- Migration `0496_models_manage` adds `models:manage` to every stored API key, OAuth grant, OAuth refresh token and run key scope that holds `connections:manage`. Existing keys keep working for Owners, Admins and Builders while their roles allow model management.
 
 ## [1.127.0] - 2026-12-18
 

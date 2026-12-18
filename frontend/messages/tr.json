@@ -11957,7 +11957,7 @@
       "agentModel": "Agent'ın modeli",
       "chooseProvider": "Provider seçin",
       "model": "Model",
-      "needsConnectionsManage": "Başka bir model seçmek için sizde olmayan bir izin gerekir. Bu kuruluşun bağlantılarını yöneten biri modeli değiştirebilir.",
+      "needsModelsManage": "Yalnızca bu kuruluşun modellerini yönetme yetkisi olan kişiler başka bir model seçebilir.",
       "noProviderKey": "Vault'ta henüz {provider} key'i yok.",
       "notAChatModel": "{model} chat modeli değil; bu nedenle bu konuşma onunla çalışamaz. Başka bir model seçin.",
       "modelHasNoKey": "{model} key olmadan kaydedilmiş; bu nedenle konuşma onunla çalışamaz. Önce bir Agent'ın model panelinden key ekleyin.",

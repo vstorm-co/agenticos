@@ -859,7 +859,7 @@
       "agentModel": "Model agenta",
       "chooseProvider": "Wybierz providera",
       "model": "Model",
-      "needsConnectionsManage": "Wybór innego modelu wymaga uprawnienia, którego nie masz. Może go zmienić ktoś, kto zarządza połączeniami tej organizacji.",
+      "needsModelsManage": "Inny model może wybrać osoba zarządzająca modelami tej organizacji.",
       "noProviderKey": "W vault nie ma jeszcze klucza {provider}.",
       "notAChatModel": "{model} nie jest modelem czatu, więc ta rozmowa nie może na nim działać. Wybierz inny model.",
       "modelHasNoKey": "{model} jest zapisany bez klucza, więc ta rozmowa nie może na nim działać. Najpierw przypisz mu klucz w panelu modelu agenta.",

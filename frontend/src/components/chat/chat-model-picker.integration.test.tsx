@@ -189,7 +189,7 @@ describe("who may move this conversation onto another model", () => {
     expect(screen.getByRole("combobox", { name: "Provider" })).toBeInTheDocument();
     expect(screen.getByLabelText("Model")).toBeInTheDocument();
     expect(submit()).toBeInTheDocument();
-    expect(screen.queryByText(/permission you do not hold/)).toBeNull();
+    expect(screen.queryByText(/can manage this organization’s models/)).toBeNull();
   });
 
   it("offers none of the fields without, but still says what it runs on", async () => {
@@ -200,7 +200,7 @@ describe("who may move this conversation onto another model", () => {
     expect(screen.queryByRole("combobox", { name: "Provider" })).toBeNull();
     expect(screen.queryByLabelText("Model")).toBeNull();
     expect(submit()).toBeNull();
-    expect(screen.getByText(/permission you do not hold/)).toBeInTheDocument();
+    expect(screen.getByText(/can manage this organization’s models/)).toBeInTheDocument();
     // Reading which model the conversation runs on is agents:view, not the
     // permission being refused - so the model is shown even here.
     expect(screen.getByText("Claude Sonnet")).toBeInTheDocument();

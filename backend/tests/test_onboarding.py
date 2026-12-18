@@ -11,7 +11,7 @@ from sqlalchemy.dialects import postgresql
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.organization import Organization, OrganizationMember
@@ -379,7 +379,9 @@ async def test_member_preview_never_impersonates_or_discloses_private_agent_name
     )
     monkeypatch.setattr(member_repo, "get_active", AsyncMock(side_effect=[member, target]))
     monkeypatch.setattr(
-        user_repo, "get_by_id", AsyncMock(return_value=User(id=target_id, is_app_admin=False))
+        user_repo,
+        "get_by_id",
+        AsyncMock(return_value=User(id=target_id, is_active=True, is_app_admin=False)),
     )
     common = AgentRead(
         id=uuid4(),
@@ -419,9 +421,10 @@ async def test_preview_rejects_non_managers_and_foreign_or_removed_members(
     with pytest.raises(NotFoundError):
         await service.preview_member(ctx, uuid4())
     monkeypatch.setattr(member_repo, "get_active", AsyncMock(return_value=member))
-    monkeypatch.setattr(user_repo, "get_by_id", AsyncMock(return_value=None))
-    with pytest.raises(NotFoundError):
-        await service.preview_member(ctx, uuid4())
+    for target in (None, User(id=member.user_id, is_active=False)):
+        monkeypatch.setattr(user_repo, "get_by_id", AsyncMock(return_value=target))
+        with pytest.raises(NotFoundError):
+            await service.preview_member(ctx, member.user_id)
 
 
 async def test_existing_chat_activity_suppresses_a_new_start_without_claiming_success(
@@ -704,8 +707,9 @@ async def test_member_starter_gets_only_an_available_organization_chat_model(
     assert await service.member_chat_model(member, agent) == (profile.id if expected else None)
 
 
+@pytest.mark.parametrize("management", [None, Perm.CONNECTIONS_MANAGE, Perm.MODELS_MANAGE])
 async def test_member_can_enter_the_model_independent_starter_with_an_approved_default(
-    start: StartFixture, monkeypatch: pytest.MonkeyPatch
+    start: StartFixture, monkeypatch: pytest.MonkeyPatch, management: Perm | None
 ) -> None:
     from app.db.models.credential import ModelProfile
     from app.repositories import credential_repo
@@ -729,7 +733,19 @@ async def test_member_can_enter_the_model_independent_starter_with_an_approved_d
         organization_id=ctx.organization_id, user_id=ctx.user_id, role=OrgRoleName.MEMBER
     )
 
-    state = await service.state(member)
+    if management is not None:
+        member = AuthContext(
+            organization_id=ctx.organization_id,
+            user_id=ctx.user_id,
+            role=CUSTOM_ROLE,
+            custom_role_id=uuid4(),
+            role_perms=((Perm.AGENTS_EDIT, Scope.OWN), (management, Scope.ALL)),
+        )
 
-    assert state.member_starter_ready
+    state = await service.state(member)
+    configures = management == Perm.MODELS_MANAGE
+    assert state.can_configure_model is configures
+    assert ShippedAgentService.may_connect_model(member, starter) is configures
+    assert state.member_starter_ready is not configures
     assert state.setup_agent is not None and state.setup_agent.id == starter.id
+    assert await service.member_chat_model(member, starter) == (None if configures else profile.id)

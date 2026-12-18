@@ -1886,7 +1886,7 @@
       "agentModel": "Mô hình của agent",
       "chooseProvider": "Chọn provider",
       "model": "Mô hình",
-      "needsConnectionsManage": "Chọn mô hình khác cần một quyền mà bạn chưa có. Người có quyền quản lý các kết nối của tổ chức này có thể thay đổi.",
+      "needsModelsManage": "Chỉ người có quyền quản lý các mô hình của tổ chức này mới có thể chọn mô hình khác.",
       "noProviderKey": "Chưa có key {provider} trong vault.",
       "notAChatModel": "{model} không phải mô hình trò chuyện nên hội thoại này không thể chạy trên đó. Hãy chọn mô hình khác.",
       "modelHasNoKey": "{model} được lưu mà không có key nên hội thoại này không thể chạy trên đó. Trước tiên hãy gán key cho nó trong bảng mô hình của một agent.",

@@ -1913,7 +1913,7 @@
       "agentModel": "Agent's model",
       "chooseProvider": "Choose a provider",
       "model": "Model",
-      "needsConnectionsManage": "Choosing another model needs a permission you do not hold. Somebody who can manage this organization's connections can change it.",
+      "needsModelsManage": "Only people who can manage this organization’s models can choose another model.",
       "noProviderKey": "No {provider} key in the vault yet.",
       "notAChatModel": "{model} is not a chat model, so this conversation cannot run on it. Choose another model.",
       "modelHasNoKey": "{model} is saved without a key, so this conversation cannot run on it. Give it a key in an agent's model panel first.",

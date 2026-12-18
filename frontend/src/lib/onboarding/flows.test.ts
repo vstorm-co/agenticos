@@ -440,11 +440,11 @@ describe("stepsForFlow", () => {
     expect(ids).not.toContain("flow-agent-model-add");
   });
 
-  it("does not walk a caller who cannot manage connections to add a model", () => {
-    // Adding a model is models:manage; a builder without it would be led to
+  it("does not walk a caller who cannot manage models to add a model", () => {
+    // Adding a model is models:manage; an editor without it would be led to
     // a control the server hides. The step drops rather than dead-ending them.
-    const canButNotConnections = (permission: Permission) => permission !== Perm.modelsManage;
-    const ids = stepsForFlow(FLOWS["create-agent"], EMPTY, canButNotConnections, NO_CHOICES).map(
+    const canButNotModels = (permission: Permission) => permission !== Perm.modelsManage;
+    const ids = stepsForFlow(FLOWS["create-agent"], EMPTY, canButNotModels, NO_CHOICES).map(
       (step) => step.id,
     );
     expect(ids).not.toContain("flow-agent-model-add");
@@ -455,13 +455,10 @@ describe("stepsForFlow", () => {
     // would show, so a bare walk would reach Publish with no model. The
     // informational step stands in, rather than the reader being led there in
     // silence.
-    const canButNotConnections = (permission: Permission) => permission !== Perm.modelsManage;
-    const stranded = stepsForFlow(
-      FLOWS["create-agent"],
-      EMPTY,
-      canButNotConnections,
-      NO_CHOICES,
-    ).map((s) => s.id);
+    const canButNotModels = (permission: Permission) => permission !== Perm.modelsManage;
+    const stranded = stepsForFlow(FLOWS["create-agent"], EMPTY, canButNotModels, NO_CHOICES).map(
+      (s) => s.id,
+    );
     expect(stranded).toContain("flow-agent-model-none");
     expect(stranded).not.toContain("flow-agent-model-add");
     expect(stranded).not.toContain("flow-agent-model-pick");
@@ -472,12 +469,9 @@ describe("stepsForFlow", () => {
     expect(canAdd).not.toContain("flow-agent-model-none");
 
     // With a model already, neither the add nor the dead-end shows — just the pick.
-    const stocked = stepsForFlow(
-      FLOWS["create-agent"],
-      STOCKED,
-      canButNotConnections,
-      NO_CHOICES,
-    ).map((s) => s.id);
+    const stocked = stepsForFlow(FLOWS["create-agent"], STOCKED, canButNotModels, NO_CHOICES).map(
+      (s) => s.id,
+    );
     expect(stocked).toContain("flow-agent-model-pick");
     expect(stocked).not.toContain("flow-agent-model-none");
   });

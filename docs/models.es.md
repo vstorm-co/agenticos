@@ -1,5 +1,5 @@
 ---
-source_sha: "256bd23a5391"
+source_sha: "436c60de5e4e"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -201,7 +201,7 @@ No puedes cambiar el provider ni el id del modelo. Otro modelo es otro perfil.
 
 `models:manage` es, por tanto, la autoridad para mover a cada agent sobre un
 modelo, incluidos los agents que no puedes editar: un endpoint nuevo recibe sus
-peticiones desde el siguiente run. Solo Owner y Admin lo tienen; un
+peticiones desde el siguiente run. Lo tienen Owner, Admin y Builder. Un
 [rol personalizado](permissions.md#custom-roles) puede dárselo a quienes gestionan los
 modelos de la organización.
 
@@ -531,7 +531,7 @@ Los catálogos de chat muestran todas las entradas compatibles con chat, sin lim
 
 En la conversación de configuración, el administrador de la aplicación puede responder a la pregunta de IA con **My subscription** e iniciar sesión con un plan de Claude o ChatGPT que ya paga. Es opcional, se oculta cuando el despliegue no tiene pasarela de suscripciones y la cuenta sigue siendo personal: no configura el modelo inicial compartido de la organización. El inicio de un miembro no tiene paso de suscripción; los miembros conectan sus propias cuentas en **Ajustes → Suscripciones**.
 
-Con `connections:manage` puedes usar AgenticOS integrado en una organización nueva eligiendo tu propio modelo de chat. Se usan los valores predeterminados incluidos; el modelo compartido y los cambios sin publicar del Builder permanecen intactos. Sin ese permiso, el selector muestra el modelo en uso e indica que puede cambiarlo quien gestiona las conexiones de la organización. Sin un modelo de chat o uno configurado para la organización, sigue apareciendo la tarjeta de configuración, que indica a quien no puede conectar un modelo que un administrador conecta uno para el equipo. Los demás agentes siguen necesitando publicación antes de un chat normal.
+Con `models:manage` puedes usar AgenticOS integrado en una organización nueva eligiendo tu propio modelo de chat. Se usan los valores predeterminados incluidos; el modelo compartido y los cambios sin publicar del Builder permanecen intactos. Sin ese permiso, el selector muestra el modelo en uso e indica que puede cambiarlo quien gestiona los modelos de la organización. Sin un modelo de chat o uno configurado para la organización, sigue apareciendo la tarjeta de configuración, que indica a quien no puede conectar un modelo que un administrador conecta uno para el equipo. Los demás agentes siguen necesitando publicación antes de un chat normal.
 
 Si hay varias cuentas personales conectadas, abre la pestaña **Cuenta** y elige la cuenta igual que una clave API guardada. Los modelos de suscripción usan la misma lista con búsqueda que los proveedores API; seleccionar un modelo lo aplica inmediatamente. Al aplicar un modelo se vincula a esa cuenta mediante una ruta opaca; no cambia silenciosamente a otra cuenta. Los perfiles vinculados requieren que la persona tenga esa cuenta conectada. Al reabrir el selector se recuperan la cuenta y el modelo, sin mostrar las rutas de cuenta en los nombres.
 

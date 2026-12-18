@@ -1,5 +1,5 @@
 ---
-source_sha: "f83009f87992"
+source_sha: "533c382fb3b3"
 ---
 
 # Uprawnienia { #permissions }
@@ -166,7 +166,7 @@ jego wydający ma teraz.
     uprawnienia z drugiego, więc rola, która zarządza connections, trzyma oba.
 
     Profile modeli do tego nie należą. Tworzenie, zmiana i usuwanie profilu to
-    `models:manage`, które mają tylko Owner i Admin: edycja przenosi każdego
+    `models:manage`, które mają Owner, Admin i Builder. Edycja przenosi każdego
     agenta na danym profilu, także agentów, których edytujący nie może edytować, a
     profil bez klucza można skierować na dowolny host. Ustawienie klucza profilu
     albo przeniesienie endpointu profilu, który ma klucz, wymaga też

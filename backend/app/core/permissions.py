@@ -134,7 +134,7 @@ class Perm(StrEnum):
     # Model profiles: which provider, endpoint and key every agent on a profile
     # sends its conversations to. Apart from `connections:manage` because an edit
     # moves every agent on the profile - agents the editor may not edit - and a
-    # keyless endpoint can point them at any host. Owner and Admin only.
+    # keyless endpoint can point them at any host.
     MODELS_MANAGE = "models:manage"
     MCP_MANAGE = "mcp:manage"
     CHANNELS_MANAGE = "channels:manage"
@@ -403,6 +403,7 @@ ROLE_PERMS: dict[str, dict[Perm, Scope]] = {
         # loses the listing it used to have.
         Perm.CONNECTIONS_VIEW: Scope.ALL,
         Perm.CONNECTIONS_MANAGE: Scope.ALL,
+        Perm.MODELS_MANAGE: Scope.ALL,
         Perm.RUNS_VIEW: Scope.ALL,
         Perm.ML_INVOKE: Scope.ALL,
         Perm.API_KEYS_CREATE: Scope.ALL,

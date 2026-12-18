@@ -1,15 +1,9 @@
 """Give stored credential scopes `models:manage` beside `connections:manage`.
 
-Creating, changing and deleting a model profile moved from `connections:manage`
-to its own `models:manage`, which only Owner and Admin hold: an edit moves every
-agent on the profile, including agents the editor cannot edit, and a profile
-without a key can be pointed at any host.
-
-A credential keeps the scopes it was issued with, and a run started by a key
-keeps a copy, so without this backfill every key an Owner or Admin issued for
-model work would lose it. Each stored list holding `connections:manage` gains
-`models:manage`. That widens no key: a key holds only what its issuer's role holds
-now, so a Builder's key gains nothing it can use.
+Owner, Admin and Builder retain model profile management under its own
+permission. A credential keeps the scopes it was issued with, and a run
+started by a key keeps a copy. Add the new permission to those stored lists
+so existing keys keep working. The issuer's current role still limits access.
 
 Downgrade removes the added value, which older code ignores in any case.
 """

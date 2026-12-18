@@ -214,7 +214,7 @@ beforeEach(() => {
 });
 
 describe("the Builder's model panel", () => {
-  it("lets somebody who may manage connections create and delete a model", async () => {
+  it("lets somebody who may manage models create and delete a model", async () => {
     state.permissions = [Perm.agentsEdit, Perm.modelsManage];
     await mount();
 
@@ -223,7 +223,7 @@ describe("the Builder's model panel", () => {
     expect(screen.getByRole("button", { name: "Remove openai default" })).toBeInTheDocument();
   });
 
-  it("offers no add-model form to a builder without models:manage", async () => {
+  it("offers no add-model form to an editor without models:manage", async () => {
     await mount();
 
     // The panel is still there and still chooses - what is gone is the write.
@@ -232,7 +232,7 @@ describe("the Builder's model panel", () => {
     expect(screen.queryByRole("button", { name: "Add model" })).toBeNull();
   });
 
-  it("offers no way to delete a model to that builder either", async () => {
+  it("offers no way to delete a model to that editor either", async () => {
     // A separate claim from creating one: it takes a profile away from under
     // every agent in the organization that is pointed at it.
     await mount();

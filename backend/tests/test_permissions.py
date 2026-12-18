@@ -168,6 +168,19 @@ class TestAuthContext:
         assert PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
         assert PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW)
 
+    @pytest.mark.parametrize("role", list(OrgRoleName))
+    def test_model_profile_split_preserves_built_in_access(self, role: OrgRoleName):
+        ctx = _ctx(role)
+        was_manager = role in {OrgRoleName.OWNER, OrgRoleName.ADMIN, OrgRoleName.BUILDER}
+        assert PrincipalService.holds(ctx, Perm.MODELS_MANAGE) is was_manager
+
+    @pytest.mark.parametrize("role", list(OrgRoleName))
+    def test_api_key_split_preserves_built_in_access(self, role: OrgRoleName):
+        ctx = _ctx(role)
+        was_manager = role in {OrgRoleName.OWNER, OrgRoleName.ADMIN}
+        assert PrincipalService.holds(ctx, Perm.API_KEYS_VIEW) is was_manager
+        assert PrincipalService.holds(ctx, Perm.API_KEYS_REVOKE) is was_manager
+
     def test_unknown_role_holds_nothing(self):
         ctx = _ctx("not-a-role")
         assert PrincipalService.effective_permissions(ctx) == {}

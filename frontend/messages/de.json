@@ -1909,7 +1909,7 @@
       "agentModel": "Modell des Agents",
       "chooseProvider": "Provider wählen",
       "model": "Modell",
-      "needsConnectionsManage": "Ein anderes Modell zu wählen braucht eine Berechtigung, die Sie nicht haben. Jemand, der die Verbindungen dieser Organisation verwalten darf, kann es ändern.",
+      "needsModelsManage": "Nur wer die Modelle dieser Organisation verwalten darf, kann ein anderes Modell auswählen.",
       "noProviderKey": "Noch kein {provider}-Schlüssel im Vault.",
       "notAChatModel": "{model} ist kein Chat-Modell, daher kann diese Unterhaltung nicht darauf laufen. Wählen Sie ein anderes Modell.",
       "modelHasNoKey": "{model} ist ohne Schlüssel gespeichert, daher kann diese Unterhaltung nicht darauf laufen. Geben Sie ihm zuerst im Modellbereich eines Agents einen Schlüssel.",

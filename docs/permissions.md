@@ -158,7 +158,7 @@ holds a subset of the permissions here, never more than its issuer holds now.
     role that manages connections holds both.
 
     Model profiles are not part of it. Creating, changing and deleting one is
-    `models:manage`, which only Owner and Admin hold: an edit moves every agent on
+    `models:manage`, held by Owners, Admins and Builders. An edit moves every agent on
     the profile, including agents the editor cannot edit, and a profile with no
     key can be pointed at any host. Setting a profile's key, or moving the
     endpoint of a profile that has one, also needs `secrets:view` on that key

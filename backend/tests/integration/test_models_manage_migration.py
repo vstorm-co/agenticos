@@ -1,7 +1,7 @@
-"""The 0402 revision on stored credential scopes.
+"""The 0496_models_manage revision on stored credential scopes.
 
 Model profiles moved from `connections:manage` to `models:manage`. A key stores
-the scopes it was issued with, so without the backfill an Owner's or Admin's key
+the scopes it was issued with, so without the backfill a model manager's key
 would stop managing models. The chain test never writes a key, so it cannot show
 which lists gain a value and which are left alone.
 """

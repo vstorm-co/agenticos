@@ -1,5 +1,5 @@
 ---
-source_sha: "f83009f87992"
+source_sha: "533c382fb3b3"
 ---
 
 # Berechtigungen { #permissions }
@@ -177,7 +177,7 @@ jetzt hat.
     verwaltet, beide.
 
     Model-Profile gehören nicht dazu. Ein Profil anzulegen, zu ändern und zu
-    löschen ist `models:manage`, das nur Owner und Admin haben: eine Bearbeitung
+    löschen ist `models:manage`, das Owner, Admin und Builder haben. Eine Bearbeitung
     stellt jeden Agent auf dem Profil um, auch Agents, die der Bearbeitende nicht
     bearbeiten darf, und ein Profil ohne Schlüssel lässt sich auf jeden Host
     richten. Einem Profil einen Schlüssel zu geben oder den Endpunkt eines Profils

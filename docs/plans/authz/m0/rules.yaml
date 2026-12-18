@@ -6336,7 +6336,7 @@ entries:
     target_milestone: none
     description: >-
       Advisory flag: onboarding offers to configure a model only to a caller with
-      connections:manage. It refuses nothing; the model profile routes enforce the
+      models:manage. It refuses nothing; the model profile routes enforce the
       same permission with require(...), so it stays where it is.
     finding_ids: []
     existing_tests: []
@@ -6344,10 +6344,10 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:135"
-        shows: "The flag is connections:manage at any scope."
-      - ref: "backend/app/api/routes/v1/model_providers.py:131"
-        shows: "Creating a model profile requires connections:manage at the route."
+      - ref: "backend/app/services/onboarding.py:137"
+        shows: "The flag is models:manage at any scope."
+      - ref: "backend/app/api/routes/v1/model_providers.py:132"
+        shows: "Creating a model profile requires models:manage at the route."
   - id: R-330
     name: OnboardingService.shared_scope
     location:
@@ -7545,7 +7545,7 @@ entries:
       - ref: backend/app/services/routine_authority.py:412
         shows: Each call re-checks trust_blocked for a trusting routine.
   - id: R-237
-    name: a member's own model choice needs connections:manage
+    name: a member's own model choice needs models:manage
     location:
       file: backend/app/services/agent_runner.py
       line: 4845
@@ -7562,7 +7562,7 @@ entries:
     monotonic: true
     on_refusal: filtered_out
     target_milestone: M5
-    description: 'In the web chat a caller without connections:manage cannot pick the model: a model profile sent with the request is dropped when the agent''s spec has a profile, and the starter agent gets the organization''s centrally chosen default model instead (onboarding state, member_chat_model). A holder of connections:manage uses their own choice.'
+    description: 'In the web chat a caller without models:manage cannot pick the model: a model profile sent with the request is dropped when the agent''s spec has a profile, and the starter agent gets the organization''s centrally chosen default model instead (onboarding state, member_chat_model). A holder of models:manage uses their own choice.'
     finding_ids: []
     existing_tests:
       - backend/tests/test_onboarding.py::test_member_starter_gets_only_an_available_organization_chat_model
@@ -7570,12 +7570,12 @@ entries:
     status: verified
     verified_by: agent:repin-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:5041
-        shows: A web run without connections:manage drops the request's model profile.
-      - ref: backend/app/services/onboarding.py:82
-        shows: The onboarding state offers the member starter only to a caller without connections:manage.
-      - ref: backend/app/services/onboarding.py:356
-        shows: member_chat_model returns the central default only to a caller without connections:manage.
+      - ref: backend/app/services/agent_runner.py:5048
+        shows: A web run without models:manage drops the request's model profile.
+      - ref: backend/app/services/onboarding.py:83
+        shows: The onboarding state offers the member starter only to a caller without models:manage.
+      - ref: backend/app/services/onboarding.py:363
+        shows: member_chat_model returns the central default only to a caller without models:manage.
   - id: R-238
     name: ShippedAgentService.may_connect_model (advisory)
     location:
@@ -7593,18 +7593,18 @@ entries:
     monotonic: true
     on_refusal: returns_false
     target_milestone: none
-    description: 'Advisory flag: the setup reply offers the connection choices only to a caller who holds connections:manage and agents:edit (and org:settings for the Architect, which is also the organization''s assistant). It refuses nothing; everyone else is pointed at an administrator, and the routes that connect a model enforce their own permissions. Stays where it is.'
+    description: 'Advisory flag: the setup reply offers the connection choices only to a caller who holds models:manage and agents:edit (and org:settings for the Architect, which is also the organization''s assistant). It refuses nothing; everyone else is pointed at an administrator, and the routes that connect a model enforce their own permissions. Stays where it is.'
     finding_ids: []
     existing_tests: []
     filled_by: agent:repin-inventory
     status: verified
     verified_by: agent:repin-verifier
     evidence:
-      - ref: backend/app/services/shipped_agents.py:119
+      - ref: backend/app/services/shipped_agents.py:121
         shows: Both permissions are needed to be offered the choices.
-      - ref: backend/app/services/shipped_agents.py:122
+      - ref: backend/app/services/shipped_agents.py:126
         shows: The starter needs nothing more; any other shipped agent needs org:settings.
-      - ref: backend/app/services/agent_session.py:1257
+      - ref: backend/app/services/agent_session.py:1254
         shows: The chat socket reads the flag only to shape the setup reply.
   - id: R-239
     name: AgentRegistryService._publishable_callers (assistant)

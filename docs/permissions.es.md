@@ -1,5 +1,5 @@
 ---
-source_sha: "f83009f87992"
+source_sha: "533c382fb3b3"
 ---
 
 # Permisos { #permissions }
@@ -174,7 +174,7 @@ de lo que su emisor tiene ahora.
     partir de otro, así que un rol que gestiona conexiones tiene los dos.
 
     Los perfiles de modelo no forman parte de él. Crear, cambiar y borrar un perfil
-    es `models:manage`, que solo tienen Owner y Admin: una edición mueve a cada
+    es `models:manage`, que tienen Owner, Admin y Builder. Una edición mueve a cada
     agent sobre el perfil, incluidos los que quien edita no puede editar, y un
     perfil sin clave puede apuntar a cualquier host. Poner la clave de un perfil,
     o mover el endpoint de un perfil que tiene clave, requiere además
