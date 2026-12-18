@@ -11237,6 +11237,7 @@
     "githubAppInstallTitle": "Podłącz GitHub App",
     "githubAppInstallHelp": "Zainstaluj aplikację w repozytoriach, a następnie podaj ID instalacji z adresu jej strony w GitHub.",
     "installationIdLabel": "ID instalacji",
+    "gmailBodyLimit": "Limit znaków w treści wiadomości (1–20 000)",
     "mailLabelFilter": "ID etykiety Gmail",
     "mailFolderFilter": "Folder skrzynki",
     "sharedMailboxFilter": "Skrzynka współdzielona",

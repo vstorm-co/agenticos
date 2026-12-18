@@ -46,6 +46,8 @@ Two things are versioned separately from this file and worth knowing about:
 - Project chat menus hide Rename, Archive, Restore, and Delete from teammates
   who did not start the chat. A refused deletion reports that the action failed
   (#4211).
+- Gmail routines can include up to 20,000 characters from the incoming
+  message. The default stays at 2,000 characters per event (#4209).
 - A channel's name, purpose, topic and members, and the names, labels and
   addresses of connected accounts, now go to the model as information only,
   outside the system prompt. A placeholder such as `{channel_name}` in a

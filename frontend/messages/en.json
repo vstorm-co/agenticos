@@ -12646,6 +12646,7 @@
     "githubAppInstallTitle": "Connect GitHub App",
     "githubAppInstallHelp": "Install the app on your repositories, then enter its installation ID from the GitHub installation URL.",
     "installationIdLabel": "Installation ID",
+    "gmailBodyLimit": "Message body limit in characters (1–20,000)",
     "mailLabelFilter": "Gmail label ID",
     "mailFolderFilter": "Mailbox folder",
     "sharedMailboxFilter": "Shared mailbox",

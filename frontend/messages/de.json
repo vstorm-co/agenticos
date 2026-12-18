@@ -12438,6 +12438,7 @@
     "githubAppInstallTitle": "GitHub App verbinden",
     "githubAppInstallHelp": "Installieren Sie die App in Ihren Repositorys und geben Sie die Installations-ID aus der GitHub-Installations-URL ein.",
     "installationIdLabel": "Installations-ID",
+    "gmailBodyLimit": "Zeichenlimit für den Nachrichtentext (1–20.000)",
     "mailLabelFilter": "Gmail-Label-ID",
     "mailFolderFilter": "Postfachordner",
     "sharedMailboxFilter": "Freigegebenes Postfach",

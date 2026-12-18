@@ -15910,6 +15910,7 @@
     "githubAppInstallTitle": "GitHub App’i bağla",
     "githubAppInstallHelp": "Uygulamayı depolarınıza yükleyin, ardından GitHub yükleme URL’sindeki installation ID’yi girin.",
     "installationIdLabel": "Installation ID",
+    "gmailBodyLimit": "İleti gövdesi karakter sınırı (1–20.000)",
     "mailLabelFilter": "Gmail etiket ID’si",
     "mailFolderFilter": "Posta kutusu klasörü",
     "sharedMailboxFilter": "Paylaşılan posta kutusu",
