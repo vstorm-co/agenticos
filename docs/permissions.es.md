@@ -1,5 +1,5 @@
 ---
-source_sha: "4e919e0f0bf3"
+source_sha: "f83009f87992"
 ---
 
 # Permisos { #permissions }
@@ -786,11 +786,7 @@ que ignore estas APIs no gana nada.
 
 ## Referencia { #reference }
 
-::: app.core.permissions.Perm
-
-::: app.core.permissions.Scope
-
-::: app.core.permissions.AuthContext
+[Catálogo de permisos (`Perm`, `Scope`, `AuthContext`)](reference/permissions.md)
 
 La administración de la instalación mediante MCP requiere el indicador vigente de administrador de aplicación y el alcance OAuth `deployment:admin` aprobado por separado. No es un `Perm`, permiso de rol ni configuración predefinida. Administrar una organización no permite concederlo. Solo lo recibe un cliente externo autorizado explícitamente; los agentes internos, rutinas y claves API ordinarias nunca lo heredan. Las conexiones existentes requieren nueva autorización. Consulta [administración mediante MCP](mcp.es.md#administration-through-mcp).
 

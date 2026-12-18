@@ -1,5 +1,5 @@
 ---
-source_sha: "4e919e0f0bf3"
+source_sha: "f83009f87992"
 ---
 
 # Uprawnienia { #permissions }
@@ -761,11 +761,7 @@ ignorujący te API nic na tym nie zyskuje.
 
 ## Referencja { #reference }
 
-::: app.core.permissions.Perm
-
-::: app.core.permissions.Scope
-
-::: app.core.permissions.AuthContext
+[Katalog uprawnień (`Perm`, `Scope`, `AuthContext`)](reference/permissions.md)
 
 Administracja instalacją przez MCP wymaga bieżącej flagi administratora aplikacji oraz osobno zatwierdzonego zakresu OAuth `deployment:admin`. Nie jest to `Perm`, uprawnienie roli ani zestaw uprawnień. Administrator organizacji nie może go nadać. Otrzymuje go wyłącznie jawnie autoryzowany klient zewnętrzny; wewnętrzni agenci, rutyny i zwykłe klucze API go nie dziedziczą. Istniejące połączenie wymaga ponownej autoryzacji. Zobacz [administrację przez MCP](mcp.pl.md#administration-through-mcp).
 
