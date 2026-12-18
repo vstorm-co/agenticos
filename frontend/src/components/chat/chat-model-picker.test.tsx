@@ -35,7 +35,7 @@ const profileRead: { isLoading: boolean; profilesStatus: ProfilesStatus } = {
 /**
  * Two permissions, and this picker needs both. Choosing a model creates an
  * organization-wide profile (`models:manage`), which is the gate on the form
- * itself; the key it runs on is a vault write (`secrets:edit`), which is the gate
+ * itself; the key it runs on is a vault write (`secrets:create`), which is the gate
  * inside `InlineSecret`. Everything below describes the form, so it holds both.
  * `chat-model-picker.integration.test.tsx` covers the outer gate against the real
  * hook.
@@ -666,30 +666,31 @@ describe("the chat's two-step model picker", () => {
     );
 
     expect(screen.getByText("Claude Sonnet")).toBeInTheDocument();
-    expect(screen.getByText(/permission you do not hold/)).toBeInTheDocument();
+    expect(screen.getByText(/Only people who can manage this organization’s models/)).toBeVisible();
     expect(screen.queryByRole("combobox", { name: "Provider" })).toBeNull();
   });
 });
 
 describe("storing the key the chosen model runs on", () => {
   /**
-   * `POST /secrets` is `secrets:edit`, which is not what lets somebody open this
+   * `POST /secrets` is `secrets:create`, which is not what lets somebody open this
    * popover - so a member who may run an agent was offered the form and refused
    * after pasting a key in (#361).
    */
 
-  it("offers the key form to a caller who may write to the vault", async () => {
+  it("offers the key form with secrets:create even without secrets:edit", async () => {
+    held.permissions = [Perm.modelsManage, Perm.secretsCreate];
     renderExpandedPicker(<ChatModelPicker value={null} agentModel={null} onChange={vi.fn()} />);
     await pickProvider("OpenAI");
 
     expect(screen.getByRole("button", { name: "Add a key: OpenAI" })).toBeInTheDocument();
   });
 
-  it("keeps the model form and drops only the key form without secrets:edit", async () => {
+  it("keeps the model form and drops only the key form without secrets:create", async () => {
     // The two are separable: `models:manage` really does allow defining a
     // profile on a key somebody else stored, and taking the whole picker away
-    // for want of `secrets:edit` would refuse something they hold.
-    held.permissions = [Perm.modelsManage];
+    // for want of `secrets:create` would refuse something they hold.
+    held.permissions = [Perm.modelsManage, Perm.secretsEdit];
     renderExpandedPicker(<ChatModelPicker value={null} agentModel={null} onChange={vi.fn()} />);
     await pickProvider("OpenAI");
 

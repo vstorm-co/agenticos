@@ -111,18 +111,14 @@ test.describe("Refusals", () => {
     const expected = new Map<string, boolean>();
     for (const { permission } of GOVERNED) {
       const scope = await scopeInMatrix(page, role, permission);
-      // "-" is the catalog saying no; null means this server does not define the
-      // permission at all, and inventing an expectation for it would be a guess.
-      if (scope !== null) expected.set(permission, scope !== "-");
+      // The seed runs the same permission catalog as the console. Every
+      // governed control must have a matching row, including refused writes.
+      expect(scope, "missing " + permission + " for " + role).not.toBeNull();
+      expected.set(permission, scope !== "-");
     }
-    expect(
-      expected.size,
-      "the role matrix listed none of the permissions it governs",
-    ).toBeGreaterThan(0);
 
     for (const { permission, path, heading, control } of GOVERNED) {
-      const granted = superadmin ? true : expected.get(permission);
-      if (granted === undefined) continue;
+      const granted = superadmin || expected.get(permission);
 
       await page.goto(path);
       await expect(pageHeading(page, heading)).toBeVisible();
