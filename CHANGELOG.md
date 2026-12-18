@@ -64,6 +64,9 @@ Two things are versioned separately from this file and worth knowing about:
   skills, context files, the person's details and account labels stay in the
   call's instructions. See
   [voice conversations](docs/voice.md#what-a-call-can-use). (#4184)
+- Workflow editors and authorized starters can cancel active runs from history
+  or the editor. Cancelled run details show step attempts still awaiting a
+  result and warn that already-started sandbox work may continue.
 
 ### Fixed
 
