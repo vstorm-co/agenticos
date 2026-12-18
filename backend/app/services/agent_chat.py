@@ -76,6 +76,7 @@ from app.services.agent_runner import (
     PausedRunState,
     PersonalServiceGap,
     PreparedRun,
+    UnavailableSkillNotice,
     _classify_output,
     _outcome,
     _partial_reason,
@@ -111,6 +112,10 @@ type ChatStream = Callable[[AgentRun[AgentDeps, AgentOutput]], Awaitable[None]]
 # services this person cannot reach - so a surface can draw the button that
 # connects one beside the sentence the agent is about to say.
 type PersonalGapSink = Callable[[list[PersonalServiceGap]], Awaitable[None]]
+
+# Told once per turn, before the model answers, which of the agent's bound skills
+# this run could not load - the agent is about to say it cannot follow them.
+type UnavailableSkillSink = Callable[[list[UnavailableSkillNotice]], Awaitable[None]]
 
 # Said to someone chatting in an organization they no longer belong to. Their
 # socket was authenticated against that organization at connect time, so this is
@@ -667,6 +672,7 @@ class ChatAgentRunner:
         browser_events: BrowserEventSink | None = None,
         on_sandbox_wait: SandboxWaitSink | None = None,
         on_personal_gaps: PersonalGapSink | None = None,
+        on_unavailable_skills: UnavailableSkillSink | None = None,
         request_connection: ConnectionCallback | None = None,
         request_computer_access: ComputerAccessCallback | None = None,
         model_profile_id: UUID | None = None,
@@ -730,6 +736,8 @@ class ChatAgentRunner:
                 own services while the run waits. Given, a personal service they
                 have not connected is asked for when the agent reaches for it,
                 and `on_personal_gaps` hears only the gaps nobody here can fix.
+            on_unavailable_skills: Where the bound skills this run could not
+                load are said, once, before the model answers.
             request_computer_access: How to ask the person where the agent may
                 work on their computer, for an agent whose workspace is that
                 computer and that has none chosen yet.
@@ -825,6 +833,8 @@ class ChatAgentRunner:
         # belongs beside that sentence, not under it once the turn is over.
         if on_personal_gaps is not None and prepared.personal_service_gaps:
             await on_personal_gaps(prepared.personal_service_gaps)
+        if on_unavailable_skills is not None and prepared.unavailable_skills:
+            await on_unavailable_skills(prepared.unavailable_skills)
 
         # Before the run, not after: this run may fail, park or be cancelled, and
         # a transcript that holds the answer but not the question is the one shape
