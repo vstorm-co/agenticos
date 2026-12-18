@@ -566,6 +566,7 @@ export function ChatContainer({
     setApprovalMode,
     pendingApproval,
     roomDecisions,
+    roomWaiting,
     mayRememberApproval,
     sendResumeDecisions,
     pendingQuestions,
@@ -1115,6 +1116,7 @@ export function ChatContainer({
         sentTurnSpacerRef={sentTurnSpacerRef}
         pendingApproval={pendingApproval}
         roomDecisions={roomDecisions}
+        roomWaiting={roomWaiting}
         onResumeDecisions={sendResumeDecisions}
         mayRememberApproval={mayRememberApproval}
         pendingQuestions={pendingQuestions}
@@ -1275,6 +1277,8 @@ interface ChatUIProps {
   pendingApproval?: PendingApproval | null;
   /** A room's answered calls by run, and who answered them. */
   roomDecisions?: Record<string, RoomDecision>;
+  /** A room's calls waiting on somebody else, by run, shown with no answer in them. */
+  roomWaiting?: Record<string, PendingApproval>;
   onResumeDecisions?: (decisions: Decision[], requests?: ActionRequest[]) => void;
   mayRememberApproval?: boolean;
   pendingQuestions?: AskUserQuestion[] | null;
@@ -1382,6 +1386,7 @@ function ChatUIContent({
   sentTurnSpacerRef,
   pendingApproval,
   roomDecisions,
+  roomWaiting,
   onResumeDecisions,
   mayRememberApproval,
   pendingQuestions,
@@ -1507,7 +1512,9 @@ function ChatUIContent({
     (runId: string) =>
       onResumeDecisions ? (
         <RoomApproval
-          approval={pendingApproval?.runId === runId ? pendingApproval : null}
+          approval={
+            pendingApproval?.runId === runId ? pendingApproval : (roomWaiting?.[runId] ?? null)
+          }
           decision={roomDecisions?.[runId]}
           onDecisions={onResumeDecisions}
           mayRemember={mayRememberApproval}
@@ -1517,6 +1524,7 @@ function ChatUIContent({
     [
       pendingApproval,
       roomDecisions,
+      roomWaiting,
       onResumeDecisions,
       mayRememberApproval,
       readOnly,

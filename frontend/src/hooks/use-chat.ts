@@ -261,6 +261,62 @@ interface TypingPerson {
   until: number;
 }
 
+/** A room message this tab sent and the room has not yet handed back. */
+interface RoomPost {
+  message: QueuedMessage;
+  /** The room it was written in. */
+  conversationId: string | null;
+  /** When it left, in epoch milliseconds: how far back a lookup has to read. */
+  sentAt: number;
+  /** Sent over a connection that dropped before its echo came. */
+  stranded: boolean;
+}
+
+/** One page of a room's transcript, as the console reads it. */
+const ROOM_PAGE = 100;
+/** How many pages a lookup reads before it stops guessing. */
+const ROOM_LOOKUP_PAGES = 20;
+/** Slack for the browser's clock running ahead of the server's. */
+const CLOCK_SLACK_MS = 5 * 60_000;
+
+/**
+ * Which of these client ids a room saved, as the id each was saved under.
+ * Reads back page by page until the page reaches messages older than the
+ * oldest was sent, so a busy room does not bury one; `null` when it never got
+ * that far, which proves nothing either way.
+ */
+async function savedRoomPosts(
+  conversationId: string,
+  clientIds: readonly string[],
+  sentAt: number,
+): Promise<Map<string, string> | null> {
+  const wanted = new Set(clientIds);
+  const saved = new Map<string, string>();
+  let before: string | undefined;
+  for (let page = 0; page < ROOM_LOOKUP_PAGES; page += 1) {
+    const params = new URLSearchParams({ latest: "true", limit: String(ROOM_PAGE + 1) });
+    if (before) params.set("before", before);
+    const response = await apiClient.get<ConversationMessagesResponse>(
+      `/conversations/${encodeURIComponent(conversationId)}/messages?${params}`,
+    );
+    const items = response.items.slice(-ROOM_PAGE);
+    for (const item of items) {
+      if (item.client_message_id && wanted.has(item.client_message_id))
+        saved.set(item.client_message_id, item.id);
+    }
+    const oldest = items[0];
+    if (
+      response.items.length <= ROOM_PAGE ||
+      oldest === undefined ||
+      saved.size === wanted.size ||
+      Date.parse(oldest.created_at) < sentAt - CLOCK_SLACK_MS
+    )
+      return saved;
+    before = oldest.id;
+  }
+  return null;
+}
+
 /** The socket ended before this submission's acceptance was acknowledged. */
 class RunAnswerInterrupted extends Error {}
 
@@ -291,8 +347,9 @@ export function useChat(options: UseChatOptions = {}) {
     inRoomRef.current = inRoom;
   }, [inRoom]);
   // Room messages sent from this tab and not yet saved, by their client id: a
-  // refusal puts the message back in the queue, saying why.
-  const roomPendingRef = useRef(new Map<string, QueuedMessage>());
+  // refusal puts the message back in the queue, saying why. Each keeps the room
+  // it was written in, which is not always the room open when its answer comes.
+  const roomPendingRef = useRef(new Map<string, RoomPost>());
   // Read at send time, like the model and the approval mode below.
   const testingRef = useRef<ChatTesting | undefined>(testing);
   useEffect(() => {
@@ -496,6 +553,18 @@ export function useChat(options: UseChatOptions = {}) {
   const decidedApprovalIdsRef = useRef(new Set<string>());
   // A room's answered calls by run, as everybody in it was told (#3902).
   const [roomDecisions, setRoomDecisions] = useState<Record<string, RoomDecision>>({});
+  // A room's calls waiting on somebody else, by run: shown to this reader with no
+  // answer in them, each under its own message. Held apart from `pendingApproval`,
+  // which is the one this reader answers, so another's waiting call never stands
+  // in front of their own.
+  const [roomWaiting, setRoomWaiting] = useState<Record<string, PendingApproval>>({});
+  const forgetWaiting = useCallback((runId: string) => {
+    setRoomWaiting((waiting) => {
+      if (!(runId in waiting)) return waiting;
+      const { [runId]: _settled, ...rest } = waiting;
+      return rest;
+    });
+  }, []);
   const terminalRunIdsRef = useRef(new Set<string>());
   const decidingApprovalRef = useRef<object | null>(null);
   const [continuingApproval, setContinuingApproval] = useState(false);
@@ -1023,12 +1092,23 @@ export function useChat(options: UseChatOptions = {}) {
           }
           if (followingRef.current === data.conversation_id || direct) {
             turnAgentIdRef.current = data.agent_id;
+            // A resumed room run answers where it was parked; the marker names
+            // only the run, so its thread comes from the run's own segments.
+            const resumedRun = data.resumed_run_id;
+            turnThreadRef.current =
+              inRoomRef.current && resumedRun
+                ? (chatApi
+                    .getState()
+                    .messages.findLast((message) => message.runId === resumedRun && message.replyTo)
+                    ?.replyTo ?? null)
+                : null;
             if (data.resumed_run_id) {
               streamedResumesRef.current.add(data.resumed_run_id);
               resumedRunIdRef.current = data.resumed_run_id;
               setPendingApproval((current) =>
                 current?.runId === data.resumed_run_id ? null : current,
               );
+              forgetWaiting(data.resumed_run_id);
               if (parkedQuestionRunRef.current === data.resumed_run_id) {
                 setPendingQuestions(null);
                 setParkedQuestion(null);
@@ -1306,6 +1386,7 @@ export function useChat(options: UseChatOptions = {}) {
           };
           if (run_id && run_status && run_status !== "awaiting_approval") {
             setPendingApproval((current) => (current?.runId === run_id ? null : current));
+            forgetWaiting(run_id);
           }
           if (
             run_id &&
@@ -1765,9 +1846,12 @@ export function useChat(options: UseChatOptions = {}) {
             };
             const pending = refusedId ? roomPendingRef.current.get(refusedId) : undefined;
             if (!pending) break;
-            roomPendingRef.current.delete(pending.id);
-            chatApi.getState().removeMessage(pending.id);
-            setQueue([{ ...pending, refused: said }, ...messageQueueRef.current]);
+            roomPendingRef.current.delete(pending.message.id);
+            // The queue on screen is the open room's: one refused elsewhere is
+            // not put in it, where the drainer would send it to this room.
+            if (pending.conversationId !== conversationApi.getState().currentConversationId) break;
+            chatApi.getState().removeMessage(pending.message.id);
+            setQueue([{ ...pending.message, refused: said }, ...messageQueueRef.current]);
             break;
           }
           // A tool the agent hides only at run time is not in the agent list, so the
@@ -1915,10 +1999,20 @@ export function useChat(options: UseChatOptions = {}) {
             ...decisions,
             [data.run_id]: { status: data.status, decidedBy: data.decided_by },
           }));
-          setPendingApproval((current) => {
+          const unanswered = (current: PendingApproval | null | undefined) => {
             if (current?.runId !== data.run_id) return current;
             const left = current.actionRequests.filter((call) => call.id !== data.approval_id);
             return left.length === 0 ? null : { ...current, actionRequests: left };
+          };
+          setPendingApproval((current) => unanswered(current) ?? null);
+          setRoomWaiting((waiting) => {
+            const left = unanswered(waiting[data.run_id]);
+            if (left === undefined) return waiting;
+            if (left === null) {
+              const { [data.run_id]: _answered, ...rest } = waiting;
+              return rest;
+            }
+            return { ...waiting, [data.run_id]: left };
           });
           break;
         }
@@ -2340,6 +2434,7 @@ export function useChat(options: UseChatOptions = {}) {
     [
       chatApi,
       conversationApi,
+      forgetWaiting,
       selectionApi,
       activityOwner,
       activityActor,
@@ -2434,36 +2529,41 @@ export function useChat(options: UseChatOptions = {}) {
 
   /**
    * After a dropped connection, settle the room messages it took but never
-   * echoed. The server keeps no record of a repeated client id, so each is
-   * looked up rather than sent again: saved, it settles as the echo would have;
-   * not saved, it goes back in the queue. A failed lookup waits for the next
-   * reconnect.
+   * echoed, in the room open now; the others wait for theirs to be opened. The
+   * server keeps no record of a repeated client id, so each is looked up rather
+   * than sent again: saved, it settles as the echo would have; not saved, it goes
+   * back in its room's queue. A failed or inconclusive lookup leaves it waiting.
    */
-  const settleUnechoedRoomPosts = useCallback(async () => {
+  const settleStrandedRoomPosts = useCallback(async () => {
     const conversation = conversationApi.getState().currentConversationId;
-    const unechoed = [...roomPendingRef.current.values()];
-    if (!conversation || unechoed.length === 0) return;
-    let page: ConversationMessagesResponse;
+    const stranded = [...roomPendingRef.current.values()].filter(
+      (post) => post.stranded && post.conversationId === conversation,
+    );
+    if (!conversation || stranded.length === 0) return;
+    let saved: Map<string, string> | null;
     try {
-      page = await apiClient.get<ConversationMessagesResponse>(
-        `/conversations/${encodeURIComponent(conversation)}/messages?latest=true&limit=100`,
+      saved = await savedRoomPosts(
+        conversation,
+        stranded.map((post) => post.message.id),
+        Math.min(...stranded.map((post) => post.sentAt)),
       );
     } catch {
       return;
     }
-    const saved = new Map(page.items.map((message) => [message.client_message_id, message.id]));
+    // Not found as far back as it was sent, or another room opened meanwhile.
+    if (saved === null || conversationApi.getState().currentConversationId !== conversation) return;
     const lost: QueuedMessage[] = [];
-    for (const entry of unechoed) {
+    for (const post of stranded) {
       // Its echo came in while the lookup was out.
-      if (roomPendingRef.current.get(entry.id) !== entry) continue;
-      roomPendingRef.current.delete(entry.id);
-      const savedId = saved.get(entry.id);
+      if (roomPendingRef.current.get(post.message.id) !== post) continue;
+      roomPendingRef.current.delete(post.message.id);
+      const savedId = saved.get(post.message.id);
       if (savedId === undefined) {
-        chatApi.getState().removeMessage(entry.id);
-        lost.push(entry);
+        chatApi.getState().removeMessage(post.message.id);
+        lost.push(post.message);
         continue;
       }
-      updateMessage(entry.id, (message) => ({
+      updateMessage(post.message.id, (message) => ({
         ...message,
         id: savedId,
         isTemporaryId: false,
@@ -2475,7 +2575,7 @@ export function useChat(options: UseChatOptions = {}) {
 
   const { isConnected, connect, disconnect, reopen, sendMessage } = useWebSocket({
     url: wsUrl,
-    onOpen: () => void settleUnechoedRoomPosts(),
+    onOpen: () => void settleStrandedRoomPosts(),
     protocols: wsProtocols,
     onMessage: handleWebSocketMessage,
     onMessageBatch: handleWebSocketBatch,
@@ -2490,6 +2590,8 @@ export function useChat(options: UseChatOptions = {}) {
     // dropping together would otherwise rotate it more than once.
     onClose: () => {
       settleSocketStop(false);
+      // Whether the room saved these is now known only to the room.
+      for (const post of roomPendingRef.current.values()) post.stranded = true;
       if (refreshingRef.current) return;
       refreshingRef.current = true;
       void (async () => {
@@ -2576,7 +2678,12 @@ export function useChat(options: UseChatOptions = {}) {
         replyTo: replyTo ?? undefined,
         mentions,
       });
-      roomPendingRef.current.set(id, { id, content, mentions, thread });
+      roomPendingRef.current.set(id, {
+        message: { id, content, mentions, ...(thread ? { thread } : {}) },
+        conversationId: conversationId ?? null,
+        sentAt: Date.now(),
+        stranded: false,
+      });
       return id;
     },
     [chatApi, addMessage, sendMessage, conversationId, setQueue],
@@ -2961,6 +3068,11 @@ export function useChat(options: UseChatOptions = {}) {
     };
   }, [activeConversationId, setQueue]);
 
+  // A room opened again while connected settles what the drop left of it.
+  useEffect(() => {
+    if (isConnected) void settleStrandedRoomPosts();
+  }, [activeConversationId, isConnected, settleStrandedRoomPosts]);
+
   // A queued message belongs to the organization it was typed in. It sits in
   // this hook's own state until the socket comes back, so neither dropping the
   // query cache nor resetting the stores reaches it - switching organization
@@ -2979,12 +3091,14 @@ export function useChat(options: UseChatOptions = {}) {
     queueAccount.current = queueAccountId;
     decidedApprovalIdsRef.current = new Set();
     terminalRunIdsRef.current = new Set();
+    roomPendingRef.current.clear();
     stoppingRef.current = null;
     setIsStopping(false);
     setFollowing(null);
     clearQueued();
     setPendingApproval(null);
     setRoomDecisions({});
+    setRoomWaiting({});
     setPendingQuestions(null);
     setSubmittingQuestions(false);
     liveQuestionSubmission.current = null;
@@ -3078,6 +3192,7 @@ export function useChat(options: UseChatOptions = {}) {
     closeBrowserPanel();
     setPendingApproval(null);
     setRoomDecisions({});
+    setRoomWaiting({});
     setPendingQuestions(null);
     setSubmittingQuestions(false);
     liveQuestionSubmission.current = null;
@@ -3209,7 +3324,7 @@ export function useChat(options: UseChatOptions = {}) {
             if (ids.has(call.id) && ["unfinished", "pending", "running"].includes(call.status))
               updateToolCallPart(owner.id, call.id, { status: "awaiting_approval" });
           }
-          setPendingApproval({
+          const offered: PendingApproval = {
             actionRequests: actionable.map((call) => ({
               id: call.id,
               tool_call_id: call.tool_call_id ?? "",
@@ -3234,7 +3349,14 @@ export function useChat(options: UseChatOptions = {}) {
             })),
             runId,
             messageId: owner.id,
-          });
+          };
+          // In a room a call this reader may not answer is shown to them, and the
+          // next run's is still read: it may be one they answer.
+          if (inRoom && !actionable.some((call) => call.may_decide === true)) {
+            setRoomWaiting((waiting) => ({ ...waiting, [runId]: offered }));
+            continue;
+          }
+          setPendingApproval(offered);
           return;
         } catch (error) {
           // Another person's run in a shared chat is refused for good; anything else
@@ -4206,6 +4328,7 @@ export function useChat(options: UseChatOptions = {}) {
           setPendingQuestions(null);
         }
         setPendingApproval((current) => (current?.runId === parked.runId ? null : current));
+        forgetWaiting(parked.runId);
       };
       void (async () => {
         try {
@@ -4269,6 +4392,7 @@ export function useChat(options: UseChatOptions = {}) {
     requestSocketStop();
   }, [
     conversationApi,
+    forgetWaiting,
     sendMessage,
     endTurnLocally,
     parkedQuestion,
@@ -4751,6 +4875,7 @@ export function useChat(options: UseChatOptions = {}) {
     pendingApproval,
     /** A room's answered calls by run, and who answered them (#3902). */
     roomDecisions,
+    roomWaiting,
     continuingApproval,
     mayRememberApproval:
       canDecide &&
