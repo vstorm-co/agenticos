@@ -48,7 +48,7 @@ export default function RolesPage() {
   const [roleFilter, setRoleFilter] = useState<string | null>(null);
   const { catalog, isLoading } = useRoleCatalog();
   const { role, customRoleId, customRoleName, isAppAdmin } = usePermissions();
-  const myRole = customRoleName ?? role;
+  const myRole = customRoleName ?? role.charAt(0).toUpperCase() + role.slice(1);
   const currentKey = heldRoleKey({ role, custom_role_id: customRoleId });
   const catalogRoles = catalog?.roles;
   const shown = usePermissionRows(catalog?.all_permissions ?? [], query);
@@ -68,13 +68,26 @@ export default function RolesPage() {
         onValueChange={setRoleFilter}
         disabled={isLoading}
       >
-        <SelectTrigger className="w-auto min-w-36 capitalize" aria-label={t("filterRole")}>
+        <SelectTrigger
+          className={cn(
+            "w-auto max-w-full min-w-36",
+            focusedRole && !focusedRole.custom_role_id && "capitalize",
+          )}
+          aria-label={t("filterRole")}
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">{t("allRoles")}</SelectItem>
           {catalogRoles?.map((role) => (
-            <SelectItem key={roleKey(role)} value={roleKey(role)} className="capitalize">
+            <SelectItem
+              key={roleKey(role)}
+              value={roleKey(role)}
+              className={cn(
+                "[overflow-wrap:anywhere] whitespace-normal",
+                !role.custom_role_id && "capitalize",
+              )}
+            >
               {role.name}
             </SelectItem>
           ))}
@@ -127,7 +140,13 @@ export default function RolesPage() {
         framed
         tour="org-roles"
         title={tr("title")}
-        description={myRole ? tr("yours", { role: myRole }) : tr("description")}
+        description={
+          myRole ? (
+            <span className="[overflow-wrap:anywhere]">{tr("yours", { role: myRole })}</span>
+          ) : (
+            tr("description")
+          )
+        }
       >
         <ul className="divide-border divide-y">
           {catalog.roles
@@ -171,7 +190,10 @@ export default function RolesPage() {
                     {t.rich("yourRoleHere", {
                       role: myRole,
                       badge: (chunks) => (
-                        <Badge variant="secondary" className="capitalize">
+                        <Badge
+                          variant="secondary"
+                          className="max-w-full [overflow-wrap:anywhere] whitespace-normal"
+                        >
                           {chunks}
                         </Badge>
                       ),
@@ -210,7 +232,10 @@ export default function RolesPage() {
                       <th
                         key={roleKey(role)}
                         scope="col"
-                        className="bg-card text-muted-foreground border-b px-3 py-3 text-start text-xs font-medium capitalize"
+                        className={cn(
+                          "bg-card text-muted-foreground max-w-60 border-b px-3 py-3 text-start text-xs font-medium [overflow-wrap:anywhere]",
+                          !role.custom_role_id && "capitalize",
+                        )}
                       >
                         {role.name}
                       </th>

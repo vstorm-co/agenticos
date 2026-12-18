@@ -62,10 +62,18 @@ const ME: MyPermissions = {
   ],
 };
 
-function mount(manages = true, currentRoleId?: string) {
+function mount({
+  data = catalog(true),
+  me = ME,
+  currentRoleId,
+}: {
+  data?: RoleCatalog;
+  me?: MyPermissions;
+  currentRoleId?: string;
+} = {}) {
   vi.mocked(apiClient.get).mockImplementation((url: string) =>
     url.startsWith("/me/permissions")
-      ? Promise.resolve(ME)
+      ? Promise.resolve(me)
       : Promise.resolve({ items: [], total: 0 }),
   );
   const client = new QueryClient({
@@ -74,11 +82,19 @@ function mount(manages = true, currentRoleId?: string) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  render(<CustomRolesCard catalog={catalog(manages)} currentRoleId={currentRoleId} />, { wrapper });
+  render(<CustomRolesCard catalog={data} currentRoleId={currentRoleId} />, { wrapper });
 }
 
 describe("the organization's custom roles", () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it("offers a first role when the organization only has built-in roles", () => {
+    const data = catalog(true);
+    data.roles = data.roles.filter((role) => !role.custom_role_id);
+    mount({ data });
+    expect(screen.getByText("No custom roles yet.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "New role" })).toBeEnabled();
+  });
 
   it("lists each role with how many people hold it", () => {
     mount();
@@ -87,7 +103,7 @@ describe("the organization's custom roles", () => {
   });
 
   it("offers no controls to somebody who may not manage roles", () => {
-    mount(false, AUDITOR.custom_role_id);
+    mount({ data: catalog(false), currentRoleId: AUDITOR.custom_role_id });
     expect(screen.getByText("You")).toBeVisible();
     expect(screen.queryByRole("button", { name: "New role" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Edit Auditor" })).toBeNull();
@@ -114,13 +130,7 @@ describe("the organization's custom roles", () => {
       ...ME,
       permissions: [...ME.permissions, { permission: "reports:export", scope: "all" }],
     };
-    vi.mocked(apiClient.get).mockResolvedValue(me);
-    const client = new QueryClient();
-    render(
-      <QueryClientProvider client={client}>
-        <CustomRolesCard catalog={next} />
-      </QueryClientProvider>,
-    );
+    mount({ data: next, me });
     await userEvent.click(screen.getByRole("button", { name: "Edit Auditor" }));
     const dialog = within(await screen.findByRole("dialog"));
     const select = dialog.getByLabelText("Scope for reports:export");
