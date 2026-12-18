@@ -262,6 +262,24 @@ def test_a_replacement_an_id_in_the_history_already_holds_is_rehashed():
     assert ACCEPTED.match(replacements["call_0~2"])
 
 
+def test_two_ids_whose_first_replacement_collides_still_get_different_ones():
+    first, second = "call\u00ea\u00cf0", "call\u01c8\u00ce0"
+    history: list[ModelMessage] = [
+        ModelResponse(
+            parts=[
+                ToolCallPart("lookup", {}, tool_call_id=first),
+                ToolCallPart("lookup", {}, tool_call_id=second),
+            ],
+            provider_name="openai",
+        ),
+    ]
+
+    replacements = fitted_call_ids(history)
+
+    assert replacements[first] != replacements[second]
+    assert all(ACCEPTED.match(new) for new in replacements.values())
+
+
 def test_an_earlier_ids_replacement_does_not_change_as_the_history_grows():
     short = fitted_call_ids(_history("call_0~2"))
     longer = fitted_call_ids(_history("call_0~2", "call_0~3", "functions.lookup:0"))
