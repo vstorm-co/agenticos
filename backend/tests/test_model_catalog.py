@@ -1009,7 +1009,7 @@ async def test_a_defect_while_listing_embedding_models_is_not_read_as_unconfirme
 
 @pytest.mark.anyio
 @pytest.mark.security
-@pytest.mark.parametrize("provider", ["stav", "otari", "zai", "straitly"])
+@pytest.mark.parametrize("provider", ["stav", "otari", "zai", "straitly", "bf16"])
 async def test_custom_catalogs_do_not_leak_between_credentials(provider: str) -> None:
     received: list[str] = []
 
@@ -1213,6 +1213,47 @@ async def test_zai_coding_plan_catalog_does_not_substitute_the_general_api_on_fa
     assert (models, source) == ([], "unlisted")
     assert len(requests) == 1
     assert requests[0].url.path == "/api/coding/paas/v4/models"
+
+
+@pytest.mark.anyio
+async def test_bf16_listing_reads_names_context_and_output_modalities() -> None:
+    received: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        received.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "data": [
+                    {
+                        "id": "deepseek/deepseek-v4.1-flash-uncensored",
+                        "name": "DeepSeek V4.1 Flash 1214 (Uncensored)",
+                        "context_length": 1048576,
+                        "output_modalities": ["text"],
+                    },
+                    {
+                        "id": "bf16/auto:coding",
+                        "name": "Smart Router (Highest tool & code adherence)",
+                        "context_length": 1048576,
+                        "output_modalities": ["text"],
+                    },
+                ]
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with patch(f"{MODULE}._client", return_value=client):
+            models, source = await models_for("bf16", api_key="bf16-test-key")
+    assert source == "live"
+    assert [m.id for m in models] == ["bf16/auto:coding", "deepseek/deepseek-v4.1-flash-uncensored"]
+    assert models[0].name == "Smart Router (Highest tool & code adherence)"
+    assert models[0].context_length == 1048576
+    assert models[0].output_modalities == ("text",)
+    assert models[1].name == "DeepSeek V4.1 Flash 1214 (Uncensored)"
+    assert models[1].context_length == 1048576
+    assert models[1].output_modalities == ("text",)
+    assert str(received[0].url) == "https://api.bf16.ai/v1/models"
+    assert received[0].headers["Authorization"] == "Bearer bf16-test-key"
 
 
 @pytest.mark.anyio

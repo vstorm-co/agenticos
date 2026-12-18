@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Use bf16.ai as an OpenAI-compatible provider with a vault key and the
+  default endpoint or your own URL. The model picker lists models available
+  to that key. Set token prices on the profile to use a spending limit.
+
 ### Changed
 
 - Text the agent's publisher did not write can no longer override the agent's
