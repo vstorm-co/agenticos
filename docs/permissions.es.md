@@ -1,5 +1,5 @@
 ---
-source_sha: "b9cce421ad92"
+source_sha: "456626065bda"
 ---
 
 # Permisos { #permissions }
@@ -208,6 +208,12 @@ a grupos o personas, como un skill
 ([Departamentos](departments.md#a-departments-mcp-servers)). Un rol que lo tiene en
 `SHARED` ve los servidores de la organización, los suyos y los compartidos con él;
 `ALL` los ve todos.
+
+Con `OWN`, cada miembro gestiona las conexiones que ha creado y aquellas
+para las que tiene una concesión explícita. Este alcance se aplica a la lista
+de conexiones, la configuración y las exportaciones. Un workflow o un disparador
+puede seguir usando un servidor disponible para toda la organización. Usarlo
+no da derecho a modificar su configuración.
 
 ### Scope { #scope }
 

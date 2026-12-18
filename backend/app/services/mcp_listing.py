@@ -176,7 +176,9 @@ async def _connected(
         return []
     service = McpConnectionService(db)
     connections: list[McpConnection] = []
-    if organization_only or PrincipalService.holds(ctx, Perm.MCP_MANAGE):
+    if organization_only:
+        connections.extend(await service.list_usable(ctx))
+    elif PrincipalService.holds(ctx, Perm.MCP_MANAGE):
         organization, _ = await service.list_for_org(ctx)
         connections.extend(organization)
     if (
@@ -417,8 +419,10 @@ async def page(
             for server, check in servers[:wanted]
         ]
 
+    # Gallery approval makes a server discoverable. Only a managed or personal
+    # connection may contribute its ID to the card.
     customs = [
-        row
+        replace(row, connection_ids=accounts.get(row.key, ()))
         for row in {item.key: item for item in (*connected, *approved)}.values()
         if row.custom
         and (allowed is None or row.key in allowed)

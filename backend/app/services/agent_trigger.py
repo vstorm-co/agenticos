@@ -1189,7 +1189,9 @@ class AgentTriggerService:
                                     "connection_id", "This connection is for another service"
                                 )
                     else:
-                        await self.connections.get_org_connection(ctx, data.connection_id)
+                        await self.connections.get_org_connection(
+                            ctx, data.connection_id, for_binding=True
+                        )
                 connection_id = data.connection_id
             else:
                 event_source = data.event_source

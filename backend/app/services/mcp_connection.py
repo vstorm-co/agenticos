@@ -3733,8 +3733,22 @@ class McpConnectionService:
         return db_connection
 
     async def list_for_org(self, ctx: AuthContext) -> tuple[list[McpConnection], int]:
-        """The organization's servers the caller reaches: every one not narrowed to
-        groups, and those narrowed to theirs (#2072)."""
+        """Servers this caller can manage, including explicit grants."""
+        rows, _ = await mcp_connection_repo.list_org_scoped(
+            self.db, organization_id=ctx.organization_id
+        )
+        reached = await accessible_ids(
+            self.db, ctx, rows, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
+        )
+        kept = [row for row in rows if row.id in reached]
+        return kept, len(kept)
+
+    async def list_usable(self, ctx: AuthContext) -> list[McpConnection]:
+        """Servers a workflow may bind, including disabled ones a step can still name.
+
+        Organization-wide servers are available to workflow editors even when
+        their role cannot manage the connection. Restricted audiences still apply.
+        """
         rows, _ = await mcp_connection_repo.list_org_scoped(
             self.db, organization_id=ctx.organization_id
         )
@@ -3742,15 +3756,7 @@ class McpConnectionService:
         reached = await accessible_ids(
             self.db, ctx, narrowed, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
         )
-        kept = [row for row in rows if row.visibility == Visibility.ORG.value or row.id in reached]
-        return kept, len(kept)
-
-    async def list_usable(self, ctx: AuthContext) -> list[McpConnection]:
-        """The organization servers a workflow step may bind, disabled ones included
-        (a step can still name one): the same set the step's publish check resolves
-        (`get_org_connection`), which needs no `mcp:manage`."""
-        rows, _ = await self.list_for_org(ctx)
-        return rows
+        return [row for row in rows if row.visibility == Visibility.ORG.value or row.id in reached]
 
     async def used_by(
         self, ctx: AuthContext, connections: list[McpConnection]
@@ -4091,7 +4097,7 @@ class McpConnectionService:
         to manual setup, never an error. A connection in another tenant is still
         a `NotFoundError`, because a bad id is a client mistake, not a fallback.
         """
-        connection = await self._get_org(ctx, connection_id)
+        connection = await self._get_org(ctx, connection_id, for_binding=True)
         # Disabled means disabled everywhere: the agent tool path already skips a
         # disabled row, and a caller who kept a trigger's connection_id must not
         # be able to keep enumerating repositories or registering hooks with a
@@ -4316,26 +4322,26 @@ class McpConnectionService:
             )
         return grant
 
-    async def get_org_connection(self, ctx: AuthContext, connection_id: UUID) -> McpConnection:
-        """One organization connection by id, resolved for the caller's tenant.
+    async def get_org_connection(
+        self, ctx: AuthContext, connection_id: UUID, *, for_binding: bool = False
+    ) -> McpConnection:
+        """Resolve a managed server, or a usable server for a workflow or trigger binding.
 
-        The public form of the org-scoped lookup, for a caller that only needs to
-        prove a `connection_id` belongs to its organization before storing it - a
-        trigger persisting the account whose token registers its webhook. A
-        connection in another tenant, or a bogus id, is a `NotFoundError`, the same
-        unprobeable refusal `_get_org` gives every other org-scoped path.
-
-        Raises:
-            NotFoundError: If no connection with this id is visible to the caller's
-                organization.
+        Both paths enforce the deployment policy. An inaccessible or missing
+        connection raises NotFoundError.
         """
-        connection = await self._get_org(ctx, connection_id)
+        connection = await self._get_org(ctx, connection_id, for_binding=for_binding)
         if not await mcp_policy.connection_allowed(self.db, connection, ctx.organization_id):
             raise NotFoundError(message="MCP connection not found", details={})
         return connection
 
     async def _get_org(
-        self, ctx: AuthContext, connection_id: UUID, *, for_update: bool = False
+        self,
+        ctx: AuthContext,
+        connection_id: UUID,
+        *,
+        for_update: bool = False,
+        for_binding: bool = False,
     ) -> McpConnection:
         """One organization connection, or a refusal that reveals nothing.
 
@@ -4349,12 +4355,10 @@ class McpConnectionService:
             organization_id=ctx.organization_id,
             for_update=for_update,
         )
-        # A server narrowed to groups is not there for anybody outside them - the
-        # same refusal as a missing one (#2072). One left to the organization is
-        # everybody's who got past the route's gate, including a trigger's author
-        # reaching a portal grant without managing servers at all.
+        # Only binding a shared server uses the organization's audience alone.
+        # Management, including a write under lock, always checks the row.
         if db_connection is None or (
-            db_connection.visibility != Visibility.ORG.value
+            not (for_binding and db_connection.visibility == Visibility.ORG.value)
             and not await resolve_access(
                 self.db, ctx, db_connection, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
             )

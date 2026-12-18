@@ -188,7 +188,9 @@ async def _connection(
     db: AsyncSession, ctx: AuthContext, connection_id: UUID
 ) -> McpConnection | None:
     try:
-        return await McpConnectionService(db).get_org_connection(ctx, connection_id)
+        return await McpConnectionService(db).get_org_connection(
+            ctx, connection_id, for_binding=True
+        )
     except NotFoundError:
         return None
 

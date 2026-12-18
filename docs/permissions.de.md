@@ -1,5 +1,5 @@
 ---
-source_sha: "b9cce421ad92"
+source_sha: "456626065bda"
 ---
 
 # Berechtigungen { #permissions }
@@ -211,6 +211,12 @@ Gruppen oder Personen einschränken, wie ein Skill
 ([Abteilungen](departments.md#a-departments-mcp-servers)). Eine Rolle, die sie auf
 `SHARED` hält, sieht die Server der Organisation, ihre eigenen und die mit ihr
 geteilten; `ALL` sieht jeden.
+
+Mit `OWN` verwaltet ein Mitglied selbst erstellte Verbindungen und solche,
+für die es eine ausdrückliche Freigabe hat. Dieser Scope gilt für die Liste,
+die Einstellungen und den Export der Verbindungen. Ein Workflow oder Trigger
+kann weiterhin einen organisationsweit verfügbaren Server einbinden. Daraus
+entsteht kein Recht, den Server neu zu konfigurieren.
 
 ### Scope { #scope }
 

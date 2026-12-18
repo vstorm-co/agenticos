@@ -69,7 +69,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.core.pinned_http import PinnedAsyncClient
 from app.core.secret_kinds import GithubOAuthAppSecret
 from app.core.vault import VaultScope, seal, unseal
@@ -5497,6 +5497,48 @@ class TestOrganizationConnections:
 
         assert (items, total) == ([conn], 1)
         assert repo.list_org_scoped.call_args.kwargs == {"organization_id": ctx.organization_id}
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_own_scope_cannot_manage_another_creators_org_server(
+        self,
+        service: McpConnectionService,
+        ctx: AuthContext,
+        repo: MagicMock,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        from app.repositories import resource_grant_repo
+
+        manager = replace(
+            ctx,
+            role=CUSTOM_ROLE,
+            custom_role_id=uuid4(),
+            role_perms=((Perm.MCP_MANAGE, Scope.OWN),),
+        )
+        own = self._org_connection(ctx, name="mine", visibility="org")
+        other = self._org_connection(replace(ctx, user_id=uuid4()), name="shared", visibility="org")
+        repo.list_org_scoped.return_value = ([own, other], 2)
+        repo.get_org_scoped_by_id.return_value = other
+        monkeypatch.setattr(resource_grant_repo, "list_shared_ids", AsyncMock(return_value=[]))
+        monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
+
+        assert await service.list_for_org(manager) == ([own], 1)
+        assert await service.list_usable(manager) == [own, other]
+        assert await service.get_org_connection(manager, other.id, for_binding=True) is other
+        with pytest.raises(NotFoundError):
+            await service.get_org_connection(manager, other.id)
+        with pytest.raises(NotFoundError):
+            await service.update_for_org(
+                manager, connection_id=other.id, data=OrgMcpConnectionUpdate(is_enabled=False)
+            )
+        with pytest.raises(NotFoundError):
+            await service.delete_for_org(manager, connection_id=other.id)
+        with pytest.raises(NotFoundError):
+            await service.test_for_org(manager, connection_id=other.id)
+        with pytest.raises(NotFoundError):
+            await service.recent_calls(manager, connection_id=other.id)
+        repo.update.assert_not_awaited()
+        repo.delete.assert_not_awaited()
 
     @pytest.mark.anyio
     async def test_usable_servers_are_the_organization_s_own(self, service, ctx, repo):

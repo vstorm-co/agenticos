@@ -188,6 +188,12 @@ groups or people, like a skill ([Departments](departments.md#a-departments-mcp-s
 A role holding it at `SHARED` sees the organization's servers, its own, and
 those shared with it; `ALL` sees every one.
 
+With `OWN`, a member can manage connections they created and connections
+shared with them by an explicit grant. The management list, connection settings
+and exports all apply that scope. A workflow or trigger can still bind a
+server available to the whole organization. Binding it gives no right to
+reconfigure it.
+
 ### Scope
 
 Ordered `NONE < OWN < SHARED < TEAM < ALL`.

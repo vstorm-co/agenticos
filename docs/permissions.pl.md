@@ -1,5 +1,5 @@
 ---
-source_sha: "b9cce421ad92"
+source_sha: "456626065bda"
 ---
 
 # Uprawnienia { #permissions }
@@ -197,6 +197,12 @@ Jednym z nich jest `mcp:manage`: serwer MCP organizacji można zawęzić do grup
 osób, tak jak skill ([Działy](departments.md#a-departments-mcp-servers)). Rola z
 nim na poziomie `SHARED` widzi serwery organizacji, własne i te jej udostępnione;
 `ALL` widzi każdy.
+
+Przy zakresie `OWN` członek organizacji zarządza połączeniami, które utworzył
+lub do których otrzymał dostęp przez jawny grant. Ten zakres obowiązuje na
+liście połączeń, w ustawieniach i przy eksporcie. Workflow lub wyzwalacz może
+nadal użyć serwera dostępnego dla całej organizacji. Samo użycie serwera nie
+daje prawa do zmiany jego konfiguracji.
 
 ### Scope { #scope }
 
