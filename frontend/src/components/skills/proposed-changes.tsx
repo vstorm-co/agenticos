@@ -47,11 +47,7 @@ import { SkillCheckDialog } from "./skill-check-dialog";
 import { useTranslations } from "next-intl";
 
 interface ProposedChangesProps {
-  /**
-   * Whether the reader may decide. The backend gates every route here on
-   * `skills:edit`, so somebody without it sees nothing at all rather than a
-   * panel of buttons that answer 403.
-   */
+  /** The service filters proposals by creation rights or access to the target skill. */
   canEdit: boolean;
 }
 
@@ -69,7 +65,10 @@ interface ProposedChangesProps {
 export function ProposedChanges({ canEdit }: ProposedChangesProps) {
   const canReadRuns = usePermissions().can(Perm.runsView);
   const t = useTranslations("skills");
-  const { changes, error, apply, discard, isDeciding } = useSkillChanges("pending");
+  const { changes, error, apply, discard, isDeciding } = useSkillChanges(
+    "pending",
+    canEdit && canReadRuns,
+  );
 
   if (!canEdit || !canReadRuns) return null;
   // An empty list and a failed request are the same pixels, so a failure is said

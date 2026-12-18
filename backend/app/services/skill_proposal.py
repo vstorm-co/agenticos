@@ -2,7 +2,7 @@
 
 The recording half runs inside a run, with no user watching: it takes what
 `skill_workspace.collect_changes` found and stores it. The deciding half runs from
-a form, needs `skills:edit`, and is the only path by which an agent's writing
+a form, checks the target permission, and is the only path by which an agent's writing
 reaches the skill every other agent reads.
 
 Two properties hold the design together.
@@ -20,8 +20,7 @@ happened to the run.
 *Whoever reads a proposal is whoever may decide it.* A proposal carries the full
 body an agent wrote for a skill, so it is listed and read only by a caller who may
 edit that skill - grants included, as `resolve_access` decides - and is reported
-as missing to anyone else (#2422). A proposal for a new skill has no skill to ask,
-and is anyone's who holds `skills:edit`, which the routes already require.
+as missing to anyone else (#2422). A new skill requires `skills:create`.
 """
 
 import logging
@@ -167,11 +166,7 @@ class SkillProposalService:
     async def list_proposals(
         self, ctx: AuthContext, *, status: str | None = None
     ) -> list[SkillProposal]:
-        """The proposals the caller could decide: those for skills they may edit.
-
-        A proposal for a skill nobody has written yet is one anybody who may create
-        skills could accept - the route's own `skills:edit` - so it is listed for them.
-        """
+        """Return new skills to creators and proposed edits to editors of each target."""
         if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return []
         proposals = await skill_proposal_repo.list_for_organization(
@@ -185,10 +180,11 @@ class SkillProposalService:
         editable = await accessible_ids(
             self.db, ctx, list(skills.values()), Perm.SKILLS_EDIT, resource_type=SKILL
         )
+        can_create = PrincipalService.holds(ctx, Perm.SKILLS_CREATE)
         return [
             proposal
             for proposal in proposals
-            if proposal.skill_id is None or proposal.skill_id in editable
+            if (can_create if proposal.skill_id is None else proposal.skill_id in editable)
         ]
 
     async def list_read(
@@ -283,7 +279,7 @@ class SkillProposalService:
 
     async def _may_decide(self, ctx: AuthContext, proposal: SkillProposal) -> bool:
         if proposal.skill_id is None:
-            return True
+            return PrincipalService.holds(ctx, Perm.SKILLS_CREATE)
         skill = await skill_repo.get(
             self.db, proposal.skill_id, organization_id=ctx.organization_id
         )

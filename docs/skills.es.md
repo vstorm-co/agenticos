@@ -1,5 +1,5 @@
 ---
-source_sha: "0f80fe5632b4"
+source_sha: "24d5bc8329d8"
 ---
 
 # Skills { #skills }
@@ -249,7 +249,7 @@ lector no tendría forma de distinguir una mejora meditada de una alucinada.
 
 Así que una escritura se convierte en una **propuesta**, y aparece encima de la
 lista en la página Skills para cualquiera que pueda editar esa skill. Una propuesta
-de una skill nueva aparece para cualquiera que tenga `skills:edit`. Nadie más puede
+de una skill nueva aparece para cualquiera que tenga `skills:create`. Nadie más puede
 verla en la lista ni abrirla:
 
 - **Review** abre las instrucciones propuestas, la comparación con el skill actual

@@ -1,5 +1,5 @@
 ---
-source_sha: "0f80fe5632b4"
+source_sha: "24d5bc8329d8"
 ---
 
 # Skille { #skills }
@@ -242,7 +242,7 @@ miałby jak odróżnić przemyślanego ulepszenia od zahalucynowanego.
 
 Dlatego zapis staje się **propozycją** i pojawia się nad listą na stronie Skills
 każdemu, kto może edytować ten skill. Propozycja nowego skilla pojawia się każdemu,
-kto ma `skills:edit`. Nikt inny nie może jej zobaczyć na liście ani otworzyć:
+kto ma `skills:create`. Nikt inny nie może jej zobaczyć na liście ani otworzyć:
 
 - **Przejrzyj** otwiera instrukcje, porównanie z obecnym skillem i pliki referencyjne.
   **Zastosuj aktualizację** zapisuje nową wersję od razu. Agenci śledzący tę linię

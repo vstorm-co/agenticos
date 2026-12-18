@@ -30,7 +30,7 @@ from app.core.exceptions import (
     ConflictError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.skill_proposal import ProposalStatus, SkillProposal
 from app.db.models.skill_version import SkillVersionSource
 from app.repositories import skill_proposal_repo, skill_repo, skill_version_repo
@@ -678,3 +678,34 @@ class TestRevision:
 
         with pytest.raises(NotFoundError):
             await service.get(_ctx(), proposal.id)
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("permission", [Perm.SKILLS_EDIT, Perm.SKILLS_CREATE])
+async def test_proposed_new_skills_need_creation_rights_before_any_write(
+    monkeypatch: pytest.MonkeyPatch, permission: Perm
+) -> None:
+    service = _service(monkeypatch)
+    ctx = AuthContext(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid.uuid4(),
+        role_perms=((Perm.RUNS_VIEW, Scope.ALL), (permission, Scope.ALL)),
+    )
+    proposal = _proposal(skill_id=None)
+    monkeypatch.setattr(
+        skill_proposal_repo, "list_for_organization", AsyncMock(return_value=[proposal])
+    )
+    monkeypatch.setattr(skill_repo, "get_many", AsyncMock(return_value={}))
+    monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
+    if permission is Perm.SKILLS_CREATE:
+        assert await service.list_proposals(ctx) == [proposal]
+        assert await service.get(ctx, proposal.id) is proposal
+    else:
+        assert await service.list_proposals(ctx) == []
+        with pytest.raises(NotFoundError):
+            await service.apply(ctx, proposal.id, _DECISION)
+        with pytest.raises(NotFoundError):
+            await service.discard(ctx, proposal.id, _DECISION)
+        service.skills.create.assert_not_awaited()

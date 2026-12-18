@@ -1,7 +1,7 @@
 """The skill-changes API, through the app.
 
 `tests/api/test_platform_routes.py` proves each of these is gated on
-`skills:edit`. What is left is the shape of what they return - and one property
+`skills:edit` or `skills:create`. What is left is the shape of what they return - and one property
 worth stating: the full body is in the response on purpose. A reviewer deciding
 whether an agent's rewrite of a policy becomes the policy has to read it, and a
 listing showing only a name would make the decision a coin flip with an audit

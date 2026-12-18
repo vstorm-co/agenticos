@@ -33,7 +33,10 @@ interface UseSkillChangesResult {
  * A refused decision reads them again too - a proposal a newer run rewrote
  * comes back at its new revision.
  */
-export function useSkillChanges(status: ProposalStatus = "pending"): UseSkillChangesResult {
+export function useSkillChanges(
+  status: ProposalStatus = "pending",
+  enabled = true,
+): UseSkillChangesResult {
   const tErrors = useTranslations("errors");
   const t = useTranslations("skills");
   const queryClient = useQueryClient();
@@ -45,6 +48,7 @@ export function useSkillChanges(status: ProposalStatus = "pending"): UseSkillCha
   } = useQuery({
     queryKey: qk.skillChanges.list(status),
     queryFn: () => listSkillChanges(status),
+    enabled,
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
@@ -97,7 +101,7 @@ export function useSkillChanges(status: ProposalStatus = "pending"): UseSkillCha
 
 /**
  * The skill changes agents proposed that nobody decided yet, for "Waiting for you".
- * Read under `skills:edit`, so a reader without it asks nothing.
+ * Callers enable this for reviewers with run access and either skill permission.
  */
 export function useSkillProposalsAwaiting({ enabled = true }: { enabled?: boolean } = {}) {
   const query = useQuery({

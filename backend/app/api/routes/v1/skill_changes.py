@@ -1,20 +1,8 @@
-"""What agents proposed changing about this organization's skills.
+"""Review changes that agents propose to an organization's skills.
 
-Gated on `skills:edit` throughout, including the listing. That is deliberate and
-it is not a permission being cautious: a proposal carries the full body an agent
-wrote, so reading one is reading a candidate version of the organization's own
-instructions - and whoever may read it is exactly whoever may accept it.
-
-The gate is only the first half. Below it, `SkillProposalService` lists and reads
-a proposal only for a caller who may edit the skill it targets, as
-`resolve_access` decides with grants, and reports any other as missing (#2422).
-A proposal for a new skill has no skill to ask and is decided by whoever holds
-`skills:edit` at all.
-
-These are collection routes and per-resource routes in the same file, and both
-carry the gate, which is the one place this repository's rule bends: a proposal
-has no sharing model of its own - there are no grants on one - so the gate
-admits the kind of caller and the service narrows to the rows.
+Proposals contain the full draft. A reader needs runs:view and the authority
+to apply the change. The service checks skills:create for a new skill and
+resolves edit access to the specific resource for an existing skill.
 """
 
 from typing import Any
@@ -22,7 +10,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.deps import Auth, SkillProposalSvc, require
+from app.api.deps import Auth, SkillProposalSvc, require_any
 from app.core.permissions import Perm
 from app.schemas.resource_usage import ProposalDecision
 from app.schemas.skill_proposal import SkillProposalList, SkillProposalRead
@@ -30,7 +18,11 @@ from app.schemas.skill_proposal import SkillProposalList, SkillProposalRead
 router = APIRouter()
 
 
-@router.get("", response_model=SkillProposalList, dependencies=[Depends(require(Perm.SKILLS_EDIT))])
+@router.get(
+    "",
+    response_model=SkillProposalList,
+    dependencies=[Depends(require_any(Perm.SKILLS_EDIT, Perm.SKILLS_CREATE))],
+)
 async def list_proposals(
     service: SkillProposalSvc,
     ctx: Auth,
@@ -47,7 +39,7 @@ async def list_proposals(
 @router.get(
     "/{proposal_id}",
     response_model=SkillProposalRead,
-    dependencies=[Depends(require(Perm.SKILLS_EDIT))],
+    dependencies=[Depends(require_any(Perm.SKILLS_EDIT, Perm.SKILLS_CREATE))],
 )
 async def read_proposal(proposal_id: UUID, service: SkillProposalSvc, ctx: Auth) -> Any:
     return await service.read(ctx, proposal_id)
@@ -56,7 +48,7 @@ async def read_proposal(proposal_id: UUID, service: SkillProposalSvc, ctx: Auth)
 @router.post(
     "/{proposal_id}/apply",
     response_model=SkillProposalRead,
-    dependencies=[Depends(require(Perm.SKILLS_EDIT))],
+    dependencies=[Depends(require_any(Perm.SKILLS_EDIT, Perm.SKILLS_CREATE))],
 )
 async def apply_proposal(
     proposal_id: UUID, decision: ProposalDecision, service: SkillProposalSvc, ctx: Auth
@@ -72,7 +64,7 @@ async def apply_proposal(
 @router.post(
     "/{proposal_id}/discard",
     response_model=SkillProposalRead,
-    dependencies=[Depends(require(Perm.SKILLS_EDIT))],
+    dependencies=[Depends(require_any(Perm.SKILLS_EDIT, Perm.SKILLS_CREATE))],
 )
 async def discard_proposal(
     proposal_id: UUID, decision: ProposalDecision, service: SkillProposalSvc, ctx: Auth

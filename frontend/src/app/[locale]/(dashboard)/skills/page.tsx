@@ -316,7 +316,7 @@ export default function SkillsPage() {
 
       {/* Above the list, because it is a decision somebody has to make and the
           list is a thing to browse. Absent entirely when nothing is waiting. */}
-      <ProposedChanges canEdit={canCreate} />
+      <ProposedChanges canEdit={canCreate || can(Perm.skillsEdit)} />
 
       <ListCard
         layout="grid"

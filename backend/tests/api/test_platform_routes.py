@@ -912,10 +912,24 @@ CALLS: tuple[Call, ...] = (
     # What an agent proposed changing about a skill. Reading one is reading a
     # candidate version of the organization's own instructions, so whoever may
     # read it is exactly whoever may accept it.
-    Call("GET", "/skill-changes", Perm.SKILLS_EDIT),
-    Call("GET", "/skill-changes/{proposal_id}", Perm.SKILLS_EDIT),
-    Call("POST", "/skill-changes/{proposal_id}/apply", Perm.SKILLS_EDIT, body={"revision": 1}),
-    Call("POST", "/skill-changes/{proposal_id}/discard", Perm.SKILLS_EDIT, body={"revision": 1}),
+    Call("GET", "/skill-changes", Perm.SKILLS_EDIT, alternatives=(Perm.SKILLS_CREATE,)),
+    Call(
+        "GET", "/skill-changes/{proposal_id}", Perm.SKILLS_EDIT, alternatives=(Perm.SKILLS_CREATE,)
+    ),
+    Call(
+        "POST",
+        "/skill-changes/{proposal_id}/apply",
+        Perm.SKILLS_EDIT,
+        alternatives=(Perm.SKILLS_CREATE,),
+        body={"revision": 1},
+    ),
+    Call(
+        "POST",
+        "/skill-changes/{proposal_id}/discard",
+        Perm.SKILLS_EDIT,
+        alternatives=(Perm.SKILLS_CREATE,),
+        body={"revision": 1},
+    ),
     Call("GET", "/context-changes", Perm.CONTEXT_EDIT),
     Call("GET", "/context-changes/{proposal_id}", Perm.CONTEXT_EDIT),
     Call("POST", "/context-changes/{proposal_id}/apply", Perm.CONTEXT_EDIT, body={"revision": 1}),
@@ -951,8 +965,13 @@ async def test_any_one_alternative_permission_suffices(
     allowed = (call.permission, *call.alternatives)
     for permission in allowed:
         async with as_role(only(permission)) as client:
-            # The service stand-in answers 404 once the permission check succeeds.
-            assert (await _send(client, call)).status_code == 404
+            response = await _send(client, call)
+            if call.path == "/skill-changes":
+                # A reader without runs:view reaches the list but sees no proposal bodies.
+                assert response.status_code == 200 and response.json() == {"items": [], "total": 0}
+            else:
+                # The service stand-in answers 404 once the permission check succeeds.
+                assert response.status_code == 404
     other = tuple(permission for permission in Perm if permission not in allowed)
     monkeypatch.setitem(ROLE_PERMS, exactly(other), dict.fromkeys(other, Scope.ALL))
     async with as_role(exactly(other)) as client:

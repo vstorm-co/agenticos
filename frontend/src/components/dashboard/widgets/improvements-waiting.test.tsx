@@ -55,6 +55,7 @@ const asked = vi.hoisted(() => ({
   enabled: undefined as boolean | undefined,
   skillsView: true,
   skillsEdit: true,
+  skillsCreate: false,
 }));
 vi.mock("@/hooks/use-skill-merge", () => ({
   useBehindMain: (options: { enabled: boolean }) => {
@@ -69,7 +70,9 @@ vi.mock("@/hooks/use-permissions", () => ({
         ? asked.skillsView
         : permission === "skills:edit"
           ? asked.skillsEdit
-          : true,
+          : permission === "skills:create"
+            ? asked.skillsCreate
+            : true,
   }),
 }));
 
@@ -112,6 +115,7 @@ beforeEach(() => {
   behind.refetch = vi.fn();
   asked.skillsView = true;
   asked.skillsEdit = true;
+  asked.skillsCreate = false;
   checks.checks = [];
   checks.isLoading = false;
   checks.error = null;
@@ -458,3 +462,10 @@ function behindItem(overrides: Partial<BehindMain>): BehindMain {
     ...overrides,
   } as BehindMain;
 }
+
+it("includes new proposals for a skill creator without edit access", () => {
+  asked.skillsEdit = false;
+  asked.skillsCreate = true;
+  widget();
+  expect(proposals.enabled).toBe(true);
+});

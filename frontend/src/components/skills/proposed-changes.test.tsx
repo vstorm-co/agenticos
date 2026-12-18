@@ -85,8 +85,6 @@ beforeEach(() => {
 
 describe("ProposedChanges", () => {
   it("says nothing at all to somebody who may not decide", () => {
-    // Every route behind this is gated on skills:edit, so a panel of buttons
-    // that answer 403 is worse than no panel.
     const { container } = render(<ProposedChanges canEdit={false} />);
 
     expect(container).toBeEmptyDOMElement();

@@ -1,5 +1,5 @@
 ---
-source_sha: "0f80fe5632b4"
+source_sha: "24d5bc8329d8"
 ---
 
 # Skills { #skills }
@@ -257,7 +257,7 @@ halluzinierten zu unterscheiden.
 
 Ein Schreibvorgang wird deshalb zu einem **Vorschlag**, und dieser erscheint über
 der Liste auf der Seite Skills für jeden, der diesen Skill bearbeiten darf. Ein
-Vorschlag für einen neuen Skill erscheint für jeden, der `skills:edit` hält.
+Vorschlag für einen neuen Skill erscheint für jeden, der `skills:create` hält.
 Niemand sonst kann ihn auflisten oder öffnen:
 
 - **Review** öffnet die vorgeschlagenen Anweisungen, den Vergleich mit dem aktuellen
