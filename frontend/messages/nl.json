@@ -1267,7 +1267,10 @@
     "callsShownArgs": "Naam en argumenten, geen resultaat",
     "callsShownNone": "Niets",
     "callsShownForTool": "Wie de aanroepen van {tool} ziet",
-    "callsShownNow": "Zichtbaar in chat: {shown}"
+    "callsShownNow": "Zichtbaar in chat: {shown}",
+    "livePreviews": "Live app-voorbeelden",
+    "livePreviewsHint": "Toont een webapp die de agent draait, zoals een Vite-ontwikkelserver, in een Voorbeeld-tabblad naast de chat. Alleen in webchat, in de eigen container van het gesprek.",
+    "livePreviewsNoSite": "Deze implementatie heeft geen voorbeeldsite, dus publiceren weigert voorbeelden. Zet dit uit, of vraag een beheerder SANDBOX_PREVIEW_BASE_URL in te stellen."
   },
   "auth": {
     "mfa": {
@@ -2449,7 +2452,9 @@
       "documentPictureFrom": "{document}, pagina {page}",
       "resultHidden": "Resultaat verborgen",
       "hiddenFromOthers": "Verborgen voor anderen",
-      "resultHiddenFromOthers": "Resultaat verborgen voor anderen"
+      "resultHiddenFromOthers": "Resultaat verborgen voor anderen",
+      "openingPreview": "Voorbeeld openen…",
+      "openedPreview": "Voorbeeld geopend"
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",
@@ -3060,7 +3065,8 @@
       "allFiles": "Terug naar alle bestanden",
       "close": "Workspace sluiten",
       "desktop": "Bureaublad",
-      "open": "Workspace openen"
+      "open": "Workspace openen",
+      "preview": "Voorbeeld"
     },
     "environmentView": {
       "agentDriving": "De agent gebruikt deze omgeving. Wacht tot bediening beschikbaar is.",
@@ -3283,6 +3289,23 @@
       "rate": "Beoordeel dit antwoord",
       "wasHelpful": "Was dit nuttig?",
       "title": "Berichtacties"
+    },
+    "sandboxPreview": {
+      "starting": "Wordt gestart",
+      "ready": "Gereed",
+      "stopped": "Gestopt",
+      "expired": "Verlopen",
+      "error": "Fout",
+      "closed": "Gesloten",
+      "open": "Openen",
+      "pick": "Kies een voorbeeld",
+      "refresh": "Vernieuwen",
+      "external": "Openen in nieuw tabblad",
+      "close": "Voorbeeld sluiten",
+      "confirm": "‘{title}’ sluiten?",
+      "restart": "Vraag de agent om de app opnieuw te starten.",
+      "gone": "Dit voorbeeld is niet beschikbaar. Vernieuw het of vraag de agent het opnieuw te starten.",
+      "failed": "De actie is mislukt. Probeer het opnieuw."
     }
   },
   "approvalFeedback": {
@@ -7272,6 +7295,10 @@
         "title": "Open het geheugenformulier",
         "body": "Beschrijf het feit en voeg zo nodig een getypeerde waarde of ingangsdatum toe.",
         "absent": "Open de feiten in je persoonlijke bibliotheek of ga naar een organisatiebibliotheek die je kunt bewerken."
+      },
+      "chat-preview": {
+        "title": "Voorbeeld",
+        "body": "Probeer de app die de agent heeft gestart. De app blijft open als je van tabblad wisselt in de workspace."
       }
     },
     "chooseLanguage": "Taal",
@@ -16899,6 +16926,10 @@
       "include_execute": {
         "title": "Shellcommando's toestaan",
         "description": "Of de agent shellcommando's mag uitvoeren. Uitschakelen laat de bestandstools staan en haalt de shell helemaal weg, in plaats van hem achter goedkeuring te zetten."
+      },
+      "dev_server_preview": {
+        "title": "Live voorbeelden van apps",
+        "description": "Laat de agent een webapp die in deze workspace draait, zoals een Vite-ontwikkelserver, weergeven op het tabblad Voorbeeld naast de chat. Vereist de backend service en een installatie waarin SANDBOX_PREVIEW_BASE_URL is ingesteld. Werkt in de webchat als de workspace bij het gesprek hoort."
       }
     },
     "subagents": {

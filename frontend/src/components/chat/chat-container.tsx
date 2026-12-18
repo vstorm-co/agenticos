@@ -66,6 +66,8 @@ import { ComposerModel } from "./chat-layout";
 import { OpenConversationActions, useOpenConversationDialogs } from "./open-conversation-actions";
 import { usePhoneChatBarSlot, usePhoneChatBarTitle } from "./phone-chat-bar";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import { SandboxPreviewProvider } from "./sandbox-preview-context";
+import { SandboxPreviewPanel } from "./sandbox-preview-panel";
 import { WorkspaceFiles } from "./workspace-files";
 import { FilePreviewDialog } from "./file-preview-dialog";
 import type { WorkspaceActivity } from "@/lib/workspace-activity";
@@ -1265,7 +1267,9 @@ function ChatUI(props: ChatUIProps) {
         agentId={props.environmentControls?.agentId ?? null}
         target={props.environmentControls?.target}
       >
-        <ChatUIContent {...props} />
+        <SandboxPreviewProvider conversationId={props.conversationId}>
+          <ChatUIContent {...props} />
+        </SandboxPreviewProvider>
       </CurrentBrowserAdmissionProvider>
     </ChatWorkspaceProvider>
   );
@@ -2459,6 +2463,7 @@ function ChatUIContent({
           onComment={commentOnPage}
           onResume={() => sendMessage(t("browserResumePrompt"))}
         />
+        <SandboxPreviewPanel contained={compact} />
         <WorkspaceFiles
           beforeFirstMessage={mainChat && (conversationId === null || messages.length === 0)}
           overlay={compact}

@@ -33,12 +33,14 @@ from app.agents.capabilities.sandbox._identity import (
     scope_key,
 )
 from app.agents.capabilities.sandbox._present import FilePresenterPort
+from app.agents.capabilities.sandbox._preview import SANDBOX_PREVIEW_RESOURCE, SandboxPreviewPort
 from app.agents.capabilities.sandbox._project import (
     PROJECT_WORKSPACE_RESOURCE,
     ProjectWorkspacePort,
 )
 
 __all__ = [
+    "SANDBOX_PREVIEW_RESOURCE",
     "SHARED_SCOPES",
     "WORKSPACE_RESOURCE",
     "WORKSPACE_SHARED_RESOURCE",
@@ -142,6 +144,20 @@ class SandboxConfig(BaseModel):
             "file tools and removes the shell entirely, rather than gating it."
         ),
     )
+    dev_server_preview: bool = Field(
+        title="Live app previews",
+        default=False,
+        description=(
+            "Lets the agent show a web app it runs in this workspace, such as a Vite "
+            "dev server, in a Preview tab beside the chat. Needs the service backend "
+            "and a deployment with SANDBOX_PREVIEW_BASE_URL set; works in web chat "
+            "when the workspace belongs to the conversation."
+        ),
+        json_schema_extra={
+            "x-advanced": True,
+            "x-visible-when": {"field": "backend", "equals": ["service"]},
+        },
+    )
 
 
 @register(
@@ -180,8 +196,11 @@ def _build(ctx: CapabilityBuildContext) -> CombinedCapability[Any]:
     """
     config = ctx.config if isinstance(ctx.config, SandboxConfig) else SandboxConfig()
     port = ctx.resources.get(PROJECT_WORKSPACE_RESOURCE)
+    previews = ctx.resources.get(SANDBOX_PREVIEW_RESOURCE)
     return build_workspace(
         include_execute=config.include_execute,
         project_port=port if isinstance(port, ProjectWorkspacePort) else None,
         present_port=port if isinstance(port, FilePresenterPort) else None,
+        previews=config.dev_server_preview,
+        preview_port=previews if isinstance(previews, SandboxPreviewPort) else None,
     )

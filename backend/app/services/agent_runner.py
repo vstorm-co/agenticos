@@ -208,6 +208,7 @@ from app.agents.capabilities.planning import (
 )
 from app.agents.capabilities.run_limits import RUN_LIMITS_CAPABILITY_ID
 from app.agents.capabilities.sandbox import (
+    SANDBOX_PREVIEW_RESOURCE,
     SHARED_SCOPES,
     WORKSPACE_RESOURCE,
     WORKSPACE_SHARED_RESOURCE,
@@ -512,6 +513,7 @@ from app.services.run_heartbeat import run_heartbeat
 from app.services.run_project_workspace import RunProjectWorkspace
 from app.services.run_state import WITHHELD as WITHHELD_STATE
 from app.services.run_state import RunStateService
+from app.services.sandbox_preview.run_port import RunSandboxPreview
 from app.services.sandbox_workspace import (
     SANDBOX_CAPABILITY_ID,
     OpenWorkspace,
@@ -6881,6 +6883,31 @@ class AgentRunnerService:
             resources[PROJECT_WORKSPACE_RESOURCE] = project_workspace
             if workspace is not None and (local is None or local.folder is None):
                 resources[WORKSPACE_RESOURCE] = project_workspace.workspace
+        if (
+            settings.SANDBOX_PREVIEW_BASE_URL is not None
+            and execution_config is not None
+            and execution_config.dev_server_preview
+            and surface is RunSurface.WEB
+            and isolation is None
+            and conversation_id is not None
+            and project is None
+            and local is None
+            and workspace is not None
+            and workspace.kind == "service"
+            and workspace.scope == "conversation"
+            and workspace.row_id is not None
+        ):
+            # Only the web chat has a Preview tab, and only a conversation's own
+            # container is something its people may look into (#3184).
+            resources[SANDBOX_PREVIEW_RESOURCE] = RunSandboxPreview(
+                ctx,
+                conversation_id=conversation_id,
+                agent_workspace_id=workspace.row_id,
+                workspace=workspace.workspace,
+                created_by_id=run_person,
+                # The run may still select a project and move execution there.
+                execution=project_workspace,
+            )
         hand_off: CallWorker | None = None
         may_see_hidden_calls = approval_mode is not ApprovalMode.ASK_ALL or (
             asked_by is not None and await self.registry.may_view_configuration(asked_by, agent)

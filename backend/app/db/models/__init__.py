@@ -61,6 +61,7 @@ from app.db.models.agent_environment import (
 from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.sandbox_connection import SandboxConnection
 from app.db.models.sandbox_operation import SandboxOperation
+from app.db.models.sandbox_preview import SandboxPreview
 from app.db.models.agent_exposure import AgentExposure, ExposureSurface
 from app.db.models.agent_pin import AgentPin
 from app.db.models.channel_observation import ChannelObservation, ChannelObservationReceipt
@@ -377,6 +378,7 @@ __all__ = [
     "ServiceConnection",
     "SandboxConnection",
     "SandboxOperation",
+    "SandboxPreview",
     "AgentExposure",
     "ChannelObservation",
     "ChannelObservationReceipt",

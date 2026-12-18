@@ -117,6 +117,7 @@ from app.services.sandbox_connection import SandboxConnectionService
 from app.services.sandbox_workspace import SandboxWorkspaceService
 from app.services.conversation_share import ConversationShareService
 from app.services.conversation_environments import ConversationEnvironmentService
+from app.services.sandbox_preview.service import SandboxPreviewService
 
 
 def get_user_service(db: DBSession) -> UserService:
@@ -230,6 +231,13 @@ def get_conversation_environment_service(db: DBSession) -> ConversationEnvironme
 ConversationEnvironmentSvc = Annotated[
     ConversationEnvironmentService, Depends(get_conversation_environment_service)
 ]
+
+
+def get_sandbox_preview_service(db: DBSession) -> SandboxPreviewService:
+    return SandboxPreviewService(db)
+
+
+SandboxPreviewSvc = Annotated[SandboxPreviewService, Depends(get_sandbox_preview_service)]
 
 
 def get_conversation_service(db: DBSession) -> ConversationService:

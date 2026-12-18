@@ -8,7 +8,7 @@ import { ChatWorkspaceBoundary, useRequiredChatWorkspace } from "./chat-workspac
 import { ChatWorkspaceTabs, WORKSPACE_RAIL } from "./chat-workspace-tabs";
 
 interface FrameProps {
-  panel?: "browser" | "desktop" | "files";
+  panel?: "preview" | "browser" | "desktop" | "files";
   environment?: boolean;
   contained?: boolean;
   children: ReactNode;
@@ -55,7 +55,9 @@ function Frame({
           ? "browserHeading"
           : kind === "desktop"
             ? "environmentView.desktopTitle"
-            : "files.title",
+            : kind === "preview"
+              ? "workspace.preview"
+              : "files.title",
       )}
       aria-labelledby={workspace.shared ? `${workspace.id}-tab-${kind}` : undefined}
       inert={!visible}

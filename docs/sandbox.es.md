@@ -1,5 +1,5 @@
 ---
-source_sha: "d4b284a854cc"
+source_sha: "d01ecf50d1c3"
 ---
 
 # La sandbox { #the-sandbox }
@@ -757,6 +757,64 @@ una carpeta de este ordenador.
 Los archivos comprimidos van también en la otra dirección: un `.zip` o `.tar.gz`
 adjuntado a un chat se descomprime en `uploads/`; ver
 [Archivos comprimidos](file-processing.md#archives).
+
+## Vistas previas en vivo de aplicaciones { #live-app-previews }
+
+Un agent que construye una aplicación web puede mostrarla en marcha, en una
+pestaña **Preview** junto al chat, y la persona puede usarla ahí mientras el
+agent sigue editándola. El agent arranca el servidor de desarrollo con
+`execute`, en segundo plano, y luego llama a `open_preview` con el puerto. La
+pestaña sigue al servidor: un cambio que recarga el servidor de desarrollo
+también lo recarga la vista previa.
+
+Está desactivada por partida doble, y las dos cosas tienen que estar activadas:
+
+- El despliegue fija `SANDBOX_PREVIEW_BASE_URL`, un sitio con un host comodín;
+  ver [Configuración](configuration.md#agent-workspaces).
+- El binding Sandbox del agent activa **Live app previews**
+  (`dev_server_preview`). La publicación lo rechaza en el backend `state` y en
+  un despliegue sin ese ajuste.
+
+!!! warning "El servicio de sandbox también tiene que admitir vistas previas"
+
+    El relé de vistas previas es una función de `sandboxd`, y el `sandboxd` con
+    el que se distribuye esta versión todavía no la tiene. Hasta que la tenga,
+    `open_preview` le dice al agent que las vistas previas no están disponibles
+    en este servicio de sandbox, y el agent le explica a la persona cómo
+    ejecutar la aplicación por su cuenta. Las conexiones de Daytona, E2B y boxd
+    no son compatibles.
+
+**Dónde funciona una vista previa.** Solo en el chat web, en una conversación
+que tiene su propio contenedor: un workspace `service` con ámbito
+`conversation`, fuera de un proyecto, que no sea un run aislado. En cualquier
+otro sitio, al agent se le dice que las vistas previas solo se muestran en el
+chat web. Hay una vista previa abierta por sandbox de conversación; abrir otra
+cierra la primera. Una vista previa sigue abierta durante
+`SANDBOX_PREVIEW_TTL_SECONDS`, una hora por defecto, y termina antes cuando el
+servidor se detiene, la sandbox se suspende o alguien la cierra desde la
+pestaña.
+
+**Quién la ve.** Las personas que pueden tomar un turno en esa conversación, con
+sesión iniciada en la consola. La pestaña nunca guarda la sesión de la consola:
+recibe un enlace de un minuto, que el host de la vista previa canjea por una
+cookie propia, válida solo en ese host. Cada petición con esa cookie vuelve a
+comprobar que la persona sigue siendo miembro con un inicio de sesión vigente y
+sigue teniendo la conversación, y que la vista previa sigue abierta. Una
+comprobación positiva se reutiliza durante cinco segundos, porque la primera
+carga de un servidor de desarrollo son cientos de peticiones. Un WebSocket
+abierto, y una respuesta que todavía fluye, como un flujo de eventos, se vuelven
+a comprobar cada 30 segundos. Una clave API no puede abrir una vista previa, y
+una sesión de suplantación no puede abrirla, listarla ni cerrarla.
+
+**Qué recibe la aplicación y qué no.** Cada vista previa tiene un host propio en
+el sitio de vistas previas, así que dos vistas previas nunca comparten cookies ni
+almacenamiento, y ninguna los comparte con la consola. Antes de que una petición
+llegue al servidor de desarrollo, la API le quita las cabeceras `Cookie` y
+`Authorization`, la cabecera de la clave API y todo lo dirigido a `sandboxd`, y
+rechaza una petición o un WebSocket que inició la página de otro sitio. De la
+respuesta quita las
+cookies fijadas para un dominio más amplio, y rechaza una redirección a otro
+sitio. Solo la consola puede enmarcar la aplicación.
 
 ## Cuánto sobrevive cada cosa { #how-long-anything-survives }
 

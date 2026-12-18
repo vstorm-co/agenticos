@@ -715,6 +715,58 @@ folder on this computer.
 Archives go the other way too: a `.zip` or `.tar.gz` attached to a chat is
 unpacked into `uploads/` — see [Archives](file-processing.md#archives).
 
+## Live app previews { #live-app-previews }
+
+An agent that builds a web app can show it running, in a **Preview** tab beside
+the chat, and the person can use it there while the agent keeps editing. The
+agent starts the dev server with `execute`, detached, then calls `open_preview`
+with the port. The tab follows the server: a change the dev server reloads, the
+preview reloads too.
+
+It is off twice over, and both have to be on:
+
+- The deployment sets `SANDBOX_PREVIEW_BASE_URL`, a site with a wildcard host;
+  see [Configuration](configuration.md#agent-workspaces).
+- The agent's Sandbox binding turns on **Live app previews**
+  (`dev_server_preview`). Publish refuses it on the `state` backend and on a
+  deployment without the setting.
+
+!!! warning "The sandbox service has to support previews too"
+
+    The preview relay is a `sandboxd` feature, and the `sandboxd` this release
+    ships with does not have it yet. Until it does, `open_preview` tells the
+    agent previews are not available on this sandbox service, and the agent
+    tells the person how to run the app instead. Daytona, E2B and boxd
+    connections are not supported.
+
+**Where a preview works.** Only in web chat, in a conversation that has its own
+container: a `service` workspace with `conversation` scope, outside a project,
+not an isolated run. Anywhere else, the agent is told previews are shown only
+in web chat. One preview is open per conversation's sandbox; opening another
+closes the first. A preview stays open for `SANDBOX_PREVIEW_TTL_SECONDS`, an
+hour by default, and ends earlier when the server stops, the sandbox sleeps or
+someone closes it from the tab.
+
+**Who sees it.** People who can take a turn in that conversation, signed in to
+the console. The tab never holds the console's session: it gets a one-minute
+link, which the preview host exchanges for a cookie of its own, valid on that
+one host. Every request through that cookie checks again that the person is
+still a member with a live sign-in and still has the conversation, and that the
+preview is still open. A positive check is reused for five seconds, because a
+dev server's first load is hundreds of requests. An open WebSocket, and a
+response still streaming, such as an event stream, is checked again every 30
+seconds. An API key cannot open a preview, and an impersonation session cannot
+open, list or close one.
+
+**What the app gets, and what it does not.** Each preview has a host of its own
+on the preview site, so two previews never share cookies or storage, and none
+share them with the console. Before a request reaches the dev server, the API
+removes its `Cookie` and `Authorization` headers, the API key header and
+anything addressed to `sandboxd`, and it refuses a request or WebSocket that
+another site's page started. From the answer it removes cookies set for a wider
+domain, and it refuses a redirect to another site. The app can be framed only by
+the console.
+
 ## How long anything survives
 
 Files live on the host, at `{SANDBOXD_WORKSPACE_ROOT}/{session_id}/workspace` —

@@ -1240,7 +1240,10 @@
     "callsShownArgs": "Tên và đối số, không có kết quả",
     "callsShownNone": "Không gì cả",
     "callsShownForTool": "Ai thấy các lệnh gọi {tool}",
-    "callsShownNow": "Hiển thị trong chat: {shown}"
+    "callsShownNow": "Hiển thị trong chat: {shown}",
+    "livePreviews": "Xem trước ứng dụng trực tiếp",
+    "livePreviewsHint": "Hiển thị ứng dụng web mà tác tử chạy, chẳng hạn máy chủ phát triển Vite, trong thẻ Xem trước bên cạnh cuộc trò chuyện. Chỉ trong trò chuyện web, trong container riêng của cuộc trò chuyện.",
+    "livePreviewsNoSite": "Triển khai này không có trang xem trước, nên việc xuất bản sẽ từ chối xem trước. Hãy tắt tùy chọn này hoặc nhờ người vận hành đặt SANDBOX_PREVIEW_BASE_URL."
   },
   "auth": {
     "agreeToTerms": "Khi tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.",
@@ -2422,7 +2425,9 @@
       "documentPictureFrom": "{document}, trang {page}",
       "resultHidden": "Đã ẩn kết quả",
       "hiddenFromOthers": "Ẩn với người khác",
-      "resultHiddenFromOthers": "Ẩn kết quả với người khác"
+      "resultHiddenFromOthers": "Ẩn kết quả với người khác",
+      "openingPreview": "Đang mở bản xem trước…",
+      "openedPreview": "Đã mở bản xem trước"
     },
     "turnWasStopped": "đã dừng",
     "unfavourite": "Bỏ khỏi mục yêu thích",
@@ -3026,7 +3031,8 @@
       "allFiles": "Quay lại tất cả tệp",
       "close": "Đóng workspace",
       "desktop": "Màn hình",
-      "open": "Mở workspace"
+      "open": "Mở workspace",
+      "preview": "Xem trước"
     },
     "queuedPaused": "Hàng đợi đã tạm dừng",
     "resumeQueue": "Tiếp tục hàng đợi",
@@ -3256,6 +3262,23 @@
       "rate": "Đánh giá câu trả lời này",
       "wasHelpful": "Câu trả lời có hữu ích không?",
       "title": "Thao tác với tin nhắn"
+    },
+    "sandboxPreview": {
+      "starting": "Đang khởi động",
+      "ready": "Sẵn sàng",
+      "stopped": "Đã dừng",
+      "expired": "Đã hết hạn",
+      "error": "Lỗi",
+      "closed": "Đã đóng",
+      "open": "Mở",
+      "pick": "Chọn bản xem trước",
+      "refresh": "Làm mới",
+      "external": "Mở trong thẻ mới",
+      "close": "Đóng bản xem trước",
+      "confirm": "Đóng “{title}”?",
+      "restart": "Hãy yêu cầu agent khởi động lại ứng dụng.",
+      "gone": "Bản xem trước này không khả dụng. Hãy làm mới hoặc yêu cầu agent khởi động lại.",
+      "failed": "Thao tác thất bại. Vui lòng thử lại."
     }
   },
   "common": {
@@ -7349,6 +7372,10 @@
         "title": "Mở biểu mẫu ghi nhớ",
         "body": "Mô tả dữ kiện và thêm giá trị có kiểu hoặc ngày hiệu lực nếu cần.",
         "absent": "Mở danh sách dữ kiện cá nhân hoặc chuyển sang thư viện tổ chức mà bạn có quyền chỉnh sửa."
+      },
+      "chat-preview": {
+        "title": "Xem trước",
+        "body": "Hãy thử ứng dụng mà agent đã khởi động. Ứng dụng vẫn mở khi bạn chuyển thẻ trong workspace."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -16976,6 +17003,10 @@
       "include_execute": {
         "title": "Cho phép lệnh shell",
         "description": "Agent có được chạy lệnh shell hay không. Tắt đi sẽ giữ các công cụ tệp và gỡ hẳn shell, thay vì chỉ chặn nó."
+      },
+      "dev_server_preview": {
+        "title": "Xem trước ứng dụng trực tiếp",
+        "description": "Cho phép agent hiển thị ứng dụng web đang chạy trong workspace này, chẳng hạn như máy chủ phát triển Vite, trong thẻ Xem trước bên cạnh cuộc trò chuyện. Cần backend service và bản triển khai đã đặt SANDBOX_PREVIEW_BASE_URL. Hoạt động trong trò chuyện trên web khi workspace thuộc cuộc trò chuyện."
       }
     },
     "subagents": {

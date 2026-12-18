@@ -28,6 +28,7 @@ from app.services import (
     platform_mcp,
 )
 from app.services.change_feed import ChangeFeedMiddleware
+from app.services.sandbox_preview.proxy import SandboxPreviewProxy
 from app.api.exception_handlers import register_exception_handlers
 from app.api.router import api_router
 from app.agents.capabilities import load_builtins
@@ -648,6 +649,11 @@ OS for your agents.
         SecurityHeadersMiddleware,
         exclude_paths={path for path in (docs_url, redoc_url, openapi_url) if path},
     )
+    # Outside even the security headers: a sandbox preview host (#3184) is not
+    # the console. It takes no console cookie or CORS, and the console's
+    # `frame-ancestors 'none'` would forbid the frame it exists to be shown in.
+    # Every other host passes straight through.
+    app.add_middleware(SandboxPreviewProxy)
 
     app.include_router(api_router, prefix=settings.API_V1_STR)
 
