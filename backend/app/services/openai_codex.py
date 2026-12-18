@@ -114,6 +114,16 @@ def _as_secret(credentials: OpenAICodexCredentials) -> OpenAICodexSecret:
     )
 
 
+def organization_codex_sign_in(secret: OrganizationSecret, organization_id: UUID) -> bool:
+    """Only an ownerless, organization-wide Codex model credential permits unattended spend."""
+    return (
+        secret.organization_id == organization_id
+        and secret.kind == SecretKind.OPENAI_CODEX.value
+        and secret.visibility == Visibility.ORG.value
+        and secret.owner_user_id is None
+    )
+
+
 class VaultCodexCredentials(OpenAICodexCredentialSource):
     """One vault secret as the place a Codex provider keeps its tokens.
 
@@ -127,9 +137,12 @@ class VaultCodexCredentials(OpenAICodexCredentialSource):
     sign-ins and rotations people actually did.
     """
 
-    def __init__(self, *, organization_id: UUID, secret_id: UUID) -> None:
+    def __init__(
+        self, *, organization_id: UUID, secret_id: UUID, organization_shared: bool = False
+    ) -> None:
         self.organization_id = organization_id
         self.secret_id = secret_id
+        self.organization_shared = organization_shared
 
     def __repr__(self) -> str:
         return f"VaultCodexCredentials(secret_id={self.secret_id})"

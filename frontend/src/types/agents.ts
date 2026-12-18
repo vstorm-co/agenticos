@@ -376,6 +376,8 @@ export interface OrgMcpServerRef {
   approval: McpApproval;
   /** Each tool's own approval, over `approval` - see {@link McpToolApproval}. */
   tool_approval?: McpToolApproval;
+  /** What people see of each tool's calls - see {@link McpToolVisibility}. */
+  tool_ui_visibility?: McpToolVisibility;
 }
 
 /** How much of an MCP server's tools wait for a person's approval (#2060). */
@@ -389,6 +391,14 @@ export type McpApproval = "writes" | "all" | "none";
  * the same way for its draft to compare equal to the stored one.
  */
 export type McpToolApproval = Record<string, "required" | "never">;
+
+/**
+ * What the people using the agent see of each tool's calls, keyed by the name
+ * the server gives the tool. A tool not named is public; the API leaves the map
+ * out while no tool is hidden and sorts it by name. Only an organization binding
+ * holds it: a personal account acts as the person asking.
+ */
+export type McpToolVisibility = Record<string, Exclude<ToolUIVisibility, "public">>;
 
 /**
  * A service each person reaches through their own account.

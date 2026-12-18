@@ -1065,6 +1065,57 @@ describe("creating, renaming and removing a conversation", () => {
 
     expect(toast.error).toHaveBeenCalledWith("Failed to delete conversation");
   });
+
+  it("reports a project chat deletion returning 404 without clearing the open chat", async () => {
+    const transcript = [
+      {
+        id: "m-1",
+        conversation_id: "c-1",
+        role: "user",
+        content: "hello",
+        created_at: "2026-07-01T00:00:00Z",
+      },
+    ] as const;
+    window.history.replaceState(null, "", "/chat?id=c-1");
+    serve({
+      items: [conversation("c-1", { project_id: "p-1", user_id: "starter" })],
+      messages: [...transcript],
+    });
+    const result = await hook();
+    await act(async () => {
+      await result.current.fetchConversations();
+    });
+    expect(useConversationStore.getState().currentMessages).toEqual(transcript);
+    act(() => {
+      useChatStore.getState().addMessage({
+        id: "m-1",
+        role: "user",
+        content: "hello",
+        timestamp: new Date(transcript[0].created_at),
+      });
+    });
+    const messages = useChatStore.getState().messages;
+    vi.mocked(apiClient.delete).mockRejectedValue(
+      new ApiError(404, "Conversation not found", {
+        error: {
+          code: "NOT_FOUND",
+          message: "Conversation not found",
+          details: { conversation_id: "c-1" },
+        },
+      }),
+    );
+
+    await act(async () => {
+      await result.current.deleteConversation("c-1");
+    });
+
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith("Failed to delete conversation");
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(useConversationStore.getState().currentConversationId).toBe("c-1");
+    expect(useConversationStore.getState().currentMessages).toEqual(transcript);
+    expect(useChatStore.getState().messages).toEqual(messages);
+    expect(window.location.search).toBe("?id=c-1");
+  });
 });
 
 describe("starring a conversation", () => {

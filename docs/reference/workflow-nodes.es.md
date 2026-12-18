@@ -1,5 +1,5 @@
 ---
-source_sha: "fb645448f772"
+source_sha: "78bba240a933"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -844,6 +844,12 @@ En **Enviar un mensaje** para Teams, Slack, Telegram o WhatsApp, añade hasta tr
 
 Si solo hay enlaces, el flujo continúa de inmediato. Tras 24 horas sin respuesta, el paso falla con `CHANNEL_CHOICE_TIMEOUT`. En `whatsapp.message.send`, indica en `channel_id` el identificador de usuario del cliente para la empresa y deja el hilo vacío. Sin una ventana de 24 horas abierta, el paso falla con `CHANNEL_WINDOW_CLOSED`. Cada enlace llega por separado.
 
+**Tarjetas adaptables de Teams.** En cualquiera de los dos pasos de Teams, indica `card_title` para mostrar el campo obligatorio `text` en una tarjeta. Puedes vincular `card_status`, `card_subtitle`, `card_logo_url` y hasta tres pares desde `card_label_1` y `card_value_1` hasta `card_label_3` y `card_value_3`. Por ejemplo, compara *Previsto* (12 unidades) con *Recuento* (15 unidades). Teams determina el estilo. Usa direcciones HTTPS públicas sin credenciales. Teams carga el logotipo.
+
+Usa `card_details` para el texto adicional y, si quieres, `card_details_label` para la etiqueta del botón. Todos los destinatarios reciben también el texto oculto. Al desplegarlo o abrir un enlace, el flujo sigue esperando una respuesta. Deja lo esencial en `text` para los clientes sin esta función.
+
+Tras la selección, vincula los tres identificadores del envío al paso de actualización. Para una confirmación compacta, activa `card_completed`, escribe un título y un texto breves y omite la comparación. La actualización reemplaza todo el mensaje y muestra ✅ junto al título. Vuelve a vincular `card_link_label` y `card_link_url` para conservar un enlace. La actualización no admite botones de respuesta. Una tarjeta que supere los 24 000 bytes serializados falla con `CHANNEL_CARD_TOO_LARGE` antes del envío.
+
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
 ::: app.workflows.nodes.channel_read._handler.ChannelReadConfig
@@ -1126,10 +1132,14 @@ vuelve a enviar.
 
 **Marcar un mensaje** da a un mensaje del buzón de Outlook de la organización un
 estado que las personas ven en Outlook y por el que pueden filtrar. Añade
-`categories`, opcionalmente marca el mensaje como leído y opcionalmente lo mueve a
+`categories`, opcionalmente marca el mensaje como leído o no leído y puede moverlo a
 `move_to_folder`. Vincula `message_id` y `mailbox` a la salida de
 [trigger.outlook](#trigger-outlook). La carpeta se escribe como la del trigger: un
 nombre conocido o una ruta de nombres para mostrar.
+
+Activa `mark_read` o `mark_unread`. Desactiva ambas opciones para conservar el
+estado de lectura. Si activas ambas, la validación falla al ejecutar el paso,
+antes de contactar con Outlook.
 
 El paso lee primero las categorías del mensaje y añade solo las que faltan, sin
 distinguir mayúsculas. Una categoría que alguien puso a mano se mantiene, y un
@@ -1163,7 +1173,7 @@ con `OUTLOOK_MARK_NOT_ALLOWED`. Un mensaje borrado o movido falla con
 5xx, el paso falla con `OUTLOOK_UNREACHABLE` y se reintenta. Un fallo lleva el estado y
 los códigos de error de Graph, nunca su texto de error. Cuando el movimiento falla
 después de cambiar las categorías o el estado de lectura, `applied` en el fallo nombra
-esos cambios (`categories`, `read`).
+esos cambios (`categories`, `read`, `unread`).
 
 ::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
 

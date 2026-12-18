@@ -454,7 +454,11 @@ describe("ChatInput attachments", () => {
       new File(["%PDF"], "contract.pdf", { type: "application/pdf" }),
     );
 
-    expect(await screen.findByText("Reading…")).toBeVisible();
+    // Queried inside the wait: a node held across Testing Library's async gap is
+    // not proof of what the composer shows when the assertion runs.
+    await waitFor(() => expect(screen.getByText("Reading…")).toBeVisible());
+    await waitFor(() => expect(state.info).toHaveBeenCalledTimes(2));
+    expect(screen.getByText("Reading…")).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Waiting for attachments to be read" }),
     ).toBeDisabled();
@@ -464,6 +468,7 @@ describe("ChatInput attachments", () => {
     parsed.resolve({ ...pdf, read_status: "ready", preview: "# Contract" });
     await waitFor(() => expect(screen.queryByText("Reading…")).toBeNull());
     expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+    expect(screen.getByText("PDF · 48.8 KB")).toBeVisible();
     expect(state.info).toHaveBeenCalledWith("f-pdf");
   });
 

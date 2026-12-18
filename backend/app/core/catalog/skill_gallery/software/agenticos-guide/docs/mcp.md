@@ -31,7 +31,7 @@ Atlassian works alongside a streamable-HTTP one with nothing to configure.
 | `auth_token` | Sealed in the [vault](https://vstorm-co.github.io/agenticos/secrets/), never returned by any endpoint |
 | `allowed_tools` | An allowlist, or null for "everything the server offers". A binding narrows within it — see below |
 | `is_enabled` | Off without losing the credential |
-| `include_instructions` | Add the server's own `initialize` instructions to the agent's. Off by default - they are the server operator's text, read as the agent's own - and switched on in the connection's Edit dialog |
+| `include_instructions` | Send the server's own `initialize` instructions to the model. They go as information, at `none` authority, never as instructions ([instruction authority](https://vstorm-co.github.io/agenticos/security/#instruction-authority)). A [voice call](https://vstorm-co.github.io/agenticos/voice/#what-a-call-can-use) leaves them out. Off by default - they are the server operator's text - and switched on in the connection's Edit dialog |
 | `mcp_apps` | Show the page a tool comes with ([MCP Apps](#pages-a-tool-comes-with)) under the answer in web chat, and let it call this server's tools. Off by default - the page is the server operator's code - and switched on in the connection's Edit dialog |
 | `last_status` | What the last probe found, and when |
 
@@ -267,6 +267,33 @@ These rules also apply to channel runs and routine actions. They do not grant a
 linked identity, a connection, resource access or broader OAuth scopes. Only the
 platform's trusted in-process catalog supplies default-free exceptions; a remote
 server cannot obtain them by advertising matching metadata.
+
+### Who sees a tool's calls
+
+A server's tool can return what the agent needs and the people using it should
+not read. Its binding hides those calls the way a capability tool's
+[**Shown in chat**](https://vstorm-co.github.io/agenticos/governance/#hidden-tool-calls) does. In the Builder, the eye
+beside the tool's shield chooses **Everything**, **Name and arguments, no result**
+or **Nothing**. The spec keeps the choice in the binding's `tool_ui_visibility`,
+keyed by the name the server gives the tool, and stores only the hidden tools:
+
+```yaml
+mcp_servers:
+  - account: organization
+    connection_id: 7b1e…
+    tool_ui_visibility:
+      get_balance: redacted
+      lookup_customer: private
+```
+
+A tool the map does not name is public. A person who may view the agent's
+configuration still sees every call. The setting is the binding's, not the
+server's: whatever a server writes on its own tool definition is replaced, so a
+server can neither hide its own calls nor show the ones an author hid. Only an
+organization binding carries it. A personal binding and the platform's own
+server do not, because their calls act with the account of the person asking,
+who should see what was done in their name. An
+improvement proposal never changes it.
 
 ### Whose account a binding speaks through
 
@@ -665,6 +692,11 @@ On a connection with `mcp_apps` switched on:
   address that lasts five minutes, with the connection's credential. Nothing of
   the page is stored here.
 
+- A page is its call's result. When the agent's author hides the call,
+  redacted or private, only a person who may view the agent's configuration
+  gets the page, its tool calls and its resources; everyone else is told it is
+  gone. See [Who sees a tool's calls](#who-sees-a-tools-calls).
+
 - A page is attached to the exact stored message and tool call, so a provider
   reusing a tool-call ID in a later turn cannot replace an older page. Every
   signed-address load rechecks the reader's current access. Repointing the
@@ -1024,6 +1056,26 @@ needs no catalog entry at all.
     kind, not thousands of servers somebody reviewed. Both shapes are useful, and
     they are not the same claim.
 
+### Enforce server access { #enforce-server-access }
+
+Gallery preferences control discovery. To restrict actual use, set `MCP_SERVER_POLICY_FILE` on every API and worker process. Mount the same read-only directory and atomically replace the JSON file inside it. The next check reads the new rules, including in an open chat. A missing, invalid or oversized file (over 1 MiB) blocks access. Leaving the setting unset preserves existing behavior.
+
+```json
+{
+  "deployment": {"mode": "allow-list", "keys": ["notion", "linear"]},
+  "personal": {"mode": "allow-list", "keys": []},
+  "organizations": {
+    "5faca47a-18d2-4856-a476-07359600fa43": {"mode": "allow-list", "keys": ["notion"]}
+  }
+}
+```
+
+Every connection must pass `deployment`. The organization UUID can narrow that rule. Personal workspaces without their own rule and requests without an organization use `personal` when present. Here the named organization can use only Notion. Other shared organizations can also use Linear. Personal workspaces cannot use either.
+
+Each rule accepts `mode` of `all` (default) or `allow-list` with catalog `keys`. Custom addresses are blocked unless listed exactly in `custom_urls` or permitted by `allow_custom: true`. The latter with `all` permits every server. Restricted catalog connections must match the catalog URL exactly. For variable or private entries set a top-level `endpoints` map from catalog key to exact URL. Keep credentials out of this file.
+
+The check covers creation, sign-in, probes, agent publication, workflow calls, MCP Apps and agent tools in chat and API runs. A blocked connection keeps its credentials and can still be removed. Existing permissions and outbound network checks still apply. The in-process platform server and native connected accounts are separate.
+
 ### How the catalog is kept
 
 The promise decays. The official Postgres reference server was archived out of
@@ -1135,6 +1187,7 @@ per-account endpoint.
 | GitBook | token | `https://mcp.gitbook.com/mcp` |
 | Sanity | token | `https://mcp.sanity.io/mcp` |
 | DeepWiki | none | `https://mcp.deepwiki.com/mcp` |
+| Health Vietnam | none | `https://healthvietnam.com/mcp` |
 | Supermemory | token | `https://mcp.supermemory.ai/mcp` |
 | Contentful | token | `https://mcp.contentful.com/mcp` |
 | Storyblok | token | `https://mcp.storyblok.com/mcp` |

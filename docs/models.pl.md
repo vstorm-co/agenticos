@@ -1,5 +1,5 @@
 ---
-source_sha: "38f6b04ea0b2"
+source_sha: "b1f3d51f00cb"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -431,6 +431,7 @@ Standardowe providery korzystają z wnioskowania modeli i providerów w Pydantic
 | Requesty | `requesty` | klucz API | ✓ |
 | Atlara | `atlara` | klucz API | ✓ |
 | Straitly | `straitly` | klucz API | ✓ |
+| bf16.ai | `bf16` | klucz API | ✓ |
 | Mistral | `mistral` | klucz API | |
 | MiniMax | `minimax` | klucz API | ✓ |
 | Kimi Code (plan) | `kimi_code` | klucz API | ✓ |
@@ -476,7 +477,7 @@ Klucz planu nie jest zamienny z kluczem zwykłego API rozliczanego według użyc
 
 OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nagłówki routingu nie zmieniają dozwolonego użycia subskrypcji; konfiguracja profilu Go nie daje nieograniczonego API ogólnego przeznaczenia.
 
-**Kolejne konta zgodne z OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, Chutes i Synthetic przyjmują klucz z konsoli danej usługi. Puste pole Endpoint używa domyślnego adresu poniżej, a lista modeli pochodzi z katalogu klucza. Subskrypcje Nous Portal, Chutes i Synthetic są niewyceniane. AgenticOS wycenia kredyty Cline i użycie Inception tam, gdzie zna cenę modelu.
+**Kolejne konta zgodne z OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Chutes i Synthetic przyjmują klucz z konsoli danej usługi. Puste pole Endpoint używa domyślnego adresu poniżej, a lista modeli pochodzi z katalogu klucza. Subskrypcje Nous Portal, Chutes i Synthetic są niewyceniane. AgenticOS wycenia kredyty Cline i użycie Inception tam, gdzie zna cenę modelu.
 
 | Provider | Domyślny endpoint |
 |---|---|
@@ -487,6 +488,7 @@ OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nag�
 | Requesty | `https://router.requesty.ai/v1` |
 | Atlara | `https://api.atlara.ai/v1` |
 | Straitly | `https://api.straitly.ai/v1` |
+| bf16.ai | `https://api.bf16.ai/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -497,6 +499,8 @@ OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nag�
 **Ceny Atlara.** Atlara może naliczać inną stawkę niż dostawca modelu, a jej lista modeli nie zawiera cen. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w Atlara pozostaje niewycenione. Zobacz [modele Atlara](https://atlara.ai/models).
 
 **Ceny Straitly.** Straitly nalicza własne stawki za tokeny, które mogą różnić się od stawek dostawcy modelu. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w Straitly pozostaje niewycenione. Zobacz [ceny Straitly](https://straitly.ai/pricing).
+
+**Ceny bf16.ai.** bf16.ai nalicza własne stawki za tokeny, które mogą różnić się od stawek dostawcy modelu, a aliasy routingu, takie jak `bf16/auto`, wybierają model dla każdego żądania. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w bf16.ai pozostaje niewycenione. Zobacz [ceny bf16.ai](https://bf16.ai/pricing) oraz [dokumentację bf16.ai](https://bf16.ai/docs).
 
 **Ceny MartLLM.** Stawki marketplace’u zależą od trasy. AgenticOS nie wylicza rachunku z cennika producenta modelu ani ze średniej w katalogu. Dla uruchomień z limitem kosztu ustaw własne ceny tokenów w profilu; bez nich dostępne są uruchomienia bez limitu, a koszt pozostaje niewyceniony. Własne stawki są Twoją polityką rozliczeń, a nie potwierdzonym rachunkiem marketplace’u. Zobacz [rozliczenia i limity cen MartLLM](https://martllm.com/docs/pricing).
 
@@ -700,23 +704,16 @@ jego id.
     - **To nie jest `auth.json` z Codex CLI.** Ten plik przechowuje własny grant
       CLI. Refresh tokeny są jednorazowe, więc to z nich, które odświeżyłoby się
       pierwsze, wylogowałoby drugie.
-    - **To nie jest poświadczenie organizacji.** Sekret jest domyślnie tworzony jako
-      prywatny, a model na nim działa tylko dla kogoś, kto może zobaczyć to
-      logowanie w vault i sam pyta. Dla każdego innego - odwiedzającego publiczną
-      stronę lub embed, wywołującego z kluczem API - i dla pracy w tle, jak
-      opisywanie obrazów z dokumentu, model jest odrzucany, a fallback na nim
-      pomijany.
-    - **Nie każdy może na nim publikować.** Publikacja, rollback do wersji lub
-      promocja wersji agenta jest odrzucana dla kogoś, kto nie widzi logowania w
-      vault, gdy działa na nim model, do którego docierają runy agenta: model
-      agenta, recenzenta, wbudowanego specjalisty albo włączonej capability,
-      model [przypiętego delegata](reference/capabilities.md#delegation) i tego,
-      do czego ten delegat dociera dalej, lub jeden z pierwszych trzech
-      fallbacków któregokolwiek z nich. Mogą to zrobić osoba, do której należy
-      logowanie, właściciele (owner) i administratorzy (admin) organizacji oraz
-      każdy, komu je udostępniono. Klucz API nie może, niezależnie od tego, co
-      widzi jego wystawca, bo run pod kluczem nigdy nie wydaje logowania.
-      Wersja opublikowana na nim wcześniej działa dalej.
+    - **Sprawdź widoczność w sejfie.** Tylko sekret `openai_codex` widoczny
+      dla całej organizacji i bez indywidualnego właściciela pozwala korzystać
+      z subskrypcji na otwartych kanałach, przez API i MCP, w uruchomieniach
+      publicznych oraz w tle. Dotyczy to też modeli zapasowych. Przed aktualizacją
+      sprawdź udostępnione sekrety. Osobiste logowania pozostaw prywatne.
+    - **Publikacja sprawdza każdy model.** Sekrety prywatne i zespołowe wymagają
+      zalogowanej osoby, która może je zobaczyć. Klucz API nie dziedziczy jej
+      uprawnień. Zasada obejmuje przywracanie i promowanie wersji, recenzentów,
+      specjalistów, funkcje, przypiętych delegatów i pierwsze trzy modele zapasowe.
+      Agent programistyczny nadal sprawdza dostęp osoby przed przekazaniem danych do Codex.
     - **Nie jest oferowane specjaliście, którego wymyśla model.** Przy
       [`allow_dynamic`](reference/capabilities.md#delegation) model runu może
       wybrać model specjalisty spośród profili organizacji. Profil na logowaniu
@@ -791,7 +788,7 @@ Endpointy katalogów udostępniają aktualne listy modeli tych providerów:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Kształty odpowiedzi się różnią — tablica siedzi w `data`, w `models` albo w
 korzeniu dokumentu; id to `id`, `name` albo `model`; Gemini poprzedza je

@@ -371,6 +371,7 @@ export type WSEventType =
   | "compaction_finished"
   | "compaction_impossible"
   | "personal_services_unavailable"
+  | "skills_unavailable"
   // The run's sandbox is still being opened - usually its runtime image being built
   // after an update (#2222) - and then that it is open, or failed to open.
   | "sandbox_preparing"
@@ -965,6 +966,16 @@ export interface PersonalServiceGap {
   /** As the catalog names it; the key where the catalog no longer holds it. */
   name: string;
   gap: PersonalServiceGapKind;
+}
+
+/**
+ * One of the agent's bound skills this turn could not load, sent once per turn as
+ * `skills_unavailable`. `name` is null where the skill is gone or the person may
+ * not view it.
+ */
+export interface UnavailableSkill {
+  name: string | null;
+  reason: "deleted" | "version_deleted" | "fork_deleted";
 }
 
 /**

@@ -189,6 +189,7 @@ export { useWorkflowActions } from "./use-workflow-actions";
 export { useWorkflowTables, useWorkflowTable } from "./use-workflow-tables";
 export { useWorkflowTableDrift } from "./use-workflow-table-drift";
 export {
+  useCancelWorkflowRun,
   useCausingRun,
   useReusedOrigins,
   useRunHistory,

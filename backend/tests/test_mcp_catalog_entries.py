@@ -21,6 +21,13 @@ REMOVED = (
 )
 
 
+def test_frappe_uses_the_site_endpoint_and_a_bearer_token() -> None:
+    entry = BY_KEY["frappe"]
+    assert entry.url == "" and entry.auth == "token"
+    assert "/api/v2/mcp" in entry.token_hint and "OAuth" in entry.token_hint
+    assert entry.icon == "frappe" and catalog.custom_icon(entry.icon) is not None
+
+
 def test_logbrew_uses_the_hosted_oauth_server() -> None:
     entry = BY_KEY["logbrew"]
     assert entry.category == "observability"

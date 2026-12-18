@@ -17,6 +17,7 @@ import type { ReactNode } from "react";
 import type { RawMessage } from "@/lib/conversation-to-chat";
 import { announceChange } from "@/lib/live-updates";
 import type { ChangeEvent } from "@/types/change-events";
+import type { Conversation, ConversationMessage } from "@/types/conversation";
 import { messageOf } from "./composer-editor";
 import { ChatContainer } from "./chat-container";
 import { ConversationSidebar } from "./conversation-sidebar";
@@ -3024,6 +3025,50 @@ it("checks a listed channel participant's view-only share before enabling the co
   mount();
   expect(await screen.findByText("Shared with you as read-only")).toBeVisible();
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+});
+
+it("allows continuing a teammate's project chat without management actions", async () => {
+  const chat: Conversation = {
+    id: "c-project",
+    title: "Project plan",
+    project_id: "p-1",
+    user_id: "starter",
+    created_at: "2026-11-06T10:00:00Z",
+    updated_at: null,
+    is_archived: false,
+    agents: [],
+  };
+  const message: ConversationMessage = {
+    id: "m-project",
+    conversation_id: chat.id,
+    role: "assistant",
+    content: "Here is the project plan.",
+    created_at: chat.created_at,
+  };
+  const base = get.getMockImplementation()!;
+  get.mockImplementation((url: string) => {
+    if (url.startsWith("/conversations?")) {
+      return Promise.resolve({ items: [chat], total: 1 });
+    }
+    if (url === `/conversations/${chat.id}/metadata`) {
+      return Promise.resolve({ ...chat, share_permission: null });
+    }
+    if (url === `/conversations/${chat.id}/messages?latest=true&limit=101`) {
+      return Promise.resolve({ items: [message], total: 1, cost: null });
+    }
+    return base(url);
+  });
+  window.history.replaceState(null, "", `/chat?id=${chat.id}`);
+  const { container } = mount(chat.id, true, <ConversationSidebar />);
+
+  expect(await screen.findByText(message.content)).toBeVisible();
+  const composer = await screen.findByRole("textbox", { name: /^Message / });
+  expect(composer).toHaveAttribute("contenteditable", "true");
+  expect(composer).not.toHaveAttribute("aria-disabled", "true");
+  const menu = openChatMenu(container);
+  expect(menu.queryByRole("button", { name: "Rename" })).toBeNull();
+  expect(menu.queryByRole("button", { name: "Archive" })).toBeNull();
+  expect(menu.queryByRole("button", { name: "Delete" })).toBeNull();
 });
 
 it("marks an open shared thread read again when its cached row receives another answer", async () => {

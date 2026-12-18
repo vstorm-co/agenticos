@@ -101,7 +101,7 @@ selected executor. Explicit project file tools always use the shared project.
 
 | Area | Default and effect |
 |---|---|
-| Project context | Shared project files and reference instructions; existing agent and platform rules still apply |
+| Project context | Shared project files and reference instructions, sent at `user` authority below the agent's and the platform's rules ([instruction authority](https://vstorm-co.github.io/agenticos/security/#instruction-authority)) |
 | Agent workspace | Default for generic file tools and commands; keeps the agent's configured toolchain |
 | Project executor | An additional command target for work directly on service-backed project files |
 | Stored files only | Project file tools work without a shell; no project executor is available |
@@ -436,9 +436,13 @@ A project opens on **Chats** by default; an explicit tab link still opens that t
 
 ## Copy a project { #copy-a-project }
 
-Open a project and select **Export**. Choose the linked definitions to include. To copy files, select ZIP and choose individual files. Review the content first. A file can contain private information.
+Open a project and select **Export**. Choose the linked definitions to include. For ZIP, select up to 500 files and folders. Select a folder such as `reports/` to preserve it even when empty. Select its files separately. The API accepts the same paths in `project_paths`. Review the content first. A file can contain private information.
 
-In **Projects**, select **Import** and review each mapping. The copy is private and uses stored files. New agents and workflows remain drafts. Copy supported Apps and tables, link existing ones or skip them. Copied Apps open privately with actions and queries disabled until you review and restore the version with bindings. Sharing, credentials, sandbox settings and run history stay with the original project.
+In **Projects**, select **Import** and review each mapping. The copy is private and uses stored files. New agents and workflows remain drafts. Copy supported Apps and tables, link existing ones or skip them. Copied Apps open privately with actions and queries disabled until you review and restore the version with bindings. Sharing, credentials and run history stay with the original project.
+
+With permission to view connections, you can map the source sandbox to a destination. The import keeps files in storage. Review the suggested sandbox after import, then confirm **Move project files** to transfer them. Check the runtime separately in project settings. API clients use the mapped ID from `reused` in a separate `POST /projects/{project_id}/workspace-move` request.
+
+To roll back an agent or workflow, choose **Restore an existing draft** after importing. Select the private copy and the destination you can edit. Confirm its name to replace all unpublished changes. Anyone with draft access can see the result. Published versions, workflow settings and permissions stay unchanged. Review the remapped dependencies before publishing. API clients read the imported draft and send its graph to `PATCH /workflows/{id}/draft` or its spec with the destination name and description to `PUT /agents/{id}/draft`. Send the destination’s `expected_revision` in both cases. If another editor saved changes, review the new draft before trying again.
 
 To export current published agent specifications and workflow graphs, select **Use published agents and workflows instead of drafts**. The project keeps its current settings. Publish the root agent or workflow first if you choose this option.
 

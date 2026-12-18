@@ -1257,7 +1257,9 @@
     "callsShown": "Visible dans le chat",
     "callsShownAll": "Tout",
     "callsShownArgs": "Nom et arguments, sans résultat",
-    "callsShownNone": "Rien"
+    "callsShownNone": "Rien",
+    "callsShownForTool": "Qui voit les appels de {tool}",
+    "callsShownNow": "Visible dans le chat : {shown}"
   },
   "auth": {
     "mfa": {
@@ -2550,6 +2552,10 @@
         "shareAndSend": "Partager et envoyer"
       },
       "more": "{count} de plus · tapez pour trouver"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {Le skill {name} n'est pas disponible : la version à laquelle cet agent est épinglé a été supprimée. L'agent répond sans lui.} fork_deleted {Le skill {name} n'est pas disponible : le fork que suit cet agent a été supprimé. L'agent répond sans lui.} other {Le skill {name} n'est pas disponible : il a été supprimé. L'agent répond sans lui.}}",
+      "unnamed": "{reason, select, version_deleted {Un skill de cet agent n'est pas disponible : sa version épinglée a été supprimée. L'agent répond sans lui.} fork_deleted {Un skill de cet agent n'est pas disponible : le fork qu'il suit a été supprimé. L'agent répond sans lui.} other {Un skill de cet agent n'est pas disponible : il a été supprimé. L'agent répond sans lui.}}"
     },
     "visuals": {
       "drawing": "Dessin…",
@@ -7246,6 +7252,10 @@
       "runTestDescription": "Un run de test du brouillon tel qu’il était au démarrage.",
       "runRealDescription": "Un run de la version publiée.",
       "cancelRun": "Annuler le run",
+      "activeRuns": "Runs actifs",
+      "noCancellableRunsOnPage": "Aucun run de cette page ne peut être annulé.",
+      "runAttemptsDraining": "Run annulé. Ces tentatives sont toujours en attente d’un résultat final.",
+      "runExternalWorkMayContinue": "Les tâches externes déjà démarrées peuvent continuer.",
       "runDuration": "Durée",
       "runCost": "Coût",
       "runBudget": "sur un budget de ${limit}",
@@ -12051,6 +12061,7 @@
     "githubAppInstallTitle": "Connecter l’app GitHub",
     "githubAppInstallHelp": "Installez l’app sur vos dépôts, puis saisissez son ID d’installation depuis l’URL d’installation GitHub.",
     "installationIdLabel": "ID d’installation",
+    "gmailBodyLimit": "Limite de caractères du message (1–20 000)",
     "mailLabelFilter": "ID de libellé Gmail",
     "mailFolderFilter": "Dossier de la boîte mail",
     "sharedMailboxFilter": "Boîte mail partagée",
@@ -13005,6 +13016,21 @@
     "dataSourceWhole": "tout ce qu’elle transmet",
     "dataSourceInsert": "Insérer des données d’une étape antérieure dans {field}",
     "dataSourceRead": "Prendre {field} depuis une étape antérieure",
+    "teamsCard": {
+      "section": "Carte adaptative Teams",
+      "hint": "Saisissez un titre pour activer la carte. Associez chaque libellé à une valeur. Utilisez des URL HTTPS publiques. Pour conserver un lien lors de la mise à jour, associez-le à nouveau.",
+      "title": "Titre de la carte",
+      "completed": "Afficher comme terminé",
+      "status": "Statut",
+      "subtitle": "Sous-titre",
+      "logo": "URL du logo",
+      "label": "Libellé {index}",
+      "value": "Valeur {index}",
+      "linkLabel": "Texte du bouton de lien",
+      "linkUrl": "URL du lien",
+      "details": "Détails dépliables",
+      "toggle": "Texte du bouton de détails"
+    },
     "messageButtons": {
       "title": "Boutons",
       "label": "Libellé",
@@ -21015,7 +21041,7 @@
       },
       "outlook_message_mark": {
         "name": "Marquer un message",
-        "description": "Ajouter des catégories à un message de la boîte Outlook de l’organisation, le marquer comme lu ou le déplacer dans un dossier."
+        "description": "Ajouter des catégories à un message de la boîte Outlook de l’organisation, le marquer comme lu ou non lu ou le déplacer dans un dossier."
       },
       "slack_channels_find": {
         "name": "Rechercher des canaux",
@@ -21079,11 +21105,11 @@
       },
       "teams_message_send": {
         "name": "Envoyer un message",
-        "description": "Publie un message dans un canal Teams, ou dans un fil de celui-ci, en tant que l’un de vos bots, et renvoie son identifiant."
+        "description": "Publie du texte ou une carte adaptative dans un canal ou un fil Teams au nom du bot et renvoie l’identifiant du message."
       },
       "teams_message_update": {
         "name": "Modifier un message",
-        "description": "Remplace le texte d’un message publié par l’un de vos bots Teams."
+        "description": "Remplace un message du bot Teams par du texte ou une carte adaptative à partir de son identifiant."
       },
       "telegram_members_list": {
         "name": "Lister les administrateurs",
@@ -23156,6 +23182,10 @@
           "mark_read": {
             "title": "Marquer comme lu"
           },
+          "mark_unread": {
+            "title": "Marquer comme non lu",
+            "description": "Désactivez d’abord « Marquer comme lu ». Laissez les deux options désactivées pour conserver l’état de lecture actuel."
+          },
           "move_to_folder": {
             "title": "Déplacer vers le dossier",
             "description": "Un dossier connu (archive, deleteditems) ou un chemin de noms affichés (Inbox/Done), comme le déclencheur nomme un dossier ; vide le laisse où il est"
@@ -23634,6 +23664,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Titre de la carte"
+          },
+          "card_completed": {
+            "title": "Afficher comme terminé"
+          },
+          "card_status": {
+            "title": "Statut"
+          },
+          "card_subtitle": {
+            "title": "Sous-titre"
+          },
+          "card_logo_url": {
+            "title": "URL du logo"
+          },
+          "card_link_label": {
+            "title": "Texte du bouton de lien"
+          },
+          "card_link_url": {
+            "title": "URL du lien"
+          },
+          "card_details": {
+            "title": "Détails dépliables"
+          },
+          "card_details_label": {
+            "title": "Texte du bouton de détails"
+          },
+          "card_label_1": {
+            "title": "Libellé 1"
+          },
+          "card_value_1": {
+            "title": "Valeur 1"
+          },
+          "card_label_2": {
+            "title": "Libellé 2"
+          },
+          "card_value_2": {
+            "title": "Valeur 2"
+          },
+          "card_label_3": {
+            "title": "Libellé 3"
+          },
+          "card_value_3": {
+            "title": "Valeur 3"
+          },
           "conversation_id": {
             "title": "Canal Teams",
             "description": "L’identifiant du canal tel que GET /channels/teams-conversations le liste"
@@ -23671,6 +23746,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Titre de la carte"
+          },
+          "card_completed": {
+            "title": "Afficher comme terminé"
+          },
+          "card_status": {
+            "title": "Statut"
+          },
+          "card_subtitle": {
+            "title": "Sous-titre"
+          },
+          "card_logo_url": {
+            "title": "URL du logo"
+          },
+          "card_link_label": {
+            "title": "Texte du bouton de lien"
+          },
+          "card_link_url": {
+            "title": "URL du lien"
+          },
+          "card_details": {
+            "title": "Détails dépliables"
+          },
+          "card_details_label": {
+            "title": "Texte du bouton de détails"
+          },
+          "card_label_1": {
+            "title": "Libellé 1"
+          },
+          "card_value_1": {
+            "title": "Valeur 1"
+          },
+          "card_label_2": {
+            "title": "Libellé 2"
+          },
+          "card_value_2": {
+            "title": "Valeur 2"
+          },
+          "card_label_3": {
+            "title": "Libellé 3"
+          },
+          "card_value_3": {
+            "title": "Valeur 3"
+          },
           "conversation_id": {
             "title": "Canal Teams",
             "description": "L’identifiant du canal tel que GET /channels/teams-conversations le liste"
@@ -29849,7 +29969,16 @@
     "exportProjectDescription": "Choisissez le contenu de la copie privée du projet.",
     "projectRootDefinition": "Paramètres du projet · obligatoires",
     "projectFiles": "Fichiers du projet",
-    "projectFilesHint": "Sélectionnez jusqu’à 500 fichiers. Vérifiez la présence de données confidentielles avant l’exportation.",
+    "restoreFromCopy": "Restaurer un brouillon existant (facultatif)",
+    "chooseCopy": "Choisir une copie importée",
+    "reviewRestore": "Vérifier le remplacement",
+    "restoreTitle": "Remplacer le brouillon de « {target} » ?",
+    "restoreWarning": "Le brouillon de « {source} » remplacera toutes les modifications non publiées de {id}. Toute personne ayant accès au brouillon pourra le voir. Les versions publiées et les autorisations restent inchangées.",
+    "replaceDraft": "Remplacer le brouillon",
+    "restoreUnavailable": "Choisissez une autre destination modifiable et une copie privée avec un brouillon.",
+    "draftRestored": "Brouillon remplacé. Vérifiez les liaisons avant de publier.",
+    "sourceRuntime": "La source utilisait {runtime}. Après le transfert, vérifiez l’environnement dans les paramètres du projet.",
+    "projectFilesHint": "Sélectionnez jusqu’à 500 fichiers et dossiers. Les dossiers terminés par / sont copiés sans leur contenu. Vérifiez les données confidentielles avant l’exportation.",
     "projectFilesUnavailable": "Liste de fichiers incomplète. Vous pouvez toujours exporter la configuration.",
     "exportWorkflowTitle": "Exporter le workflow",
     "exportWorkflowDescription": "Choisissez la définition du workflow et les contenus liés.",

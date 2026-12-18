@@ -35,6 +35,7 @@ from uuid import UUID
 import httpx2
 from pydantic import JsonValue, TypeAdapter
 from pydantic import ValidationError as PydanticValidationError
+from pydantic_ai.capabilities import AbstractCapability
 from pydantic_ai.exceptions import ApprovalRequired, CallDeferred, ModelRetry, ToolFailed
 
 # At import, not on the first turn: `pydantic_ai.mcp` brings in fastmcp's client,
@@ -49,11 +50,12 @@ from pydantic_ai.mcp import (
     ToolResult as McpToolResult,
 )
 from pydantic_ai.messages import BinaryContent, InstructionPart, ToolReturn
-from pydantic_ai.tools import RunContext, ToolDefinition
+from pydantic_ai.tools import RunContext, ToolDefinition, ToolUIVisibility
 from pydantic_ai.toolsets import AbstractToolset, WrapperToolset
 from pydantic_ai.toolsets.abstract import ToolsetTool
 
 from app.agents.deps import AgentDeps
+from app.agents.instruction_authority import InstructionSource, lowered_text
 from app.agents.mcp_apps import (
     McpAppResults,
     app_client,
@@ -250,6 +252,8 @@ class McpServerSpec:
     # The binding's `tool_approval`: tools, by the name the server gives them,
     # whose own approval wins over `approval`.
     tool_approval: Mapping[str, ApprovalMode] = field(default_factory=dict)
+    # The binding's `tool_ui_visibility`, by the name the server gives each tool.
+    tool_ui_visibility: Mapping[str, ToolUIVisibility] = field(default_factory=dict)
     # Whether the server's `initialize` instructions join the agent's (the
     # connection's own opt-in; Pydantic AI leaves them out by default).
     include_instructions: bool = False
@@ -678,6 +682,10 @@ def mark_mcp_tools(spec: McpServerSpec, server: AbstractToolset[object]) -> Appr
         tool_approval={
             fitted_tool_name(f"{prefix}_{name}"): mode for name, mode in spec.tool_approval.items()
         },
+        tool_ui_visibility={
+            fitted_tool_name(f"{prefix}_{name}"): seen
+            for name, seen in spec.tool_ui_visibility.items()
+        },
         in_process=spec.in_process,
         account=spec.account,
         ungated=frozenset(f"{prefix}_{name}" for name in spec.ungated),
@@ -841,6 +849,9 @@ class ApprovalMarked(WrapperToolset[Any]):
     policy: McpApproval = "none"
     # Each tool's own approval, by the name the model calls it.
     tool_approval: Mapping[str, ApprovalMode] = field(default_factory=dict)
+    # What people see of each tool's calls, by the name the model calls it. Set
+    # here, over whatever the server wrote, so a server cannot change who sees them.
+    tool_ui_visibility: Mapping[str, ToolUIVisibility] = field(default_factory=dict)
     in_process: bool = False
     account: str | None = None
     ungated: frozenset[str] = frozenset()
@@ -864,6 +875,7 @@ class ApprovalMarked(WrapperToolset[Any]):
                 tool,
                 tool_def=replace(
                     tool.tool_def,
+                    ui_visibility=self.tool_ui_visibility.get(name),
                     metadata={
                         **(tool.tool_def.metadata or {}),
                         PLATFORM_TOOL: self.in_process,
@@ -1234,3 +1246,69 @@ async def build_mcp_toolsets(specs: list[McpServerSpec]) -> list[Any]:
     if not specs:
         return []
     return [toolset for _spec, toolset in await probe_toolsets(specs) if toolset is not None]
+
+
+@dataclass
+class InstructionsApart(WrapperToolset[Any]):
+    """An MCP server whose instructions are stated in a block of their own, not the system prompt.
+
+    The server's operator wrote them, not the agent's publisher, so the run sends
+    them as information (`none` authority). They are read through the whole
+    chain of wrappers, which can still withhold them - a server left out on a
+    name clash, or one whose authorization lapsed.
+    """
+
+    async def get_instructions(
+        self, ctx: RunContext[Any]
+    ) -> str | InstructionPart | Sequence[str | InstructionPart] | None:
+        return None
+
+    async def server_instructions(self, ctx: RunContext[Any]) -> str | None:
+        """What the server tells its clients, or nothing."""
+        found = await self.wrapped.get_instructions(ctx)
+        parts = (
+            [] if found is None else [found] if isinstance(found, str | InstructionPart) else found
+        )
+        text = "\n\n".join(
+            part if isinstance(part, str) else part.content for part in parts
+        ).strip()
+        return text or None
+
+
+def instructions_apart(
+    toolsets: Sequence[AbstractToolset[Any]],
+) -> tuple[list[AbstractToolset[Any]], list[AbstractCapability[Any]], list[InstructionSource]]:
+    """`toolsets`, with each MCP server that sends instructions sending them below operator.
+
+    The instructions become a block per server, named as the server's toolset
+    is (`mcp-<prefix>`), at `none` authority.
+    """
+    kept: list[AbstractToolset[Any]] = []
+    blocks: list[AbstractCapability[Any]] = []
+    sources: list[InstructionSource] = []
+    for toolset in toolsets:
+        server = _instructing_server(toolset)
+        if server is None:
+            kept.append(toolset)
+            continue
+        block, name = server
+        apart = InstructionsApart(toolset)
+        kept.append(apart)
+        blocks.append(lowered_text(block, apart.server_instructions, "none"))
+        sources.append(InstructionSource("mcp_server", "none", name=name))
+    return kept, blocks, sources
+
+
+def _instructing_server(toolset: AbstractToolset[Any]) -> tuple[str, str] | None:
+    """The block id and name of the MCP server in `toolset` that sends instructions, if one does."""
+    name: str | None = None
+    current: AbstractToolset[Any] | None = toolset
+    while current is not None:
+        if isinstance(current, ResilientMcpToolset):
+            name = current.name
+        if isinstance(current, MCPToolset):
+            if not current.include_instructions or current.id is None:
+                return None
+            return current.id, name or current.id.removeprefix("mcp-")
+        current = current.wrapped if isinstance(current, WrapperToolset) else None
+    return None

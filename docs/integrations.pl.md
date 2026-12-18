@@ -1,5 +1,5 @@
 ---
-source_sha: "3eb665eb35d0"
+source_sha: "3153e385ca87"
 ---
 
 # Wbudowane integracje { #built-in-integrations }
@@ -67,6 +67,8 @@ Przed zapisaniem triggera, watcha lub źródła wiedzy Slack AgenticOS sprawdza 
 
 Produkty Google: Gmail (wyszukiwanie, odczyt, etykiety, szkice i wysyłka), Calendar (wydarzenia i dostępność), Drive (wyszukiwanie, metadane, odczyt, upload i kopie), Docs, Sheets i Slides (odczyt, tworzenie i edycja). Sheets obejmuje zakresy, dopisywanie wierszy i aktualizację komórek.
 
+W długim wątku wywołaj `gmail_read_thread` z parametrami `format=metadata`, `metadataHeaders=From,Subject` i `fields=messages(id,payload/headers)` w `query`. Potem użyj `gmail_read_message` dla wybranego identyfikatora. Obie operacje obsługują `minimal`, `metadata` i domyślne `full`. Nazwy nagłówków rozdzielaj przecinkami i podawaj tylko przy `metadata`.
+
 Produkty Microsoft: Outlook mail, Calendar, pliki OneDrive/SharePoint, Excel, dokumenty Word oraz rozmowy i kanały Teams. Slack oferuje wyszukiwanie, wzmianki o mnie, historię i wątki, kanały i użytkowników, publikację, odpowiedzi, DM i reakcje. IMAP wyszukuje i czyta wiadomości bez oznaczania ich jako przeczytane.
 
 Czytniki Drive, SharePoint i Slack pobierają token uprawnionego konta przed każdym żądaniem do dostawcy. Długi sync może dzięki temu odnowić OAuth bez przechowywania sekretów odświeżania w konfiguracji konektora. Cofnięcie grantu do konta wejściowego zatrzymuje też polling natywnych triggerów przed otwarciem tokenu. Triggery plików Microsoft rozpoznają własne edycje konta aplikacyjnego po skonfigurowanym użytkowniku i identyfikatorze aplikacji; domyślny filtr je pomija.
@@ -75,7 +77,7 @@ Wybierz **personal**, aby używać kont osoby rozmawiającej z agentem. Capabili
 
 Wybierz **organization** i zaznacz konta dostępne dla agenta. Dotychczasowe specy z jednym `connection_id` pozostają poprawne; `connection_ids` dopuszcza kilka kont. Publikacja sprawdza każde konto i włączone operacje. Każda operacja ponownie sprawdza bieżący dostęp autora konfiguracji.
 
-Model otrzymuje nazwy i etykiety kont przed odpowiedzią. Wybiera konto argumentem narzędzia `account_name` i może użyć kilku kont w jednej prośbie. Jeśli prośba nie wskazuje konta, dopytuje przed odczytem danych. Przy braku dostępu wyjaśnia problem i wskazuje ustawienia czatu lub Vault. Operacje workflow również przyjmują `account_name` na wejściu, gdy skonfigurowano kilka kont. Dodanie konta lub ponowna autoryzacja wymaga przeglądu źródeł routine, zanim routine będzie mogła go użyć.
+Model otrzymuje nazwy i etykiety kont przed odpowiedzią, jako informację, a nie polecenia, bo wybierają je członkowie ([uprawnienia instrukcji](security.md#instruction-authority)). Wybiera konto argumentem narzędzia `account_name` i może użyć kilku kont w jednej prośbie. Jeśli prośba nie wskazuje konta, dopytuje przed odczytem danych. Przy braku dostępu wyjaśnia problem i wskazuje ustawienia czatu lub Vault. Operacje workflow również przyjmują `account_name` na wejściu, gdy skonfigurowano kilka kont. Dodanie konta lub ponowna autoryzacja wymaga przeglądu źródeł routine, zanim routine będzie mogła go użyć.
 
 Każdy zapis wymaga zatwierdzenia przez człowieka w uruchomieniach agenta, niezależnie od łagodniejszych ustawień narzędzia. Wyłączone narzędzie znika z oferty. Workflow udostępnia te same operacje jako `integration.<product>.<operation>`, z tym samym kontem i transportem. Zapisy nie są automatycznie ponawiane. Przed zapisem wymagającym zatwierdzenia w workflow umieść węzeł approval.
 

@@ -453,6 +453,7 @@ CUSTOM_LISTINGS: dict[str, bool] = {
     "requesty": True,
     "atlara": True,
     "straitly": True,
+    "bf16": True,
     "chutes": True,
     "synthetic": True,
     "cliproxyapi": True,

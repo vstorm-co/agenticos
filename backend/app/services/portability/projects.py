@@ -79,14 +79,28 @@ async def export_files(
     *,
     budget: int,
 ) -> tuple[list[BundleAsset], dict[str, Path]]:
-    if not paths or len(set(paths)) != len(paths) or resource.source_id is None:
+    if (
+        not paths
+        or len({path.removesuffix("/") for path in paths}) != len(paths)
+        or resource.source_id is None
+    ):
         raise BadRequestError(message="Choose distinct project files to export")
     service = ProjectService(db)
     assets: list[BundleAsset] = []
     files: dict[str, Path] = {}
-    for name in paths:
+    folders = {path.removesuffix("/") for path in paths if path.endswith("/")}
+    if folders:
+        _, _, listing = await service.files(ctx, resource.source_id)
+        available = {entry["path"].strip("/") for entry in listing.entries if entry.get("is_dir")}
+        if listing.unreadable_reason or listing.truncated or not folders.issubset(available):
+            raise BadRequestError(message="Select folders from a complete project listing")
+    for path in paths:
+        name = path.removesuffix("/")
         _check_path(name)
-        data = await service.file_bytes(ctx, resource.source_id, path=name)
+        # Directory markers share the empty content digest without reading any descendants.
+        data = (
+            b"" if name in folders else await service.file_bytes(ctx, resource.source_id, path=name)
+        )
         budget -= len(data)
         if budget < 0 or len(data) > settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024:
             raise BadRequestError(message="The selected project files exceed the transfer limits")
@@ -101,7 +115,8 @@ async def export_files(
                 name=name,
                 size_bytes=len(data),
                 sha256=digest,
-                media_type="application/octet-stream",
+                media_type="inode/directory" if name in folders else "application/octet-stream",
+                is_directory=name in folders,
             )
         )
     return assets, files
@@ -110,8 +125,11 @@ async def export_files(
 def check_files(assets: tuple[BundleAsset, ...], budget: int) -> int:
     if len(assets) > 500:
         raise BadRequestError(message="Import at most 500 files per project")
+    files = {asset.name for asset in assets if not asset.is_directory}
     for asset in assets:
         _check_path(asset.name)
+        if any(str(parent) in files for parent in Path(asset.name).parents):
+            raise BadRequestError(message="A project file cannot contain other entries")
         budget -= asset.size_bytes
         if (
             asset.layer != BundleContentLayer.PROJECT_FILES
@@ -130,6 +148,9 @@ async def restore_files(
     files: dict[str, Path],
 ) -> None:
     service = ProjectService(db)
-    for asset in assets:
+    for asset in sorted(assets, key=lambda item: (not item.is_directory, item.name)):
+        if asset.is_directory:
+            await service.add_folder(ctx, identity, path=asset.name)
+            continue
         data = await run_blocking_settled(files[asset.sha256].read_bytes)
         await service.add_file(ctx, identity, path=asset.name, data=data)

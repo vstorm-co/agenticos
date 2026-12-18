@@ -1265,7 +1265,9 @@
     "callsShown": "Shown in chat",
     "callsShownAll": "Everything",
     "callsShownArgs": "Name and arguments, no result",
-    "callsShownNone": "Nothing"
+    "callsShownNone": "Nothing",
+    "callsShownForTool": "Who sees the calls of {tool}",
+    "callsShownNow": "Shown in chat: {shown}"
   },
   "auth": {
     "mfa": {
@@ -2602,6 +2604,10 @@
         "shareAndSend": "Share and send"
       },
       "more": "{count} more · type to find"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {The skill {name} is unavailable: the version this agent is pinned to was deleted. The agent answers without it.} fork_deleted {The skill {name} is unavailable: the fork this agent follows was deleted. The agent answers without it.} other {The skill {name} is unavailable: it was deleted. The agent answers without it.}}",
+      "unnamed": "{reason, select, version_deleted {A skill this agent uses is unavailable: the version it is pinned to was deleted. The agent answers without it.} fork_deleted {A skill this agent uses is unavailable: the fork it follows was deleted. The agent answers without it.} other {A skill this agent uses is unavailable: it was deleted. The agent answers without it.}}"
     },
     "workspace": {
       "title": "Workspace",
@@ -7590,6 +7596,10 @@
       "runTestDescription": "A test run of the draft as it was when it started.",
       "runRealDescription": "A run of the published version.",
       "cancelRun": "Cancel run",
+      "activeRuns": "Active runs",
+      "noCancellableRunsOnPage": "No runs on this page can be cancelled.",
+      "runAttemptsDraining": "Run cancelled. These step attempts are still awaiting a final result.",
+      "runExternalWorkMayContinue": "Already-started external work may continue.",
       "runDuration": "Duration",
       "runCost": "Cost",
       "runBudget": "of ${limit} budget",
@@ -12663,6 +12673,7 @@
     "githubAppInstallTitle": "Connect GitHub App",
     "githubAppInstallHelp": "Install the app on your repositories, then enter its installation ID from the GitHub installation URL.",
     "installationIdLabel": "Installation ID",
+    "gmailBodyLimit": "Message body limit in characters (1–20,000)",
     "mailLabelFilter": "Gmail label ID",
     "mailFolderFilter": "Mailbox folder",
     "sharedMailboxFilter": "Shared mailbox",
@@ -13705,6 +13716,21 @@
     "dataSourceWhole": "everything it hands on",
     "dataSourceInsert": "Insert data from an earlier step into {field}",
     "dataSourceRead": "Take {field} from an earlier step",
+    "teamsCard": {
+      "section": "Teams Adaptive Card",
+      "hint": "Enter a title to enable the card. Pair each label with a value. Use public HTTPS URLs. To keep a link on update, bind it again.",
+      "title": "Card title",
+      "completed": "Show as completed",
+      "status": "Status",
+      "subtitle": "Subtitle",
+      "logo": "Logo URL",
+      "label": "Label {index}",
+      "value": "Value {index}",
+      "linkLabel": "Link button text",
+      "linkUrl": "Link URL",
+      "details": "Expandable details",
+      "toggle": "Details button text"
+    },
     "messageButtons": {
       "title": "Buttons",
       "label": "Button label",
@@ -22920,7 +22946,7 @@
       },
       "outlook_message_mark": {
         "name": "Mark a message",
-        "description": "Add categories to a message in the organization's Outlook mailbox, mark it read, or move it to a folder."
+        "description": "Add categories to a message in the organization's Outlook mailbox, mark it read or unread, or move it to a folder."
       },
       "slack_channels_find": {
         "name": "Find channels",
@@ -22984,11 +23010,11 @@
       },
       "teams_message_send": {
         "name": "Send a message",
-        "description": "Post a message to a Teams channel, or a thread in it, as one of your bots, and get its id back."
+        "description": "Post text or an Adaptive Card to a Teams channel or thread as a bot, and get its id back."
       },
       "teams_message_update": {
         "name": "Update a message",
-        "description": "Replace the text of a message one of your Teams bots posted."
+        "description": "Replace a Teams bot message with text or an Adaptive Card using its ID."
       },
       "telegram_members_list": {
         "name": "List administrators",
@@ -25080,6 +25106,10 @@
           "mark_read": {
             "title": "Mark as read"
           },
+          "mark_unread": {
+            "title": "Mark as unread",
+            "description": "Turn off Mark as read first. Leave both off to preserve the current state."
+          },
           "move_to_folder": {
             "title": "Move to folder",
             "description": "A well-known folder (archive, deleteditems) or a path of display names (Inbox/Done), as the trigger names one; empty leaves it where it is"
@@ -25558,6 +25588,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Card title"
+          },
+          "card_completed": {
+            "title": "Show as completed"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Subtitle"
+          },
+          "card_logo_url": {
+            "title": "Logo URL"
+          },
+          "card_link_label": {
+            "title": "Link label"
+          },
+          "card_link_url": {
+            "title": "Link URL"
+          },
+          "card_details": {
+            "title": "Details"
+          },
+          "card_details_label": {
+            "title": "Details button label"
+          },
+          "card_label_1": {
+            "title": "Label 1"
+          },
+          "card_value_1": {
+            "title": "Value 1"
+          },
+          "card_label_2": {
+            "title": "Label 2"
+          },
+          "card_value_2": {
+            "title": "Value 2"
+          },
+          "card_label_3": {
+            "title": "Label 3"
+          },
+          "card_value_3": {
+            "title": "Value 3"
+          },
           "conversation_id": {
             "title": "Teams channel",
             "description": "The channel's id as GET /channels/teams-conversations lists it"
@@ -25595,6 +25670,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Card title"
+          },
+          "card_completed": {
+            "title": "Show as completed"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Subtitle"
+          },
+          "card_logo_url": {
+            "title": "Logo URL"
+          },
+          "card_link_label": {
+            "title": "Link label"
+          },
+          "card_link_url": {
+            "title": "Link URL"
+          },
+          "card_details": {
+            "title": "Details"
+          },
+          "card_details_label": {
+            "title": "Details button label"
+          },
+          "card_label_1": {
+            "title": "Label 1"
+          },
+          "card_value_1": {
+            "title": "Value 1"
+          },
+          "card_label_2": {
+            "title": "Label 2"
+          },
+          "card_value_2": {
+            "title": "Value 2"
+          },
+          "card_label_3": {
+            "title": "Label 3"
+          },
+          "card_value_3": {
+            "title": "Value 3"
+          },
           "conversation_id": {
             "title": "Teams channel",
             "description": "The channel's id as GET /channels/teams-conversations lists it"
@@ -31999,7 +32119,16 @@
     "exportProjectDescription": "Choose what to copy into a private project.",
     "projectRootDefinition": "Project settings · required",
     "projectFiles": "Project files",
-    "projectFilesHint": "Select up to 500 files. Check each for confidential data before exporting.",
+    "restoreFromCopy": "Restore an existing draft (optional)",
+    "chooseCopy": "Choose an imported copy",
+    "reviewRestore": "Review replacement",
+    "restoreTitle": "Replace the draft of {target}?",
+    "restoreWarning": "This replaces all unpublished changes in {id} with the draft from {source}. Anyone with draft access can see it. Published versions and permissions stay unchanged.",
+    "replaceDraft": "Replace draft",
+    "restoreUnavailable": "Choose a different editable destination and a private copy with a draft.",
+    "draftRestored": "Draft replaced. Review its bindings before publishing.",
+    "sourceRuntime": "The source used {runtime}. Check the runtime in project settings after moving the files.",
+    "projectFilesHint": "Select up to 500 files and folders. A folder ending in / copies only the folder itself. Check each file for confidential data before exporting.",
     "projectFilesUnavailable": "File list incomplete. You can still export the configuration.",
     "exportWorkflowTitle": "Export workflow",
     "exportWorkflowDescription": "Choose the workflow definition and linked content to include.",

@@ -1,5 +1,5 @@
 ---
-source_sha: "775a8cfea349"
+source_sha: "0e92c3868fc0"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -38,7 +38,7 @@ konfigurieren wäre.
 | `auth_token` | Im [Vault](secrets.md) versiegelt, von keinem Endpunkt je zurückgegeben |
 | `allowed_tools` | Eine Allowlist, oder null für „alles, was der Server anbietet“. Ein Binding grenzt darin weiter ein — siehe unten |
 | `is_enabled` | Aus, ohne die Zugangsdaten zu verlieren |
-| `include_instructions` | Fügt die eigenen `initialize`-Anweisungen des Servers zu denen des Agenten hinzu. Standardmäßig aus - es ist der Text des Serverbetreibers, gelesen als Anweisungen des Agenten - und im Edit-Dialog der Verbindung eingeschaltet |
+| `include_instructions` | Sendet die eigenen `initialize`-Anweisungen des Servers an das Modell. Sie gehen als Information, auf der Stufe `none`, nie als Anweisungen ([Autorität von Anweisungen](security.md#instruction-authority)). Ein [Sprachanruf](voice.md#what-a-call-can-use) lässt sie weg. Standardmäßig aus - es ist der Text des Serverbetreibers - und im Edit-Dialog der Verbindung eingeschaltet |
 | `mcp_apps` | Zeigt die Seite, die ein Tool mitbringt ([MCP Apps](#pages-a-tool-comes-with)), im Web-Chat unter der Antwort an und lässt sie die Tools dieses Servers aufrufen. Standardmäßig aus - die Seite ist Code des Serverbetreibers - und im Edit-Dialog der Verbindung eingeschaltet |
 | `last_status` | Was die letzte Prüfung ergeben hat, und wann |
 
@@ -294,6 +294,35 @@ Diese Regeln gelten auch für Kanäle und Routinenaktionen. Sie gewähren weder 
 verknüpfte Identität noch eine Verbindung, Ressourcenzugriff oder weitere OAuth-Scopes.
 Nur der vertrauenswürdige Plattformkatalog im selben Prozess liefert Ausnahmen;
 ein externer Server erhält sie nicht durch gleichlautende Metadaten.
+
+### Wer die Aufrufe eines Tools sieht { #who-sees-a-tools-calls }
+
+Ein Tool eines Servers kann zurückgeben, was der Agent braucht und die Menschen,
+die ihn nutzen, nicht lesen sollen. Sein Binding verbirgt solche Aufrufe so, wie
+[**Im Chat sichtbar**](governance.md#hidden-tool-calls) es bei einem Tool einer
+Capability tut. Im Builder wählt das Auge neben dem Schild des Tools **Alles**,
+**Name und Argumente, kein Ergebnis** oder **Nichts**. Die Spec hält die Wahl in
+`tool_ui_visibility` des Bindings, unter dem Namen, den der Server dem Tool gibt,
+und speichert nur die verborgenen Tools:
+
+```yaml
+mcp_servers:
+  - account: organization
+    connection_id: 7b1e…
+    tool_ui_visibility:
+      get_balance: redacted
+      lookup_customer: private
+```
+
+Ein Tool, das die Zuordnung nicht nennt, ist öffentlich. Wer die Konfiguration des
+Agents sehen darf, sieht weiterhin jeden Aufruf. Die Einstellung gehört dem
+Binding, nicht dem Server: Was ein Server in seine eigene Tool-Definition
+schreibt, wird ersetzt, sodass ein Server weder seine eigenen Aufrufe verbergen
+noch die von einem Autor verborgenen zeigen kann. Nur ein
+Binding der Organisation trägt sie. Ein persönliches Binding und der eigene
+Server der Plattform nicht, weil ihre Aufrufe mit dem Konto der fragenden Person
+handeln, die sehen sollte, was in ihrem Namen getan wurde. Ein
+Verbesserungsvorschlag ändert sie nie.
 
 ### Durch wessen Konto ein Binding spricht { #whose-account-a-binding-speaks-through }
 
@@ -734,6 +763,12 @@ Auf einer Verbindung mit eingeschaltetem `mcp_apps`:
   die fünf Minuten gilt, mit dem Credential der Verbindung. Von der Seite selbst
   wird hier nichts gespeichert.
 
+- Eine Seite ist das Ergebnis ihres Aufrufs. Verbirgt der Autor des Agents den
+  Aufruf, als `redacted` oder `private`, erhält nur eine Person, die die
+  Konfiguration des Agents sehen darf, die Seite, ihre Tool-Aufrufe und ihre
+  Ressourcen; allen anderen wird gesagt, dass sie nicht mehr da ist. Siehe
+  [Wer die Aufrufe eines Tools sieht](#who-sees-a-tools-calls).
+
 - Eine Seite gehört zur genauen gespeicherten Nachricht und zum Tool-Aufruf.
   Verwendet ein Provider dieselbe Aufruf-ID in einem späteren Turn erneut,
   ersetzt dies keine ältere Seite. Jeder Abruf der signierten Adresse prüft den
@@ -1131,6 +1166,26 @@ nimmt jede URL und braucht überhaupt keinen Katalogeintrag.
     Art, nicht tausende Server, die jemand geprüft hat. Beide Formen sind
     nützlich, und sie sind nicht dieselbe Behauptung.
 
+### Serverzugriff durchsetzen { #enforce-server-access }
+
+Die Galerieeinstellungen steuern die Sichtbarkeit. Um die Nutzung einzuschränken, setzen Sie `MCP_SERVER_POLICY_FILE` in jedem API- und Worker-Prozess. Binden Sie dasselbe Verzeichnis schreibgeschützt ein und ersetzen Sie die JSON-Datei darin atomar. Die nächste Prüfung liest die neuen Regeln auch in offenen Chats. Eine fehlende oder ungültige Datei oder eine Größe über 1 MiB sperrt den Zugriff. Ohne Einstellung bleibt das Verhalten unverändert.
+
+```json
+{
+  "deployment": {"mode": "allow-list", "keys": ["notion", "linear"]},
+  "personal": {"mode": "allow-list", "keys": []},
+  "organizations": {
+    "5faca47a-18d2-4856-a476-07359600fa43": {"mode": "allow-list", "keys": ["notion"]}
+  }
+}
+```
+
+Jede Verbindung muss `deployment` erfüllen. Die Regel für die UUID der Organisation kann dies weiter einschränken. Persönliche Arbeitsbereiche ohne eigene Regel und Anfragen ohne Organisation nutzen gegebenenfalls `personal`. Hier darf die genannte Organisation nur Notion nutzen. Andere gemeinsame Organisationen dürfen auch Linear nutzen, persönliche Arbeitsbereiche keines von beiden.
+
+Für `mode` gilt `all` (Standard) oder `allow-list` mit Katalogschlüsseln in `keys`. Eigene Adressen benötigen einen exakten Eintrag in `custom_urls` oder `allow_custom: true`. Letzteres erlaubt mit `all` alle Server. Bei Einschränkungen muss die URL genau dem Katalog entsprechen. Ordnen Sie variablen oder privaten Einträgen unter `endpoints` auf oberster Ebene die genaue URL je Katalogschlüssel zu. Speichern Sie hier keine Zugangsdaten.
+
+Die Prüfung gilt für Erstellung, Anmeldung, Tests, Veröffentlichung von Agenten, Workflow-Aufrufe, MCP Apps und Agentenwerkzeuge in Chat und API. Gesperrte Verbindungen behalten ihre Zugangsdaten und können gelöscht werden. Berechtigungen und Netzwerkprüfungen bleiben gültig. Der integrierte Plattformserver und native verbundene Konten bleiben unabhängig.
+
 ### Wie der Katalog gepflegt wird { #how-the-catalog-is-kept }
 
 Das Versprechen verfällt. Der offizielle Postgres-Referenzserver wurde 2025 aus
@@ -1247,6 +1302,7 @@ Anbieter einen Endpunkt je Konto ausgibt.
 | GitBook | token | `https://mcp.gitbook.com/mcp` |
 | Sanity | token | `https://mcp.sanity.io/mcp` |
 | DeepWiki | none | `https://mcp.deepwiki.com/mcp` |
+| Health Vietnam | none | `https://healthvietnam.com/mcp` |
 | Supermemory | token | `https://mcp.supermemory.ai/mcp` |
 | Contentful | token | `https://mcp.contentful.com/mcp` |
 | Storyblok | token | `https://mcp.storyblok.com/mcp` |

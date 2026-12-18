@@ -1,5 +1,5 @@
 ---
-source_sha: "531cae3a8bfb"
+source_sha: "0fa28659ab05"
 title: "Conversaciones de voz"
 seo_title: "Conversaciones de voz: habla con un agent publicado"
 description: "Llama a un agent publicado y habla con él: modelos realtime, aprobaciones en la llamada, límites de tiempo y budgets, redes de seguridad y transcripciones."
@@ -204,6 +204,20 @@ sobre ellos; y decir que está esperando una aprobación, en vez de afirmar ante
 un resultado. En la llamada de un visitante no se habla de aprobaciones; en su
 lugar, el agent debe decir con claridad lo que no puede hacer en la llamada. La
 nota de voz propia del agent va a continuación.
+
+**Texto de otros autores.** Un run de texto envía el texto que el editor del agent
+no escribió en un nivel más bajo (consulta
+[autoridad de las instrucciones](security.md#instruction-authority)). Una sesión
+en tiempo real aún no tiene un canal para ese nivel, así que una llamada trata ese
+texto de otra forma:
+
+- Las instrucciones del proyecto, las skills, los archivos de contexto, los datos
+  de la persona y las etiquetas de las cuentas conectadas siguen en las
+  instrucciones de la llamada, con la autoridad del editor. La llamada los necesita
+  para hacer su trabajo.
+- Las instrucciones de un servidor MCP se omiten en la llamada. Las herramientas
+  del servidor siguen disponibles. Si el agent necesita en las llamadas una regla
+  de esas instrucciones, ponla en las instrucciones propias del agent.
 
 Sobre WebRTC el agent se resuelve dos veces, una para responder a la oferta y
 otra para el sideband. Los servidores MCP se conectan dos veces y las

@@ -161,6 +161,7 @@ from app.services import (
     agent_templates,
     authoring_fields,
     mcp_catalog,
+    mcp_policy,
     provider_keys,
     realtime_models,
     skill_library,
@@ -202,6 +203,7 @@ from app.services.model_profile import (
 )
 from app.services.monetary import MonetaryService
 from app.services.notifications import NotificationService
+from app.services.openai_codex import organization_codex_sign_in
 from app.services.personal_model_key import personal_profile_problem
 from app.services.personal_model_policy import (
     PERSONAL_MODEL_LIMITS,
@@ -3200,9 +3202,8 @@ class AgentRegistryService:
         The models of the delegates the spec pins are judged too
         (`_pinned_model_refs`): a run resolves them for its own caller, so a pin
         reaches a sign-in as surely as naming it does. And a context with no
-        person behind it - an API key, whatever its issuer may see - may point an
-        agent at no sign-in, because a run under it may spend none
-        (`sign_in_person`).
+        person behind it may use only an ownerless organization-wide Codex
+        secret, just as at model resolution.
         """
         refs = [
             *(_model_refs(spec) if spec.model_credential_mode != "personal" else []),
@@ -3232,6 +3233,7 @@ class AgentRegistryService:
             secret.id
             for secret in secrets.values()
             if secret.kind == SecretKind.OPENAI_CODEX.value
+            and not organization_codex_sign_in(secret, org)
             and (
                 person is None
                 or not await resolve_access(
@@ -3624,6 +3626,9 @@ class AgentRegistryService:
                 problems.extend(_platform_tool_approval_problems(ref))
                 continue
             if isinstance(ref, PersonalMcpServerRef):
+                if not await mcp_policy.allowed(self.db, ctx.organization_id, key=ref.catalog_key):
+                    problems.append(mcp_policy.DENIED)
+                    continue
                 owner = mcp_catalog.template_owner(ref.catalog_key)
                 known = (
                     owner == ctx.organization_id
@@ -3673,6 +3678,9 @@ class AgentRegistryService:
                     "never a member's personal one - bind the service to each person's own "
                     "account instead if that is what you want."
                 )
+                continue
+            if not await mcp_policy.connection_allowed(self.db, connection, ctx.organization_id):
+                problems.append(mcp_policy.DENIED)
                 continue
             prefixed.append((connection.name, f"the connection {connection.name!r}"))
             presented.setdefault(

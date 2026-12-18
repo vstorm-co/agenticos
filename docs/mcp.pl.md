@@ -1,5 +1,5 @@
 ---
-source_sha: "775a8cfea349"
+source_sha: "0e92c3868fc0"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -38,7 +38,7 @@ niczego do konfigurowania.
 | `auth_token` | Zapieczętowany w [vaulcie](secrets.md), nigdy nie zwracany przez żaden endpoint |
 | `allowed_tools` | Lista dozwolonych albo null, czyli „wszystko, co serwer oferuje”. Powiązanie zawęża ją dalej — zobacz niżej |
 | `is_enabled` | Wyłączenie bez utraty poświadczenia |
-| `include_instructions` | Dodaje własne instrukcje serwera z `initialize` do instrukcji agenta. Domyślnie wyłączone - to tekst operatora serwera, czytany jak instrukcje agenta - włączane w oknie Edit połączenia |
+| `include_instructions` | Wysyła modelowi własne instrukcje serwera z `initialize`. Trafiają jako informacja, na poziomie `none`, nigdy jako polecenia ([uprawnienia instrukcji](security.md#instruction-authority)). [Rozmowa głosowa](voice.md#what-a-call-can-use) je pomija. Domyślnie wyłączone - to tekst operatora serwera - włączane w oknie Edit połączenia |
 | `mcp_apps` | Pokazuje stronę, z którą przychodzi narzędzie ([MCP Apps](#pages-a-tool-comes-with)), pod odpowiedzią w czacie webowym i pozwala jej wywoływać narzędzia tego serwera. Domyślnie wyłączone - strona to kod operatora serwera - włączane w oknie Edit połączenia |
 | `last_status` | Co pokazało ostatnie odpytanie i kiedy |
 
@@ -286,6 +286,34 @@ Reguły obowiązują także w kanałach i akcjach rutyn. Nie nadają powiązanej
 połączenia, dostępu do zasobu ani szerszych zakresów OAuth. Wyjątki pochodzą wyłącznie
 z zaufanego katalogu platformy działającego w procesie; zdalny serwer nie uzyska ich
 przez zadeklarowanie takich samych metadanych.
+
+### Kto widzi wywołania narzędzia { #who-sees-a-tools-calls }
+
+Narzędzie serwera może zwracać coś, czego agent potrzebuje, a czego jego
+użytkownicy nie powinni czytać. Powiązanie ukrywa takie wywołania tak samo jak
+[**Widoczne na czacie**](governance.md#hidden-tool-calls) przy narzędziu
+capability. W Builderze oko obok tarczy narzędzia wybiera **Wszystko**, **Nazwa
+i argumenty, bez wyniku** albo **Nic**. Spec trzyma ten wybór w
+`tool_ui_visibility` powiązania, pod nazwą, jaką narzędziu nadaje serwer, i
+zapisuje tylko ukryte narzędzia:
+
+```yaml
+mcp_servers:
+  - account: organization
+    connection_id: 7b1e…
+    tool_ui_visibility:
+      get_balance: redacted
+      lookup_customer: private
+```
+
+Narzędzie, którego mapa nie wymienia, jest publiczne. Osoba, która może zobaczyć
+konfigurację agenta, nadal widzi każde wywołanie. To ustawienie należy do
+powiązania, nie do serwera: to, co serwer zapisze we własnej definicji
+narzędzia, jest zastępowane, więc serwer nie może ani ukryć własnych wywołań,
+ani pokazać tych, które ukrył autor. Ma je tylko
+powiązanie organizacji. Powiązanie osobiste i własny serwer platformy go nie
+mają, bo ich wywołania działają kontem osoby, która pyta, a ona powinna widzieć,
+co zrobiono w jej imieniu. Propozycja ulepszenia nigdy go nie zmienia.
 
 ### Przez czyje konto mówi powiązanie { #whose-account-a-binding-speaks-through }
 
@@ -699,6 +727,12 @@ Na połączeniu z włączonym `mcp_apps`:
 - Strona jest czytana z serwera przy każdym pokazaniu, przez podpisany adres ważny
   pięć minut, z poświadczeniem połączenia. Nic ze strony nie jest tu zapisywane.
 
+- Strona jest wynikiem swojego wywołania. Gdy autor agenta ukryje wywołanie,
+  jako `redacted` albo `private`, stronę, jej wywołania narzędzi i jej zasoby
+  dostaje tylko osoba, która może zobaczyć konfigurację agenta; wszyscy inni
+  słyszą, że jej już nie ma. Zobacz
+  [Kto widzi wywołania narzędzia](#who-sees-a-tools-calls).
+
 - Strona jest przypisana do konkretnej zapisanej wiadomości i wywołania
   narzędzia, więc ponowne użycie ID wywołania przez providera w późniejszej turze
   nie zastąpi starszej strony. Każde wczytanie podpisanego adresu sprawdza
@@ -1073,6 +1107,26 @@ przyjmuje dowolny URL i w ogóle nie potrzebuje wpisu w katalogu.
     tego rodzaju, a nie tysiące serwerów, które ktoś przejrzał. Oba kształty są
     użyteczne i nie są tym samym twierdzeniem.
 
+### Egzekwowanie dostępu do serwerów { #enforce-server-access }
+
+Preferencje galerii określają widoczność. Aby ograniczyć użycie, ustaw `MCP_SERVER_POLICY_FILE` w każdym procesie API i workera. Zamontuj ten sam katalog tylko do odczytu i atomowo zastępuj w nim plik JSON. Następna kontrola odczyta nowe reguły także w otwartym czacie. Brak pliku, błąd lub przekroczenie 1 MiB blokuje dostęp. Bez ustawienia zachowanie pozostaje bez zmian.
+
+```json
+{
+  "deployment": {"mode": "allow-list", "keys": ["notion", "linear"]},
+  "personal": {"mode": "allow-list", "keys": []},
+  "organizations": {
+    "5faca47a-18d2-4856-a476-07359600fa43": {"mode": "allow-list", "keys": ["notion"]}
+  }
+}
+```
+
+Każde połączenie musi spełniać regułę `deployment`. Reguła dla UUID organizacji może ją zawęzić. Osobiste przestrzenie bez własnej reguły i żądania bez organizacji korzystają z `personal`, jeśli ją ustawiono. W przykładzie wskazana organizacja ma dostęp tylko do Notion, pozostałe wspólne organizacje także do Linear, a przestrzenie osobiste do żadnego z tych serwerów.
+
+Każda reguła przyjmuje `mode` o wartości `all` (domyślnie) lub `allow-list` z kluczami katalogu `keys`. Własne adresy wymagają dokładnego wpisu w `custom_urls` lub `allow_custom: true`. Ta druga opcja z `all` dopuszcza wszystkie serwery. Przy ograniczeniach adres musi być identyczny z katalogowym. Dla zmiennych i prywatnych wpisów podaj w głównym polu `endpoints` mapę kluczy katalogu na dokładne adresy URL. Pomiń dane logowania.
+
+Kontrola obejmuje tworzenie połączeń, logowanie, testy, publikację agentów, wywołania workflow, MCP Apps oraz narzędzia agentów w czacie i API. Zablokowane połączenie zachowuje dane logowania i można je usunąć. Nadal obowiązują uprawnienia i kontrole ruchu wychodzącego. Wbudowany serwer platformy i natywne połączone konta działają osobno.
+
 ### Jak katalog jest utrzymywany { #how-the-catalog-is-kept }
 
 Obietnica się starzeje. Oficjalny referencyjny serwer Postgresa został w 2025 roku
@@ -1185,6 +1239,7 @@ dostawca wydaje endpoint osobno dla każdego konta.
 | GitBook | token | `https://mcp.gitbook.com/mcp` |
 | Sanity | token | `https://mcp.sanity.io/mcp` |
 | DeepWiki | none | `https://mcp.deepwiki.com/mcp` |
+| Health Vietnam | none | `https://healthvietnam.com/mcp` |
 | Supermemory | token | `https://mcp.supermemory.ai/mcp` |
 | Contentful | token | `https://mcp.contentful.com/mcp` |
 | Storyblok | token | `https://mcp.storyblok.com/mcp` |

@@ -1460,6 +1460,7 @@ class Settings(BaseSettings):
     # as `OUTBOUND_PRIVATE_ALLOWLIST`: a host, a `.suffix`, an address or a CIDR
     # range, case-folded. Empty refuses all.
     MCP_ALLOWED_HOSTS: list[str] = []
+    MCP_SERVER_POLICY_FILE: str | None = None
 
     @field_validator("MCP_ALLOWED_HOSTS")
     @classmethod

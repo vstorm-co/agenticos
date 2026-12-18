@@ -833,6 +833,40 @@ async def _delegation(
     return "whole" if ws.sent and ws.sent[0][1]["delta"] == SECRET else None
 
 
+async def _mcp_app_page(
+    visibility: Visibility, author: bool, monkeypatch: pytest.MonkeyPatch
+) -> Seen:
+    from app.core.exceptions import NotFoundError
+    from app.services import mcp_app as module
+
+    monkeypatch.setattr(
+        module.AgentRegistryService, "may_see_hidden_calls", AsyncMock(return_value=author)
+    )
+    call = SimpleNamespace(
+        id=uuid4(),
+        message_id=uuid4(),
+        mcp_app={"resource_uri": "ui://page"},
+        ui_visibility=None if visibility == "public" else visibility,
+    )
+    monkeypatch.setattr(module.ConversationService, "get_conversation", AsyncMock())
+    monkeypatch.setattr(module.conversation_repo, "get_app_tool_call", AsyncMock(return_value=call))
+    monkeypatch.setattr(
+        module.conversation_repo,
+        "get_message_by_id",
+        AsyncMock(return_value=SimpleNamespace(agent_id=AGENT_ID)),
+    )
+    monkeypatch.setattr(module, "stored_record", lambda record: record)
+    monkeypatch.setattr(module.McpAppService, "_connection", AsyncMock())
+    ctx = MagicMock(user_id=uuid4(), organization_id=uuid4())
+    try:
+        await module.McpAppService(MagicMock()).frame(
+            ctx, conversation_id=uuid4(), message_id=call.message_id, tool_call_id="call-1"
+        )
+    except NotFoundError:
+        return None
+    return "whole"
+
+
 @dataclass(frozen=True)
 class Sink:
     name: str
@@ -870,6 +904,7 @@ SINKS = (
     ),
     Sink("channel live view link", _channel_live_view, has_an_author=False),
     Sink("hidden delegation's answer", _delegation, has_an_author=True, shows_redacted=False),
+    Sink("MCP Apps page", _mcp_app_page, has_an_author=True, shows_redacted=False),
 )
 
 
@@ -899,6 +934,7 @@ SINK_MODULES = {
     "app/services/conversation_share.py",
     "app/services/embed_session.py",
     "app/services/live_turn.py",
+    "app/services/mcp_app.py",
     "app/services/parked_runs.py",
     "app/services/personal_data.py",
     "app/services/run_stream.py",

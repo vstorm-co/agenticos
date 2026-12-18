@@ -1,7 +1,7 @@
 # outlook.message.mark
 
 Gives a message in the organization's Outlook mailbox a status a person can see and
-filter on in Outlook: it adds **categories**, optionally **marks it read**, and
+filter on in Outlook: it adds **categories**, optionally **marks it read or unread**, and
 optionally **moves it** into a folder. It works through the Outlook connection that
 `trigger.outlook` reads with, so it is the step after that trigger, with `message_id`
 and `mailbox` bound to the trigger's output.
@@ -17,14 +17,18 @@ stays and a second attempt adds nothing twice.
 | `message_id` | The message, as the trigger's `message_id` (or an earlier Mark step's) gives it |
 | `mailbox` | The shared mailbox it is in, as the trigger's `mailbox` gives it; empty for the connected account's own |
 | `categories` | Category names to add, at most 25; the ones it has are kept |
-| `mark_read` | Marks it read when on; off leaves it as it is |
+| `mark_read` | Marks the message as read |
+| `mark_unread` | Marks the message as unread, even if somebody opened it during processing |
 | `move_to_folder` | Where to move it, written as the trigger's folder: a well-known name (`archive`, `deleteditems`) or a path of display names (`Inbox/Done`), case ignored; empty leaves it where it is |
+
+Leave both switches off to preserve the read state. If both are on,
+the step fails validation at run time before contacting Outlook.
 
 The folder is looked up before anything changes, so a missing folder changes nothing.
 The categories and the read state change next, merged into the version of the message
 just read (`If-Match`): a category another run or a person adds at the same moment is
 read again and kept. The move comes last; if it fails after the other changes, the
-failure's `applied` names them (`categories`, `read`). Graph answers
+failure's `applied` names them (`categories`, `read`, `unread`). Graph answers
 a move with the message's id in its new folder. The trigger reads immutable ids, so
 that is normally the id it already had, but the step hands on what Graph returned:
 bind later steps to this step's `message_id`, not the trigger's.

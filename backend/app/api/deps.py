@@ -977,6 +977,22 @@ async def get_active_organization(
 ActiveOrg = Annotated[Organization, Depends(get_active_organization)]
 
 
+async def get_mcp_policy_org(
+    request: Request,
+    user: CurrentUser,
+    db: DBSession,
+    x_organization_id: UUID | None = Header(None),
+) -> UUID | None:
+    """Personal connections remain user-wide unless a deployment enforces workspace policies."""
+    if settings.MCP_SERVER_POLICY_FILE is None:
+        return None
+    org = await get_active_organization(request, user, db, x_organization_id)
+    return org.id
+
+
+McpPolicyOrg = Annotated[UUID | None, Depends(get_mcp_policy_org)]
+
+
 def get_org_channel_bot_service(db: DBSession, org: ActiveOrg) -> ChannelBotService:
     """ChannelBotService scoped to the caller's active organization."""
     return ChannelBotService(db, organization_id=org.id)
