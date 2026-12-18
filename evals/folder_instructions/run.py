@@ -115,27 +115,36 @@ async def structure() -> dict[str, str]:
 
 
 async def record(model_name: str, *, samples: int, max_usd: Decimal) -> Path:
-    """Ask `model_name` every case in both arms, stopping before the spend would pass `max_usd`."""
+    """Ask `model_name` every case in both arms within `max_usd`.
+
+    A model with no known price is refused before any call. A call is made only while
+    the spend so far plus the dearest call yet still fits under `max_usd`, so a call
+    dearer than every earlier one is the only way past it.
+    """
     model = infer_model(model_name)
+    try:
+        ModelResponse(parts=[], model_name=model.model_name, provider_name=model.system).cost()
+    except LookupError as exc:
+        raise SystemExit(
+            f"No price is known for {model_name}, so --max-usd cannot hold. "
+            "Record with a priced model."
+        ) from exc
     answers: dict[str, dict[str, list[str]]] = {}
     spent = Decimal(0)
+    dearest = Decimal(0)
     stopped = False
     for case in CASES:
         for arm in ARMS:
             for _ in range(samples):
-                if spent >= max_usd:
+                if spent + dearest > max_usd:
                     stopped = True
                     break
                 result = await agent(case, arm, model).run(
                     case.request, usage_limits=UsageLimits(request_limit=2)
                 )
-                try:
-                    spent += result.response.cost().total_price
-                except LookupError as exc:
-                    raise SystemExit(
-                        f"No price is known for {model_name}, so --max-usd cannot hold. "
-                        "Record with a priced model."
-                    ) from exc
+                price = result.response.cost().total_price
+                spent += price
+                dearest = max(dearest, price)
                 answers.setdefault(case.id, {}).setdefault(arm, []).append(result.output)
     CASSETTES.mkdir(exist_ok=True)
     path = CASSETTES / f"{model_name.replace(':', '-').replace('/', '-')}.json"

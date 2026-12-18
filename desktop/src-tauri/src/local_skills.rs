@@ -387,8 +387,10 @@ fn borrowed(root: &Path) -> bool {
         .lines()
         .find_map(|line| line.strip_prefix("gitdir:"))
         .is_some_and(|target| {
-            let parts: Vec<_> = Path::new(target.trim()).components().collect();
-            parts.windows(2).any(|pair| pair[0].as_os_str() == ".git" && pair[1].as_os_str() == "modules")
+            Path::new(target.trim())
+                .components()
+                .skip_while(|part| part.as_os_str() != ".git")
+                .any(|part| part.as_os_str() == "modules")
         })
 }
 
@@ -735,6 +737,15 @@ mod tests {
         std::fs::create_dir_all(&submodule).unwrap();
         std::fs::write(submodule.join(".git"), "gitdir: ../../.git/modules/libs/shared\n").unwrap();
         assert!(borrowed(&submodule));
+
+        let nested = own.join("libs/nested");
+        std::fs::create_dir_all(&nested).unwrap();
+        std::fs::write(
+            nested.join(".git"),
+            "gitdir: /work/app/.git/worktrees/app-feature/modules/libs/nested\n",
+        )
+        .unwrap();
+        assert!(borrowed(&nested));
 
         let worktree = base.join("app-feature");
         std::fs::create_dir_all(&worktree).unwrap();

@@ -28,8 +28,8 @@ PYDANTIC_AI_NO_BANNER=1 uv run --directory backend python ../evals/folder_instru
 
 That is 20 cases × 2 arms × 2 samples = 80 calls.
 
-- The run stops before the spend passes `--max-usd`.
-- It refuses to continue with a model whose price is unknown, because the cap could not hold.
+- A model whose price is unknown is refused before any call, because the cap could not hold.
+- A call is made only while the spend so far plus the dearest call yet fits under `--max-usd`.
 - The cassette is written to `cassettes/<model>.json`. It holds only the model's answers to the cases above.
 
 ## The criterion

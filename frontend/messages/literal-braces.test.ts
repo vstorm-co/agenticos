@@ -22,6 +22,7 @@ import uk from "./uk.json";
 const protectedUkrainianCopy: Record<string, readonly string[]> = {
   "agents.modelIdOtariHint": ["provider:model"],
   "chat.controls.workOn.skills.on": ["AGENTS.md"],
+  "chat.controls.workOn.ownInstructionsHelp": ["AGENTS.md"],
   "chat.controls.workOn.nativeClaude": ["Claude Agent"],
   "dashboard.widgets.top-people.disclosure": ["runs:view"],
   "mcp.googleOAuthClientHint": ["Use this client for an AI-powered agent"],
