@@ -305,8 +305,10 @@ provider-neutral setting. Background roles have no agent spec and use the profil
 ### Responses or Chat Completions
 
 OpenAI publishes two APIs for the same models, and a profile on `openai`,
-`azure` or `stav` stores which one its requests go to: `responses` or `chat`. Every other
-provider serves one API and stores nothing here.
+`azure` or `stav` stores which one its requests go to: `responses` or `chat`. A
+`google` profile chooses between standard generation and
+[the Interactions API](#googles-interactions-api). Every other provider serves one
+API and stores nothing here.
 
 Neither is right everywhere. OpenAI's newest models are served on Responses only
 and answer Chat Completions with a 400, while most OpenAI-compatible servers -
@@ -332,6 +334,30 @@ Completions stores nothing by default, so a Responses model sends
 `store: false`. Reasoning is carried between turns as encrypted content rather
 than by a stored response id, so nothing needs the stored copy. A profile that
 wants it sets `openai_store` to `true` in its settings.
+
+### Google's Interactions API { #googles-interactions-api }
+
+A `google` profile sends its requests to Gemini's standard generation API unless it
+chooses `interactions` under **Agents → add a model → API**. That builds Pydantic
+AI's `GoogleInteractionsModel` on the same key. It is opt-in: an existing profile
+and a new one that chooses nothing stay on `chat`.
+
+The Interactions API is used stateless here. Each request sends the whole
+conversation, including the model's signed thinking, with `store: false`, so Google
+keeps no copy and nothing continues by an interaction id. A conversation moves
+between the two APIs without losing its history.
+
+| | Standard generation (`chat`) | Interactions (`interactions`) |
+|---|---|---|
+| Stored with Google | No | No (`store: false`) |
+| Continuation | The whole history each request | The whole history each request, signed thinking included |
+| Native tools | Web search, web fetch, code execution, file search, image generation, computer use | The same without computer use, plus remote MCP servers |
+| Settings it ignores, with a warning | `extra_body`, `logit_bias`, `parallel_tool_calls` | `top_k`, `presence_penalty`, `frequency_penalty`, `logit_bias`, `parallel_tool_calls`, `max_retries` |
+| Cost and budgets | Priced by model | The same: priced by model and provider |
+
+Google Vertex AI (`google_cloud`) profiles do not offer it yet. A test holds the
+table to the installed Pydantic AI, so a framework update that changes a row fails
+until this page is changed too.
 
 ### Where a Stav profile's requests run
 

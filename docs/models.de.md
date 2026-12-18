@@ -1,5 +1,5 @@
 ---
-source_sha: "b1f3d51f00cb"
+source_sha: "b4f5d9aa1768"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -348,7 +348,9 @@ haben keinen Agent-Spec und verwenden den `thinking`-Standard des Profils direkt
 
 OpenAI veröffentlicht zwei APIs für dieselben Modelle, und ein Profile auf `openai`,
 `azure` oder `stav` speichert, an welche davon seine Requests gehen: `responses` oder
-`chat`. Jeder andere Provider bedient eine API und speichert hier nichts.
+`chat`. Ein `google`-Profile wählt zwischen Standardgenerierung und
+[der Interactions API](#googles-interactions-api). Jeder andere Provider bedient
+eine API und speichert hier nichts.
 
 Keine ist überall richtig. Die neuesten Modelle von OpenAI gibt es nur über
 Responses, und auf Chat Completions antworten sie mit einem 400, während die
@@ -375,6 +377,32 @@ Responses-Modell sendet daher `store: false`. Reasoning wird zwischen den Zügen
 verschlüsselter Inhalt weitergegeben und nicht über eine gespeicherte Response-Id,
 also braucht nichts die gespeicherte Kopie. Ein Profile, das sie will, setzt
 `openai_store` in seinen Settings auf `true`.
+
+### Googles Interactions API { #googles-interactions-api }
+
+Ein `google`-Profile sendet seine Requests an Geminis Standard-API für die
+Generierung, sofern es nicht unter **Agents → add a model → API**
+`interactions` wählt. Das baut Pydantic AIs `GoogleInteractionsModel` mit demselben
+Schlüssel. Es ist optional: Ein bestehendes Profile und ein neues, das nichts wählt,
+bleiben auf `chat`.
+
+Die Interactions API wird hier zustandslos verwendet. Jeder Request sendet die ganze
+Unterhaltung, einschließlich des signierten Nachdenkens des Modells, mit
+`store: false`, sodass Google keine Kopie behält und nichts über eine
+Interaction-ID fortgesetzt wird. Eine Unterhaltung kann zwischen den beiden APIs
+wechseln, ohne ihren Verlauf zu verlieren.
+
+| | Standardgenerierung (`chat`) | Interactions (`interactions`) |
+|---|---|---|
+| Bei Google gespeichert | Nein | Nein (`store: false`) |
+| Fortsetzung | Der ganze Verlauf bei jedem Request | Der ganze Verlauf bei jedem Request, mit signiertem Nachdenken |
+| Native Tools | Websuche, Web-Abruf, Codeausführung, Dateisuche, Bildgenerierung, Computer Use | Dieselben ohne Computer Use, dazu entfernte MCP-Server |
+| Ignorierte Einstellungen, mit Warnung | `extra_body`, `logit_bias`, `parallel_tool_calls` | `top_k`, `presence_penalty`, `frequency_penalty`, `logit_bias`, `parallel_tool_calls`, `max_retries` |
+| Kosten und Budgets | Nach Modell bepreist | Ebenso: nach Modell und Provider |
+
+Profiles für Google Vertex AI (`google_cloud`) bieten es noch nicht an. Ein Test
+hält die Tabelle am installierten Pydantic AI fest, sodass ein Framework-Update, das
+eine Zeile ändert, fehlschlägt, bis auch diese Seite geändert wird.
 
 ### Wo die Requests eines Stav-Profiles laufen { #where-a-stav-profiles-requests-run }
 

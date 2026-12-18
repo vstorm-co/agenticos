@@ -1,5 +1,5 @@
 ---
-source_sha: "b1f3d51f00cb"
+source_sha: "b4f5d9aa1768"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -318,8 +318,10 @@ i korzystają bezpośrednio z domyślnego `thinking` w profilu.
 ### Responses czy Chat Completions { #responses-or-chat-completions }
 
 OpenAI publikuje dwa API dla tych samych modeli, a profil na `openai`, `azure`
-lub `stav` zapisuje, do którego z nich idą jego żądania: `responses` albo `chat`. Każdy inny
-provider obsługuje jedno API i nic tu nie zapisuje.
+lub `stav` zapisuje, do którego z nich idą jego żądania: `responses` albo `chat`. Profil
+`google` wybiera między standardowym generowaniem a
+[Interactions API](#googles-interactions-api). Każdy inny provider obsługuje jedno
+API i nic tu nie zapisuje.
 
 Żadne nie jest właściwe wszędzie. Najnowsze modele OpenAI są serwowane wyłącznie
 przez Responses i na Chat Completions odpowiadają błędem 400, a większość serwerów
@@ -345,6 +347,30 @@ Completions domyślnie nie zapisuje niczego, więc model na Responses wysyła
 `store: false`. Rozumowanie przechodzi między turami jako zaszyfrowana treść, a nie
 przez zapisany identyfikator odpowiedzi, więc nic nie potrzebuje zapisanej kopii.
 Profil, który jej chce, ustawia w swoich ustawieniach `openai_store` na `true`.
+
+### Interactions API Google'a { #googles-interactions-api }
+
+Profil `google` wysyła żądania do standardowego API generowania Gemini, chyba że
+wybierze `interactions` w **Agents → add a model → API**. Wtedy powstaje
+`GoogleInteractionsModel` z Pydantic AI na tym samym kluczu. To wybór opcjonalny:
+istniejący profil i nowy, który niczego nie wybiera, zostają na `chat`.
+
+Interactions API jest tu używane bezstanowo. Każde żądanie wysyła całą rozmowę,
+razem z podpisanym myśleniem modelu, z `store: false`, więc Google nie zachowuje
+kopii i nic nie jest kontynuowane po identyfikatorze interakcji. Rozmowa może
+przejść między tymi dwoma API bez utraty historii.
+
+| | Standardowe generowanie (`chat`) | Interactions (`interactions`) |
+|---|---|---|
+| Zapisywane u Google | Nie | Nie (`store: false`) |
+| Kontynuacja | Cała historia w każdym żądaniu | Cała historia w każdym żądaniu, z podpisanym myśleniem |
+| Narzędzia natywne | Wyszukiwanie w sieci, pobieranie stron, wykonywanie kodu, wyszukiwanie w plikach, generowanie obrazów, computer use | To samo bez computer use, plus zdalne serwery MCP |
+| Ustawienia ignorowane z ostrzeżeniem | `extra_body`, `logit_bias`, `parallel_tool_calls` | `top_k`, `presence_penalty`, `frequency_penalty`, `logit_bias`, `parallel_tool_calls`, `max_retries` |
+| Koszt i budżety | Wyceniane według modelu | Tak samo: według modelu i providera |
+
+Profile Google Vertex AI (`google_cloud`) jeszcze tego nie oferują. Test trzyma
+tabelę przy zainstalowanej wersji Pydantic AI, więc aktualizacja frameworka, która
+zmienia wiersz, nie przejdzie, dopóki ta strona też się nie zmieni.
 
 ### Gdzie działają żądania profilu Stav { #where-a-stav-profiles-requests-run }
 
