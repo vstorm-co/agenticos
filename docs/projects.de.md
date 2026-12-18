@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "48a5440b0ad2"
+source_sha: "3bd558b509d3"
 ---
 
 # Projekte { #projects }
@@ -468,6 +468,8 @@ Verknüpfungen gewähren keinen Zugriff: Jede Ressource behält ihre Berechtigun
 Ein Projekt öffnet standardmäßig **Chats**; ein Link mit einem bestimmten Tab öffnet weiterhin diesen Tab. Das Plus neben einem kürzlich verwendeten Projekt in der Chat-Seitenleiste startet dort einen neuen Chat. Schreibgeschützte Projekte bieten diese Aktion nicht an.
 
 ## Ein Projekt kopieren { #copy-a-project }
+
+Für die Vorschau und den Import eines Projektpakets benötigen Sie `projects:create`. Beim Import prüft das System die Berechtigungen für jede verknüpfte Ressource, die Sie erstellen oder wiederverwenden möchten.
 
 Öffnen Sie ein Projekt und wählen Sie **Exportieren**. Wählen Sie die verknüpften Definitionen aus. Wählen Sie ZIP und bis zu 500 Dateien und Ordner aus. Wählen Sie einen Ordner wie `reports/` aus, um ihn auch leer zu erhalten. Wählen Sie die Dateien darin einzeln aus. Die API akzeptiert dieselben Pfade in `project_paths`. Prüfen Sie zuerst den Inhalt auf private Informationen.
 

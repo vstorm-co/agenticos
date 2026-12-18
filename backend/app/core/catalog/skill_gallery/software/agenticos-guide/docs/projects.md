@@ -436,6 +436,8 @@ A project opens on **Chats** by default; an explicit tab link still opens that t
 
 ## Copy a project { #copy-a-project }
 
+Previewing and importing a project bundle requires `projects:create`. The importer checks permissions separately for each linked resource you choose to create or reuse.
+
 Open a project and select **Export**. Choose the linked definitions to include. For ZIP, select up to 500 files and folders. Select a folder such as `reports/` to preserve it even when empty. Select its files separately. The API accepts the same paths in `project_paths`. Review the content first. A file can contain private information.
 
 In **Projects**, select **Import** and review each mapping. The copy is private and uses stored files. New agents and workflows remain drafts. Copy supported Apps and tables, link existing ones or skip them. Copied Apps open privately with actions and queries disabled until you review and restore the version with bindings. Sharing, credentials and run history stay with the original project.
