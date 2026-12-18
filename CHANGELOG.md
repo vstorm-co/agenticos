@@ -78,6 +78,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
+- Review `openai_codex` Vault secrets before upgrading. An ownerless secret
+  shared with the whole organization can now fund model calls from API keys,
+  MCP, public and open channels, and background jobs. Keep personal sign-ins
+  private. Team and private secrets still require a signed-in person (#4059).
 - An agent that relied on an MCP server's instructions as commands now treats
   them as information. Move any instruction the agent must follow into the
   agent's own instructions. A run paused before the upgrade keeps its earlier
