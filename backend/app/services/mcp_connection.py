@@ -1432,15 +1432,23 @@ class McpConnectionService:
         )
         _refuse_an_unnamed_second_account([first] if first else [], name=name, label=label)
 
-    async def _may_manage_server(self, ctx: AuthContext, server: McpConnection) -> bool:
+    async def _may_manage_connection(self, ctx: AuthContext, connection: McpConnection) -> bool:
         return await resolve_access(
-            self.db, ctx, server, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
+            self.db, ctx, connection, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
+        )
+
+    async def manageable_connection_ids(
+        self, ctx: AuthContext, rows: Sequence[McpConnection]
+    ) -> set[UUID]:
+        """Organization servers or accounts the caller can manage, including grants."""
+        return await accessible_ids(
+            self.db, ctx, rows, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
         )
 
     async def _check_reauthorization(
         self, ctx: AuthContext, existing: McpConnection | None
     ) -> None:
-        if existing is not None and not await self._may_manage_server(ctx, existing):
+        if existing is not None and not await self._may_manage_connection(ctx, existing):
             raise NotFoundError(message="MCP connection not found")
 
     async def oauth_start_for_org(
@@ -2328,9 +2336,7 @@ class McpConnectionService:
             )
         ):
             raise NotFoundError(message="Connected account not found")
-        if for_organization and not await resolve_access(
-            self.db, ctx, account, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
-        ):
+        if for_organization and not await self._may_manage_connection(ctx, account):
             raise NotFoundError(message="Connected account not found")
         if account.auth_type != auth_type:
             raise BadRequestError(
@@ -2507,12 +2513,20 @@ class McpConnectionService:
             raise AuthorizationError(
                 message="Connecting an account requires current organization membership"
             )
-        existing = existing or await mcp_connection_repo.get_pending_account(
-            self.db,
-            provider=provider,
-            user_id=None if for_organization else ctx.subject_id,
-            organization_id=ctx.organization_id if for_organization else None,
-        )
+        if existing is None:
+            existing = await mcp_connection_repo.get_pending_account(
+                self.db,
+                provider=provider,
+                user_id=None if for_organization else ctx.subject_id,
+                organization_id=ctx.organization_id if for_organization else None,
+            )
+            # Leave another manager's pending consent intact.
+            if (
+                for_organization
+                and existing is not None
+                and not await self._may_manage_connection(ctx, existing)
+            ):
+                existing = None
         if for_organization:
             await self._stage_pending_oauth(
                 name=name,
@@ -3151,7 +3165,9 @@ class McpConnectionService:
             return identity
         return await google_oauth.account_email(access_token)
 
-    async def _name_account(self, connection: McpConnection, access_token: str) -> McpConnection:
+    async def _name_account(
+        self, connection: McpConnection, access_token: str, *, authority: AuthContext | None = None
+    ) -> McpConnection:
         """Label a just-connected account with its address, folding a re-consent into the
         grant the same address already has rather than holding the account twice."""
         provider = connection.catalog_key or "google"
@@ -3184,6 +3200,13 @@ class McpConnectionService:
                     "name": f"{provider}-account-{connection.id.hex}",
                 },
             )
+        # A first consent for a known address becomes a reconnect. Only the
+        # temporary row belongs to this flow until the earlier grant is authorized.
+        if connection.scope == "org" and (
+            authority is None or not await self._may_manage_connection(authority, earlier)
+        ):
+            await mcp_connection_repo.delete(self.db, db_connection=connection)
+            raise OAuthError("You cannot reconnect this organization account.")
         payload = _decode_payload(connection, connection.oauth_payload)
         if payload is None:
             raise OAuthError("The new account grant cannot be read; connect it again.")
@@ -3278,7 +3301,11 @@ class McpConnectionService:
             if for_organization
             else (account.scope == "user" and account.user_id == ctx.subject_id)
         )
-        if account is None or not owned:
+        if (
+            account is None
+            or not owned
+            or (for_organization and not await self._may_manage_connection(ctx, account))
+        ):
             raise NotFoundError(
                 message="Connected account not found", details={"account_id": account_id}
             )
@@ -3475,7 +3502,7 @@ class McpConnectionService:
             return can_manage_shared_mcp(ctx)
         if provider == github_oauth.PROVIDER and not can_manage_shared_mcp(ctx):
             return False
-        return await self._may_manage_server(ctx, connection)
+        return await self._may_manage_connection(ctx, connection)
 
     async def oauth_callback(
         self,
@@ -3526,6 +3553,7 @@ class McpConnectionService:
             ):
                 raise OAuthError("Your organization access changed. Start consent again.")
             payload = payload.model_copy(update={"mcp_initiator_id": None})
+        authority: AuthContext | None = None
         if connection.purpose == "account":
             if (
                 browser_nonce is None
@@ -3547,16 +3575,7 @@ class McpConnectionService:
                 if (
                     authority is None
                     or not PrincipalService.holds(authority, Perm.MCP_MANAGE)
-                    or (
-                        payload.account_reconnect_id is not None
-                        and not await resolve_access(
-                            self.db,
-                            authority,
-                            connection,
-                            Perm.MCP_MANAGE,
-                            resource_type=MCP_CONNECTION,
-                        )
-                    )
+                    or not await self._may_manage_connection(authority, connection)
                 ):
                     raise OAuthError(
                         "Your organization access changed; start account consent again."
@@ -3747,7 +3766,7 @@ class McpConnectionService:
             named = (
                 connection
                 if payload.account_reconnect_id is not None
-                else await self._name_account(connection, access_token or "")
+                else await self._name_account(connection, access_token or "", authority=authority)
             )
             if named.scope == "org":
                 await record_audit(
@@ -3801,9 +3820,7 @@ class McpConnectionService:
         rows, _ = await mcp_connection_repo.list_org_scoped(
             self.db, organization_id=ctx.organization_id
         )
-        reached = await accessible_ids(
-            self.db, ctx, rows, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
-        )
+        reached = await self.manageable_connection_ids(ctx, rows)
         kept = [row for row in rows if row.id in reached]
         return kept, len(kept)
 
@@ -3817,9 +3834,7 @@ class McpConnectionService:
             self.db, organization_id=ctx.organization_id
         )
         narrowed = [row for row in rows if row.visibility != Visibility.ORG.value]
-        reached = await accessible_ids(
-            self.db, ctx, narrowed, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
-        )
+        reached = await self.manageable_connection_ids(ctx, narrowed)
         return [row for row in rows if row.visibility == Visibility.ORG.value or row.id in reached]
 
     async def used_by(
@@ -4425,7 +4440,7 @@ class McpConnectionService:
         # Management, including a write under lock, always checks the row.
         if db_connection is None or (
             not (for_binding and db_connection.visibility == Visibility.ORG.value)
-            and not await self._may_manage_server(ctx, db_connection)
+            and not await self._may_manage_connection(ctx, db_connection)
         ):
             raise NotFoundError(
                 message="MCP connection not found",

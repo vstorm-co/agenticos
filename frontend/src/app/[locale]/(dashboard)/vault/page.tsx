@@ -80,7 +80,7 @@ export default function VaultPage() {
   const [sharing, setSharing] = useState<Secret | null>(null);
   const [disconnecting, setDisconnecting] = useState<ConnectedAccount | null>(null);
   const canManageAccount = (account: ConnectedAccount) =>
-    account.owner === "personal" || canManageOrganization;
+    account.owner === "personal" || (canManageOrganization && account.can_manage === true);
   const connect = (account: ConnectedAccount) =>
     setSetup({ owner: account.owner, provider: account.provider, account });
   useMcpOAuthOutcome();

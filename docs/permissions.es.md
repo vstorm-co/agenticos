@@ -1,5 +1,5 @@
 ---
-source_sha: "c6a7f028c14b"
+source_sha: "f475db24cc69"
 ---
 
 # Permisos { #permissions }
@@ -220,6 +220,8 @@ para las que tiene una concesión explícita. Este alcance se aplica a la lista
 de conexiones, la configuración y las exportaciones. Un workflow o un disparador
 puede seguir usando un servidor disponible para toda la organización. Usarlo
 no da derecho a modificar su configuración.
+
+Los miembros con `connections:view` ven las cuentas de la organización en Vault. Para volver a conectar una cuenta o desconectarla necesitan `mcp:manage` sobre esa cuenta. El servicio también comprueba este permiso cuando un nuevo consentimiento sustituiría la conexión de la misma dirección.
 
 Al volver a autorizar un servidor de la organización, el servicio comprueba el acceso a la conexión identificada por su nombre o entrada de catálogo. En los nuevos flujos OAuth de la organización, al volver del proveedor se comprueban de nuevo los permisos actuales de quien inició la autorización.
 

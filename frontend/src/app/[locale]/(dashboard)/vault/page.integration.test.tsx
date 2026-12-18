@@ -112,6 +112,7 @@ vi.mock("next/navigation", async (original) => ({
 const account = (owner: "personal" | "organization"): ConnectedAccount => ({
   id: owner,
   owner,
+  can_manage: owner === "organization" ? true : null,
   email: owner + "@example.test",
   provider: "google",
   scopes: [],
@@ -239,6 +240,15 @@ describe("vault inventory", () => {
     render(<VaultPage />, { wrapper: TooltipProvider });
     expect(
       screen.queryByRole("button", { name: "Disconnect organization@example.test" }),
+    ).toBeNull();
+    expect(screen.getByRole("button", { name: "Disconnect personal@example.test" })).toBeVisible();
+  });
+  it("lists accounts outside the manager's scope without management actions", () => {
+    state.organization = [{ ...account("organization"), can_manage: false }];
+    render(<VaultPage />, { wrapper: TooltipProvider });
+    expect(screen.getByText("organization@example.test")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: /disconnect organization@example.test/i }),
     ).toBeNull();
     expect(screen.getByRole("button", { name: "Disconnect personal@example.test" })).toBeVisible();
   });

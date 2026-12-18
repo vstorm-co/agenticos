@@ -16,7 +16,7 @@ import pytest
 
 from app.agents.mcp_oauth import McpOAuthPayload
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
 from app.core.secret_kinds import GoogleOAuthAppSecret
 from app.core.vault import seal
 from app.db.models.mcp_connection import McpConnection
@@ -297,8 +297,9 @@ async def test_an_unreadable_new_grant_leaves_the_earlier_one_as_it_was(repo, mo
     fresh = _account(user_id=None, scope="org", organization_id=org, oauth_payload="garbage")
     repo.list_accounts = AsyncMock(return_value=[earlier, fresh])
 
+    owner = AuthContext(user_id=INITIATOR, organization_id=org, role="owner")
     with pytest.raises(service_module.OAuthError, match="cannot be read"):
-        await McpConnectionService(AsyncMock())._name_account(fresh, "AT")
+        await McpConnectionService(AsyncMock())._name_account(fresh, "AT", authority=owner)
 
     repo.update.assert_not_awaited()
     assert repo.list_accounts.await_args.kwargs["organization_id"] == org
@@ -367,6 +368,115 @@ async def test_the_owner_lists_their_accounts_and_nobody_elses(ctx, repo, for_or
         assert asked["organization_id"] == ctx.organization_id and asked["user_id"] is None
     else:
         assert asked["user_id"] == ctx.subject_id and asked["organization_id"] is None
+
+
+@pytest.fixture
+def own_manager() -> AuthContext:
+    return AuthContext(
+        user_id=INITIATOR,
+        organization_id=SOURCE_ORG,
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid4(),
+        role_perms=((Perm.MCP_MANAGE, Scope.OWN), (Perm.CONNECTIONS_VIEW, Scope.ALL)),
+    )
+
+
+@pytest.mark.security
+async def test_disconnect_checks_the_listed_accounts_scope_before_releasing_pollers(
+    own_manager: AuthContext,
+    repo: MagicMock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.db.models.resource_grant import GrantLevel
+    from app.repositories import resource_grant_repo
+
+    service = McpConnectionService(AsyncMock())
+    mine = _account(
+        scope="org",
+        organization_id=SOURCE_ORG,
+        user_id=None,
+        created_by_user_id=INITIATOR,
+        visibility="org",
+    )
+    other = _account(
+        scope="org",
+        organization_id=SOURCE_ORG,
+        user_id=None,
+        created_by_user_id=uuid4(),
+        visibility="org",
+    )
+    repo.get_account.return_value = other
+    monkeypatch.setattr(resource_grant_repo, "list_shared_ids", AsyncMock(return_value=[]))
+    level = AsyncMock(return_value=None)
+    monkeypatch.setattr(resource_grant_repo, "get_level", level)
+    release = AsyncMock()
+    monkeypatch.setattr(
+        "app.services.agent_trigger.AgentTriggerService.release_polled_connection", release
+    )
+
+    assert await service.manageable_connection_ids(own_manager, [mine, other]) == {mine.id}
+    with pytest.raises(NotFoundError):
+        await service.delete_account(own_manager, other.id, for_organization=True)
+    release.assert_not_awaited()
+    repo.delete.assert_not_awaited()
+
+    level.return_value = GrantLevel.USE
+    await service.delete_account(own_manager, other.id, for_organization=True)
+    release.assert_awaited_once_with(organization_id=SOURCE_ORG, connection_id=other.id)
+    repo.delete.assert_awaited_once_with(service.db, db_connection=other)
+
+
+@pytest.mark.security
+async def test_start_keeps_another_managers_pending_consent(
+    own_manager: AuthContext,
+    repo: MagicMock,
+    client: GoogleOAuthAppSecret,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.repositories import resource_grant_repo
+
+    repo.get_pending_account.return_value = _account(
+        scope="org", user_id=None, organization_id=SOURCE_ORG, created_by_user_id=uuid4()
+    )
+    monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
+    await McpConnectionService(AsyncMock()).account_start(
+        own_manager, for_organization=True, browser_nonce=NONCE
+    )
+    repo.update.assert_not_awaited()
+    assert repo.create_org_scoped.await_args.kwargs["created_by_user_id"] == INITIATOR
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("access", ["missing", "other", "own"])
+async def test_repeat_org_consent_checks_the_account_it_would_replace(
+    own_manager: AuthContext, repo: MagicMock, monkeypatch: pytest.MonkeyPatch, access: str
+) -> None:
+    from app.repositories import resource_grant_repo
+
+    earlier = _account(
+        scope="org",
+        user_id=None,
+        organization_id=SOURCE_ORG,
+        account_email="ana@acme.com",
+        created_by_user_id=INITIATOR if access == "own" else uuid4(),
+    )
+    fresh = _account(
+        scope="org", user_id=None, organization_id=SOURCE_ORG, created_by_user_id=INITIATOR
+    )
+    fresh.oauth_payload = _sealed(fresh, _payload())
+    repo.list_accounts.return_value = [earlier, fresh]
+    monkeypatch.setattr(google_oauth, "account_email", AsyncMock(return_value="ana@acme.com"))
+    monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
+    service = McpConnectionService(AsyncMock())
+    if access == "own":
+        assert await service._name_account(fresh, "AT", authority=own_manager) is earlier
+    else:
+        with pytest.raises(service_module.OAuthError, match="cannot reconnect"):
+            await service._name_account(
+                fresh, "AT", authority=None if access == "missing" else own_manager
+            )
+        repo.update.assert_not_awaited()
+    repo.delete.assert_awaited_once_with(service.db, db_connection=fresh)
 
 
 async def test_an_account_is_disconnected_only_by_its_owner(ctx, repo):

@@ -1,5 +1,5 @@
 ---
-source_sha: "c6a7f028c14b"
+source_sha: "f475db24cc69"
 ---
 
 # Uprawnienia { #permissions }
@@ -209,6 +209,8 @@ lub do których otrzymał dostęp przez jawny grant. Ten zakres obowiązuje na
 liście połączeń, w ustawieniach i przy eksporcie. Workflow lub wyzwalacz może
 nadal użyć serwera dostępnego dla całej organizacji. Samo użycie serwera nie
 daje prawa do zmiany jego konfiguracji.
+
+Vault pokazuje konta organizacji osobom z uprawnieniem `connections:view`. Ponowne połączenie lub odłączenie konta wymaga `mcp:manage` dla tego konta. Ta sama kontrola obowiązuje, gdy nowa zgoda miałaby zastąpić połączenie dla tego samego adresu.
 
 Przy ponownej autoryzacji serwera organizacji usługa sprawdza dostęp do połączenia odnalezionego po nazwie lub wpisie w katalogu. W nowych procesach OAuth organizacji po powrocie od dostawcy usługa ponownie sprawdza bieżące uprawnienia osoby, która rozpoczęła autoryzację.
 

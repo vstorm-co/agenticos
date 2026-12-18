@@ -200,6 +200,8 @@ and exports all apply that scope. A workflow or trigger can still bind a
 server available to the whole organization. Binding it gives no right to
 reconfigure it.
 
+The Vault lists organization accounts for members with `connections:view`. Reconnecting or disconnecting an account requires `mcp:manage` on that account. The same check applies when a new consent would replace a connection for the same address.
+
 Reauthorizing an organization server checks access to the existing connection by name or catalog entry. For new organization OAuth flows the callback checks the initiator’s current access again before completing consent.
 
 Creating, editing or withdrawing a personal server template changes the gallery for the whole organization. These actions require at least `SHARED` scope on `mcp:manage`. A grant on an individual connection does not extend to its template.

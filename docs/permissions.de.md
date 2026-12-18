@@ -1,5 +1,5 @@
 ---
-source_sha: "c6a7f028c14b"
+source_sha: "f475db24cc69"
 ---
 
 # Berechtigungen { #permissions }
@@ -223,6 +223,8 @@ für die es eine ausdrückliche Freigabe hat. Dieser Scope gilt für die Liste,
 die Einstellungen und den Export der Verbindungen. Ein Workflow oder Trigger
 kann weiterhin einen organisationsweit verfügbaren Server einbinden. Daraus
 entsteht kein Recht, den Server neu zu konfigurieren.
+
+Mit `connections:view` sehen Mitglieder die Konten der Organisation im Vault. Um ein Konto erneut zu verbinden oder zu trennen, benötigen sie `mcp:manage` für dieses Konto. Das gilt auch, wenn eine neue Einwilligung die Verbindung für dieselbe Adresse ersetzen würde.
 
 Bei der erneuten Autorisierung eines Organisationsservers prüft der Dienst den Zugriff auf die über Namen oder Katalogeintrag ermittelte Verbindung. Bei neuen OAuth-Vorgängen der Organisation prüft der Callback vor Abschluss erneut die aktuellen Rechte der Person, die den Vorgang gestartet hat.
 
