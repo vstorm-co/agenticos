@@ -1,5 +1,5 @@
 ---
-source_sha: "234c14093c1f"
+source_sha: "0e92c3868fc0"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1165,6 +1165,26 @@ nimmt jede URL und braucht überhaupt keinen Katalogeintrag.
     tausenden Integrationen wirbt: Diese Zahl ist fast immer ein Endpunkt dieser
     Art, nicht tausende Server, die jemand geprüft hat. Beide Formen sind
     nützlich, und sie sind nicht dieselbe Behauptung.
+
+### Serverzugriff durchsetzen { #enforce-server-access }
+
+Die Galerieeinstellungen steuern die Sichtbarkeit. Um die Nutzung einzuschränken, setzen Sie `MCP_SERVER_POLICY_FILE` in jedem API- und Worker-Prozess. Binden Sie dasselbe Verzeichnis schreibgeschützt ein und ersetzen Sie die JSON-Datei darin atomar. Die nächste Prüfung liest die neuen Regeln auch in offenen Chats. Eine fehlende oder ungültige Datei oder eine Größe über 1 MiB sperrt den Zugriff. Ohne Einstellung bleibt das Verhalten unverändert.
+
+```json
+{
+  "deployment": {"mode": "allow-list", "keys": ["notion", "linear"]},
+  "personal": {"mode": "allow-list", "keys": []},
+  "organizations": {
+    "5faca47a-18d2-4856-a476-07359600fa43": {"mode": "allow-list", "keys": ["notion"]}
+  }
+}
+```
+
+Jede Verbindung muss `deployment` erfüllen. Die Regel für die UUID der Organisation kann dies weiter einschränken. Persönliche Arbeitsbereiche ohne eigene Regel und Anfragen ohne Organisation nutzen gegebenenfalls `personal`. Hier darf die genannte Organisation nur Notion nutzen. Andere gemeinsame Organisationen dürfen auch Linear nutzen, persönliche Arbeitsbereiche keines von beiden.
+
+Für `mode` gilt `all` (Standard) oder `allow-list` mit Katalogschlüsseln in `keys`. Eigene Adressen benötigen einen exakten Eintrag in `custom_urls` oder `allow_custom: true`. Letzteres erlaubt mit `all` alle Server. Bei Einschränkungen muss die URL genau dem Katalog entsprechen. Ordnen Sie variablen oder privaten Einträgen unter `endpoints` auf oberster Ebene die genaue URL je Katalogschlüssel zu. Speichern Sie hier keine Zugangsdaten.
+
+Die Prüfung gilt für Erstellung, Anmeldung, Tests, Veröffentlichung von Agenten, Workflow-Aufrufe, MCP Apps und Agentenwerkzeuge in Chat und API. Gesperrte Verbindungen behalten ihre Zugangsdaten und können gelöscht werden. Berechtigungen und Netzwerkprüfungen bleiben gültig. Der integrierte Plattformserver und native verbundene Konten bleiben unabhängig.
 
 ### Wie der Katalog gepflegt wird { #how-the-catalog-is-kept }
 

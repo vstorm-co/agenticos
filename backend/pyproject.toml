@@ -1017,6 +1017,7 @@ include = [
     # reach, and an entry that quietly stops being offered - or starts being
     # offered and fails on the first voice note - is invisible without a test.
     "app/services/mcp_listing.py",
+    "app/services/mcp_policy.py",
     "app/services/mcp_registry.py",
     "app/services/mcp_audit.py",
     "app/services/mcp_approval_upgrade.py",
@@ -2210,6 +2211,7 @@ include = [
     # reach, and an entry that quietly stops being offered - or starts being
     # offered and fails on the first voice note - is invisible without a test.
     "app/services/mcp_listing.py",
+    "app/services/mcp_policy.py",
     "app/services/mcp_registry.py",
     "app/services/mcp_audit.py",
     "app/services/mcp_approval_upgrade.py",

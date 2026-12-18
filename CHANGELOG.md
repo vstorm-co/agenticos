@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Security
+
+- Operators can restrict remote MCP servers by deployment and organization,
+  including personal workspaces. Set [`MCP_SERVER_POLICY_FILE`](docs/mcp.md#enforce-server-access)
+  to apply changes to existing connections and subsequent tool calls. (#4195)
+
 ### Added
 
 - Use bf16.ai as an OpenAI-compatible provider with a vault key and the

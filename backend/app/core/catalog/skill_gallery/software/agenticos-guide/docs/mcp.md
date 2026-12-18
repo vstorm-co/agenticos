@@ -1056,6 +1056,26 @@ needs no catalog entry at all.
     kind, not thousands of servers somebody reviewed. Both shapes are useful, and
     they are not the same claim.
 
+### Enforce server access { #enforce-server-access }
+
+Gallery preferences control discovery. To restrict actual use, set `MCP_SERVER_POLICY_FILE` on every API and worker process. Mount the same read-only directory and atomically replace the JSON file inside it. The next check reads the new rules, including in an open chat. A missing, invalid or oversized file (over 1 MiB) blocks access. Leaving the setting unset preserves existing behavior.
+
+```json
+{
+  "deployment": {"mode": "allow-list", "keys": ["notion", "linear"]},
+  "personal": {"mode": "allow-list", "keys": []},
+  "organizations": {
+    "5faca47a-18d2-4856-a476-07359600fa43": {"mode": "allow-list", "keys": ["notion"]}
+  }
+}
+```
+
+Every connection must pass `deployment`. The organization UUID can narrow that rule. Personal workspaces without their own rule and requests without an organization use `personal` when present. Here the named organization can use only Notion. Other shared organizations can also use Linear. Personal workspaces cannot use either.
+
+Each rule accepts `mode` of `all` (default) or `allow-list` with catalog `keys`. Custom addresses are blocked unless listed exactly in `custom_urls` or permitted by `allow_custom: true`. The latter with `all` permits every server. Restricted catalog connections must match the catalog URL exactly. For variable or private entries set a top-level `endpoints` map from catalog key to exact URL. Keep credentials out of this file.
+
+The check covers creation, sign-in, probes, agent publication, workflow calls, MCP Apps and agent tools in chat and API runs. A blocked connection keeps its credentials and can still be removed. Existing permissions and outbound network checks still apply. The in-process platform server and native connected accounts are separate.
+
 ### How the catalog is kept
 
 The promise decays. The official Postgres reference server was archived out of
