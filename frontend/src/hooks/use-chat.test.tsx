@@ -9288,6 +9288,20 @@ describe("useChat - an agent's call waiting in a room (#3902)", () => {
     expect(result.current.roomDecisions["run-9"]).toEqual({ status: "approved", decidedBy: ada });
   });
 
+  it("takes another's waiting call off the room once its run moves on", async () => {
+    get.mockImplementation(async (url: string) => (url.endsWith("/parked") ? [waiting] : false));
+    const { result } = room();
+    parks(false);
+    await waitFor(() => expect(result.current.roomWaiting["run-1"]).toBeDefined());
+
+    // A frame about another run leaves it; its own run finishing removes it.
+    receive("message_saved", { message_id: "m-x", run_id: "run-9", run_status: "completed" });
+    expect(result.current.roomWaiting["run-1"]).toBeDefined();
+    receive("message_saved", { message_id: "m-1", run_id: "run-1", run_status: "completed" });
+
+    expect(result.current.roomWaiting).toEqual({});
+  });
+
   it("offers this reader's own waiting call while another's is shown to them read-only", async () => {
     // Grace's run parked first; Ada's parked after it and is read first.
     get.mockImplementation(async (url: string) =>
