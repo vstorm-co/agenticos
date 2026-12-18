@@ -25,7 +25,10 @@ class BundleExportStart(BundleSelection):
     request_id: UUID
     root_kind: Literal["agent", "workflow", "project"]
     project_paths: tuple[Annotated[str, Field(min_length=1, max_length=512)], ...] = Field(
-        default=(), max_length=500, exclude_if=lambda paths: not paths
+        default=(),
+        max_length=500,
+        exclude_if=lambda paths: not paths,
+        description="Select individual project paths. A trailing slash copies only the folder itself.",
     )
     root_id: UUID
 

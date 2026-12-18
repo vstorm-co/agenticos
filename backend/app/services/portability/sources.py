@@ -107,7 +107,9 @@ class BundleSources:
             def linked(kind: ProjectResourceKind) -> tuple[UUID, ...]:
                 return tuple(item.resource_id for item in links.items if item.kind == kind)
 
-            default = (await ProjectService(self.db).read(ctx, project)).default_agent_id
+            visible = await ProjectService(self.db).read(ctx, project)
+            # A sandbox mapping is only a suggestion for a separate, post-import move.
+            may_map = ctx.has(Perm.CONNECTIONS_VIEW)
             return SourceDefinition(
                 project.id,
                 project.name,
@@ -115,7 +117,9 @@ class BundleSources:
                     name=project.name,
                     description=project.description,
                     instructions=project.instructions,
-                    default_agent_id=default,
+                    default_agent_id=visible.default_agent_id,
+                    sandbox_connection_id=visible.sandbox_connection_id if may_map else None,
+                    source_runtime=visible.runtime if may_map else None,
                     main_workflow_id=next(
                         (link.resource_id for link in links.items if link.is_entrypoint), None
                     ),
