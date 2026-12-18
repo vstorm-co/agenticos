@@ -31,6 +31,7 @@ import {
   listLocalFiles,
   pickLocalFolder,
   revokeLocalFolder,
+  setLocalOwnInstructions,
   type LocalMode,
   parseDeviceStatus,
   unlinkDevice,
@@ -236,7 +237,16 @@ export function useLocalFolders() {
     },
     onError: (error) => reportShellFailure("revoking a folder", error),
   });
-  return { state, pick, revoke };
+  const ownInstructions = useMutation({
+    mutationFn: ({ path, own }: { path: string; own: boolean }) =>
+      setLocalOwnInstructions(path, own),
+    onSuccess: (next) => queryClient.setQueryData(qk.desktop.local(), next),
+    onError: (error) => {
+      reportShellFailure("claiming a folder's instructions", error);
+      toast.error(t("ownInstructionsFailed"));
+    },
+  });
+  return { state, pick, revoke, ownInstructions };
 }
 
 /**

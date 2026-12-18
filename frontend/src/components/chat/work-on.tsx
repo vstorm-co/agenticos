@@ -33,6 +33,7 @@ import { worksOnThisComputer } from "@/hooks/use-local-access-gate";
 import { useWorkOnStore, type LocalTarget } from "@/stores/work-on-store";
 import { ProjectExecutionControl } from "./project-execution-control";
 import { LocalSkillsControl } from "./local-skills-control";
+import { FolderInstructionsChoice } from "./folder-instructions-choice";
 import { LocalCodingControl } from "./local-coding-control";
 import { useProviderCatalog } from "@/hooks/use-model-providers";
 import {
@@ -235,6 +236,7 @@ function ComputerWorkOn({ agentEnabled }: { agentEnabled: boolean }) {
   const grants = (state.data?.grants ?? []).filter(
     (grant) => coding === null || grant.mode === "full_access",
   );
+  const activeGrant = grants.find((grant) => grant.path === target?.folder);
   const modes = (state.data?.modes ?? []).filter(
     (mode) => coding === null || mode === "full_access",
   );
@@ -453,6 +455,7 @@ function ComputerWorkOn({ agentEnabled }: { agentEnabled: boolean }) {
                 })}
               </div>
             )}
+            {activeGrant && <FolderInstructionsChoice grant={activeGrant} />}
             {target !== null && (
               <NativeConversationControl
                 codexEnabled={nativeRuntimes?.codex === true}

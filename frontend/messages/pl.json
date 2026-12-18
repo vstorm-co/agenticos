@@ -512,6 +512,9 @@
         "folderAccess": "Dostęp do folderu",
         "pickFailed": "Nie udało się dodać tego folderu.",
         "revoke": "Zabroń agentom pracy w {folder}",
+        "ownInstructions": "Pliki instrukcji w tym folderze są moje",
+        "ownInstructionsHelp": "Zostaw wyłączone dla repozytorium, które napisał ktoś inny. Jego AGENTS.md i CLAUDE.md trafiają wtedy do agenta jako informacja o repozytorium, a pierwszeństwo ma Twoja prośba. Włącz, jeśli to Twoje pliki — agent potraktuje je jak Twoje własne instrukcje. Foldery zależności i submoduły nigdy nie są liczone jako Twoje.",
+        "ownInstructionsFailed": "Nie udało się zapisać, czy pliki instrukcji w tym folderze są Twoje.",
         "mode": {
           "read_only": "Tylko odczyt",
           "workspace_write": "Zapis w folderze",

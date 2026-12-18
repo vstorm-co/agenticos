@@ -398,6 +398,8 @@ export interface LocalTarget {
 export interface LocalGrant {
   path: string;
   mode: LocalMode;
+  /** The person said the folder's AGENTS.md and CLAUDE.md are their own; absent means not. */
+  own_instructions?: true;
 }
 
 /** The granted folders, and the modes this computer's sandbox can offer for a new one. */
@@ -409,7 +411,11 @@ export interface LocalState {
 
 function parseLocalGrant(value: unknown): LocalGrant {
   const fields = record(value, "a folder grant");
-  return { path: field(fields, "path", isString), mode: field(fields, "mode", isLocalMode) };
+  return {
+    path: field(fields, "path", isString),
+    mode: field(fields, "mode", isLocalMode),
+    ...(fields.own_instructions === true ? { own_instructions: true } : {}),
+  };
 }
 
 export function parseLocalState(value: unknown): LocalState {
@@ -464,6 +470,11 @@ export async function allowWholeComputer(
 
 export async function revokeWholeComputer(id: string): Promise<void> {
   await invokeShell("local_revoke_computer", { id });
+}
+
+/** Say whether a granted folder's instruction files are the person's own. */
+export async function setLocalOwnInstructions(path: string, own: boolean): Promise<LocalState> {
+  return parseLocalState(await invokeShell("local_set_own_instructions", { path, own }));
 }
 
 export async function revokeLocalFolder(path: string): Promise<LocalState> {

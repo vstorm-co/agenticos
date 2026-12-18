@@ -11571,6 +11571,9 @@
         "folderAccess": "Klasör erişimi",
         "pickFailed": "Bu klasör eklenemedi.",
         "revoke": "Agent'ların {folder} üzerinde çalışmasına artık izin verme",
+        "ownInstructions": "Buradaki talimat dosyaları bana ait",
+        "ownInstructionsHelp": "Başka birinin yazdığı bir depo için bunu kapalı bırakın. Deponun AGENTS.md ve CLAUDE.md dosyaları agent’a depo hakkında bilgi olarak ulaşır ve sizin isteğiniz önce gelir. Dosyaları siz yazdıysanız açın; agent onları kendi talimatlarınız olarak izler. Bağımlılık klasörleri ve alt modüller hiçbir zaman sizin sayılmaz.",
+        "ownInstructionsFailed": "Bu klasördeki talimat dosyalarının size ait olup olmadığı kaydedilemedi.",
         "mode": {
           "read_only": "Salt okunur",
           "workspace_write": "Klasöre yazabilir",

@@ -1554,6 +1554,9 @@
         "folderAccess": "Accès au dossier",
         "pickFailed": "Ce dossier n’a pas pu être ajouté.",
         "revoke": "Ne plus laisser les agents travailler dans {folder}",
+        "ownInstructions": "Les fichiers d’instructions ici sont les miens",
+        "ownInstructionsHelp": "Laissez cette option désactivée pour un dépôt écrit par quelqu’un d’autre. Ses AGENTS.md et CLAUDE.md parviennent alors à l’agent comme des informations sur le dépôt, et votre demande passe en premier. Activez-la si vous les avez écrits, pour que l’agent les suive comme vos propres instructions. Les dossiers de dépendances et les sous-modules ne comptent jamais comme les vôtres.",
+        "ownInstructionsFailed": "Impossible d’enregistrer si les fichiers d’instructions de ce dossier sont les vôtres.",
         "mode": {
           "read_only": "Lecture seule",
           "workspace_write": "Écriture dans le dossier",

@@ -1562,6 +1562,9 @@
         "folderAccess": "Ordnerzugriff",
         "pickFailed": "Dieser Ordner konnte nicht hinzugefügt werden.",
         "revoke": "Agenten nicht mehr in {folder} arbeiten lassen",
+        "ownInstructions": "Die Anweisungsdateien hier stammen von mir",
+        "ownInstructionsHelp": "Lass dies für ein Repository aus, das jemand anderes geschrieben hat. Seine AGENTS.md und CLAUDE.md erreichen den Agent dann als Information über das Repository, und deine Anfrage hat Vorrang. Schalte es ein, wenn du sie geschrieben hast, damit der Agent ihnen als deinen eigenen Anweisungen folgt. Abhängigkeitsordner und Submodule zählen nie als deine.",
+        "ownInstructionsFailed": "Es konnte nicht gespeichert werden, ob die Anweisungsdateien dieses Ordners von dir stammen.",
         "mode": {
           "read_only": "Nur lesen",
           "workspace_write": "Im Ordner schreiben",

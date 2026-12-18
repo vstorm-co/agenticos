@@ -1566,6 +1566,9 @@
         "folderAccess": "Acesso às pastas",
         "pickFailed": "Não foi possível adicionar essa pasta.",
         "revoke": "Parar de permitir que agentes trabalhem em {folder}",
+        "ownInstructions": "Os ficheiros de instruções aqui são meus",
+        "ownInstructionsHelp": "Deixe desativado para um repositório escrito por outra pessoa. Os seus AGENTS.md e CLAUDE.md chegam então ao agent como informação sobre o repositório, e o seu pedido tem prioridade. Ative quando foi você quem os escreveu, para que o agent os siga como as suas próprias instruções. Pastas de dependências e submódulos nunca contam como seus.",
+        "ownInstructionsFailed": "Não foi possível guardar se os ficheiros de instruções desta pasta são seus.",
         "mode": {
           "read_only": "Somente leitura",
           "workspace_write": "Gravar na pasta",

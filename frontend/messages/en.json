@@ -1566,6 +1566,9 @@
         "folderAccess": "Folder access",
         "pickFailed": "That folder could not be added.",
         "revoke": "Stop letting agents work in {folder}",
+        "ownInstructions": "Instruction files here are mine",
+        "ownInstructionsHelp": "Leave this off for a repository somebody else wrote. Its AGENTS.md and CLAUDE.md then reach the agent as information about the repository, and your request comes first. Turn it on when you wrote them, so the agent follows them as your own instructions. Dependency folders and submodules never count as yours.",
+        "ownInstructionsFailed": "Could not save whether this folder's instruction files are yours.",
         "mode": {
           "read_only": "Read only",
           "workspace_write": "Write in the folder",

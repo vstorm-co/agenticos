@@ -1539,6 +1539,9 @@
         "folderAccess": "Quyền truy cập thư mục",
         "pickFailed": "Không thể thêm thư mục đó.",
         "revoke": "Ngừng cho phép các agent làm việc trong {folder}",
+        "ownInstructions": "Các tệp hướng dẫn ở đây là của tôi",
+        "ownInstructionsHelp": "Hãy để tắt với một repository do người khác viết. Khi đó AGENTS.md và CLAUDE.md của nó đến với agent dưới dạng thông tin về repository, và yêu cầu của bạn được ưu tiên. Bật lên khi chính bạn viết chúng, để agent làm theo như hướng dẫn của riêng bạn. Thư mục phụ thuộc và submodule không bao giờ được tính là của bạn.",
+        "ownInstructionsFailed": "Không thể lưu việc các tệp hướng dẫn trong thư mục này có phải của bạn hay không.",
         "mode": {
           "read_only": "Chỉ đọc",
           "workspace_write": "Ghi trong thư mục",

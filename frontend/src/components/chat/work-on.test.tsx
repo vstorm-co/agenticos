@@ -31,6 +31,7 @@ const pick = vi.hoisted(() =>
   vi.fn<(mode: LocalMode, options: { onSuccess: (grant: LocalGrant | null) => void }) => void>(),
 );
 const computer = vi.hoisted(() => ({ allow: vi.fn(), revoke: vi.fn() }));
+const claim = vi.hoisted(() => vi.fn());
 vi.mock("./local-skills-control", () => ({
   LocalSkillsControl: () => <div data-testid="skills" />,
 }));
@@ -96,7 +97,7 @@ vi.mock("@/hooks/use-desktop", () => ({
       data: {
         grants: [
           { path: "/first", mode: "read_only" },
-          { path: "/second", mode: "read_only" },
+          { path: "/second", mode: "read_only", own_instructions: true },
           { path: "/coding", mode: "full_access" },
         ],
         modes: modeState.ready ? ["read_only", "full_access"] : [],
@@ -109,6 +110,7 @@ vi.mock("@/hooks/use-desktop", () => ({
       isPending: false,
     },
     revoke: { mutate: vi.fn() },
+    ownInstructions: { mutate: claim, isPending: false },
   }),
   useLocalServices: () => ({
     state: {
@@ -306,6 +308,32 @@ it("keeps the approved folder and mode when the settings popover remounts", () =
   expect(screen.getByRole("combobox", { name: "Folder access" })).toHaveValue("full_access");
 });
 
+it("asks whether the chosen folder's instruction files are the person's own", async () => {
+  useWorkOnStore.getState().set("chat", { folder: "/first", mode: "read_only" });
+  render(<WorkOn agentCapabilities={["sandbox"]} />);
+  const own = screen.getByRole("checkbox", { name: "Instruction files here are mine" });
+  expect(own).not.toBeChecked();
+  await userEvent.click(own);
+  expect(claim).toHaveBeenLastCalledWith({ path: "/first", own: true });
+});
+
+it("shows a claimed folder as the person's own and lets them take it back", async () => {
+  useWorkOnStore.getState().set("chat", { folder: "/second", mode: "read_only" });
+  render(<WorkOn agentCapabilities={["sandbox"]} />);
+  const own = screen.getByRole("checkbox", { name: "Instruction files here are mine" });
+  expect(own).toBeChecked();
+  await userEvent.click(own);
+  expect(claim).toHaveBeenLastCalledWith({ path: "/second", own: false });
+});
+
+it("asks nothing about instruction files until a folder is chosen", () => {
+  useWorkOnStore.getState().set("chat", null);
+  render(<WorkOn agentCapabilities={["sandbox"]} />);
+  expect(
+    screen.queryByRole("checkbox", { name: "Instruction files here are mine" }),
+  ).not.toBeInTheDocument();
+});
+
 it("keeps the actual grant when a requested access change is cancelled", async () => {
   render(<WorkOn agentCapabilities={["sandbox", "browser_use", "computer_use"]} />);
   await userEvent.selectOptions(
@@ -387,7 +415,7 @@ it("keeps browser and workspace explanations behind their header information but
   expect(screen.queryByText(browserHint)).not.toBeInTheDocument();
   expect(screen.queryByText(workspaceHint)).not.toBeInTheDocument();
   const help = screen.getAllByRole("button", { name: "More information" });
-  await userEvent.click(help[1]!);
+  await userEvent.click(help[2]!);
   expect(screen.getByText(browserHint)).toBeVisible();
   await userEvent.keyboard("{Escape}");
   await userEvent.click(help[0]!);

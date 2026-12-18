@@ -1566,6 +1566,9 @@
         "folderAccess": "Maptoegang",
         "pickFailed": "Die map kon niet worden toegevoegd.",
         "revoke": "Agents niet meer laten werken in {folder}",
+        "ownInstructions": "De instructiebestanden hier zijn van mij",
+        "ownInstructionsHelp": "Laat dit uit voor een repository die iemand anders heeft geschreven. De AGENTS.md en CLAUDE.md daarvan bereiken de agent dan als informatie over de repository, en jouw verzoek gaat voor. Zet het aan als jij ze hebt geschreven, zodat de agent ze volgt als jouw eigen instructies. Afhankelijkheidsmappen en submodules tellen nooit als de jouwe.",
+        "ownInstructionsFailed": "Kon niet opslaan of de instructiebestanden in deze map van jou zijn.",
         "mode": {
           "read_only": "Alleen lezen",
           "workspace_write": "Schrijven in de map",

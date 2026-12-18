@@ -35,6 +35,7 @@ const shell = vi.hoisted(() => ({
   getLocalState: vi.fn(),
   pickLocalFolder: vi.fn(),
   revokeLocalFolder: vi.fn(),
+  setLocalOwnInstructions: vi.fn(),
   listLocalFiles: vi.fn(),
   createPairingCode: vi.fn(),
   getDesktopState: vi.fn(),
@@ -68,6 +69,7 @@ vi.mock("@/lib/desktop/commands", async (original) => ({
   getLocalState: shell.getLocalState,
   pickLocalFolder: shell.pickLocalFolder,
   revokeLocalFolder: shell.revokeLocalFolder,
+  setLocalOwnInstructions: shell.setLocalOwnInstructions,
   listLocalFiles: shell.listLocalFiles,
   getDesktopState: shell.getDesktopState,
   getLocalSkills: shell.getLocalSkills,
@@ -359,6 +361,31 @@ describe("paired devices and native folders", () => {
     await act(() => result.current.revoke.mutateAsync(grant.path).catch(() => undefined));
     expect(shell.reportShellFailure).toHaveBeenCalledWith("revoking a folder", expect.any(Error));
     expect(toast.error).toHaveBeenCalledOnce();
+  });
+  it("stores whether a folder's instruction files are the person's and says when it could not", async () => {
+    const claimed = {
+      grants: [{ path: "/approved", mode: "read_only", own_instructions: true }],
+      modes: ["read_only"],
+    } as const;
+    shell.setLocalOwnInstructions.mockResolvedValueOnce(claimed);
+    const { result } = renderHook(() => useLocalFolders(), { wrapper });
+    await act(() => result.current.ownInstructions.mutateAsync({ path: "/approved", own: true }));
+    expect(shell.setLocalOwnInstructions).toHaveBeenCalledWith("/approved", true);
+    expect(client.getQueryData(qk.desktop.local())).toEqual(claimed);
+    shell.setLocalOwnInstructions.mockRejectedValueOnce(new Error("refused"));
+    await act(() =>
+      result.current.ownInstructions
+        .mutateAsync({ path: "/approved", own: false })
+        .catch(() => undefined),
+    );
+    expect(shell.reportShellFailure).toHaveBeenCalledWith(
+      "claiming a folder's instructions",
+      expect.any(Error),
+    );
+    expect(toast.error).toHaveBeenCalledWith(
+      "Could not save whether this folder's instruction files are yours.",
+    );
+    expect(client.getQueryData(qk.desktop.local())).toEqual(claimed);
   });
   it("presents bounded native files through the shared workspace contract", async () => {
     shell.listLocalFiles.mockResolvedValue([

@@ -268,6 +268,32 @@ describe("paired device and folder grants", () => {
       commands.parseLocalState({ grants: [{ path: "/bad", mode: "unknown" }], modes: [] }),
     ).toThrow();
   });
+  it("reads a claimed folder as claimed and anything else, from any app version, as not", async () => {
+    const state = commands.parseLocalState({
+      grants: [
+        { path: "/mine", mode: "read_only", own_instructions: true },
+        { path: "/theirs", mode: "read_only", own_instructions: false },
+        { path: "/old", mode: "read_only" },
+        { path: "/odd", mode: "read_only", own_instructions: "yes" },
+      ],
+      modes: ["read_only"],
+    });
+    expect(state.grants).toEqual([
+      { path: "/mine", mode: "read_only", own_instructions: true },
+      { path: "/theirs", mode: "read_only" },
+      { path: "/old", mode: "read_only" },
+      { path: "/odd", mode: "read_only" },
+    ]);
+    invoke.mockResolvedValue({ grants: [state.grants[0]], modes: ["read_only"] });
+    expect(await commands.setLocalOwnInstructions("/mine", true)).toEqual({
+      grants: [{ path: "/mine", mode: "read_only", own_instructions: true }],
+      modes: ["read_only"],
+    });
+    expect(invoke).toHaveBeenLastCalledWith("local_set_own_instructions", {
+      path: "/mine",
+      own: true,
+    });
+  });
 });
 
 it("validates whole-computer native consent and keeps cancellation explicit", async () => {
