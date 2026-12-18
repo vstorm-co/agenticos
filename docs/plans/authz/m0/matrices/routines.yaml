@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 84c19c4904
+  commit: 218e75332a
   scope: "Routines and triggers: fire as the creator, event-fired memory is read-only, a demoted or departed creator"
   prefix: RTN
 # Read README.md before adding a case.
@@ -793,7 +793,7 @@ entries:
         shows: "require_current rebuilds the review with _review as the creator's context."
       - ref: backend/app/services/routine_sources.py:470
         shows: "_review fetches the runnable spec as the creator, which checks agents:run (get_runnable_spec -> _runnable -> get)."
-      - ref: backend/app/services/agent_registry.py:5340
+      - ref: backend/app/services/agent_registry.py:5336
         shows: "get_runnable_spec goes through _runnable, which fetches the agent with agents:run."
       - ref: backend/app/services/agent_registry.py:1369
         shows: "get raises NotFoundError (Agent not found) when resolve_access refuses the permission."
@@ -870,7 +870,7 @@ entries:
     evidence:
       - ref: backend/app/services/member.py:70
         shows: "Ending a membership revokes the person's routine authority."
-      - ref: backend/app/repositories/agent_trigger.py:722
+      - ref: backend/app/repositories/agent_trigger.py:718
         shows: "revoke_member_authority pauses their routines and clears their source reviews and consents."
       - ref: backend/app/services/agent_trigger.py:3128
         shows: "fire_job reads the routine's current source review."
@@ -897,7 +897,7 @@ entries:
         shows: "The run captures a RoutineAuthority from the fire's context before its first tool."
       - ref: backend/app/services/routine_authority.py:433
         shows: "check_in, run before each routine tool, re-reads the routine, then the actor."
-      - ref: backend/app/repositories/agent_trigger.py:722
+      - ref: backend/app/repositories/agent_trigger.py:718
         shows: "The removal paused the routine."
       - ref: backend/app/services/routine_authority.py:502
         shows: "_require_trigger refuses a routine that is no longer active."

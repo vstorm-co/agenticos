@@ -1,7 +1,7 @@
 meta:
   kind: bugs
   schema_version: 1
-  commit: 84c19c4904
+  commit: 218e75332a
   scope: "One past authorization bug, found with the history searches H-01 to H-04"
 # Read README.md before adding an entry.
 entries:
@@ -679,7 +679,7 @@ entries:
     evidence:
       - ref: "backend/app/services/eval_run.py:755"
         shows: "Starting an eval now requires runs:view."
-      - ref: "backend/app/services/skill_proposal.py:184"
+      - ref: "backend/app/services/skill_proposal.py:179"
         shows: "Skill proposals are now filtered to skills the caller may edit through accessible_ids."
   - id: B-037
     ref: "#2619"
@@ -731,7 +731,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:3546"
+      - ref: "backend/app/services/agent_registry.py:3542"
         shows: "Publish now resolves each bound skill with the publisher's SKILLS_VIEW access."
   - id: B-040
     ref: "#186"
@@ -803,7 +803,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/api/routes/v1/skill_changes.py:10"
+      - ref: "backend/app/api/routes/v1/skill_changes.py:5"
         shows: "The routes now rely on resolve_access with grants and report any other proposal as missing (#2422)."
   - id: B-044
     ref: "#3349"
@@ -927,12 +927,12 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: evidence
-        note: "backend/app/services/dataset.py:878 is source_privacy, the Add to dataset warning, which neither feature in #3366 uses. The fixes are backend/app/services/dataset.py:821 (masked = await self.masked_case_ids(ctx, matches) on the same_input twins lookup) and backend/app/services/key_coverage.py:423 (labels taken only from cases not in masked_case_ids). Values agreed; replace the ref."
+        note: "backend/app/services/dataset.py:877 is source_privacy, the Add to dataset warning, which neither feature in #3366 uses. The fixes are backend/app/services/dataset.py:820 (masked = await self.masked_case_ids(ctx, matches) on the same_input twins lookup) and backend/app/services/key_coverage.py:423 (labels taken only from cases not in masked_case_ids). Values agreed; replace the ref."
         resolved: true
     evidence:
       - ref: "backend/app/services/key_coverage.py:423"
         shows: "Key coverage takes labels only from cases the caller may see."
-      - ref: "backend/app/services/dataset.py:821"
+      - ref: "backend/app/services/dataset.py:820"
         shows: "The same-input twins lookup masks cases the caller may not see."
   - id: B-050
     ref: "#3369"
@@ -977,7 +977,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:878"
+      - ref: "backend/app/services/dataset.py:877"
         shows: "source_privacy decides whether a case's source conversation is private to someone else."
   - id: B-052
     ref: "#2363"
@@ -1015,10 +1015,10 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: preventable_by
-        note: "none. Issue #3364 locates the defect in a repository read with no organization filter (get_message_by_id in source_privacy) and an uncaught NotFoundError carrying conversation_id; the fix maps it to one answer at backend/app/services/dataset.py:899. No authorize() call stood on that path for M3 to change, and the other missing_tenant_filter entries in this file (B-012, B-013, B-059 to B-068) are judged none for the same reason."
+        note: "none. Issue #3364 locates the defect in a repository read with no organization filter (get_message_by_id in source_privacy) and an uncaught NotFoundError carrying conversation_id; the fix maps it to one answer at backend/app/services/dataset.py:898. No authorize() call stood on that path for M3 to change, and the other missing_tenant_filter entries in this file (B-012, B-013, B-059 to B-068) are judged none for the same reason."
         resolved: true
     evidence:
-      - ref: "backend/app/services/dataset.py:899"
+      - ref: "backend/app/services/dataset.py:898"
         shows: "A message in another organization or an unreadable conversation now answers like an unknown message id."
   - id: B-054
     ref: "#2685"
@@ -1058,7 +1058,7 @@ entries:
         note: "backend/tests/test_publish_sign_ins.py::TestTheAgentsOwnModel::test_a_sign_in_the_publisher_cannot_see_is_refused_on_the_field. The module docstring at backend/tests/test_publish_sign_ins.py:1 reads 'Publishing on a ChatGPT sign-in the publisher cannot use is refused (#2546)'; backend/tests/integration/test_publish_sign_in_access.py:1 is the real-rows counterpart."
         resolved: true
     evidence:
-      - ref: "backend/app/services/agent_registry.py:3193"
+      - ref: "backend/app/services/agent_registry.py:3189"
         shows: "Publish now applies the same secrets:view predicate that the runtime guard uses."
   - id: B-056
     ref: "#3290"
@@ -1077,10 +1077,10 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: preventable_by
-        note: "none. The withdrawal rule itself was right (issue #3290: 'The withdrawal itself is right ... It is too broad'); the defect was which triggers publish selected, every unpinned trigger instead of those whose environment moved. The fix narrows the selection to environment_ids, backend/app/services/agent_registry.py:4749-4227. A named consent policy (M5) decides whether a person may consent, not which rows a publish touches."
+        note: "none. The withdrawal rule itself was right (issue #3290: 'The withdrawal itself is right ... It is too broad'); the defect was which triggers publish selected, every unpinned trigger instead of those whose environment moved. The fix narrows the selection to environment_ids, backend/app/services/agent_registry.py:4745-4227. A named consent policy (M5) decides whether a person may consent, not which rows a publish touches."
         resolved: true
     evidence:
-      - ref: "backend/app/services/agent_registry.py:4751"
+      - ref: "backend/app/services/agent_registry.py:4747"
         shows: "Creator consent is now withdrawn only where the environment moved."
   - id: B-057
     ref: "#367"
@@ -1410,7 +1410,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:3481"
+      - ref: "backend/app/services/agent_registry.py:3477"
         shows: "Publish resolves each bound collection with resolve_access and reports a refused one as not found."
   - id: B-075
     ref: "#1"

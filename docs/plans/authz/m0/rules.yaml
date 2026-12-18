@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: 84c19c4904
+  commit: 218e75332a
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -659,7 +659,7 @@ entries:
     name: WorkflowExecutionService.node_runs (decider name)
     location:
       file: backend/app/services/workflow_execution/facade.py
-      line: 1465
+      line: 1466
       symbol: WorkflowExecutionService.node_runs
       anchor: "async def node_runs("
     area: workflows
@@ -682,9 +682,9 @@ entries:
     status: verified
     verified_by: agent:workflows-verifier
     evidence:
-      - ref: "backend/app/services/workflow_execution/facade.py:1532"
+      - ref: "backend/app/services/workflow_execution/facade.py:1533"
         shows: "decided_by_name is filled only when ctx holds members:view, otherwise None."
-      - ref: "backend/app/services/workflow_execution/facade.py:1474"
+      - ref: "backend/app/services/workflow_execution/facade.py:1475"
         shows: "The run itself is loaded through workflows:view on the workflow first."
       - ref: "backend/app/api/routes/v1/workflow_runs.py:340"
         shows: "GET /workflow-runs/{run_id}/nodes has no require(...), so this is not a duplicate."
@@ -2193,49 +2193,93 @@ entries:
       - ref: "backend/app/services/voice/approvals.py:152"
         shows: "No decider, or an always-asking call, denies the tool."
   - id: R-054
-    name: "listing visibility predicate (SQL form of the SHARED scope)"
+    name: "listing visibility by role scope and explicit grants"
     location:
       file: backend/app/repositories/project.py
-      line: 70
+      line: 69
       symbol: list_visible
-      anchor: "Project.owner_user_id == user_id,"
+      anchor: "Project.owner_user_id,"
     area: data_layer
     kind: composite
-    resource: "agent, agent_trigger, artifact, context_file, event_source, organization_secret, project, virtual_table, workflow"
+    resource: "agent, agent_trigger, artifact, context, dataset, event_source, secret, project, skill, table, workflow"
     action: list
     inputs: [scope, grant, ownership]
     monotonic: true
     on_refusal: filtered_out
     target_milestone: M4
-    description: "A listing of a shareable resource shows every row of the organization when the caller's view permission reaches ALL (see_all); otherwise only the caller's own rows, organization-visible rows and rows granted to them. Each repository writes the predicate itself. It has no OWN or TEAM arm (a team-visible row nobody granted stays hidden), which matches _scope_allows today only because every role holds view permissions at ALL or SHARED and the list routes require the view permission. event_source.list_sources derives the arms from the scope and adds an OWN arm; the virtual table listing also admits managed_ids."
+    description: >-
+      Inside one organization, SQL applies the view scope and explicit grants before
+      counting and paging. NONE admits only granted rows. OWN includes the caller's
+      rows, SHARED adds organization-visible rows and TEAM also adds team-visible
+      rows. ALL reaches every row subject to resource-specific restrictions.
+      The shared tab narrows this set to other owners' organization-visible or
+      granted rows. Managed table IDs also count as grants.
+      Delegation candidates use agents:run scope. Scoring uses dataset visibility.
+      Workflow logs and statistics apply workflow visibility before aggregation.
     finding_ids: []
-    existing_tests: []
-    filled_by: agent:data_layer-filler
+    existing_tests:
+      - backend/tests/integration/test_datasets.py::test_custom_view_scope_limits_rows_counts_and_shared_tabs
+    filled_by: agent:scope-integration
     status: verified
     verified_by: agent:data_layer-verifier
+    disagreements:
+      - by: agent:data_layer-verifier
+        field: resource
+        note: >-
+          Use context, secret and table for the three resource keys defined
+          in backend/app/services/access.py:74, :81 and :75.
+        resolved: true
+      - by: agent:data_layer-verifier
+        field: evidence
+        note: >-
+          Cite backend/app/repositories/skill.py:232 and dataset.py:149 for the
+          two listings, backend/app/services/agent_registry.py:1742 for agents:run
+          on delegates, backend/app/services/scoring.py:1122 and
+          backend/app/repositories/case_score.py:312 for dataset scope on scores,
+          and backend/app/repositories/workflow_log_entry.py:252 and
+          backend/app/repositories/workflow_run.py:792 for logs and aggregation.
+        resolved: true
     evidence:
-      - ref: "backend/app/repositories/project.py:70"
-        shows: "Without see_all only own, organization-visible or granted rows are listed."
-      - ref: "backend/app/repositories/agent.py:317"
-        shows: "The agent listing repeats the same three arms."
+      - ref: "backend/app/repositories/skill.py:232"
+        shows: "The skills query applies the caller's view scope and grants."
+      - ref: "backend/app/repositories/dataset.py:149"
+        shows: "The dataset list applies visibility independently of extra edit or run filters."
+      - ref: "backend/app/services/agent_registry.py:1742"
+        shows: "Delegation candidates require agents:run scope."
+      - ref: "backend/app/services/scoring.py:1122"
+        shows: "Scoring receives the caller's datasets:view scope and granted IDs."
+      - ref: "backend/app/repositories/case_score.py:312"
+        shows: "The score query filters datasets by visibility."
+      - ref: "backend/app/repositories/workflow_log_entry.py:252"
+        shows: "Recent logs use the workflow visibility predicate."
+      - ref: "backend/app/repositories/workflow_run.py:792"
+        shows: "The query filters by visible workflow IDs before computing statistics."
+      - ref: "backend/app/repositories/project.py:69"
+        shows: "The project listing passes ownership, scope and grants to visible_to_caller."
+      - ref: "backend/app/repositories/_visibility.py:101"
+        shows: "The scope selects visibility levels before the explicit grant union."
+      - ref: "backend/app/repositories/_visibility.py:55"
+        shows: "The shared tab intersects that result with deliberate sharing."
+      - ref: "backend/app/repositories/agent.py:305"
+        shows: "The agent listing uses visible_to_caller."
       - ref: "backend/app/repositories/agent_trigger.py:293"
         shows: "The trigger listing applies the agent listing's predicate to a trigger's agent."
-      - ref: "backend/app/repositories/artifact.py:186"
-        shows: "The artifact listing repeats the same three arms."
-      - ref: "backend/app/repositories/context.py:110"
-        shows: "The context file listing repeats the same three arms."
-      - ref: "backend/app/repositories/organization_secret.py:167"
-        shows: "The secret listing repeats the arms; the comment says a team-visible key nobody granted is invisible."
-      - ref: "backend/app/repositories/virtual_table.py:319"
-        shows: "The table listing repeats the arms and adds managed_ids to the granted ids."
-      - ref: "backend/app/repositories/workflow.py:95"
-        shows: "visible_to is the copy the workflow listing and the run listing share."
+      - ref: "backend/app/repositories/artifact.py:175"
+        shows: "The artifact listing uses visible_to_caller."
+      - ref: "backend/app/repositories/context.py:99"
+        shows: "The context file listing uses visible_to_caller."
+      - ref: "backend/app/repositories/organization_secret.py:161"
+        shows: "The secret listing applies reached_by_scope."
+      - ref: "backend/app/repositories/virtual_table.py:317"
+        shows: "The table listing adds managed_ids to the granted ids."
+      - ref: "backend/app/repositories/workflow.py:90"
+        shows: "The workflow and run listings use the same visible_to predicate."
       - ref: "backend/app/repositories/event_source.py:53"
         shows: "The source listing derives the arms from the scope: own for OWN/SHARED/TEAM, org-visible for SHARED/TEAM."
       - ref: "backend/app/services/access.py:145"
         shows: "_scope_allows at SHARED is owner or ORG visibility, which the SQL copies mirror."
-      - ref: "backend/app/services/project.py:243"
-        shows: "The service sets see_all only when visible_resource_ids returns None (scope ALL)."
+      - ref: "backend/app/services/project.py:244"
+        shows: "The service passes the effective projects:view scope to the repository."
       - ref: "backend/app/api/routes/v1/projects.py:120"
         shows: "The list route requires projects:view, so a caller without the view permission never reaches the predicate."
   - id: R-055
@@ -2273,7 +2317,7 @@ entries:
     name: "agent listing archived reach"
     location:
       file: backend/app/repositories/agent.py
-      line: 299
+      line: 300
       symbol: _visible_clauses
       anchor: "Agent.owner_user_id == user_id if archive_owner else false(),"
     area: data_layer
@@ -2292,17 +2336,17 @@ entries:
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: "backend/app/repositories/agent.py:299"
+      - ref: "backend/app/repositories/agent.py:300"
         shows: "An archived row passes only as the caller's own (archive_owner) or in archive_shared_ids."
-      - ref: "backend/app/services/agent_registry.py:1777"
+      - ref: "backend/app/services/agent_registry.py:1773"
         shows: "archive_owner is agents:configuration at OWN or wider."
-      - ref: "backend/app/services/agent_registry.py:1762"
+      - ref: "backend/app/services/agent_registry.py:1758"
         shows: "archive_shared_ids comes from visible_resource_ids for agents:configuration; None at ALL drops the archived filter."
   - id: R-057
     name: "artifact._editable"
     location:
       file: backend/app/repositories/artifact.py
-      line: 138
+      line: 139
       symbol: _editable
       anchor: "owner = Artifact.owner_user_id == user_id"
     area: data_layer
@@ -2320,21 +2364,21 @@ entries:
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: "backend/app/repositories/artifact.py:138"
+      - ref: "backend/app/repositories/artifact.py:139"
         shows: "owner is the caller-owns arm of the scope predicate."
-      - ref: "backend/app/repositories/artifact.py:140"
+      - ref: "backend/app/repositories/artifact.py:141"
         shows: "Scope ALL reaches every row."
-      - ref: "backend/app/repositories/artifact.py:234"
+      - ref: "backend/app/repositories/artifact.py:228"
         shows: "list_visible passes _editable as the listing's archived_reach."
-      - ref: "backend/app/services/artifact.py:2747"
+      - ref: "backend/app/services/artifact.py:2750"
         shows: "edit_scope is the caller's artifacts:edit scope."
   - id: R-058
     name: "artifact_repo.list_for_agent (a run's reader)"
     location:
       file: backend/app/repositories/artifact.py
-      line: 298
+      line: 292
       symbol: list_for_agent
-      anchor: "own = Artifact.owner_user_id == reader_id"
+      anchor: "if room:"
     area: data_layer
     kind: composite
     resource: "artifact"
@@ -2344,22 +2388,25 @@ entries:
     forbid_condition: "The run is read in a room (group chat): only organization-wide pages are listed, whatever the reader's role, ownership or grants."
     on_refusal: filtered_out
     target_milestone: M4
-    description: "The pages one agent published in the run's environment that the run's reader may see: all for a role reaching every page, otherwise own, organization-wide and granted. In a room only organization-wide pages. A reader who is no longer an active member is listed nothing: the service answers an empty listing before this query (fixed for F-240)."
+    description: >-
+      In the run environment a reader sees the agent's pages within their view
+      scope or explicit grants. A room sees only organization-wide pages.
+      A reader who left the organization gets an empty listing before the query.
     finding_ids: []
     existing_tests:
       - backend/tests/integration/test_artifact_listing.py::TestWhatAReaderSees::test_a_member_sees_their_own_the_organization_s_and_what_was_shared
       - backend/tests/integration/test_artifact_listing.py::TestWhatAReaderSees::test_a_group_chat_lists_only_what_the_whole_organization_may_see
       - backend/tests/integration/test_artifact_listing.py::TestWhatAReaderSees::test_a_reader_who_left_is_listed_nothing_not_even_their_own
-    filled_by: agent:data_layer-filler
+    filled_by: agent:scope-integration
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: "backend/app/repositories/artifact.py:301"
-        shows: "A room lists organization-wide pages only, even for see_all."
-      - ref: "backend/app/repositories/artifact.py:303"
-        shows: "Otherwise own, org-wide or granted unless see_all."
+      - ref: "backend/app/repositories/artifact.py:292"
+        shows: "A room lists organization-wide pages only, even at ALL scope."
+      - ref: "backend/app/repositories/artifact.py:297"
+        shows: "Outside rooms visible_to_caller uses the reader’s scope and explicit grants."
       - ref: "backend/app/services/artifact.py:1812"
-        shows: "The reader is resolved by member_context at call time; see_all and grants are read only outside a room."
+        shows: "PrincipalService resolves current membership before the service looks up scope and grants outside a room."
   - id: R-059
     name: "conversation_repo._own_routine_log"
     location:
@@ -3162,13 +3209,13 @@ entries:
         shows: "_may_change_system_agent returns false for a system agent without org:settings, used by may_edit/may_publish."
       - ref: "backend/app/services/agent_registry.py:1641"
         shows: "may_edit checks only _may_change_system_agent and resolve_access, not the assistant row."
-      - ref: "backend/app/services/agent_registry.py:1903"
+      - ref: "backend/app/services/agent_registry.py:1899"
         shows: "The listing's editable/publishable sets filter system agents but not the assistant."
   - id: R-080
     name: AgentRegistryService.clone
     location:
       file: backend/app/services/agent_registry.py
-      line: 2442
+      line: 2438
       symbol: AgentRegistryService.clone
       anchor: "async def clone(self, ctx: AuthContext, agent_id: UUID, *, name: str | None = None) -> Agent:"
     area: agents
@@ -3189,17 +3236,17 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:2440"
+      - ref: "backend/app/services/agent_registry.py:2436"
         shows: "The source is read through get, which resolves access on the row."
-      - ref: "backend/app/services/agent_registry.py:2441"
+      - ref: "backend/app/services/agent_registry.py:2437"
         shows: "ctx.has(AGENTS_EDIT) is a role-level check that ignores grants."
-      - ref: "backend/app/services/agent_registry.py:2433"
+      - ref: "backend/app/services/agent_registry.py:2429"
         shows: "The docstring says a grant on the source never means the holder may add agents."
   - id: R-081
     name: AgentRegistryService.ceiling
     location:
       file: backend/app/services/agent_registry.py
-      line: 5476
+      line: 5472
       symbol: AgentRegistryService.ceiling
       anchor: "async def ceiling(self, ctx: AuthContext) -> AgentCeiling:"
     area: agents
@@ -3220,15 +3267,15 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:5473"
+      - ref: "backend/app/services/agent_registry.py:5469"
         shows: "sees_every_agent is agents:view at Scope.ALL."
-      - ref: "backend/app/services/agent_registry.py:5475"
+      - ref: "backend/app/services/agent_registry.py:5471"
         shows: "held is None unless sees_every_agent."
   - id: R-082
     name: AgentRegistryService.withdraw_creator_consent
     location:
       file: backend/app/services/agent_registry.py
-      line: 4754
+      line: 4750
       symbol: AgentRegistryService.withdraw_creator_consent
       anchor: "async def withdraw_creator_consent("
     area: agents
@@ -3264,16 +3311,16 @@ entries:
         resolved: true
       - by: agent:coordinator
         field: monotonic
-        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_registry.py:4759."
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_registry.py:4755."
         resolved: true
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:4759"
+      - ref: "backend/app/services/agent_registry.py:4755"
         shows: "in_person needs acts_in_person and no impersonator."
-      - ref: "backend/app/services/agent_registry.py:4763"
+      - ref: "backend/app/services/agent_registry.py:4759"
         shows: "kept_for is the publisher's user_id only when in person, otherwise None."
-      - ref: "backend/app/services/agent_registry.py:4743"
+      - ref: "backend/app/services/agent_registry.py:4739"
         shows: "The docstring ties the rule to agent_trigger._acts_as_themselves."
   - id: R-083
     name: _catalog_delegate_access
@@ -4492,19 +4539,19 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:524"
+      - ref: "backend/app/services/dataset.py:523"
         shows: "The edit scope is passed into the repository only when editable is asked."
-      - ref: "backend/app/services/dataset.py:526"
+      - ref: "backend/app/services/dataset.py:525"
         shows: "The run scope is passed the same way for runnable."
-      - ref: "backend/app/repositories/dataset.py:168"
+      - ref: "backend/app/repositories/dataset.py:159"
         shows: "The repository adds reached_by_scope for the edit scope and the granted ids."
-      - ref: "backend/app/repositories/_visibility.py:85"
+      - ref: "backend/app/repositories/_visibility.py:90"
         shows: "reached_by_scope says it is resolve_access as SQL, scope arms plus a grant arm."
   - id: R-407
     name: DatasetService._case_from_message (run reader reach)
     location:
       file: backend/app/services/dataset.py
-      line: 1565
+      line: 1564
       symbol: DatasetService._case_from_message
       anchor: "async def _case_from_message("
     area: other
@@ -4525,11 +4572,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:1584"
+      - ref: "backend/app/services/dataset.py:1583"
         shows: "user_id is None for an ALL run reader, the subject otherwise."
       - ref: "backend/app/services/conversation.py:1183"
         shows: "get_conversation runs the read check only when user_id is given."
-      - ref: "backend/app/services/dataset.py:1591"
+      - ref: "backend/app/services/dataset.py:1590"
         shows: "A refusal is reported as the message not being found."
   - id: R-408
     name: external_agent._may_change
@@ -4845,29 +4892,43 @@ entries:
     kind: perm_check
     resource: authoring_request
     action: list_waiting
-    inputs: [role_perm, grant]
+    inputs: [role_perm, scope, grant]
     monotonic: true
     on_refusal: filtered_out
     target_milestone: M4
     description: >-
-      The dashboard's waiting suggestions list skill files and the count of
-      proposed new skills only for skills:edit, and context files only for
-      context:edit, each further filtered per file; without the permission the
-      section is empty.
+      The dashboard lists pending skill files with skills:edit and context files
+      with context:edit, subject to per-file access. Counting proposed new skills
+      requires skills:create independently of edit access.
     finding_ids: []
     existing_tests: []
-    filled_by: agent:agents-filler
+    filled_by: agent:scope-integration
     status: verified
     verified_by: agent:agents-verifier
+    disagreements:
+      - by: agent:agents-verifier
+        field: inputs
+        note: >-
+          Use [role_perm, scope, grant]. The file lists call accessible_ids at
+          backend/app/services/authoring.py:864, which checks edit scope as well
+          as grants at backend/app/services/access.py:319-326. Cite these lines
+          for the per-file decision alongside the permission checks.
+        resolved: true
     evidence:
-      - ref: "backend/app/services/authoring.py:816"
-        shows: "Skill files and new skills are read only with skills:edit."
-      - ref: "backend/app/services/authoring.py:829"
+      - ref: "backend/app/services/authoring.py:864"
+        shows: "Pending files are filtered with accessible_ids at edit level."
+      - ref: "backend/app/services/access.py:326"
+        shows: "A file must be in the edit scope or covered by an explicit grant."
+      - ref: "backend/app/services/authoring.py:817"
+        shows: "Existing skill files require skills:edit."
+      - ref: "backend/app/services/authoring.py:825"
+        shows: "The count for new skills requires skills:create."
+      - ref: "backend/app/services/authoring.py:830"
         shows: "Context files are read only with context:edit."
       - ref: "backend/app/api/routes/v1/authoring.py:37"
         shows: "The route itself is gated on agents:edit, a different permission."
   - id: R-098
-    name: authoring create-skill suggestion needs skills:edit
+    name: authoring create-skill suggestion needs skills:create
     location:
       file: backend/app/services/authoring.py
       line: 1238
@@ -4883,20 +4944,20 @@ entries:
     target_milestone: M4
     description: >-
       Accepting a suggestion that creates a skill, or creating a proposed skill
-      directly, needs skills:edit held by the role; the batch read marks such
+      directly, needs skills:create held by the role; the batch read marks such
       suggestions with a create_skill_permission gate for a caller without it.
     finding_ids: []
     existing_tests: []
-    filled_by: agent:agents-filler
+    filled_by: agent:scope-integration
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/authoring.py:1268"
-        shows: "Accepting a create-skill hunk without skills:edit raises AuthorizationError."
-      - ref: "backend/app/services/authoring.py:1367"
+      - ref: "backend/app/services/authoring.py:1269"
+        shows: "Accepting a create-skill hunk without skills:create raises AuthorizationError."
+      - ref: "backend/app/services/authoring.py:1368"
         shows: "create_proposed_skill applies the same check."
-      - ref: "backend/app/services/authoring.py:1058"
-        shows: "The batch read gates create-skill hunks for a caller without skills:edit."
+      - ref: "backend/app/services/authoring.py:1059"
+        shows: "The batch read gates create-skill hunks for a caller without skills:create."
   - id: R-099
     name: EvidenceService.for_improvement
     location:
@@ -5620,7 +5681,7 @@ entries:
     name: DatasetService._question_of
     location:
       file: backend/app/services/dataset.py
-      line: 562
+      line: 561
       symbol: DatasetService._question_of
       anchor: "async def _question_of(self, ctx: AuthContext, run_id: UUID) -> str | None:"
     area: other
@@ -5640,13 +5701,13 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:570"
+      - ref: "backend/app/services/dataset.py:569"
         shows: "Without runs:view the question is None."
   - id: R-315
     name: DatasetService.masked_case_ids
     location:
       file: backend/app/services/dataset.py
-      line: 853
+      line: 852
       symbol: DatasetService.masked_case_ids
       anchor: "async def masked_case_ids(self, ctx: AuthContext, cases: Sequence[DatasetCase]) -> set[UUID]:"
     area: other
@@ -5667,15 +5728,15 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:862"
+      - ref: "backend/app/services/dataset.py:861"
         shows: "runs:view masks nothing."
-      - ref: "backend/app/services/dataset.py:875"
+      - ref: "backend/app/services/dataset.py:874"
         shows: "A conversation-sourced case is masked unless its conversation is readable."
   - id: R-316
     name: DatasetService.source_privacy
     location:
       file: backend/app/services/dataset.py
-      line: 879
+      line: 878
       symbol: DatasetService.source_privacy
       anchor: "async def source_privacy(self, ctx: AuthContext, message_id: UUID) -> DatasetSourcePrivacy:"
     area: other
@@ -5697,11 +5758,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:889"
+      - ref: "backend/app/services/dataset.py:888"
         shows: "No message, or no runs:view and no subject, is NotFoundError."
-      - ref: "backend/app/services/dataset.py:894"
+      - ref: "backend/app/services/dataset.py:893"
         shows: "With runs:view the conversation is read with user_id None, otherwise as the caller."
-      - ref: "backend/app/services/dataset.py:899"
+      - ref: "backend/app/services/dataset.py:898"
         shows: "An unreadable conversation is reported as an unknown message."
       - ref: "backend/app/api/routes/v1/datasets.py:64"
         shows: "The route takes Auth with no require(...)."
@@ -6587,7 +6648,7 @@ entries:
     name: skill proposal runs:view
     location:
       file: backend/app/services/skill_proposal.py
-      line: 266
+      line: 262
       symbol: SkillProposalService.get
       anchor: "async def get(self, ctx: AuthContext, proposal_id: UUID) -> SkillProposal:"
     area: knowledge
@@ -6599,22 +6660,33 @@ entries:
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
-      Reading an assistant's skill proposal needs runs:view on top of the route's
-      skills:edit and edit reach to the skill; the listing answers an empty list
-      instead. It mirrors the context proposal rule (R-212).
+      Reading a proposal requires runs:view and permission to apply the change.
+      For a new skill this requires skills:create. For an existing skill the
+      caller must have edit access to that skill. The listing omits inaccessible
+      proposals and returns an empty list without runs:view.
     finding_ids: []
     existing_tests:
-      - backend/tests/test_skill_proposals.py::test_a_reviewer_without_runs_view_cannot_read_generated_text
-    filled_by: agent:knowledge-filler
+      - backend/tests/test_skill_proposals.py::TestReading::test_a_reviewer_without_runs_view_cannot_read_generated_text
+    filled_by: agent:scope-integration
     status: verified
     verified_by: agent:knowledge-verifier
+    disagreements:
+      - by: agent:knowledge-verifier
+        field: existing_tests
+        note: >-
+          Use backend/tests/test_skill_proposals.py::TestReading::test_a_reviewer_without_runs_view_cannot_read_generated_text.
+          The test at backend/tests/test_skill_proposals.py:557 belongs to
+          TestReading at line 539.
+        resolved: true
     evidence:
-      - ref: "backend/app/services/skill_proposal.py:279"
+      - ref: "backend/app/services/skill_proposal.py:276"
         shows: "A single proposal refuses without runs:view."
-      - ref: "backend/app/services/skill_proposal.py:174"
+      - ref: "backend/app/services/skill_proposal.py:170"
         shows: "The listing returns nothing without runs:view."
-      - ref: "backend/app/api/routes/v1/skill_changes.py:33"
-        shows: "The routes require skills:edit, not runs:view."
+      - ref: "backend/app/api/routes/v1/skill_changes.py:24"
+        shows: "The route accepts skills:edit or skills:create."
+      - ref: "backend/app/services/skill_proposal.py:281"
+        shows: "The service checks creation for new skills and resolves edit access for existing skills."
   - id: R-220
     name: skill session standing at each step
     location:
@@ -7132,7 +7204,7 @@ entries:
     name: artifact auto-consent toggle
     location:
       file: backend/app/services/artifact.py
-      line: 3663
+      line: 3666
       symbol: ArtifactService.set_auto_consent
       anchor: "async def set_auto_consent("
     area: knowledge
@@ -7154,17 +7226,17 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:3681"
+      - ref: "backend/app/services/artifact.py:3684"
         shows: "Turning on needs owner and as_themselves."
-      - ref: "backend/app/services/artifact.py:3686"
+      - ref: "backend/app/services/artifact.py:3689"
         shows: "Turning off needs owner or artifacts:edit at scope ALL."
-      - ref: "backend/app/services/artifact.py:2657"
+      - ref: "backend/app/services/artifact.py:2660"
         shows: "The consent read reports may_disable_auto_consent with the same test."
   - id: R-229
     name: artifact _may (a run's reach)
     location:
       file: backend/app/services/artifact.py
-      line: 2123
+      line: 2126
       symbol: _may
       anchor: "if artifact.owner_user_id == user_id:"
     area: knowledge
@@ -7190,13 +7262,13 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:2119"
-        shows: "Every person, owner included, is re-read with member_context first."
       - ref: "backend/app/services/artifact.py:2122"
+        shows: "Every person, owner included, is re-read with member_context first."
+      - ref: "backend/app/services/artifact.py:2125"
         shows: "No active membership: no reach, the owner's own pages included."
-      - ref: "backend/app/services/artifact.py:2123"
+      - ref: "backend/app/services/artifact.py:2126"
         shows: "The owner passes only after the membership read."
-      - ref: "backend/app/services/artifact.py:1861"
+      - ref: "backend/app/services/artifact.py:1864"
         shows: "The run's listing sets may_edit by the same owner rule, for an active editor, or an edit reach."
   - id: R-230
     name: knowledge gaps need runs:view at scope ALL
@@ -7419,15 +7491,15 @@ entries:
     status: verified
     verified_by: agent:repin-verifier
     evidence:
-      - ref: backend/app/services/access.py:259
-        shows: A run that is not an App task's is readable once access to the workflow is granted.
-      - ref: backend/app/services/access.py:260
-        shows: An API key reads only a run of public origin, whatever its scopes or role.
-      - ref: backend/app/services/access.py:262
-        shows: runs:view reads every task run.
       - ref: backend/app/services/access.py:264
+        shows: A run that is not an App task's is readable once access to the workflow is granted.
+      - ref: backend/app/services/access.py:266
+        shows: An API key reads only a run of public origin, whatever its scopes or role.
+      - ref: backend/app/services/access.py:268
+        shows: runs:view reads every task run.
+      - ref: backend/app/services/access.py:270
         shows: Without a project the run's execution principal is the only other reader.
-      - ref: backend/app/services/workflow_execution/facade.py:1327
+      - ref: backend/app/services/workflow_execution/facade.py:1328
         shows: The run listing builds the same reader as a filter.
   - id: R-236
     name: trust_blocked (routine may trust its agent)
@@ -7538,7 +7610,7 @@ entries:
     name: AgentRegistryService._publishable_callers (assistant)
     location:
       file: backend/app/services/agent_registry.py
-      line: 4516
+      line: 4512
       symbol: AgentRegistryService._publishable_callers
       anchor: 'async def _publishable_callers(self, ctx: AuthContext, callers: Sequence[Agent]) -> set[UUID]:'
     area: agents
@@ -7560,9 +7632,9 @@ entries:
     status: verified
     verified_by: agent:repin-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4508
+      - ref: backend/app/services/agent_registry.py:4504
         shows: The assistant is discarded without org:settings.
-      - ref: backend/app/services/agent_registry.py:4503
+      - ref: backend/app/services/agent_registry.py:4499
         shows: Other callers are kept by accessible_ids on agents:publish and _may_change_system_agent.
   - id: R-240
     name: DropboxAuthorizationService.complete (secrets:create rechecked)
@@ -8211,11 +8283,11 @@ entries:
         shows: "Each of view, run and edit is the caller's scope for it plus the workflow ids shared with them."
       - ref: backend/app/services/workflow_execution/facade.py:1149
         shows: "The App task reader is the same one the run listing uses."
-      - ref: backend/app/repositories/workflow_run.py:1153
+      - ref: backend/app/repositories/workflow_run.py:1167
         shows: "Only workflows reached with the run scope are joined in."
-      - ref: backend/app/repositories/workflow_run.py:1173
+      - ref: backend/app/repositories/workflow_run.py:1187
         shows: "A test-mode run needs the edit reach."
-      - ref: backend/app/repositories/workflow_run.py:1177
+      - ref: backend/app/repositories/workflow_run.py:1191
         shows: "The run's execution principal must be the caller."
   - id: R-355
     name: human_approval default approvers (_ask)
@@ -9492,7 +9564,7 @@ entries:
         shows: "A subject and either no publisher fallback or a routine id."
       - ref: backend/app/core/permissions.py:800
         shows: "The docstring names the routine author as a member whose authority is checked again at every tool."
-      - ref: backend/app/services/agent_registry.py:1721
+      - ref: backend/app/services/agent_registry.py:1717
         shows: "accessible_delegates is the main consumer."
   - id: R-272
     name: "_catalog_delegate_access (identified member gate)"
@@ -9568,7 +9640,7 @@ entries:
     name: "AgentRegistryService.accessible_delegates"
     location:
       file: backend/app/services/agent_registry.py
-      line: 1736
+      line: 1732
       symbol: AgentRegistryService.accessible_delegates
       anchor: "if not ctx.runs_for_member:"
     area: agents
@@ -9593,11 +9665,11 @@ entries:
     verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_registry.py:1721
+      - ref: backend/app/services/agent_registry.py:1717
         shows: "A context that does not run for a member gets an empty list."
-      - ref: backend/app/services/agent_registry.py:1723
+      - ref: backend/app/services/agent_registry.py:1719
         shows: "The visible ids come from visible_resource_ids at agents:run."
-      - ref: backend/app/services/agent_registry.py:1741
+      - ref: backend/app/services/agent_registry.py:1737
         shows: "Each candidate must also pass may_run for the caller."
   - id: R-275
     name: "live_turn.may_stop / request_stop"

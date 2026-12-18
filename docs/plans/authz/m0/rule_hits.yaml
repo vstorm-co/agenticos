@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: 84c19c4904
+  commit: 218e75332a
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -79,30 +79,63 @@ entries:
     status: verified
     verified_by: agent:request-verifier
   - search: S-11
+    file: backend/app/services/agent_presence.py
+    line: 208
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:agents-filler
+    status: verified
+    verified_by: agent:agents-verifier
+    evidence:
+      - ref: "backend/app/services/agent_presence.py:208"
+        shows: "Presence lookup limits the requested IDs to agents visible under agents:view and explicit grants."
+  - search: S-11
     file: backend/app/services/agent_registry.py
-    line: 1792
+    line: 1694
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:agents-filler
+    status: verified
+    verified_by: agent:agents-verifier
+    evidence:
+      - ref: "backend/app/services/agent_registry.py:1694"
+        shows: "For scopes below ALL the agent listing pairs agents:view scope with the caller's grant IDs."
+  - search: S-11
+    file: backend/app/services/agent_registry.py
+    line: 1742
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:agents-filler
+    status: verified
+    verified_by: agent:agents-verifier
+    evidence:
+      - ref: "backend/app/services/agent_registry.py:1742"
+        shows: "Delegation candidates are filtered by agents:run scope and grants before the per-agent run check."
+  - search: S-11
+    file: backend/app/services/agent_registry.py
+    line: 1788
     disposition: rule
     rule_id: R-274
     filled_by: agent:agents-filler
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:1777"
+      - ref: "backend/app/services/agent_registry.py:1773"
         shows: "archive_owner, the scope read, is what the repository's archived-listing clause (R-056) consumes, for the labels listing."
   - search: S-11
     file: backend/app/services/agent_registry.py
-    line: 1855
+    line: 1851
     disposition: rule
     rule_id: R-080
     filled_by: agent:agents-filler
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:1840"
+      - ref: "backend/app/services/agent_registry.py:1836"
         shows: "The same archive_owner scope read feeds R-056 for the agent listing."
   - search: S-11
     file: backend/app/services/agent_registry.py
-    line: 5495
+    line: 5491
     disposition: rule
     rule_id: R-239
     filled_by: agent:agents-filler
@@ -127,6 +160,28 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
   - search: S-11
+    file: backend/app/services/agent_trigger.py
+    line: 691
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:routines-filler
+    status: verified
+    verified_by: agent:routines-verifier
+    evidence:
+      - ref: "backend/app/services/agent_trigger.py:691"
+        shows: "Routine readiness uses agents:view scope to select visible triggers from the requested IDs."
+  - search: S-11
+    file: backend/app/services/agent_trigger.py
+    line: 780
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:routines-filler
+    status: verified
+    verified_by: agent:routines-verifier
+    evidence:
+      - ref: "backend/app/services/agent_trigger.py:780"
+        shows: "The organization trigger list and its total use the caller's agents:view scope."
+  - search: S-11
     file: backend/app/services/approvals.py
     line: 433
     disposition: rule
@@ -139,7 +194,18 @@ entries:
         shows: "Below runs:view ALL every agent's private approval fields stay hidden."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 2658
+    line: 1822
+    disposition: rule
+    rule_id: R-058
+    filled_by: agent:knowledge-filler
+    status: verified
+    verified_by: agent:knowledge-verifier
+    evidence:
+      - ref: "backend/app/services/artifact.py:1822"
+        shows: "Outside a room the agent's page list uses the current reader's artifacts:view scope."
+  - search: S-11
+    file: backend/app/services/artifact.py
+    line: 2661
     disposition: rule
     rule_id: R-228
     note:
@@ -147,11 +213,22 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:2657"
+      - ref: "backend/app/services/artifact.py:2660"
         shows: "The read model reports who may turn auto-consent off."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 2748
+    line: 2697
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:knowledge-filler
+    status: verified
+    verified_by: agent:knowledge-verifier
+    evidence:
+      - ref: "backend/app/services/artifact.py:2697"
+        shows: "The artifact listing pairs artifacts:view scope with explicitly shared page IDs."
+  - search: S-11
+    file: backend/app/services/artifact.py
+    line: 2751
     disposition: rule
     rule_id: R-057
     note: >-
@@ -161,11 +238,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/repositories/artifact.py:234"
+      - ref: "backend/app/repositories/artifact.py:228"
         shows: "list_visible turns edit_scope into the archived reach."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 3688
+    line: 3691
     disposition: rule
     rule_id: R-228
     note:
@@ -173,7 +250,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:3686"
+      - ref: "backend/app/services/artifact.py:3689"
         shows: "Turning off needs owner or artifacts:edit ALL."
   - search: S-11
     file: backend/app/services/artifact_consent.py
@@ -282,6 +359,28 @@ entries:
       - ref: "backend/app/services/console_catalogs.py:56"
         shows: "skills:edit at SHARED or above exempts the caller from the role's skill gallery ceiling."
   - search: S-11
+    file: backend/app/services/context.py
+    line: 114
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:knowledge-filler
+    status: verified
+    verified_by: agent:knowledge-verifier
+    evidence:
+      - ref: "backend/app/services/context.py:114"
+        shows: "The context file listing passes context:view scope and shared IDs to the repository."
+  - search: S-11
+    file: backend/app/services/conversation.py
+    line: 1405
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:agents-filler
+    status: verified
+    verified_by: agent:agents-verifier
+    evidence:
+      - ref: "backend/app/services/conversation.py:1405"
+        shows: "The chat list uses projects:view scope to find projects whose conversations the caller may see."
+  - search: S-11
     file: backend/app/services/conversation.py
     line: 1854
     disposition: rule
@@ -292,29 +391,40 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-11
     file: backend/app/services/dataset.py
-    line: 525
+    line: 521
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:other-filler
+    status: verified
+    verified_by: agent:other-verifier
+    evidence:
+      - ref: "backend/app/services/dataset.py:521"
+        shows: "Dataset visibility starts with datasets:view scope before optional edit or run filters."
+  - search: S-11
+    file: backend/app/services/dataset.py
+    line: 524
     disposition: rule
     rule_id: R-313
     filled_by: agent:other-filler
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:524"
+      - ref: "backend/app/services/dataset.py:523"
         shows: "The datasets:edit scope narrows the listing in SQL."
   - search: S-11
     file: backend/app/services/dataset.py
-    line: 527
+    line: 526
     disposition: rule
     rule_id: R-316
     filled_by: agent:other-filler
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:526"
+      - ref: "backend/app/services/dataset.py:525"
         shows: "The datasets:run scope narrows the listing in SQL."
   - search: S-11
     file: backend/app/services/dataset.py
-    line: 1582
+    line: 1581
     disposition: rule
     rule_id: R-407
     note:
@@ -322,7 +432,7 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:1579"
+      - ref: "backend/app/services/dataset.py:1578"
         shows: "runs:view at ALL skips the conversation read check."
   - search: S-11
     file: backend/app/services/event_sources.py
@@ -348,6 +458,26 @@ entries:
     evidence:
       - ref: "backend/app/services/external_agent.py:77"
         shows: "agents:edit at ALL lets a caller change someone else's registration."
+  - search: S-11
+    file: backend/app/services/group_sharing.py
+    line: 136
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:request-filler
+    status: verified
+    verified_by: agent:request-verifier
+    disagreements:
+      - by: agent:request-verifier
+        field: evidence
+        note: >-
+          Limit the claim to agents, skills, context files and artifacts.
+          Only these use reach() in backend/app/services/group_sharing.py:138,
+          :147, :156 and :165. MCP connections and collections use
+          list_org_scoped at :174 and :180 before the edit check at :83.
+        resolved: true
+    evidence:
+      - ref: "backend/app/services/group_sharing.py:136"
+        shows: "For agents, skills, context files and artifacts, group sharing combines view scope and grants before the edit check."
   - search: S-11
     file: backend/app/services/improvement_pipeline.py
     line: 428
@@ -450,6 +580,17 @@ entries:
       - ref: backend/app/services/memory/workflow.py:104
         shows: A workflow memory editor must hold context:edit ALL.
   - search: S-11
+    file: backend/app/services/organization_secret.py
+    line: 196
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:request-filler
+    status: verified
+    verified_by: agent:request-verifier
+    evidence:
+      - ref: "backend/app/services/organization_secret.py:196"
+        shows: "The secret listing uses secrets:view scope and explicit grants to select visible summaries."
+  - search: S-11
     file: backend/app/services/personal_policy.py
     line: 212
     disposition: not_a_check
@@ -457,6 +598,17 @@ entries:
     status: verified
     verified_by: agent:m6-inventory-repin
     note: Post-centralization hit; no dedicated R-### at this line.
+  - search: S-11
+    file: backend/app/services/project.py
+    line: 244
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:knowledge-filler
+    status: verified
+    verified_by: agent:knowledge-verifier
+    evidence:
+      - ref: "backend/app/services/project.py:244"
+        shows: "The project listing applies projects:view scope before counting and paging."
   - search: S-11
     file: backend/app/services/rag/filters.py
     line: 268
@@ -507,6 +659,28 @@ entries:
         shows: The runner decides whether to withhold these values before asking for them.
   - search: S-11
     file: backend/app/services/scoring.py
+    line: 1122
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:other-filler
+    status: verified
+    verified_by: agent:other-verifier
+    evidence:
+      - ref: "backend/app/services/scoring.py:1122"
+        shows: "The review queue and pending counts use the reviewer's datasets:view scope and grants."
+  - search: S-11
+    file: backend/app/services/scoring.py
+    line: 1169
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:other-filler
+    status: verified
+    verified_by: agent:other-verifier
+    evidence:
+      - ref: "backend/app/services/scoring.py:1169"
+        shows: "Judge agreement uses human decisions from datasets visible under datasets:view and grants."
+  - search: S-11
+    file: backend/app/services/scoring.py
     line: 1278
     disposition: rule
     rule_id: R-337
@@ -528,6 +702,28 @@ entries:
       - ref: "backend/app/services/skill_improvement.py:3111"
         shows: "Eval answers stay only at datasets:view scope ALL."
   - search: S-11
+    file: backend/app/services/skills.py
+    line: 445
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:knowledge-filler
+    status: verified
+    verified_by: agent:knowledge-verifier
+    evidence:
+      - ref: "backend/app/services/skills.py:445"
+        shows: "The skill listing uses skills:view scope and grants for both flat and sectioned results."
+  - search: S-11
+    file: backend/app/services/skills.py
+    line: 1445
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:knowledge-filler
+    status: verified
+    verified_by: agent:knowledge-verifier
+    evidence:
+      - ref: "backend/app/services/skills.py:1445"
+        shows: "Gallery installation markers count only skills visible under skills:view and grants."
+  - search: S-11
     file: backend/app/services/task_access.py
     line: 105
     disposition: rule
@@ -538,6 +734,17 @@ entries:
     evidence:
       - ref: "backend/app/services/task_access.py:101"
         shows: "tables:edit at scope ALL lets the caller manage any board it may edit."
+  - search: S-11
+    file: backend/app/services/virtual_tables/calendar.py
+    line: 558
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:routines-filler
+    status: verified
+    verified_by: agent:routines-verifier
+    evidence:
+      - ref: "backend/app/services/virtual_tables/calendar.py:558"
+        shows: "The calendar limits scheduled triggers by the caller's agents:view scope and grants."
   - search: S-11
     file: backend/app/services/virtual_tables/table_views.py
     line: 159
@@ -551,6 +758,28 @@ entries:
       - ref: "backend/app/services/virtual_tables/table_views.py:156"
         shows: "tables:edit at scope ALL lets the caller manage any view."
   - search: S-11
+    file: backend/app/services/virtual_tables/tables.py
+    line: 241
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:routines-filler
+    status: verified
+    verified_by: agent:routines-verifier
+    evidence:
+      - ref: "backend/app/services/virtual_tables/tables.py:241"
+        shows: "The table list passes tables:view scope and table audience IDs to the visibility filter."
+  - search: S-11
+    file: backend/app/services/virtual_tables/tables.py
+    line: 286
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:routines-filler
+    status: verified
+    verified_by: agent:routines-verifier
+    evidence:
+      - ref: "backend/app/services/virtual_tables/tables.py:286"
+        shows: "Page title search uses tables:view scope to limit which tables it searches."
+  - search: S-11
     file: backend/app/services/workflow_execution/facade.py
     line: 1140
     disposition: rule
@@ -561,6 +790,94 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:1139
         shows: "The scope read feeds the question filter for view, run and edit."
+  - search: S-11
+    file: backend/app/services/workflow_execution/facade.py
+    line: 1269
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:workflows-filler
+    status: verified
+    verified_by: agent:workflows-verifier
+    evidence:
+      - ref: "backend/app/services/workflow_execution/facade.py:1269"
+        shows: "Without a specified workflow the run list filters workflows by workflows:view scope and grants."
+  - search: S-11
+    file: backend/app/services/workflow_execution/facade.py
+    line: 1342
+    disposition: rule
+    rule_id: R-235
+    filled_by: agent:workflows-filler
+    status: verified
+    verified_by: agent:workflows-verifier
+    evidence:
+      - ref: "backend/app/services/workflow_execution/facade.py:1342"
+        shows: "For a signed-in user without runs:view, project visibility determines which project task runs the listing admits."
+  - search: S-11
+    file: backend/app/services/workflow_execution/facade.py
+    line: 1630
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:workflows-filler
+    status: verified
+    verified_by: agent:workflows-verifier
+    evidence:
+      - ref: "backend/app/services/workflow_execution/facade.py:1630"
+        shows: "The recent log query limits entries to workflows visible under workflows:view and grants."
+  - search: S-11
+    file: backend/app/services/workflow_execution/facade.py
+    line: 1641
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:workflows-filler
+    status: verified
+    verified_by: agent:workflows-verifier
+    evidence:
+      - ref: "backend/app/services/workflow_execution/facade.py:1641"
+        shows: "Recent outcome counts use the same workflows:view scope and grants as the log rows."
+  - search: S-11
+    file: backend/app/services/workflow_registry.py
+    line: 1094
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:workflows-filler
+    status: verified
+    verified_by: agent:workflows-verifier
+    evidence:
+      - ref: "backend/app/services/workflow_registry.py:1094"
+        shows: "The workflow listing applies workflows:view scope and grants before paging."
+  - search: S-11
+    file: backend/app/services/workflow_stats.py
+    line: 115
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:workflows-filler
+    status: verified
+    verified_by: agent:workflows-verifier
+    evidence:
+      - ref: "backend/app/services/workflow_stats.py:115"
+        shows: "Run summaries include only workflows visible under the caller's workflows:view scope and grants."
+  - search: S-11
+    file: backend/app/services/workflow_stats.py
+    line: 143
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:workflows-filler
+    status: verified
+    verified_by: agent:workflows-verifier
+    evidence:
+      - ref: "backend/app/services/workflow_stats.py:143"
+        shows: "The count of runs waiting on people uses workflows:view scope and grants."
+  - search: S-11
+    file: backend/app/services/workflow_stats.py
+    line: 164
+    disposition: rule
+    rule_id: R-054
+    filled_by: agent:workflows-filler
+    status: verified
+    verified_by: agent:workflows-verifier
+    evidence:
+      - ref: "backend/app/services/workflow_stats.py:164"
+        shows: "Approval outcome totals and per-workflow figures use workflows:view scope and grants."
   - search: S-11
     file: backend/app/workflows/nodes/knowledge_search/_handler.py
     line: 200
@@ -2056,7 +2373,7 @@ entries:
         shows: "Ownership by the publisher clears the binding, part of the hand-copied SHARED-floor SKILLS_VIEW rule."
   - search: S-13
     file: backend/app/repositories/agent.py
-    line: 299
+    line: 300
     disposition: rule
     rule_id: R-056
     note:
@@ -2064,35 +2381,11 @@ entries:
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: "backend/app/repositories/agent.py:299"
+      - ref: "backend/app/repositories/agent.py:300"
         shows: "An archived agent is listed only as the caller's own or configuration-granted."
   - search: S-13
-    file: backend/app/repositories/agent.py
-    line: 317
-    disposition: rule
-    rule_id: R-054
-    note:
-    filled_by: agent:data_layer-filler
-    status: verified
-    verified_by: agent:data_layer-verifier
-    evidence:
-      - ref: "backend/app/repositories/agent.py:317"
-        shows: "Without see_all, own, org-visible or granted agents only."
-  - search: S-13
-    file: backend/app/repositories/agent_trigger.py
-    line: 293
-    disposition: rule
-    rule_id: R-054
-    note:
-    filled_by: agent:data_layer-filler
-    status: verified
-    verified_by: agent:data_layer-verifier
-    evidence:
-      - ref: "backend/app/repositories/agent_trigger.py:293"
-        shows: "The trigger listing applies the agent visibility predicate."
-  - search: S-13
     file: backend/app/repositories/artifact.py
-    line: 138
+    line: 139
     disposition: rule
     rule_id: R-057
     note:
@@ -2100,32 +2393,8 @@ entries:
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: "backend/app/repositories/artifact.py:138"
+      - ref: "backend/app/repositories/artifact.py:139"
         shows: "The owner arm of the archived-page edit reach."
-  - search: S-13
-    file: backend/app/repositories/artifact.py
-    line: 186
-    disposition: rule
-    rule_id: R-054
-    note:
-    filled_by: agent:data_layer-filler
-    status: verified
-    verified_by: agent:data_layer-verifier
-    evidence:
-      - ref: "backend/app/repositories/artifact.py:186"
-        shows: "Without see_all, own, org-visible or granted pages only."
-  - search: S-13
-    file: backend/app/repositories/artifact.py
-    line: 298
-    disposition: rule
-    rule_id: R-058
-    note:
-    filled_by: agent:data_layer-filler
-    status: verified
-    verified_by: agent:data_layer-verifier
-    evidence:
-      - ref: "backend/app/repositories/artifact.py:298"
-        shows: "The own arm of a run reader's page listing."
   - search: S-13
     file: backend/app/repositories/chat_file.py
     line: 328
@@ -2137,18 +2406,6 @@ entries:
     evidence:
       - ref: backend/app/services/agent_embed.py:538
         shows: Failure to lock the page for the original publisher stops the upload.
-  - search: S-13
-    file: backend/app/repositories/context.py
-    line: 110
-    disposition: rule
-    rule_id: R-054
-    note:
-    filled_by: agent:data_layer-filler
-    status: verified
-    verified_by: agent:data_layer-verifier
-    evidence:
-      - ref: "backend/app/repositories/context.py:110"
-        shows: "Without see_all, own, org-visible or granted files only."
   - search: S-13
     file: backend/app/repositories/conversation.py
     line: 474
@@ -2256,19 +2513,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-13
     file: backend/app/repositories/organization_secret.py
-    line: 167
-    disposition: rule
-    rule_id: R-054
-    note:
-    filled_by: agent:data_layer-filler
-    status: verified
-    verified_by: agent:data_layer-verifier
-    evidence:
-      - ref: "backend/app/repositories/organization_secret.py:167"
-        shows: "Without see_all, own, org-visible or granted secrets only."
-  - search: S-13
-    file: backend/app/repositories/organization_secret.py
-    line: 250
+    line: 248
     disposition: not_a_check
     note: "Promotes a deleted owner's private secrets to org visibility before SET NULL; a teardown write scope, not a permission."
     filled_by: agent:data_layer-filler
@@ -2290,30 +2535,6 @@ entries:
     filled_by: agent:data_layer-filler
     status: verified
     verified_by: agent:data_layer-verifier
-  - search: S-13
-    file: backend/app/repositories/project.py
-    line: 70
-    disposition: rule
-    rule_id: R-054
-    note:
-    filled_by: agent:data_layer-filler
-    status: verified
-    verified_by: agent:data_layer-verifier
-    evidence:
-      - ref: "backend/app/repositories/project.py:70"
-        shows: "Without see_all, own, org-visible or granted projects only."
-  - search: S-13
-    file: backend/app/repositories/project.py
-    line: 121
-    disposition: rule
-    rule_id: R-054
-    note:
-    filled_by: agent:data_layer-filler
-    status: verified
-    verified_by: agent:data_layer-verifier
-    evidence:
-      - ref: "backend/app/repositories/project.py:121"
-        shows: "visible_ids repeats list_visible's predicate unpaged."
   - search: S-13
     file: backend/app/repositories/resource_grant.py
     line: 396
@@ -2369,30 +2590,6 @@ entries:
       - ref: "backend/app/repositories/table_view.py:41"
         shows: "The listing form of _visible_to: shared or the caller's own view."
   - search: S-13
-    file: backend/app/repositories/virtual_table.py
-    line: 319
-    disposition: rule
-    rule_id: R-054
-    note:
-    filled_by: agent:data_layer-filler
-    status: verified
-    verified_by: agent:data_layer-verifier
-    evidence:
-      - ref: "backend/app/repositories/virtual_table.py:319"
-        shows: "Without see_all, own, org-visible, granted or managed tables only."
-  - search: S-13
-    file: backend/app/repositories/workflow.py
-    line: 95
-    disposition: rule
-    rule_id: R-054
-    note:
-    filled_by: agent:data_layer-filler
-    status: verified
-    verified_by: agent:data_layer-verifier
-    evidence:
-      - ref: "backend/app/repositories/workflow.py:95"
-        shows: "visible_to: own, org-visible or granted workflows."
-  - search: S-13
     file: backend/app/services/access.py
     line: 145
     disposition: core
@@ -2418,7 +2615,7 @@ entries:
         shows: "A non-caller owner is rebuilt with member_context, which refuses a departed owner."
   - search: S-13
     file: backend/app/services/artifact.py
-    line: 1861
+    line: 1864
     disposition: rule
     rule_id: R-229
     note:
@@ -2426,11 +2623,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:1861"
+      - ref: "backend/app/services/artifact.py:1864"
         shows: "may_edit in a run's listing uses the owner rule, for an active editor, or an edit reach."
   - search: S-13
     file: backend/app/services/artifact.py
-    line: 2123
+    line: 2126
     disposition: rule
     rule_id: R-229
     note:
@@ -2438,7 +2635,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:2123"
+      - ref: "backend/app/services/artifact.py:2126"
         shows: "The owner passes only after the active membership is read."
   - search: S-13
     file: backend/app/services/artifact_consent.py

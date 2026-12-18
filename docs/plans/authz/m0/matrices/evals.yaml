@@ -2,7 +2,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 84c19c4904
+  commit: 218e75332a
   scope: 'Evals and improvement: datasets, eval suites and runs, scoring, authoring requests, improvement and skill-improvement runs, knowledge gaps, promotion gates'
   prefix: EVL
   not_pinned:
@@ -155,14 +155,14 @@ entries:
       - R-097
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_evals.py::test_evals_matrix[M-EVL-009]
-    note: The viewer holds no skills:edit, so the proposed new skill is not counted; M-EVL-010 is the control that the row is counted for a skills:edit holder. A viewer has nothing the waiting listing could show, so no control row exists for the same principal.
+    note: The viewer holds no skills:create, so the proposed new skill is not counted; M-EVL-010 is the control that the row is counted for a skills:create holder. A viewer has nothing the waiting listing could show, so no control row exists for the same principal.
     filled_by: agent:evals-matrix-filler-2
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/authoring.py:816
-        shows: Skill files and the count of proposed new skills are read only with skills:edit.
-      - ref: backend/app/services/authoring.py:824
+      - ref: backend/app/services/authoring.py:825
+        shows: Counting new skills requires skills:create independently of file editing.
+      - ref: backend/app/services/authoring.py:826
         shows: count_pending_new_skills is inside that branch, with no per-file filter behind it.
   - id: M-EVL-010
     principal: P-BUILDER
@@ -178,8 +178,8 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/authoring.py:816
-        shows: Builder holds skills:edit, so the proposed new skill is counted.
+      - ref: backend/app/services/authoring.py:825
+        shows: Builder holds skills:create, so the proposed new skill is counted.
   - id: M-EVL-011
     principal: P-MEMBER
     resource: improvement session on an agent P-BUILDER owns, dataset org-visible
@@ -520,9 +520,9 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:524
+      - ref: backend/app/services/dataset.py:523
         shows: The edit scope is passed to the repository when editable is asked.
-      - ref: backend/app/repositories/_visibility.py:85
+      - ref: backend/app/repositories/_visibility.py:90
         shows: reached_by_scope keeps only rows the OWN scope reaches, so P-OWNER's row is left out.
   - id: M-EVL-031
     principal: P-BUILDER
@@ -538,7 +538,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:524
+      - ref: backend/app/services/dataset.py:523
         shows: Builder's SHARED edit scope reaches org-visible rows, so the dataset is listed.
   - id: M-EVL-032
     principal: P-VIEWER

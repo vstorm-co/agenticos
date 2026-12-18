@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 84c19c4904
+  commit: 218e75332a
   scope: 'Published pages: who may edit, confirm data, change the owner and read which version; public links; a departed page owner'
   prefix: ART
 # Read README.md before adding a case.
@@ -21,9 +21,9 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:2722
+      - ref: backend/app/services/artifact.py:2725
         shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
-      - ref: backend/app/repositories/artifact.py:182
+      - ref: backend/app/repositories/artifact.py:183
         shows: Without see_all only own, organization-visible or granted rows are listed; no TEAM arm.
       - ref: backend/app/api/routes/v1/artifacts.py:112
         shows: The list route delegates to ArtifactService.list_readable.
@@ -42,9 +42,9 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:2722
+      - ref: backend/app/services/artifact.py:2725
         shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
-      - ref: backend/app/repositories/artifact.py:182
+      - ref: backend/app/repositories/artifact.py:183
         shows: Without see_all only own, organization-visible or granted rows are listed; no TEAM arm.
       - ref: backend/app/api/routes/v1/artifacts.py:112
         shows: The list route delegates to ArtifactService.list_readable.
@@ -63,9 +63,9 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:2722
+      - ref: backend/app/services/artifact.py:2725
         shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
-      - ref: backend/app/repositories/artifact.py:182
+      - ref: backend/app/repositories/artifact.py:183
         shows: Without see_all only own, organization-visible or granted rows are listed; no TEAM arm.
       - ref: backend/app/api/routes/v1/artifacts.py:112
         shows: The list route delegates to ArtifactService.list_readable.
@@ -84,9 +84,9 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:2722
+      - ref: backend/app/services/artifact.py:2725
         shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
-      - ref: backend/app/repositories/artifact.py:182
+      - ref: backend/app/repositories/artifact.py:183
         shows: Without see_all only own, organization-visible or granted rows are listed; no TEAM arm.
       - ref: backend/app/api/routes/v1/artifacts.py:112
         shows: The list route delegates to ArtifactService.list_readable.
@@ -106,9 +106,9 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:2722
+      - ref: backend/app/services/artifact.py:2725
         shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
-      - ref: backend/app/repositories/artifact.py:182
+      - ref: backend/app/repositories/artifact.py:183
         shows: Without see_all only own, organization-visible or granted rows are listed; no TEAM arm.
       - ref: backend/app/api/routes/v1/artifacts.py:112
         shows: The list route delegates to ArtifactService.list_readable.
@@ -128,9 +128,9 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:2722
+      - ref: backend/app/services/artifact.py:2725
         shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
-      - ref: backend/app/repositories/artifact.py:182
+      - ref: backend/app/repositories/artifact.py:183
         shows: Without see_all only own, organization-visible or granted rows are listed; no TEAM arm.
       - ref: backend/app/api/routes/v1/artifacts.py:112
         shows: The list route delegates to ArtifactService.list_readable.
@@ -149,9 +149,9 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:2722
+      - ref: backend/app/services/artifact.py:2725
         shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
-      - ref: backend/app/repositories/artifact.py:182
+      - ref: backend/app/repositories/artifact.py:183
         shows: Without see_all only own, organization-visible or granted rows are listed; no TEAM arm.
       - ref: backend/app/api/routes/v1/artifacts.py:112
         shows: The list route delegates to ArtifactService.list_readable.
@@ -170,9 +170,9 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:2722
+      - ref: backend/app/services/artifact.py:2725
         shows: 'list_readable asks _visibility: see_all only when the view scope reaches ALL, else the ids granted.'
-      - ref: backend/app/repositories/artifact.py:182
+      - ref: backend/app/repositories/artifact.py:183
         shows: Without see_all only own, organization-visible or granted rows are listed; no TEAM arm.
       - ref: backend/app/api/routes/v1/artifacts.py:112
         shows: The list route delegates to ArtifactService.list_readable.
@@ -192,11 +192,11 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:2745
+      - ref: backend/app/services/artifact.py:2748
         shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
-      - ref: backend/app/repositories/artifact.py:171
+      - ref: backend/app/repositories/artifact.py:172
         shows: Archived pages are listed only where archived_reach admits them.
-      - ref: backend/app/repositories/artifact.py:139
+      - ref: backend/app/repositories/artifact.py:140
         shows: '_editable: scope ALL reaches every archived page.'
   - id: M-ART-010
     principal: P-MEMBER
@@ -214,11 +214,11 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:2745
+      - ref: backend/app/services/artifact.py:2748
         shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
-      - ref: backend/app/repositories/artifact.py:171
+      - ref: backend/app/repositories/artifact.py:172
         shows: Archived pages are listed only where archived_reach admits them.
-      - ref: backend/app/repositories/artifact.py:139
+      - ref: backend/app/repositories/artifact.py:140
         shows: '_editable: scope ALL reaches every archived page.'
   - id: M-ART-011
     principal: P-MEMBER
@@ -235,11 +235,11 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:2745
+      - ref: backend/app/services/artifact.py:2748
         shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
-      - ref: backend/app/repositories/artifact.py:171
+      - ref: backend/app/repositories/artifact.py:172
         shows: Archived pages are listed only where archived_reach admits them.
-      - ref: backend/app/repositories/artifact.py:139
+      - ref: backend/app/repositories/artifact.py:140
         shows: '_editable: scope ALL reaches every archived page.'
   - id: M-ART-012
     principal: P-BUILDER
@@ -257,11 +257,11 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:2745
+      - ref: backend/app/services/artifact.py:2748
         shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
-      - ref: backend/app/repositories/artifact.py:171
+      - ref: backend/app/repositories/artifact.py:172
         shows: Archived pages are listed only where archived_reach admits them.
-      - ref: backend/app/repositories/artifact.py:139
+      - ref: backend/app/repositories/artifact.py:140
         shows: '_editable: scope ALL reaches every archived page.'
   - id: M-ART-013
     principal: P-BUILDER
@@ -279,11 +279,11 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:2745
+      - ref: backend/app/services/artifact.py:2748
         shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
-      - ref: backend/app/repositories/artifact.py:171
+      - ref: backend/app/repositories/artifact.py:172
         shows: Archived pages are listed only where archived_reach admits them.
-      - ref: backend/app/repositories/artifact.py:139
+      - ref: backend/app/repositories/artifact.py:140
         shows: '_editable: scope ALL reaches every archived page.'
   - id: M-ART-014
     principal: P-ADMIN
@@ -300,11 +300,11 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:2745
+      - ref: backend/app/services/artifact.py:2748
         shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
-      - ref: backend/app/repositories/artifact.py:171
+      - ref: backend/app/repositories/artifact.py:172
         shows: Archived pages are listed only where archived_reach admits them.
-      - ref: backend/app/repositories/artifact.py:139
+      - ref: backend/app/repositories/artifact.py:140
         shows: '_editable: scope ALL reaches every archived page.'
   - id: M-ART-015
     principal: P-OPERATOR
@@ -322,11 +322,11 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:2745
+      - ref: backend/app/services/artifact.py:2748
         shows: list_readable passes the caller's artifacts:edit scope as edit_scope.
-      - ref: backend/app/repositories/artifact.py:171
+      - ref: backend/app/repositories/artifact.py:172
         shows: Archived pages are listed only where archived_reach admits them.
-      - ref: backend/app/repositories/artifact.py:139
+      - ref: backend/app/repositories/artifact.py:140
         shows: '_editable: scope ALL reaches every archived page.'
   - id: M-ART-016
     principal: P-MEMBER
@@ -347,7 +347,7 @@ entries:
         shows: A key or impersonated caller is refused first.
       - ref: backend/app/services/artifact_ownership.py:55
         shows: The owner or artifacts:edit at scope ALL pass; a grant never does.
-      - ref: backend/app/services/artifact.py:3726
+      - ref: backend/app/services/artifact.py:3729
         shows: ArtifactService.change_owner holds the caller to require_may_change_owner after get.
   - id: M-ART-017
     principal: P-ADMIN
@@ -368,7 +368,7 @@ entries:
         shows: A key or impersonated caller is refused first.
       - ref: backend/app/services/artifact_ownership.py:55
         shows: The owner or artifacts:edit at scope ALL pass; a grant never does.
-      - ref: backend/app/services/artifact.py:3726
+      - ref: backend/app/services/artifact.py:3729
         shows: ArtifactService.change_owner holds the caller to require_may_change_owner after get.
   - id: M-ART-018
     principal: P-BUILDER
@@ -390,7 +390,7 @@ entries:
         shows: A key or impersonated caller is refused first.
       - ref: backend/app/services/artifact_ownership.py:55
         shows: The owner or artifacts:edit at scope ALL pass; a grant never does.
-      - ref: backend/app/services/artifact.py:3726
+      - ref: backend/app/services/artifact.py:3729
         shows: ArtifactService.change_owner holds the caller to require_may_change_owner after get.
   - id: M-ART-019
     principal: P-MEMBER
@@ -411,7 +411,7 @@ entries:
         shows: A key or impersonated caller is refused first.
       - ref: backend/app/services/artifact_ownership.py:55
         shows: The owner or artifacts:edit at scope ALL pass; a grant never does.
-      - ref: backend/app/services/artifact.py:3726
+      - ref: backend/app/services/artifact.py:3729
         shows: ArtifactService.change_owner holds the caller to require_may_change_owner after get.
   - id: M-ART-020
     principal: P-KEY-FULL
@@ -433,7 +433,7 @@ entries:
         shows: A key or impersonated caller is refused first.
       - ref: backend/app/services/artifact_ownership.py:55
         shows: The owner or artifacts:edit at scope ALL pass; a grant never does.
-      - ref: backend/app/services/artifact.py:3726
+      - ref: backend/app/services/artifact.py:3729
         shows: ArtifactService.change_owner holds the caller to require_may_change_owner after get.
   - id: M-ART-021
     principal: P-IMPERSONATED
@@ -454,7 +454,7 @@ entries:
         shows: A key or impersonated caller is refused first.
       - ref: backend/app/services/artifact_ownership.py:55
         shows: The owner or artifacts:edit at scope ALL pass; a grant never does.
-      - ref: backend/app/services/artifact.py:3726
+      - ref: backend/app/services/artifact.py:3729
         shows: ArtifactService.change_owner holds the caller to require_may_change_owner after get.
   - id: M-ART-022
     principal: P-ADMIN
@@ -476,7 +476,7 @@ entries:
         shows: A key or impersonated caller is refused first.
       - ref: backend/app/services/artifact_ownership.py:55
         shows: The owner or artifacts:edit at scope ALL pass; a grant never does.
-      - ref: backend/app/services/artifact.py:3726
+      - ref: backend/app/services/artifact.py:3729
         shows: ArtifactService.change_owner holds the caller to require_may_change_owner after get.
   - id: M-ART-023
     principal: P-MEMBER
@@ -497,7 +497,7 @@ entries:
         shows: may_confirm refuses a key or an impersonated caller first.
       - ref: backend/app/services/artifact_consent.py:169
         shows: The owner or artifacts:edit at scope ALL may confirm; an edit grant does not.
-      - ref: backend/app/services/artifact.py:3536
+      - ref: backend/app/services/artifact.py:3539
         shows: confirm_data holds the caller to may_confirm right after get.
   - id: M-ART-024
     principal: P-ADMIN
@@ -518,7 +518,7 @@ entries:
         shows: may_confirm refuses a key or an impersonated caller first.
       - ref: backend/app/services/artifact_consent.py:169
         shows: The owner or artifacts:edit at scope ALL may confirm; an edit grant does not.
-      - ref: backend/app/services/artifact.py:3536
+      - ref: backend/app/services/artifact.py:3539
         shows: confirm_data holds the caller to may_confirm right after get.
   - id: M-ART-025
     principal: P-BUILDER
@@ -539,7 +539,7 @@ entries:
         shows: may_confirm refuses a key or an impersonated caller first.
       - ref: backend/app/services/artifact_consent.py:169
         shows: The owner or artifacts:edit at scope ALL may confirm; an edit grant does not.
-      - ref: backend/app/services/artifact.py:3536
+      - ref: backend/app/services/artifact.py:3539
         shows: confirm_data holds the caller to may_confirm right after get.
   - id: M-ART-026
     principal: P-KEY-FULL
@@ -560,7 +560,7 @@ entries:
         shows: may_confirm refuses a key or an impersonated caller first.
       - ref: backend/app/services/artifact_consent.py:169
         shows: The owner or artifacts:edit at scope ALL may confirm; an edit grant does not.
-      - ref: backend/app/services/artifact.py:3536
+      - ref: backend/app/services/artifact.py:3539
         shows: confirm_data holds the caller to may_confirm right after get.
   - id: M-ART-027
     principal: P-IMPERSONATED
@@ -581,7 +581,7 @@ entries:
         shows: may_confirm refuses a key or an impersonated caller first.
       - ref: backend/app/services/artifact_consent.py:169
         shows: The owner or artifacts:edit at scope ALL may confirm; an edit grant does not.
-      - ref: backend/app/services/artifact.py:3536
+      - ref: backend/app/services/artifact.py:3539
         shows: confirm_data holds the caller to may_confirm right after get.
   - id: M-ART-028
     principal: P-MEMBER
@@ -598,9 +598,9 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:3674
+      - ref: backend/app/services/artifact.py:3677
         shows: Turning on needs the owner as themselves.
-      - ref: backend/app/services/artifact.py:3679
+      - ref: backend/app/services/artifact.py:3682
         shows: Turning off needs the owner or artifacts:edit at scope ALL.
       - ref: backend/app/api/routes/v1/artifacts.py:376
         shows: The route delegates to ArtifactService.set_auto_consent.
@@ -620,9 +620,9 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:3674
+      - ref: backend/app/services/artifact.py:3677
         shows: Turning on needs the owner as themselves.
-      - ref: backend/app/services/artifact.py:3679
+      - ref: backend/app/services/artifact.py:3682
         shows: Turning off needs the owner or artifacts:edit at scope ALL.
       - ref: backend/app/api/routes/v1/artifacts.py:376
         shows: The route delegates to ArtifactService.set_auto_consent.
@@ -641,9 +641,9 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:3674
+      - ref: backend/app/services/artifact.py:3677
         shows: Turning on needs the owner as themselves.
-      - ref: backend/app/services/artifact.py:3679
+      - ref: backend/app/services/artifact.py:3682
         shows: Turning off needs the owner or artifacts:edit at scope ALL.
       - ref: backend/app/api/routes/v1/artifacts.py:376
         shows: The route delegates to ArtifactService.set_auto_consent.
@@ -662,9 +662,9 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:3674
+      - ref: backend/app/services/artifact.py:3677
         shows: Turning on needs the owner as themselves.
-      - ref: backend/app/services/artifact.py:3679
+      - ref: backend/app/services/artifact.py:3682
         shows: Turning off needs the owner or artifacts:edit at scope ALL.
       - ref: backend/app/api/routes/v1/artifacts.py:376
         shows: The route delegates to ArtifactService.set_auto_consent.
@@ -683,9 +683,9 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:3674
+      - ref: backend/app/services/artifact.py:3677
         shows: Turning on needs the owner as themselves.
-      - ref: backend/app/services/artifact.py:3679
+      - ref: backend/app/services/artifact.py:3682
         shows: Turning off needs the owner or artifacts:edit at scope ALL.
       - ref: backend/app/api/routes/v1/artifacts.py:376
         shows: The route delegates to ArtifactService.set_auto_consent.
@@ -704,9 +704,9 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:3674
+      - ref: backend/app/services/artifact.py:3677
         shows: Turning on needs the owner as themselves.
-      - ref: backend/app/services/artifact.py:3679
+      - ref: backend/app/services/artifact.py:3682
         shows: Turning off needs the owner or artifacts:edit at scope ALL.
       - ref: backend/app/api/routes/v1/artifacts.py:376
         shows: The route delegates to ArtifactService.set_auto_consent.
@@ -726,9 +726,9 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact.py:3674
+      - ref: backend/app/services/artifact.py:3677
         shows: Turning on needs the owner as themselves.
-      - ref: backend/app/services/artifact.py:3679
+      - ref: backend/app/services/artifact.py:3682
         shows: Turning off needs the owner or artifacts:edit at scope ALL.
       - ref: backend/app/api/routes/v1/artifacts.py:376
         shows: The route delegates to ArtifactService.set_auto_consent.
@@ -751,7 +751,7 @@ entries:
         shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
       - ref: backend/app/services/artifact_consent.py:261
         shows: 'served_many: the listing form decides on reads_every_table alone.'
-      - ref: backend/app/services/artifact.py:2756
+      - ref: backend/app/services/artifact.py:2759
         shows: list_readable reads each page's version through served_many.
   - id: M-ART-036
     principal: P-MEMBER
@@ -773,7 +773,7 @@ entries:
         shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
       - ref: backend/app/services/artifact_consent.py:261
         shows: 'served_many: the listing form decides on reads_every_table alone.'
-      - ref: backend/app/services/artifact.py:2756
+      - ref: backend/app/services/artifact.py:2759
         shows: list_readable reads each page's version through served_many.
   - id: M-ART-037
     principal: P-OPERATOR
@@ -795,7 +795,7 @@ entries:
         shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
       - ref: backend/app/services/artifact_consent.py:261
         shows: 'served_many: the listing form decides on reads_every_table alone.'
-      - ref: backend/app/services/artifact.py:2756
+      - ref: backend/app/services/artifact.py:2759
         shows: list_readable reads each page's version through served_many.
   - id: M-ART-038
     principal: P-MEMBER
@@ -817,7 +817,7 @@ entries:
         shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
       - ref: backend/app/services/artifact_consent.py:261
         shows: 'served_many: the listing form decides on reads_every_table alone.'
-      - ref: backend/app/services/artifact.py:2756
+      - ref: backend/app/services/artifact.py:2759
         shows: list_readable reads each page's version through served_many.
   - id: M-ART-039
     principal: P-VIEWER
@@ -839,7 +839,7 @@ entries:
         shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
       - ref: backend/app/services/artifact_consent.py:261
         shows: 'served_many: the listing form decides on reads_every_table alone.'
-      - ref: backend/app/services/artifact.py:2756
+      - ref: backend/app/services/artifact.py:2759
         shows: list_readable reads each page's version through served_many.
   - id: M-ART-040
     principal: P-OPERATOR
@@ -860,7 +860,7 @@ entries:
         shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
       - ref: backend/app/services/artifact_consent.py:261
         shows: 'served_many: the listing form decides on reads_every_table alone.'
-      - ref: backend/app/services/artifact.py:2756
+      - ref: backend/app/services/artifact.py:2759
         shows: list_readable reads each page's version through served_many.
   - id: M-ART-041
     principal: P-MEMBER
@@ -882,7 +882,7 @@ entries:
         shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
       - ref: backend/app/services/artifact_consent.py:261
         shows: 'served_many: the listing form decides on reads_every_table alone.'
-      - ref: backend/app/services/artifact.py:2756
+      - ref: backend/app/services/artifact.py:2759
         shows: list_readable reads each page's version through served_many.
   - id: M-ART-042
     principal: P-KEY-OPERATOR-NARROW
@@ -948,7 +948,7 @@ entries:
     evidence:
       - ref: backend/app/services/artifact.py:1814
         shows: "A reader who is not an active member is listed nothing."
-      - ref: backend/app/services/artifact.py:2119
+      - ref: backend/app/services/artifact.py:2122
         shows: "_may reads the membership before the owner check."
   - id: M-ART-045
     principal: P-REMOVED-MIDRUN
