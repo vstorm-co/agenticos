@@ -63,6 +63,8 @@ Before saving a Slack trigger, watch or knowledge source, AgenticOS checks histo
 
 Google products: Gmail (search/read, labels, draft/send), Calendar (events and free/busy), Drive (search, metadata, read/upload/copy), Docs, Sheets and Slides (read/create/update). Sheets includes range reads, append and cell updates.
 
+For long threads, call `gmail_read_thread` with `format=metadata`, `metadataHeaders=From,Subject` and `fields=messages(id,payload/headers)` in `query`. Then call `gmail_read_message` for one ID. Both reads support `minimal`, `metadata` and `full` (default). Use comma-separated header names only with `metadata`.
+
 Microsoft products: Outlook mail, Calendar, OneDrive/SharePoint files, Excel and Word documents, and Teams chats/channels. Slack offers search, my mentions, history/threads, channels/users, lookup, posting/replies, DMs and reactions. IMAP offers search and message reads without marking them seen.
 
 Choose **personal** to use the accounts of the person talking to the agent. The capability does not ask its author for user account names. Existing name filters in saved specs remain visible and can be explicitly removed. Personal tools require a private conversation nobody else reads and current organization membership: a room, a project chat, a chat shared for editing, an answer to a record comment and an agent filling a table column never reach them; the agent never borrows another member’s or its publisher’s account.

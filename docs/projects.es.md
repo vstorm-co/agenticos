@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "bce3c3e0a419"
+source_sha: "48a5440b0ad2"
 ---
 
 # Proyectos { #projects }
@@ -464,9 +464,13 @@ Un proyecto abre **Chats** por defecto; un enlace a una pestaña concreta sigue 
 
 ## Copiar un proyecto { #copy-a-project }
 
-Abra un proyecto y seleccione **Exportar**. Elija las definiciones vinculadas. Para copiar archivos, elija ZIP y seleccione cada archivo. Revise primero el contenido porque puede incluir información privada.
+Abra un proyecto y seleccione **Exportar**. Elija las definiciones vinculadas. Elija ZIP y seleccione hasta 500 archivos y carpetas. Seleccione una carpeta como `reports/` para conservarla aunque esté vacía. Seleccione sus archivos por separado. La API acepta las mismas rutas en `project_paths`. Revise primero el contenido porque puede incluir información privada.
 
-En **Proyectos**, seleccione **Importar** y revise cada asignación. La copia es privada y usa archivos almacenados. Los agentes y flujos de trabajo nuevos quedan como borradores. Puede copiar las aplicaciones y tablas compatibles, vincular las existentes u omitirlas. Las copias de las aplicaciones son privadas. Para activar las acciones y consultas, revise y restaure la versión con los vínculos. Los permisos, las credenciales, la configuración del entorno aislado y el historial de ejecuciones se quedan en el proyecto original.
+En **Proyectos**, seleccione **Importar** y revise cada asignación. La copia es privada y usa archivos almacenados. Los agentes y flujos de trabajo nuevos quedan como borradores. Puede copiar las aplicaciones y tablas compatibles, vincular las existentes u omitirlas. Las copias de las aplicaciones son privadas. Para activar las acciones y consultas, revise y restaure la versión con los vínculos. Los permisos, las credenciales y el historial de ejecuciones se quedan en el proyecto original.
+
+Con permiso para ver conexiones, puede asignar un destino al entorno aislado de origen. La importación mantiene los archivos en el almacenamiento. Revise después el destino sugerido y confirme la transferencia de archivos. Compruebe el entorno de ejecución en los ajustes del proyecto. Los clientes de la API usan el identificador de `reused` en una solicitud independiente a `POST /projects/{project_id}/workspace-move`.
+
+Para recuperar un agente o flujo, elige **Restaurar un borrador existente** después de importar. Elige la copia privada y un destino que puedas editar. Confirma su nombre para sustituir todos los cambios sin publicar. Quienes tengan acceso al borrador podrán ver el resultado. Las versiones publicadas, los ajustes del flujo y los permisos se mantienen. Revisa las dependencias reasignadas antes de publicar. Los clientes de la API leen el borrador importado y envían su grafo a `PATCH /workflows/{id}/draft` o su especificación con el nombre y la descripción del destino a `PUT /agents/{id}/draft`. En ambos casos envía la `expected_revision` del destino. Si otra persona ha guardado cambios, revisa el nuevo borrador antes de volver a intentarlo.
 
 Active la opción de versiones publicadas para exportar las configuraciones de agentes y los grafos de flujos publicados. El proyecto conserva su configuración actual. Si inicia la exportación desde un agente o flujo, publíquelo primero.
 

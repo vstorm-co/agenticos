@@ -10,6 +10,7 @@ agent run.
 import json
 import re
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -347,6 +348,7 @@ class TestProviderCatalog:
             ("requesty", "https://router.requesty.ai/v1/"),
             ("atlara", "https://api.atlara.ai/v1/"),
             ("straitly", "https://api.straitly.ai/v1/"),
+            ("bf16", "https://api.bf16.ai/v1/"),
             ("chutes", "https://llm.chutes.ai/v1/"),
             ("synthetic", "https://api.synthetic.new/openai/v1/"),
         ],
@@ -362,7 +364,7 @@ class TestProviderCatalog:
         model = build_model(
             ResolvedCredential(provider=provider, secret=ApiKeySecret(api_key="plan-key")), "m"
         )
-        if provider in {"martllm", "requesty", "atlara", "straitly"}:
+        if provider in {"martllm", "requesty", "atlara", "straitly", "bf16"}:
             assert isinstance(model, PriceRequiredModel)
             model = model.wrapped
         assert isinstance(model, OpenAIChatModel)
@@ -376,7 +378,7 @@ class TestProviderCatalog:
             ),
             "m",
         )
-        if provider in {"martllm", "requesty", "atlara", "straitly"}:
+        if provider in {"martllm", "requesty", "atlara", "straitly", "bf16"}:
             assert isinstance(regional, PriceRequiredModel)
             regional = regional.wrapped
         assert isinstance(regional, OpenAIChatModel)
@@ -1815,6 +1817,51 @@ class TestASignInIsItsOwnersAlone:
             patch.object(VaultCodexCredentials, "visible_to", AsyncMock(return_value=sees)),
         ):
             return await ModelProfileService(_db()).resolve(ctx or _ctx())
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("visibility", "owned", "allowed"),
+        [
+            ("org", False, True),
+            ("org", True, False),
+            ("private", True, False),
+            ("team", False, False),
+        ],
+    )
+    async def test_only_organization_codex_models_allow_unattended_spend(
+        self, visibility: str, owned: bool, allowed: bool
+    ) -> None:
+        ctx = _ctx()
+        secret = _vault_secret(ctx, purpose="openai_codex", value=codex_secret())
+        secret.kind = SecretKind.OPENAI_CODEX.value
+        secret.visibility = visibility
+        secret.owner_user_id = ctx.user_id if owned else None
+        profile = _profile(ctx, secret, provider="openai_codex")
+        service = ModelProfileService(_db())
+        with patch(
+            "app.services.model_profile.organization_secret_repo.get",
+            AsyncMock(return_value=secret),
+        ):
+            credential = await service.resolve_credential(ctx.organization_id, profile)
+        spec = self._spec(credential, credential, self._sign_in())
+        for caller in (
+            replace(ctx, api_key_id=uuid.uuid4()),
+            replace(ctx, subject_is_publisher_fallback=True),
+        ):
+            if allowed:
+                resolved = await self._resolve(spec, sees=False, ctx=caller)
+                assert [item.credential for item in resolved.fallbacks] == [credential]
+            else:
+                with pytest.raises(AuthorizationError):
+                    await self._resolve(spec, sees=True, ctx=caller)
+        with patch.object(ModelProfileService, "_resolve_in", AsyncMock(return_value=spec)):
+            if allowed:
+                resolved = await service.resolve_for_organization(ctx.organization_id)
+                assert [item.credential for item in resolved.fallbacks] == [credential]
+            else:
+                with pytest.raises(BadRequestError):
+                    await service.resolve_for_organization(ctx.organization_id)
 
     @pytest.mark.anyio
     async def test_its_owner_runs_on_it(self):

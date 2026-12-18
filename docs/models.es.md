@@ -1,5 +1,5 @@
 ---
-source_sha: "38f6b04ea0b2"
+source_sha: "b1f3d51f00cb"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -441,6 +441,7 @@ Los providers estándar usan la inferencia de modelos y providers de Pydantic AI
 | Requesty | `requesty` | clave de API | ✓ |
 | Atlara | `atlara` | clave de API | ✓ |
 | Straitly | `straitly` | clave de API | ✓ |
+| bf16.ai | `bf16` | clave de API | ✓ |
 | Mistral | `mistral` | clave de API | |
 | MiniMax | `minimax` | clave de API | ✓ |
 | Kimi Code (plan) | `kimi_code` | clave de API | ✓ |
@@ -486,7 +487,7 @@ Una clave de plan no es intercambiable con la clave de API facturada por uso del
 
 OpenCode Go está destinado al tráfico típico de agentes de programación. Estos encabezados de enrutamiento no cambian el uso permitido de la suscripción; un perfil Go no ofrece inferencia de uso general sin restricciones.
 
-**Más cuentas compatibles con OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, Chutes y Synthetic usan la clave de la consola de cada servicio. Un Endpoint vacío usa el predeterminado de abajo, y la lista de modelos procede del catálogo de la clave. Las suscripciones de Nous Portal, Chutes y Synthetic se tratan sin precio. AgenticOS calcula el coste de los créditos de Cline y del uso de Inception cuando conoce el precio del modelo.
+**Más cuentas compatibles con OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Chutes y Synthetic usan la clave de la consola de cada servicio. Un Endpoint vacío usa el predeterminado de abajo, y la lista de modelos procede del catálogo de la clave. Las suscripciones de Nous Portal, Chutes y Synthetic se tratan sin precio. AgenticOS calcula el coste de los créditos de Cline y del uso de Inception cuando conoce el precio del modelo.
 
 | Provider | Endpoint predeterminado |
 |---|---|
@@ -497,6 +498,7 @@ OpenCode Go está destinado al tráfico típico de agentes de programación. Est
 | Requesty | `https://router.requesty.ai/v1` |
 | Atlara | `https://api.atlara.ai/v1` |
 | Straitly | `https://api.straitly.ai/v1` |
+| bf16.ai | `https://api.bf16.ai/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -507,6 +509,8 @@ OpenCode Go está destinado al tráfico típico de agentes de programación. Est
 **Precios de Atlara.** Atlara puede cobrar una tarifa distinta a la del proveedor del modelo, y su lista de modelos no incluye precios. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en Atlara quedan sin calcular. Consulta los [modelos de Atlara](https://atlara.ai/models).
 
 **Precios de Straitly.** Straitly cobra sus propias tarifas por token, que pueden ser distintas de las del proveedor del modelo. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en Straitly quedan sin calcular. Consulta los [precios de Straitly](https://straitly.ai/pricing).
+
+**Precios de bf16.ai.** bf16.ai cobra sus propias tarifas por token, que pueden ser distintas de las del proveedor del modelo, y los alias de enrutamiento como `bf16/auto` eligen un modelo por solicitud. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en bf16.ai quedan sin calcular. Consulta los [precios de bf16.ai](https://bf16.ai/pricing) y la [documentación de bf16.ai](https://bf16.ai/docs).
 
 **Precios de MartLLM.** Las tarifas del mercado dependen de la ruta. AgenticOS no calcula una factura a partir del precio del fabricante ni del promedio móvil del catálogo. Configura precios de tokens propios en el perfil para ejecuciones con un límite en dólares; sin ellos se permiten ejecuciones sin límite y su coste queda sin precio. Estos precios son tu política contable, no una factura confirmada del mercado. Consulta [la facturación y los límites de precio de MartLLM](https://martllm.com/docs/pricing).
 
@@ -714,24 +718,16 @@ el secreto, que vuelve a iniciar sesión sin cambiar su id.
     - **No es el `auth.json` de la CLI de Codex.** Ese archivo guarda la
       concesión propia de la CLI. Los refresh tokens son de un solo uso, así que
       cualquiera de los dos que renovara primero cerraría la sesión del otro.
-    - **No es una credencial de la organización.** Un secreto se crea privado por
-      defecto, y un modelo sobre él solo funciona para quien puede ver ese inicio de
-      sesión en el vault y pregunta él mismo. Para cualquier otro - un visitante de
-      una página pública o un embed, quien llama con una clave API - y para el
-      trabajo en segundo plano como describir las imágenes de un documento, el
-      modelo se rechaza y un fallback sobre él se omite.
-    - **No cualquiera puede publicar sobre él.** Publicar, hacer rollback a o
-      promover una versión de un agente se rechaza para quien no puede ver el
-      inicio de sesión en el vault cuando funciona sobre él un modelo al que
-      llegan sus runs: el modelo del agente, el de un revisor, el de un
-      especialista inline o el de una capability activada, el modelo de un
-      [delegado que fija](reference/capabilities.md#delegation) y de lo que ese
-      delegado alcanza a su vez, o uno de los tres primeros fallbacks de
-      cualquiera de ellos. Pueden hacerlo el dueño del inicio de sesión, los
-      owners y admins, y cualquiera con quien se haya compartido. Una clave de
-      API no puede, vea lo que vea quien la emitió, porque un run con una clave
-      nunca gasta un inicio de sesión. Una versión publicada antes sobre él
-      sigue funcionando.
+    - **Revisa la visibilidad en Vault.** Solo un secreto `openai_codex`
+      visible para toda la organización y sin propietario individual permite
+      usar la suscripción en canales abiertos, por API y MCP, en ejecuciones
+      públicas y en segundo plano. También se aplica a los modelos alternativos.
+      Revisa los secretos compartidos antes de actualizar. Mantén privados los accesos personales.
+    - **La publicación comprueba cada modelo.** Los accesos privados y de equipo
+      requieren una persona autenticada que pueda ver el secreto. Una clave API
+      no hereda ese permiso. Se aplica a restauraciones, promociones, revisores,
+      especialistas, capacidades, delegados fijados y las tres primeras alternativas.
+      El agente de programación sigue comprobando el acceso personal antes de entregar las credenciales a Codex.
     - **No se ofrece a un especialista que invente el modelo.** Con
       [`allow_dynamic`](reference/capabilities.md#delegation) el modelo de un run
       puede elegir el modelo de un especialista entre los perfiles de la
@@ -807,7 +803,7 @@ Los endpoints de catálogo ofrecen las listas actuales de modelos de estos provi
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Las formas de la respuesta no coinciden — el array está en `data`, en `models` o
 en la raíz del documento; el id es `id`, `name` o `model`; Gemini lo prefija con

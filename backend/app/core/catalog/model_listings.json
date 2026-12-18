@@ -281,6 +281,16 @@
     "auth_header": "Authorization",
     "auth_template": "Bearer {key}"
   },
+  "bf16": {
+    "url": "https://api.bf16.ai/v1/models",
+    "array_path": "data",
+    "id_field": "id",
+    "name_field": "name",
+    "context_field": "context_length",
+    "modalities_path": "output_modalities",
+    "auth_header": "Authorization",
+    "auth_template": "Bearer {key}"
+  },
   "chutes": {
     "url": "https://llm.chutes.ai/v1/models",
     "array_path": "data",

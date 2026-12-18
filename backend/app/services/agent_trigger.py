@@ -262,7 +262,9 @@ class EventFireDecision:
             event_context=(
                 event_prompt.render(trigger.prompt, payload)
                 if template
-                else trigger_events.render_context(trigger.event_source, payload=payload)
+                else trigger_events.render_context(
+                    trigger.event_source, payload=payload, config=trigger.event_config
+                )
             ),
             organization_id=trigger.organization_id,
             event_prompt_key=event_prompt.fingerprint(trigger.prompt, enabled=template),

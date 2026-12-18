@@ -341,12 +341,15 @@ def event_matches(
     return True
 
 
-def render_context(source: str, *, payload: Mapping[str, Any]) -> str:
+def render_context(
+    source: str, *, payload: Mapping[str, Any], config: Mapping[str, object] | None = None
+) -> str:
     """The event, rendered to the block appended to the trigger's prompt."""
     if source == EventSource.GITHUB.value:
         return _github_context(payload)
     if source == EventSource.GMAIL.value:
-        return clean_text(_gmail_context(payload))
+        limit = GmailTriggerConfig.model_validate(config or {}).body_limit
+        return clean_text(_gmail_context(payload, limit))
     if source == EventSource.OUTLOOK.value:
         return clean_text(_outlook_context(payload))
     if source == EventSource.HUBSPOT.value:
@@ -546,7 +549,7 @@ def _outlook_matches(payload: Mapping[str, Any], config: Mapping[str, Any]) -> b
     return parsed.category.casefold() in categories
 
 
-def _clip(text: str) -> str:
+def _clip(text: str, limit: int = _CONTEXT_LIMIT) -> str:
     """A free-text field, truncated so one paste cannot dominate the run's message.
 
     A GitHub issue body runs to 65,536 characters and its author is anyone who can
@@ -555,8 +558,8 @@ def _clip(text: str) -> str:
     but the cap keeps a single delivery from filling the fired run's prompt with
     text nobody chose to send - the same reason the generic webhook is clipped.
     """
-    if len(text) > _CONTEXT_LIMIT:
-        return text[:_CONTEXT_LIMIT] + "\n… (truncated)"
+    if len(text) > limit:
+        return text[:limit] + "\n… (truncated)"
     return text
 
 
@@ -639,14 +642,14 @@ def _thread_lines(payload: Mapping[str, Any]) -> list[str]:
     return lines
 
 
-def _gmail_context(payload: Mapping[str, Any]) -> str:
+def _gmail_context(payload: Mapping[str, Any], limit: int) -> str:
     lines = [
         "An email arrived.",
         f"From: {payload.get('from', '')}",
         f"Subject: {payload.get('subject', '')}",
         *_thread_lines(payload),
     ]
-    body = _clip(str(payload.get("body") or payload.get("text") or ""))
+    body = _clip(str(payload.get("body") or payload.get("text") or ""), limit)
     return ("\n".join(lines) + f"\n\n{body}").strip()
 
 
