@@ -36,7 +36,8 @@ The experiment ran pgtask 0.6.0 through `PGTaskDurability`:
 - with a `FunctionModel`, so no provider was called.
 
 Its code, command and raw output are in [`evals/durable_execution/`](../../evals/durable_execution/README.md). The
-workers used a 5-second lease, so the recovery times below are that lease plus a poll, not production numbers.
+workers used a 5-second lease, so the recovery times below are that lease, a worker restart and a poll, not
+production numbers.
 
 ## The recovery target
 
@@ -115,11 +116,11 @@ really happened.
 | Scenario | Model requests sent (1 / 2 / 3) | Effects | Result | Settled after the death |
 |---|---|---|---|---|
 | Uninterrupted | 1 / 1 / 1 | `lookup` 1, `charge` 1 | `succeeded`, 3 requests in its usage | — |
-| Crash inside request 2, after `lookup` finished | 1 / **2** / 1 | `lookup` 1, `charge` 1 | `succeeded`, 3 requests in its usage | 5.6 s |
-| Crash after `charge`'s effect, no key | 1 / 1 | `charge` **2** | `succeeded` | 5.3 s |
-| Crash after `charge`'s effect, keyed on `ctx.tool_call_id` | 1 / 1 | `charge` 1 | `succeeded` | 5.1 s |
+| Crash inside request 2, after `lookup` finished | 1 / **2** / 1 | `lookup` 1, `charge` 1 | `succeeded`, 3 requests in its usage | 5.2 s |
+| Crash after `charge`'s effect, no key | 1 / 1 | `charge` **2** | `succeeded` | 6.8 s |
+| Crash after `charge`'s effect, keyed on `ctx.tool_call_id` | 1 / 1 | `charge` 1 | `succeeded` | 6.8 s |
 | Approval wait, worker killed while waiting | 1 / 1 | `refund` 1, asked once | `waiting`, then `succeeded` | — |
-| `lookup` renamed on the restarted worker | 1 / 2 / 1 | `lookup` 1, `charge` 1 | `succeeded`, but the model saw `lookup: retried` | 5.1 s |
+| `lookup` renamed on the restarted worker | 1 / 2 / 1 | `lookup` 1, `charge` 1 | `succeeded`, but the model saw `lookup: retried` | 6.8 s |
 
 **Finished work was not repeated.** The request that finished before the crash and the tool that finished
 before it were replayed from their saved steps. The request the worker died inside was sent again, which is
@@ -154,7 +155,7 @@ the approval run kept 6. pgtask's migration added:
 - 14 tables and 16 views in a `pgtask` schema;
 - its migration ledger as `public._sqlx_migrations`.
 
-Building the probe's worker took 1.9 seconds, most of it importing Pydantic AI.
+Building the probe's worker took 1.6 seconds, most of it importing Pydantic AI.
 
 **What the usage says.** A run that crashed inside request 2 reported 3 requests and the same tokens as the
 uninterrupted one. The provider received 4. A replayed response counts once in the run's usage, and the request
@@ -195,7 +196,7 @@ A deploy would have to drain in-flight runs, or keep the old handler version unt
 - pgtask retries the whole task. Its `attempt` counts claims: each crash in the experiment added one, and so
   did the resume after the approval wait. A run that failed or lost its lease counts against `max_attempts`
   (5 by default); a resume after a wait doesn't.
-- So a run that keeps killing its worker, as one that runs out of memory does, is retried up to 5 times, and
+- So a run that keeps killing its worker, as one that runs out of memory does, runs up to 5 times, and
   each retry sends again the model request it died inside. Retrying a run is safe only because its finished
   steps replay.
 - An error a retry can't fix, such as `UsageLimitExceeded`, is saved and raised again on every attempt; pgtask
