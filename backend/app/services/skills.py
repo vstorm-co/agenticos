@@ -89,7 +89,7 @@ from app.services.access import (
     resolve_access,
     visible_resource_ids,
 )
-from app.services.artifact_scan import scan, skill_parts
+from app.services.artifact_scan import scan_off_loop, skill_parts
 from app.services.console_catalogs import ConsoleCatalogService
 from app.services.resource_usage import (
     SkillBindings,
@@ -1913,7 +1913,7 @@ class SkillService:
             update={
                 "can_edit": can_edit,
                 "forks": forks[skill.id],
-                "scan": scan(
+                "scan": await scan_off_loop(
                     skill_parts(
                         description=skill.description,
                         content=skill.content,

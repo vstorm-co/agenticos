@@ -24,9 +24,10 @@ from app.core.skill_files import (
     validate_skill_metadata,
 )
 from app.db.models.skill_version import SkillVersionSource
+from app.schemas.artifact_scan import ArtifactScanRead
 from app.schemas.skill import SkillCreate
 from app.schemas.skill_package import SkillPackageApplied, SkillPackageFile, SkillPackagePreview
-from app.services.artifact_scan import scan, skill_parts
+from app.services.artifact_scan import ScannedPart, scan_off_loop, skill_parts
 from app.services.skill_library import split_frontmatter
 
 
@@ -44,7 +45,15 @@ class SkillPackage:
     fingerprint: str
     total_bytes: int
 
-    def preview(self) -> SkillPackagePreview:
+    def parts(self) -> list[ScannedPart]:
+        """The package as its reviewer reads it, for the warnings beside the preview."""
+        return skill_parts(
+            description=self.metadata.description,
+            content=self.metadata.content,
+            files=((item.name, item.body.content, item.body.encoding) for item in self.resources),
+        )
+
+    def preview(self, scan: ArtifactScanRead) -> SkillPackagePreview:
         return SkillPackagePreview(
             name=self.metadata.name,
             description=self.metadata.description,
@@ -65,16 +74,7 @@ class SkillPackage:
             max_file_bytes=MAX_SKILL_FILE_BYTES,
             max_package_bytes=MAX_SKILL_PACKAGE_BYTES,
             max_files=MAX_SKILL_PACKAGE_FILES,
-            scan=scan(
-                skill_parts(
-                    description=self.metadata.description,
-                    content=self.metadata.content,
-                    files=(
-                        (item.name, item.body.content, item.body.encoding)
-                        for item in self.resources
-                    ),
-                )
-            ),
+            scan=scan,
         )
 
 
@@ -227,7 +227,7 @@ class SkillPackageService:
         self, ctx: AuthContext, files: Sequence[tuple[str, bytes]], *, archive: bool
     ) -> SkillPackagePreview:
         package = await self._parse(ctx, files, archive=archive)
-        return package.preview()
+        return package.preview(await scan_off_loop(package.parts()))
 
     async def apply(
         self,

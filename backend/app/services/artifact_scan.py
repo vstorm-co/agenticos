@@ -24,6 +24,7 @@ from pathlib import PurePosixPath
 
 from pydantic_ai_harness import ArtifactScanner
 
+from app.core.blocking import run_blocking
 from app.core.skill_files import ResourceEncoding
 from app.schemas.artifact_scan import ArtifactFindingRead, ArtifactScanRead
 
@@ -102,3 +103,12 @@ def scan(parts: Iterable[ScannedPart]) -> ArtifactScanRead:
                 )
             )
     return ArtifactScanRead(findings=findings, complete=complete)
+
+
+async def scan_off_loop(parts: Iterable[ScannedPart]) -> ArtifactScanRead:
+    """`scan` on the blocking pool, so a large source does not stall every other request.
+
+    The parts are read here first: a scan runs on another thread, and a lazily
+    loaded relationship must be reached on the loop that owns its session.
+    """
+    return await run_blocking(scan, list(parts))

@@ -640,14 +640,14 @@ class TestTheReviewersWarning:
         proposal = self._proposal()
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
         seen: list[str] = []
-        real_scan = skill_proposal_module.scan
+        real_scan = skill_proposal_module.scan_off_loop
 
-        def recording(parts):
+        async def recording(parts):
             parts = list(parts)
             seen.extend(part.text for part in parts)
-            return real_scan(parts)
+            return await real_scan(parts)
 
-        monkeypatch.setattr(skill_proposal_module, "scan", recording)
+        monkeypatch.setattr(skill_proposal_module, "scan_off_loop", recording)
         monkeypatch.setattr(
             skill_proposal_module,
             "redact_credentials",

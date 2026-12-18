@@ -44,7 +44,7 @@ from app.schemas.context_proposal import ContextProposalList, ContextProposalRea
 from app.schemas.resource_usage import AgentUsage, ProposalDecision, ReachedAgent
 from app.services import proposal_reach, skill_library
 from app.services.access import CONTEXT, accessible_ids, resolve_access
-from app.services.artifact_scan import ScannedPart, scan
+from app.services.artifact_scan import ScannedPart, scan_off_loop
 from app.services.context import ContextService
 from app.services.dataset import redact_credentials
 from app.services.notifications import NotificationService
@@ -195,7 +195,7 @@ class ContextProposalService:
             self.db, organization_id=ctx.organization_id, kind="context", resource_ids=waiting
         )
         items = [
-            self._read(
+            await self._read(
                 proposal,
                 files[proposal.context_id],
                 used[proposal.context_id],
@@ -216,7 +216,7 @@ class ContextProposalService:
         may_apply = await resolve_access(
             self.db, ctx, file, Perm.CONTEXT_EDIT, resource_type=CONTEXT
         )
-        return self._read(
+        return await self._read(
             proposal,
             file,
             used[file.id],
@@ -236,7 +236,7 @@ class ContextProposalService:
         return await proposal_reach.reached(self.db, ctx, reaches[proposal.context_id])
 
     @staticmethod
-    def _read(
+    async def _read(
         proposal: ContextProposal,
         file: ContextFile,
         used: list[AgentUsage],
@@ -279,7 +279,7 @@ class ContextProposalService:
             revision=proposal.revision,
             reaches=reached[0],
             reaches_hidden=reached[1],
-            scan=scan(
+            scan=await scan_off_loop(
                 [ScannedPart("description", description or ""), ScannedPart("content", content)]
             )
             if warned
@@ -442,7 +442,7 @@ class ContextProposalService:
             },
         )
         used = await agents_using(self.db, ctx, field="context_ids", resource_ids=[file.id])
-        return self._read(proposal, file, used[file.id], ([], 0), may_apply=True)
+        return await self._read(proposal, file, used[file.id], ([], 0), may_apply=True)
 
 
 def _changed(proposal: ContextProposal) -> ConcurrentChangeError:
