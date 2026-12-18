@@ -67,10 +67,11 @@ A managed or self-run Postgres works when it has these:
 - **Migrations run once.** The `migrate` service applies them before the API
   starts. With several hosts, run it from one deploy rather than from each.
 
-After a managed failover, the first request in each process that meets a
-dropped connection fails, and the pool then discards every connection older
-than it. The engines do not ping a connection before using it, because that
-would cost every checkout a round trip.
+The request and vector search engines ping pooled connections at checkout.
+If PostgreSQL is reachable after a managed failover, the pool replaces a
+dropped connection before handing it to the caller and marks older pooled
+connections for replacement on checkout. Work already using a connection
+can still fail if the connection drops.
 
 ### Counting connections { #counting-connections }
 
