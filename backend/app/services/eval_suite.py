@@ -491,11 +491,13 @@ class EvalSuiteService:
                 self.db, agent_id=agent_id, organization_id=org
             ):
                 environments[environment.id] = environment
-        owners = await member_repo.get_emails_for_users(
-            self.db,
-            organization_id=org,
-            user_ids=sorted({suite.owner_user_id for suite in suites if suite.owner_user_id}),
-        )
+        owners: dict[UUID, str | None] = {}
+        if PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):
+            owners = await member_repo.get_emails_for_users(
+                self.db,
+                organization_id=org,
+                user_ids=sorted({suite.owner_user_id for suite in suites if suite.owner_user_id}),
+            )
         judge_ids = {
             config.judge.agent_id
             for suite in suites
