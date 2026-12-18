@@ -14,7 +14,7 @@ from app.core.exceptions import (
     NotFoundError,
     PaymentRequiredError,
 )
-from app.core.permissions import AuthContext, Perm, role_has
+from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, role_has
 from app.db.models.organization import (
     Invitation,
     InvitationStatus,
@@ -25,7 +25,7 @@ from app.schemas.organization import ReceivedInvitation, StagedInvitationPreview
 from app.services.authz import Action, AuthorizationService, MembershipTarget
 from app.services.authz.principals import PrincipalService
 from app.services.authz.types import Reason
-from app.services.custom_role import RoleChoice, resolve_choice
+from app.services.custom_role import RoleChoice, label_of, resolve_choice, role_snapshot
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.email.service import get_email_service
 from app.services.invitation_admission import admits_anyone
@@ -70,6 +70,7 @@ class InvitationService:
                 organization_has_avatar=bool(organization.avatar_url),
                 organization_avatar_color=organization.avatar_color,
                 role=invite.role,
+                custom_role_name=label_of(invite) if invite.role == CUSTOM_ROLE else None,
                 expires_at=invite.expires_at,
             )
             for invite, organization in rows
@@ -229,7 +230,7 @@ class InvitationService:
             action="invitation.created",
             target_type="invitation",
             target_id=str(invite.id),
-            details={"email": normalized_email, "role": role},
+            details={"email": normalized_email, **role_snapshot(invite)},
         )
         delivered = False
         try:
@@ -245,6 +246,7 @@ class InvitationService:
                 else "A team member",
                 org_name=org.name if org else "the organization",
                 role=invite.role,
+                custom_role_name=label_of(invite) if invite.role == CUSTOM_ROLE else None,
                 expires_at=invite.expires_at,
                 accept_url=accept_url,
                 app_name=await DeploymentSettingsService(self.db).effective_app_name(),
@@ -303,7 +305,7 @@ class InvitationService:
             target_type="invitation",
             target_id=str(invite.id),
             details={
-                "role": role,
+                **role_snapshot(invite),
                 "max_uses": max_uses,
                 "email_domain": invite.email_domain,
             },
@@ -362,6 +364,7 @@ class InvitationService:
             organization_name=organization.name,
             organization_avatar_color=organization.avatar_color,
             role=invite.role,
+            custom_role_name=label_of(invite) if invite.role == CUSTOM_ROLE else None,
             email=invite.email,
         )
 
@@ -485,7 +488,7 @@ class InvitationService:
             action="invitation.accepted",
             target_type="invitation",
             target_id=str(invite.id),
-            details={"role": invite.role, "link": invite.email is None},
+            details={**role_snapshot(invite), "link": invite.email is None},
         )
         await record_audit(
             self.db,
@@ -494,7 +497,7 @@ class InvitationService:
             action="member.added",
             target_type="member",
             target_id=str(accepting_user_id),
-            details={"role": invite.role, "invitation_id": str(invite.id)},
+            details={**role_snapshot(invite), "invitation_id": str(invite.id)},
         )
         return invite
 
@@ -609,5 +612,5 @@ class InvitationService:
             action="invitation.revoked",
             target_type="invitation",
             target_id=str(invite.id),
-            details={"email": invite.email, "role": invite.role},
+            details={"email": invite.email, **role_snapshot(invite)},
         )

@@ -40,7 +40,7 @@ async def list_members(
     skip: int = Query(0, ge=0, description="Items to skip"),
     limit: int = Query(50, ge=1, le=100, description="Max items to return"),
 ) -> Any:
-    """List members of an organization. Any member may; a key needs `members:view`."""
+    """List members of an organization. Requires `members:view`."""
     rows, total = await service.list_for_org(
         ctx,
         skip=skip,

@@ -22,7 +22,7 @@ import {
 } from "@/components/ui";
 import { useAssignableRoles, useDirectoryMappings, useGroups, useRoleLabel } from "@/hooks";
 import { submitFailure } from "@/lib/api-error";
-import { defaultAssignable, roleChoice } from "@/lib/assignable-roles";
+import { roleChoice, selectedAssignable } from "@/lib/assignable-roles";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 
 /** What the backend accepts for a DN or a claim value. */
@@ -57,7 +57,7 @@ export function DirectoryMappingDialog({ orgId, onClose }: { orgId: string; onCl
   const [problems, setProblems] = useState<Readonly<Record<string, string>>>({});
   // Derived rather than seeded: the catalog the offer is computed from may land
   // after the dialog opens, and a seed taken from an empty list would stay empty.
-  const role = chosenRole || defaultAssignable(assignable, "member");
+  const role = selectedAssignable(assignable, chosenRole);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

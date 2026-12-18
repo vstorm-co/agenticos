@@ -1606,7 +1606,8 @@ class NotificationCenterService:
             render_context = notification.render_context or {}
             presentation = degrade_presentation_for(
                 ctx,
-                answers_own_call=await self.answers_own_call(ctx, notification),
+                answers_own_call=not PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
+                and await self.answers_own_call(ctx, notification),
                 agent_name=render_context.get("agent_name", "An agent"),
             )
             return _Gate(

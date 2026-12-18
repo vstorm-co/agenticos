@@ -15944,7 +15944,7 @@
     "badge": "Danh bạ",
     "memberHint": "Được đồng bộ danh bạ giữ cho khớp, việc đồng bộ sẽ thay đổi và gỡ tư cách thành viên này theo danh bạ. Đổi vai trò tại đây là tiếp quản nó, và từ đó việc đồng bộ sẽ không động đến nữa.",
     "howItWorks": "Khi ai đó đăng nhập qua danh bạ (LDAP hoặc Kerberos), hoặc qua provider OIDC có gửi groups claim, mọi ánh xạ bên dưới khớp với một nhóm danh bạ của họ sẽ đưa họ vào tổ chức này với vai trò đã ánh xạ, và vào nhóm đã ánh xạ nếu có.",
-    "precedence": "Khi nhiều ánh xạ cùng khớp, vai trò được chọn theo thứ tự: admin, builder, operator, member, viewer. Các tư cách thành viên do việc đồng bộ tạo ra được đánh dấu Danh bạ, và việc đồng bộ chỉ cập nhật và gỡ những mục đó. Đổi vai trò của thành viên như vậy bằng tay là tiếp quản tư cách thành viên.",
+    "precedence": "Các tư cách thành viên do việc đồng bộ tạo ra được đánh dấu Danh bạ, và việc đồng bộ chỉ cập nhật và gỡ những mục đó. Đổi vai trò của thành viên như vậy bằng tay là tiếp quản tư cách thành viên.",
     "removal": "Xoá một ánh xạ sẽ gỡ những người nó đã đưa vào ở lần đăng nhập kế tiếp của họ, trừ khi tư cách thành viên của họ đã được tiếp quản.",
     "notYours": "Ánh xạ danh bạ dành cho người quản lý thành viên",
     "askAnAdmin": "Để xem chúng cần quyền quản lý thành viên. Hãy hỏi quản trị viên của tổ chức này.",
@@ -15969,7 +15969,7 @@
     "mappingAdded": "Đã thêm ánh xạ",
     "mappingDeleted": "Đã xoá ánh xạ",
     "priority": "Độ ưu tiên",
-    "priorityHint": "Admin luôn được ưu tiên. Với các vai trò còn lại, ánh xạ có độ ưu tiên cao nhất sẽ thắng. Hãy tăng độ ưu tiên cho vai trò tùy chỉnh nếu cần."
+    "priorityHint": "Admin luôn được ưu tiên. Nếu không có Admin, độ ưu tiên cao nhất sẽ thắng. Khi bằng nhau, thứ tự là Builder, Operator, Member, Viewer rồi đến các vai trò tùy chỉnh theo ID tăng dần."
   },
   "apiKeys": {
     "personalMcpWhy": "Uỷ quyền MCP cá nhân không nằm trong bất kỳ preset nào. Hãy chọn mcp:personal:use và agents:run trong Tuỳ chỉnh để cho phép key hoặc ứng dụng này dùng các kết nối MCP của chính bạn trong các run agent bên ngoài. Bất kỳ ai giữ thông tin xác thực này đều có thể dùng các kết nối đó như bạn. Nó không mở quyền vào bộ nhớ cá nhân, lịch sử hội thoại hay phiên trình duyệt đã đăng nhập.",

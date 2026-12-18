@@ -15983,7 +15983,7 @@
     "badge": "Directory",
     "memberHint": "Kept in step by the directory sync, which changes and removes this membership as the directory does. Changing the role here takes it over, and the sync leaves it alone from then on.",
     "howItWorks": "When somebody signs in through the directory (LDAP or Kerberos), or through an OIDC provider that sends a groups claim, every mapping below that matches one of their directory groups places them in this organization with the mapped role, and in the mapped group if there is one.",
-    "precedence": "When several mappings match, the role is chosen in this order: admin, builder, operator, member, viewer. Memberships the sync made are marked Directory, and it updates and removes only those. Changing such a member's role by hand takes the membership over.",
+    "precedence": "Directory sync only updates or removes memberships marked Directory. Changing a member’s role by hand stops the sync for that membership.",
     "removal": "Deleting a mapping removes the people it placed at their next sign-in, unless their membership was taken over.",
     "notYours": "Directory mappings are for member managers",
     "askAnAdmin": "Reading them takes the permission to manage members. Ask an administrator of this organization.",
@@ -16008,7 +16008,7 @@
     "mappingAdded": "Mapping added",
     "mappingDeleted": "Mapping deleted",
     "priority": "Priority",
-    "priorityHint": "An Admin mapping always wins. Otherwise the mapping with the highest priority wins."
+    "priorityHint": "Admin always wins. Otherwise the highest priority wins. Ties favor Builder, then Operator, Member, Viewer and finally custom roles in ascending ID order."
   },
   "apiKeys": {
     "personalMcpWhy": "Personal MCP delegation is excluded from every preset. Select mcp:personal:use and agents:run under Custom to let this key or app use your own MCP connections in external agent runs. Anyone holding the credential can use those connections as you. It does not open personal memory, chat history or signed-in browser sessions.",

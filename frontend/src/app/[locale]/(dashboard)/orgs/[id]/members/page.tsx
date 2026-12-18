@@ -85,8 +85,19 @@ export default function OrgMembersPage({ params }: PageProps) {
   const locale = useLocale();
   const { id } = use(params);
   const { user } = useAuth();
-  const { members, isLoading, error, fetchMembers, changeRole, removeMember } = useMembers(id);
-  const { invitations, fetchInvitations, revokeInvitation } = useInvitations(id);
+  const tenantId = useTenantId();
+  const {
+    can,
+    isLoaded,
+    isLoading: permissionsLoading,
+    error: permissionsError,
+  } = usePermissions();
+  const canView = tenantId === id && isLoaded && can(Perm.membersView);
+  const canManage = tenantId === id && isLoaded && can(Perm.membersManage);
+  const { members, isLoading, error, fetchMembers, changeRole, removeMember } = useMembers(
+    canView ? id : "",
+  );
+  const { invitations, fetchInvitations, revokeInvitation } = useInvitations(canManage ? id : "");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const memberDetails = members.find((member) => member.user_id === selectedId);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -101,7 +112,6 @@ export default function OrgMembersPage({ params }: PageProps) {
     fetchInvitations();
   }, [fetchMembers, fetchInvitations]);
 
-  const { can, isLoading: permissionsLoading } = usePermissions();
   const assignable = useAssignableRoles();
   const roleLabel = useRoleLabel();
   // Every row's role control is derived from the catalog, so a catalog that
@@ -110,9 +120,7 @@ export default function OrgMembersPage({ params }: PageProps) {
   const { error: rolesError } = useRoleCatalog();
   // Derived from the server's permission catalog rather than a role-name check,
   // so adding a role that may manage members needs no change here.
-  const canManage = can(Perm.membersManage);
   const canSettings = can(Perm.orgSettings);
-  const tenantId = useTenantId();
   const canSeeMemberActivity = tenantId === id && can(Perm.auditRead);
   const { org, tab, tabParam, canConfigureAssistant, canSystemServices } =
     useOrganizationSettings();
@@ -232,10 +240,13 @@ export default function OrgMembersPage({ params }: PageProps) {
     return cols;
   }, [showMfaStatus, mfa, user?.id, t, tAdmin, locale, onboarding]);
 
+  if (tab === "members" && permissionsError)
+    return <ErrorState description={getErrorMessage(permissionsError, tErrors)} />;
+
   return (
     <div className="flex flex-1 flex-col space-y-4">
       <section
-        hidden={tab !== "members"}
+        hidden={tab !== "members" || (!canView && !permissionsLoading)}
         aria-label={t("members")}
         className="flex min-h-0 min-w-0 flex-1 flex-col gap-4"
       >
@@ -500,8 +511,10 @@ export default function OrgMembersPage({ params }: PageProps) {
           }
         }}
       />
-      <InviteMemberDialog open={inviteOpen} onOpenChange={setInviteOpen} orgId={id} />
-      <InviteLinkDialog open={linkOpen} onOpenChange={setLinkOpen} orgId={id} />
+      {canManage && (
+        <InviteMemberDialog open={inviteOpen} onOpenChange={setInviteOpen} orgId={id} />
+      )}
+      {canManage && <InviteLinkDialog open={linkOpen} onOpenChange={setLinkOpen} orgId={id} />}
     </div>
   );
 }

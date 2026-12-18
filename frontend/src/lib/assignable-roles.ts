@@ -128,3 +128,9 @@ export function defaultAssignable(assignable: string[], preferred: OrgRole): str
   const builtIn = assignable.filter((key) => !key.startsWith(CUSTOM_PREFIX));
   return builtIn.at(-1) ?? assignable.at(-1) ?? "";
 }
+
+/** A disappeared selection needs a new choice, even if a default is available. */
+export function selectedAssignable(assignable: string[], chosen: string): string {
+  if (!chosen) return defaultAssignable(assignable, "member");
+  return assignable.includes(chosen) ? chosen : "";
+}

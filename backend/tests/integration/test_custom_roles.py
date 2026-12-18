@@ -12,6 +12,7 @@ import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from sqlalchemy import select
@@ -53,6 +54,7 @@ from app.services.custom_role import (
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.invitation import InvitationService
 from app.services.member import MemberService
+from app.services.session import SessionService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -683,3 +685,46 @@ async def test_deletion_waits_for_an_inflight_assignment_and_reports_the_holder(
             await CustomRoleService(other).delete(ctx, role.id)
         assert conflict.value.status_code == 409
         assert conflict.value.details["members"] == 1
+
+
+async def test_custom_role_invites_keep_their_identity_after_rename_and_deletion(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    org, owner = await _org(db)
+    ctx = _ctx(org, owner, "owner")
+    roles = CustomRoleService(db)
+    invites = InvitationService(db)
+    mailer = MagicMock(delivers=True)
+    mailer.send_invitation = AsyncMock(return_value=MagicMock(accepted=True))
+    monkeypatch.setattr("app.services.invitation.get_email_service", lambda: mailer)
+    monkeypatch.setattr(SessionService, "has_mailbox_proof", AsyncMock(return_value=True))
+    for label in ("QA Lead", "API Reviewer"):
+        role = await roles.create(ctx, CustomRoleCreate(name=label, permissions=AUDITOR))
+        recipient = await _user(db)
+        invitation, _ = await invites.invite(
+            org.id, recipient.email, CUSTOM_ROLE, ctx, custom_role_id=role.id
+        )
+        assert mailer.send_invitation.await_args.kwargs["custom_role_name"] == label
+        assert (await invites.preview(invitation.token)).custom_role_name == label
+        assert (await invites.received(recipient.id))[0].custom_role_name == label
+        link = await invites.create_link(org.id, CUSTOM_ROLE, ctx, custom_role_id=role.id)
+        await invites.revoke_by_id(org.id, link.id, ctx)
+        await invites.accept(invitation.token, accepting_user_id=recipient.id)
+        await roles.update(ctx, role.id, CustomRoleUpdate(name=f"{label} V2"))
+        await MemberService(db).remove(org.id, recipient.id, ctx)
+        await roles.delete(ctx, role.id)
+        saved = (await db.scalars(select(AppAdminAuditLog))).all()
+        history = {
+            e.action: e.details["custom_role_name"]
+            for e in saved
+            if (e.details or {}).get("custom_role_id") == str(role.id)
+            and e.action != "member.role_changed"
+        }
+        assert history == {
+            "invitation.created": label,
+            "invitation.link_created": label,
+            "invitation.revoked": label,
+            "invitation.accepted": label,
+            "member.added": label,
+            "member.removed": f"{label} V2",
+        }

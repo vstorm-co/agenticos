@@ -1,8 +1,8 @@
 """Group routes (nested under /orgs/{org_id}/groups).
 
 Shaped like the member routes beside them: the organization is the one in the
-path, and `GroupService` decides from the path-org context - any member may
-read, `members:manage` may change (including a non-member app admin).
+path, and `GroupService` decides from the path-org context - the directory requires
+`members:view`, `members:manage` may change (including a non-member app admin).
 """
 
 from datetime import date
@@ -44,13 +44,13 @@ router = APIRouter(dependencies=[PUBLIC])
 
 _MANAGE = Depends(require_in_path_org(Perm.MEMBERS_MANAGE))
 # Who is in which department is the member directory, read as `/members` reads it:
-# every role holds `members:view`, a key only when it was issued with it.
+# every built-in role holds `members:view`, a key only when it was issued with it.
 _DIRECTORY = Depends(require_in_path_org(Perm.MEMBERS_VIEW))
 
 
 @router.get("/{org_id}/groups", response_model=GroupList, dependencies=[_DIRECTORY])
 async def list_groups(org_id: UUID, service: GroupSvc, ctx: PathOrgAuth) -> Any:
-    """Every group in the organization, with its member count. Any member may call this."""
+    """Every group in the organization, with its member count. Requires `members:view`."""
     rows = await service.list_groups(ctx)
     items = [
         GroupRead(
@@ -230,7 +230,7 @@ async def share_with_group(
 async def list_group_members(
     org_id: UUID, group_id: UUID, service: GroupSvc, ctx: PathOrgAuth
 ) -> Any:
-    """Who is in one group, and whether the directory or a person put them there."""
+    """Who is in one group, and whether the directory or a person put them there. Requires `members:view`."""
     rows = await service.list_members(ctx, group_id)
     items = [
         GroupMemberRead(

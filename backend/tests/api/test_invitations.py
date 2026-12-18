@@ -362,6 +362,7 @@ class TestStagingKeepsTheTokenOffTheSignInTrip:
             "organization_name": "Acme",
             "organization_avatar_color": None,
             "role": "member",
+            "custom_role_name": None,
             "email": "invitee@example.com",
         }
         assert staging.peek.await_args.args[0] == "an-opaque-handle"

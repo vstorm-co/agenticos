@@ -1,10 +1,19 @@
 """Pure helpers for notification inbox content gates."""
 
+from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
 
 from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.db.models.agent_run import ApprovalStatus
+from app.db.models.notification import Notification, NotificationEventType
+from app.repositories import agent_run_repo
+from app.services.notification_center import (
+    APPROVABLE_BY,
+    APPROVABLE_CALLS,
+    NotificationCenterService,
+)
 from app.services.notification_content_policy import (
     DegradePresentation,
     app_admin_visible,
@@ -144,3 +153,27 @@ class TestSimplePermGates:
     def test_members_manage(self):
         assert members_manage_visible(_ctx(role=OrgRoleName.OWNER.value))
         assert not members_manage_visible(_ctx(role=OrgRoleName.BUILDER.value))
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+@pytest.mark.parametrize("role,lookups", [("owner", 0), ("member", 1)])
+async def test_an_approval_decider_needs_no_own_call_lookups(
+    monkeypatch: pytest.MonkeyPatch, role: str, lookups: int
+) -> None:
+    ctx = _ctx(role=role)
+    approval = MagicMock(
+        status=ApprovalStatus.PENDING.value, run_id=uuid4(), always_asks=True, platform_call=True
+    )
+    get_approval = AsyncMock(return_value=approval)
+    get_run = AsyncMock(return_value=MagicMock(user_id=ctx.user_id))
+    monkeypatch.setattr(agent_run_repo, "get_approval", get_approval)
+    monkeypatch.setattr(agent_run_repo, "get_run", get_run)
+    notice = Notification(
+        organization_id=ctx.organization_id,
+        event_type=NotificationEventType.APPROVAL_REQUESTED.value,
+        render_context={APPROVABLE_BY: str(ctx.user_id), APPROVABLE_CALLS: [str(uuid4())]},
+    )
+    gate = await NotificationCenterService(MagicMock()).gate_for(ctx, notice)
+    assert gate.visible and not gate.strip_context_url
+    assert get_approval.await_count == get_run.await_count == lookups

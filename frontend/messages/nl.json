@@ -15867,7 +15867,7 @@
     "badge": "Directory",
     "memberHint": "Bijgehouden door de directorysynchronisatie, die dit lidmaatschap wijzigt en verwijdert zoals de directory dat doet. Als je de rol hier wijzigt, neem je het lidmaatschap over, en laat de synchronisatie het vanaf dan met rust.",
     "howItWorks": "Wanneer iemand inlogt via de directory (LDAP of Kerberos), of via een OIDC-provider die een groups-claim meestuurt, plaatst elke koppeling hieronder die overeenkomt met een van hun directorygroepen hen in deze organisatie met de gekoppelde rol, en in de gekoppelde groep als die er is.",
-    "precedence": "Als meerdere koppelingen overeenkomen, wordt de rol in deze volgorde gekozen: admin, builder, operator, member, viewer. Lidmaatschappen die de synchronisatie maakte, zijn gemarkeerd met Directory, en alleen die worden bijgewerkt en verwijderd. Als je de rol van zo'n lid met de hand wijzigt, neem je het lidmaatschap over.",
+    "precedence": "Lidmaatschappen die de synchronisatie maakte, zijn gemarkeerd met Directory, en alleen die worden bijgewerkt en verwijderd. Als je de rol van zo'n lid met de hand wijzigt, neem je het lidmaatschap over.",
     "removal": "Als je een koppeling verwijdert, verliezen de mensen die via die koppeling lid werden, bij hun volgende login hun lidmaatschap van deze organisatie, tenzij hun lidmaatschap met de hand is overgenomen.",
     "notYours": "Directorykoppelingen zijn voor ledenbeheerders",
     "askAnAdmin": "Om ze te lezen, heb je het recht nodig om leden te beheren. Vraag het aan een beheerder van deze organisatie.",
@@ -15892,7 +15892,7 @@
     "mappingAdded": "Koppeling toegevoegd",
     "mappingDeleted": "Koppeling verwijderd",
     "priority": "Prioriteit",
-    "priorityHint": "Een koppeling met Admin gaat altijd voor. Anders wint de hoogste prioriteit."
+    "priorityHint": "Admin gaat altijd voor. Anders wint de hoogste prioriteit. Bij gelijke prioriteit is de volgorde Builder, Operator, Member, Viewer en daarna aangepaste rollen op oplopend ID."
   },
   "apiKeys": {
     "personalMcpWhy": "Persoonlijke MCP-delegatie is uitgesloten van elke voorinstelling. Kies mcp:personal:use en agents:run onder Aangepast om deze sleutel of app je eigen MCP-koppelingen te laten gebruiken in externe agentruns. Iedereen met deze inloggegevens kan die koppelingen namens jou gebruiken. Het geeft geen toegang tot persoonlijk geheugen, chatgeschiedenis of ingelogde browsersessies.",

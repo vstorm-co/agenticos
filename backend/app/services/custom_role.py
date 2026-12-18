@@ -49,7 +49,7 @@ from app.core.permissions import (
     role_perms_of,
 )
 from app.db.models.custom_role import CustomRole
-from app.db.models.organization import OrganizationMember
+from app.db.models.organization import Invitation, OrganizationMember
 from app.repositories import custom_role_repo, member_repo
 from app.schemas.custom_role import CustomRoleCreate, CustomRoleRead, CustomRoleUpdate
 from app.schemas.permissions import PermissionEntry
@@ -147,11 +147,19 @@ def ctx_role_perms(ctx: AuthContext) -> dict[Perm, Scope]:
     return role_perms_of(ctx.role, ctx.role_perms)
 
 
-def label_of(member: OrganizationMember) -> str:
-    """How a membership's role is named: a custom role's own name, or the built-in one."""
+def label_of(member: OrganizationMember | Invitation) -> str:
+    """How a membership or invitation names its role: a custom role's own name, or the built-in one."""
     if member.role == CUSTOM_ROLE and member.custom_role is not None:
         return member.custom_role.name
     return member.role
+
+
+def role_snapshot(holder: OrganizationMember | Invitation) -> dict[str, str]:
+    """Keep the original role key and retain a readable identity after rename or deletion."""
+    details = {"role": holder.role}
+    if holder.role == CUSTOM_ROLE:
+        details.update(custom_role_id=str(holder.custom_role_id), custom_role_name=label_of(holder))
+    return details
 
 
 def _require_below(held: Mapping[Perm, Scope], perms: Mapping[Perm, Scope]) -> None:

@@ -26,7 +26,7 @@ from app.repositories import telephony as telephony_repo
 from app.services.authz import Action, AuthorizationService, MembershipTarget
 from app.services.authz.principals import PrincipalService
 from app.services.authz.types import Credential, Execution, Principal, Reason
-from app.services.custom_role import label_of, resolve_choice
+from app.services.custom_role import label_of, resolve_choice, role_snapshot
 from app.services.membership_policy import outranks_role
 from app.services.organization import OrganizationService
 from app.services.personal_policy import as_themselves
@@ -383,7 +383,7 @@ class MemberService:
                 details={"target_role": target.role},
             )
 
-        removed_role = target.role
+        removed_role = role_snapshot(target)
         await end_membership(self.db, target)
         await record_audit(
             self.db,
@@ -392,7 +392,7 @@ class MemberService:
             action="member.removed",
             target_type="member",
             target_id=str(target_user_id),
-            details={"role": removed_role},
+            details=removed_role,
         )
 
     async def leave(self, organization_id: UUID, requester_id: UUID) -> None:

@@ -15867,7 +15867,7 @@
     "badge": "Diretório",
     "memberHint": "Mantido em sincronia pela sincronização do diretório, que altera e remove esta associação conforme o diretório muda. Alterar o papel aqui assume o controle, e a sincronização não o modificará a partir daí.",
     "howItWorks": "Quando alguém entra pelo diretório (LDAP ou Kerberos), ou por um provedor OIDC que envia uma declaração de grupos, cada mapeamento abaixo que corresponder a um dos grupos do diretório dessa pessoa a coloca nesta organização com o papel mapeado e, se houver, no grupo mapeado.",
-    "precedence": "Quando vários mapeamentos correspondem, o papel é escolhido nesta ordem: administrador, builder, operador, membro, leitor. As associações criadas pela sincronização são marcadas como Diretório, e ela só atualiza e remove essas. Alterar manualmente o papel de um membro assume a associação.",
+    "precedence": "As associações criadas pela sincronização são marcadas como Diretório, e ela só atualiza e remove essas. Alterar manualmente o papel de um membro assume a associação.",
     "removal": "Excluir um mapeamento remove as pessoas que ele colocou no próximo login, a menos que a associação delas tenha sido assumida.",
     "notYours": "Os mapeamentos de diretório são para gestores de membros",
     "askAnAdmin": "Visualizá-los exige a permissão de gerenciar membros. Peça a um administrador desta organização.",
@@ -15892,7 +15892,7 @@
     "mappingAdded": "Mapeamento adicionado",
     "mappingDeleted": "Mapeamento excluído",
     "priority": "Prioridade",
-    "priorityHint": "O mapeamento para Admin sempre prevalece. Nos demais casos, vence a maior prioridade."
+    "priorityHint": "Admin sempre prevalece. Nos demais casos, vence a maior prioridade. Em caso de empate, a ordem é Builder, Operator, Member, Viewer e depois os papéis personalizados por ID crescente."
   },
   "apiKeys": {
     "personalMcpWhy": "A delegação de MCP pessoal fica fora de todos os predefinidos. Selecione mcp:personal:use e agents:run em Personalizado para permitir que esta chave ou aplicativo use suas próprias conexões MCP em execuções de agentes externos. Quem tiver a credencial poderá usar essas conexões como você. Não abre memória pessoal, histórico de chat nem sessões de navegador autenticadas.",

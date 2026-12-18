@@ -16117,7 +16117,7 @@
     "badge": "Dizin",
     "memberHint": "Dizin eşitlemesi bu üyeliği dizindeki değişikliklere göre günceller veya kaldırır. Burada rolü değiştirmeniz üyeliği devralır; bundan sonra eşitleme buna dokunmaz.",
     "howItWorks": "Birisi dizin (LDAP veya Kerberos) ya da groups claim’i gönderen OIDC providerı üzerinden oturum açtığında, aşağıdaki eşlemelerden dizin gruplarıyla eşleşen her biri bu kişiyi eşlenen rolle kuruluşa, eşlenmiş grup varsa o gruba ekler.",
-    "precedence": "Birden çok eşleme eşleşirse rol şu sıraya göre seçilir: admin, builder, operator, member, viewer. Eşitlemenin oluşturduğu üyelikler Directory olarak işaretlenir; yalnızca bunlar güncellenip kaldırılır. Böyle bir üyenin rolünü elle değiştirmek üyeliği devralır.",
+    "precedence": "Eşitlemenin oluşturduğu üyelikler Directory olarak işaretlenir; yalnızca bunlar güncellenip kaldırılır. Böyle bir üyenin rolünü elle değiştirmek üyeliği devralır.",
     "removal": "Eşlemeyi silmek, eklediği kişileri üyelikleri devralınmadıysa bir sonraki oturum açışlarında kuruluştan çıkarır.",
     "notYours": "Dizin eşlemelerini yalnızca üye yöneticileri kullanabilir",
     "askAnAdmin": "Bu eşlemeleri okumak için üye yönetme izni gerekir. Kuruluş yöneticisinden yardım isteyin.",
@@ -16142,7 +16142,7 @@
     "mappingAdded": "Eşleme eklendi",
     "mappingDeleted": "Eşleme silindi",
     "priority": "Öncelik",
-    "priorityHint": "Admin her zaman önce gelir. Diğer eşlemeler arasında en yüksek öncelik kazanır. Gerekirse özel role daha yüksek değer verin."
+    "priorityHint": "Admin her zaman önce gelir. Diğer eşlemeler arasında en yüksek öncelik kazanır. Eşitlikte sıra Builder, Operator, Member, Viewer ve ardından artan kimlik sırasına göre özel rollerdir."
   },
   "liveUpdates": {
     "changedElsewhere": "Siz düzenlerken {actor} bu {surface} üzerinde değişiklik yaptı. Sürümünü görmek için yenileyin veya kendi değişikliklerinizi kaydedip üzerine yazın.",

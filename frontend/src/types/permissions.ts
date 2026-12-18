@@ -123,6 +123,7 @@ export const Perm = {
   secretsCreate: "secrets:create",
   mcpManage: "mcp:manage",
   channelsManage: "channels:manage",
+  membersView: "members:view",
   membersManage: "members:manage",
   rolesManage: "roles:manage",
   orgSettings: "org:settings",

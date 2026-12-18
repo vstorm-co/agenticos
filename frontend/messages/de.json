@@ -15589,7 +15589,7 @@
     "badge": "Verzeichnis",
     "memberHint": "Von der Verzeichnissynchronisierung aktuell gehalten, die diese Mitgliedschaft mit dem Verzeichnis ändert und entfernt. Eine Rollenänderung hier übernimmt sie, und die Synchronisierung lässt sie danach in Ruhe.",
     "howItWorks": "Meldet sich jemand über das Verzeichnis (LDAP oder Kerberos) an oder über einen OIDC-Provider, der einen Gruppen-Claim sendet, nimmt jede Zuordnung unten, die zu einer seiner Verzeichnisgruppen passt, ihn mit der zugeordneten Rolle in diese Organisation auf und, falls vorhanden, in die zugeordnete Gruppe.",
-    "precedence": "Passen mehrere Zuordnungen, wird die Rolle in dieser Reihenfolge gewählt: admin, builder, operator, member, viewer. Von der Synchronisierung angelegte Mitgliedschaften sind als Verzeichnis markiert, und nur diese aktualisiert und entfernt sie. Wer die Rolle eines solchen Mitglieds von Hand ändert, übernimmt die Mitgliedschaft.",
+    "precedence": "Von der Synchronisierung angelegte Mitgliedschaften sind als Verzeichnis markiert, und nur diese aktualisiert und entfernt sie. Wer die Rolle eines solchen Mitglieds von Hand ändert, übernimmt die Mitgliedschaft.",
     "removal": "Das Löschen einer Zuordnung entfernt die Personen, die sie aufgenommen hat, bei ihrer nächsten Anmeldung, sofern ihre Mitgliedschaft nicht übernommen wurde.",
     "notYours": "Verzeichniszuordnungen sind Sache der Mitgliederverwaltung",
     "askAnAdmin": "Sie zu lesen erfordert die Berechtigung, Mitglieder zu verwalten. Fragen Sie einen Admin dieser Organisation.",
@@ -15614,7 +15614,7 @@
     "mappingAdded": "Zuordnung hinzugefügt",
     "mappingDeleted": "Zuordnung gelöscht",
     "priority": "Priorität",
-    "priorityHint": "Admin hat Vorrang. Sonst gilt die höchste Priorität. Geben Sie einer eigenen Rolle bei Bedarf einen höheren Wert."
+    "priorityHint": "Admin hat immer Vorrang. Sonst gilt die höchste Priorität. Bei Gleichstand folgen Builder, Operator, Member, Viewer und dann eigene Rollen nach aufsteigender ID."
   },
   "apiKeys": {
     "personalMcpWhy": "Die Delegierung persönlicher MCP-Verbindungen ist in keiner Voreinstellung enthalten. Wähle unter Custom mcp:personal:use und agents:run, damit dieser Schlüssel oder diese App deine MCP-Verbindungen in externen Agent-Runs nutzen kann. Wer die Zugangsdaten besitzt, kann diese Verbindungen in deinem Namen nutzen. Persönliche Erinnerungen, Chatverläufe und angemeldete Browsersitzungen bleiben unzugänglich.",

@@ -23,7 +23,7 @@ import {
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useBranding } from "@/components/branding/branding-provider";
 import { useAssignableRoles, useInvitations, useRoleCatalog, useRoleLabel } from "@/hooks";
-import { defaultAssignable, roleChoice } from "@/lib/assignable-roles";
+import { roleChoice, selectedAssignable } from "@/lib/assignable-roles";
 import type { InvitationCreated } from "@/types";
 import { useTranslations } from "next-intl";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
@@ -62,7 +62,7 @@ export function InviteMemberDialog({ open, onOpenChange, orgId }: InviteMemberDi
   // The picker starts on Member where this caller may offer it, and never on a
   // role their own does not outrank - a value the list does not hold renders an
   // empty trigger and submits what the server refuses (#1028).
-  const role = chosen === "" ? defaultAssignable(assignable, "member") : chosen;
+  const role = selectedAssignable(assignable, chosen);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

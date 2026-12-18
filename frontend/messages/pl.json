@@ -16804,7 +16804,7 @@
     "badge": "Katalog",
     "memberHint": "Utrzymywane przez synchronizację z katalogiem, która zmienia i usuwa to członkostwo razem z katalogiem. Zmiana roli tutaj przejmuje je, a synchronizacja od tej pory go nie rusza.",
     "howItWorks": "Gdy ktoś loguje się przez katalog (LDAP lub Kerberos) albo przez dostawcę OIDC, który wysyła claim z grupami, każde mapowanie poniżej pasujące do jednej z jego grup katalogu umieszcza go w tej organizacji ze zmapowaną rolą, a także w zmapowanej grupie, jeśli jest.",
-    "precedence": "Gdy pasuje kilka mapowań, rola jest wybierana w tej kolejności: admin, builder, operator, member, viewer. Członkostwa utworzone przez synchronizację są oznaczone jako Katalog i tylko je ona aktualizuje i usuwa. Ręczna zmiana roli takiego członka przejmuje członkostwo.",
+    "precedence": "Synchronizacja aktualizuje i usuwa tylko członkostwa oznaczone jako Katalog. Ręczna zmiana roli wyłącza synchronizację tego członkostwa.",
     "removal": "Usunięcie mapowania usuwa osoby, które ono umieściło, przy ich następnym logowaniu, chyba że ich członkostwo zostało przejęte.",
     "notYours": "Mapowania katalogu są dla zarządzających członkami",
     "askAnAdmin": "Ich odczyt wymaga uprawnienia do zarządzania członkami. Poproś administratora tej organizacji.",
@@ -16829,7 +16829,7 @@
     "mappingAdded": "Mapowanie dodane",
     "mappingDeleted": "Mapowanie usunięte",
     "priority": "Priorytet",
-    "priorityHint": "Mapowanie na rolę Admin zawsze wygrywa. Wśród pozostałych mapowań decyduje najwyższy priorytet."
+    "priorityHint": "Admin zawsze ma pierwszeństwo. W pozostałych przypadkach wygrywa najwyższy priorytet. Przy remisie kolejność to Builder, Operator, Member, Viewer, a potem role własne według rosnącego ID."
   },
   "apiKeys": {
     "personalMcpWhy": "Delegowanie osobistych połączeń MCP jest wyłączone ze wszystkich zestawów uprawnień. Wybierz mcp:personal:use i agents:run w Custom, aby ten klucz lub aplikacja mogły korzystać z Twoich połączeń MCP w zewnętrznych runach agentów. Każdy posiadacz danych dostępowych może korzystać z tych połączeń jako Ty. Nie otwiera to osobistej pamięci, historii czatów ani zalogowanych sesji przeglądarki.",

@@ -557,6 +557,7 @@ class StagedInvitationPreview(BaseSchema):
     organization_name: str
     organization_avatar_color: int | None = None
     role: str
+    custom_role_name: str | None = None
     email: str | None = None
 
 
@@ -573,4 +574,5 @@ class ReceivedInvitation(BaseSchema):
     organization_has_avatar: bool = False
     organization_avatar_color: int | None = None
     role: str
+    custom_role_name: str | None = None
     expires_at: datetime

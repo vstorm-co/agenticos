@@ -9,6 +9,7 @@ import DirectoryPage from "./page";
 import { ActiveOrgGuard } from "@/components/layout/active-org-guard";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { assignableRoles } from "@/lib/assignable-roles";
+import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores";
 import { permissionsOf, ROLE_CATALOG } from "@/test-utils/role-catalog";
 
@@ -104,6 +105,7 @@ async function mount() {
   await act(async () => {
     render(<DirectoryPage params={Promise.resolve({ id: "org-1" })} />, { wrapper });
   });
+  return client;
 }
 
 /** Open a Radix select and choose one of its options. */
@@ -151,9 +153,17 @@ describe("the directory mappings page", () => {
     ).toBeInTheDocument();
     // A group the server could not name is shown by its id.
     expect(screen.getByText("g-gone")).toBeInTheDocument();
-    expect(screen.queryByText(/admin, builder, operator, member, viewer/)).toBeNull();
+    expect(
+      screen.queryByText(
+        /Admin always wins.*highest priority.*Builder, then Operator, Member, Viewer.*ascending ID/,
+      ),
+    ).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "More information" }));
-    expect(await screen.findByText(/admin, builder, operator, member, viewer/)).toBeVisible();
+    expect(
+      await screen.findByText(
+        /Admin always wins.*highest priority.*Builder, then Operator, Member, Viewer.*ascending ID/,
+      ),
+    ).toBeVisible();
   });
 
   it("gives a member manager without roles:manage nothing to add or delete", async () => {
@@ -164,6 +174,47 @@ describe("the directory mappings page", () => {
 
     expect(screen.queryByRole("button", { name: "Add mapping" })).toBeNull();
     expect(screen.queryByRole("button", { name: `Remove ${DN}` })).toBeNull();
+  });
+
+  it("finds a custom role by its label and shows the priorities that put Viewer ahead of Builder", async () => {
+    serve("owner", {
+      "/orgs/org-1/directory-mappings": async () => ({
+        items: [
+          { ...MAPPINGS[0], role: "custom", custom_role_id: "r1", custom_role_name: "Auditor" },
+          { ...MAPPINGS[1], priority: 0 },
+          { ...MAPPINGS[2], priority: 5 },
+        ],
+        total: 3,
+      }),
+    });
+    await mount();
+    expect((await screen.findByText("viewer")).closest("tr")).toHaveTextContent("Priority 5");
+    expect(screen.getByText("builder").closest("tr")).toHaveTextContent("Priority 0");
+    await userEvent.type(screen.getByRole("textbox", { name: "Search mappings…" }), "AUDITOR");
+    expect(screen.getByText(DN)).toBeVisible();
+    expect(screen.getByText("Auditor")).toBeVisible();
+    expect(screen.queryByText("engineering")).toBeNull();
+  });
+
+  it("requires another role if a selected custom mapping disappears during entry", async () => {
+    serve("owner", {
+      "/roles/catalog": async () => ({
+        ...ROLE_CATALOG,
+        roles: [...ROLE_CATALOG.roles, { name: "Auditor", custom_role_id: "r1", permissions: [] }],
+      }),
+    });
+    const client = await mount();
+    await userEvent.click(await screen.findByRole("button", { name: "Add mapping" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const group = dialog.getByLabelText("Directory group");
+    await userEvent.type(group, "research");
+    await choose(dialog.getByLabelText("Role"), "Auditor");
+    client.setQueryData(qk.organizations.roleCatalog("org-1"), ROLE_CATALOG);
+    await waitFor(() => expect(dialog.getByRole("button", { name: "Add" })).toBeDisabled());
+    expect(group).toHaveValue("research");
+    await choose(dialog.getByLabelText("Role"), "member");
+    expect(dialog.getByRole("button", { name: "Add" })).toBeEnabled();
+    expect(apiClient.post).not.toHaveBeenCalled();
   });
 
   it("finds a mapping by directory group, organization group or role", async () => {

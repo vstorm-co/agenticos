@@ -291,6 +291,7 @@ export interface StagedInvitationPreview {
   organization_name: string;
   organization_avatar_color?: number | null;
   role: string;
+  custom_role_name?: string | null;
   /** The address it was sent to; null for a shareable link. */
   email: string | null;
   /** Whether that address has an account; null for a link, which names none. */

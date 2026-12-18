@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui";
 import { useAssignableRoles, useInvitations, useRoleCatalog, useRoleLabel } from "@/hooks";
-import { defaultAssignable, roleChoice } from "@/lib/assignable-roles";
+import { roleChoice, selectedAssignable } from "@/lib/assignable-roles";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useTranslations } from "next-intl";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
@@ -62,12 +62,13 @@ export function InviteLinkDialog({ open, onOpenChange, orgId }: InviteLinkDialog
   const [pending, setPending] = useState(false);
   // Member where this caller may offer it, and never a role their own does not
   // outrank: the link is minted with whatever this says (#1028).
-  const role = chosen === "" ? defaultAssignable(assignable, "member") : chosen;
+  const role = selectedAssignable(assignable, chosen);
 
   const close = () => {
     onOpenChange(false);
     // Cleared on the way out: reopening should not show a link somebody may
     // already have revoked, and the token is not fetchable again anyway.
+    setChosen("");
     setLink(null);
     setDomain("");
     setMaxUses("25");
