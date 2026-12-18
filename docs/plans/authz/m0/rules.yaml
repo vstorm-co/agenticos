@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: f9069499c9
+  commit: 1cf99326d1
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -1639,13 +1639,13 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_center.py:987"
+      - ref: "backend/app/services/notification_center.py:1001"
         shows: "list_inbox passes ctx.is_app_admin to the repository."
       - ref: "backend/app/repositories/notification.py:193"
         shows: "Without is_app_admin the rows are limited to the active organization or none."
       - ref: "backend/app/repositories/notification.py:179"
         shows: "The docstring says the flag drops the organization filter so an app admin sees rows sent to them in other organizations."
-      - ref: "backend/app/services/notification_center.py:1213"
+      - ref: "backend/app/services/notification_center.py:1227"
         shows: "A single-row read uses the same flag and then gate_for."
   - id: R-038
     name: "NotificationCenterService.gate_for (DEGRADE)"
@@ -1668,17 +1668,18 @@ entries:
       pending; everyone else sees a degraded summary with no link.
     finding_ids: []
     existing_tests:
+      - backend/tests/test_notification_content_policy.py::test_an_approval_decider_needs_no_own_call_lookups
       - backend/tests/integration/test_notification_center.py::TestReadGateApprovalDegrade::test_a_decider_keeps_the_link_a_non_decider_loses_it
       - backend/tests/integration/test_notification_center.py::TestReadGateApprovalDegrade::test_the_runs_person_keeps_the_link_only_while_their_own_call_waits
     filled_by: agent:channels_voice-filler
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_center.py:1592"
-        shows: "approvals:decide or answers_own_call keeps the full notice."
-      - ref: "backend/app/services/notification_center.py:1599"
+      - ref: "backend/app/services/notification_center.py:1609"
+        shows: "A decider skips the pending-call lookup. Other readers need their own pending call for the full notice."
+      - ref: "backend/app/services/notification_center.py:1615"
         shows: "Otherwise the summary is overridden and the context URL stripped."
-      - ref: "backend/app/services/notification_center.py:1507"
+      - ref: "backend/app/services/notification_center.py:1542"
         shows: "answers_own_call requires the reader to be the approvable person."
   - id: R-039
     name: "NotificationCenterService.gate_for (ORG_ADMIN_OR_APP_ADMIN)"
@@ -1773,7 +1774,7 @@ entries:
     name: "NotificationCenterService._collections_visible"
     location:
       file: backend/app/services/notification_center.py
-      line: 1656
+      line: 1657
       symbol: NotificationCenterService._collections_visible
       anchor: "def _collections_visible("
     area: channels_voice
@@ -1798,17 +1799,17 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_center.py:1630"
+      - ref: "backend/app/services/notification_center.py:1631"
         shows: "An app admin sees every ingestion notice addressed to them."
-      - ref: "backend/app/services/notification_center.py:1679"
+      - ref: "backend/app/services/notification_center.py:1680"
         shows: "For a deleted collection only an app admin or an owner/admin role name passes."
-      - ref: "backend/app/services/notification_center.py:1698"
+      - ref: "backend/app/services/notification_center.py:1699"
         shows: "A live collection uses readable_kb's cached answer."
   - id: R-043
     name: "NotificationCenterService._workflow_visible"
     location:
       file: backend/app/services/notification_center.py
-      line: 1736
+      line: 1737
       symbol: NotificationCenterService._workflow_visible
       anchor: "def _workflow_visible(ctx: AuthContext, notification: Notification, cache: _GateCache) -> bool:"
     area: channels_voice
@@ -1828,9 +1829,9 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_center.py:1721"
+      - ref: "backend/app/services/notification_center.py:1722"
         shows: "An app admin passes without a workflow check."
-      - ref: "backend/app/services/notification_center.py:1727"
+      - ref: "backend/app/services/notification_center.py:1728"
         shows: "Otherwise the cached workflow visibility decides."
   - id: R-044
     name: "NotificationDeliveryService._current_role"
@@ -3254,7 +3255,7 @@ entries:
     name: AgentRegistryService.ceiling
     location:
       file: backend/app/services/agent_registry.py
-      line: 5486
+      line: 5495
       symbol: AgentRegistryService.ceiling
       anchor: "async def ceiling(self, ctx: AuthContext) -> AgentCeiling:"
     area: agents
@@ -3275,9 +3276,9 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:5483"
+      - ref: "backend/app/services/agent_registry.py:5492"
         shows: "sees_every_agent is agents:view at Scope.ALL."
-      - ref: "backend/app/services/agent_registry.py:5485"
+      - ref: "backend/app/services/agent_registry.py:5494"
         shows: "held is None unless sees_every_agent."
   - id: R-082
     name: AgentRegistryService.withdraw_creator_consent
@@ -4239,7 +4240,7 @@ entries:
     name: as_heard
     location:
       file: backend/app/services/change_feed.py
-      line: 540
+      line: 541
       symbol: as_heard
       anchor: "def as_heard(ctx: AuthContext, event: ChangeEvent) -> ChangeEvent:"
     area: other
@@ -4260,15 +4261,15 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/change_feed.py:543"
+      - ref: "backend/app/services/change_feed.py:544"
         shows: "With members:view the event passes unchanged."
-      - ref: "backend/app/services/change_feed.py:557"
+      - ref: "backend/app/services/change_feed.py:558"
         shows: "Otherwise actor_user_id and actor_name are removed."
   - id: R-308
     name: change_feed.visible
     location:
       file: backend/app/services/change_feed.py
-      line: 562
+      line: 563
       symbol: visible
       anchor: "async def visible(db: AsyncSession, ctx: AuthContext, event: ChangeEvent) -> bool:"
     area: other
@@ -4295,17 +4296,17 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/change_feed.py:579"
+      - ref: "backend/app/services/change_feed.py:580"
         shows: "Any key scopes refuse a conversation event."
-      - ref: "backend/app/services/change_feed.py:596"
+      - ref: "backend/app/services/change_feed.py:597"
         shows: "Invitation events need members:manage."
-      - ref: "backend/app/services/change_feed.py:601"
+      - ref: "backend/app/services/change_feed.py:602"
         shows: "Channel events need channels:manage."
-      - ref: "backend/app/services/change_feed.py:603"
+      - ref: "backend/app/services/change_feed.py:604"
         shows: "A notification event is heard only when its actor_user_id is the caller."
-      - ref: "backend/app/services/change_feed.py:606"
+      - ref: "backend/app/services/change_feed.py:607"
         shows: "Run events need runs:view or approvals:decide."
-      - ref: "backend/app/services/change_feed.py:624"
+      - ref: "backend/app/services/change_feed.py:625"
         shows: "A surviving owned row is decided by resolve_access."
   - id: R-208
     name: create_portable_snapshot collections:edit
@@ -4526,7 +4527,7 @@ entries:
     name: dataset listing narrowed to editable or runnable (reached_by_scope)
     location:
       file: backend/app/services/dataset.py
-      line: 455
+      line: 458
       symbol: DatasetService.list
       anchor: "async def list_readable("
     area: other
@@ -4547,9 +4548,9 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:523"
+      - ref: "backend/app/services/dataset.py:526"
         shows: "The edit scope is passed into the repository only when editable is asked."
-      - ref: "backend/app/services/dataset.py:525"
+      - ref: "backend/app/services/dataset.py:528"
         shows: "The run scope is passed the same way for runnable."
       - ref: "backend/app/repositories/dataset.py:159"
         shows: "The repository adds reached_by_scope for the edit scope and the granted ids."
@@ -4559,7 +4560,7 @@ entries:
     name: DatasetService._case_from_message (run reader reach)
     location:
       file: backend/app/services/dataset.py
-      line: 1564
+      line: 1567
       symbol: DatasetService._case_from_message
       anchor: "async def _case_from_message("
     area: other
@@ -4580,11 +4581,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:1583"
+      - ref: "backend/app/services/dataset.py:1586"
         shows: "user_id is None for an ALL run reader, the subject otherwise."
       - ref: "backend/app/services/conversation.py:1183"
         shows: "get_conversation runs the read check only when user_id is given."
-      - ref: "backend/app/services/dataset.py:1590"
+      - ref: "backend/app/services/dataset.py:1593"
         shows: "A refusal is reported as the message not being found."
   - id: R-408
     name: external_agent._may_change
@@ -4798,11 +4799,11 @@ entries:
     evidence:
       - ref: "backend/app/services/agent_test_set.py:159"
         shows: "bootstrap_for_agent selects the target before reading the agent configuration."
-      - ref: "backend/app/services/agent_test_set.py:251"
+      - ref: "backend/app/services/agent_test_set.py:253"
         shows: "estimate_bootstrap applies the same check."
-      - ref: "backend/app/services/agent_test_set.py:269"
+      - ref: "backend/app/services/agent_test_set.py:271"
         shows: "An editable dataset can be reused."
-      - ref: "backend/app/services/agent_test_set.py:274"
+      - ref: "backend/app/services/agent_test_set.py:276"
         shows: "Creating a new test set requires both creation and edit permissions."
       - ref: "backend/app/api/routes/v1/agent_test_sets.py:3"
         shows: "The service decides access for both routes."
@@ -5707,7 +5708,7 @@ entries:
     name: DatasetService._question_of
     location:
       file: backend/app/services/dataset.py
-      line: 561
+      line: 564
       symbol: DatasetService._question_of
       anchor: "async def _question_of(self, ctx: AuthContext, run_id: UUID) -> str | None:"
     area: other
@@ -5727,13 +5728,13 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:569"
+      - ref: "backend/app/services/dataset.py:572"
         shows: "Without runs:view the question is None."
   - id: R-315
     name: DatasetService.masked_case_ids
     location:
       file: backend/app/services/dataset.py
-      line: 852
+      line: 855
       symbol: DatasetService.masked_case_ids
       anchor: "async def masked_case_ids(self, ctx: AuthContext, cases: Sequence[DatasetCase]) -> set[UUID]:"
     area: other
@@ -5754,15 +5755,15 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:861"
+      - ref: "backend/app/services/dataset.py:864"
         shows: "runs:view masks nothing."
-      - ref: "backend/app/services/dataset.py:874"
+      - ref: "backend/app/services/dataset.py:877"
         shows: "A conversation-sourced case is masked unless its conversation is readable."
   - id: R-316
     name: DatasetService.source_privacy
     location:
       file: backend/app/services/dataset.py
-      line: 878
+      line: 881
       symbol: DatasetService.source_privacy
       anchor: "async def source_privacy(self, ctx: AuthContext, message_id: UUID) -> DatasetSourcePrivacy:"
     area: other
@@ -5784,11 +5785,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:888"
+      - ref: "backend/app/services/dataset.py:891"
         shows: "No message, or no runs:view and no subject, is NotFoundError."
-      - ref: "backend/app/services/dataset.py:893"
+      - ref: "backend/app/services/dataset.py:896"
         shows: "With runs:view the conversation is read with user_id None, otherwise as the caller."
-      - ref: "backend/app/services/dataset.py:898"
+      - ref: "backend/app/services/dataset.py:901"
         shows: "An unreadable conversation is reported as an unknown message."
       - ref: "backend/app/api/routes/v1/datasets.py:64"
         shows: "The route takes Auth with no require(...)."
@@ -6743,6 +6744,7 @@ entries:
     finding_ids: []
     existing_tests:
       - backend/tests/test_skill_proposals.py::TestReading::test_a_reviewer_without_runs_view_cannot_read_generated_text
+      - backend/tests/integration/test_skill_change_scope.py::test_an_operator_can_decide_only_the_granted_skill_over_http
     filled_by: agent:scope-integration
     status: verified
     verified_by: agent:knowledge-verifier
@@ -6760,7 +6762,7 @@ entries:
       - ref: "backend/app/services/skill_proposal.py:170"
         shows: "The listing returns nothing without runs:view."
       - ref: "backend/app/api/routes/v1/skill_changes.py:24"
-        shows: "The route accepts skills:edit or skills:create."
+        shows: "The route checks runs:view and leaves per-skill edit grants and creation to the service."
       - ref: "backend/app/services/skill_proposal.py:281"
         shows: "The service checks creation for new skills and resolves edit access for existing skills."
   - id: R-220
@@ -7801,9 +7803,9 @@ entries:
     status: verified
     verified_by: agent:repin-verifier
     evidence:
-      - ref: backend/app/services/notification_center.py:1617
-        shows: The CHANNELS_MANAGE content gate.
       - ref: backend/app/services/notification_center.py:1618
+        shows: The CHANNELS_MANAGE content gate.
+      - ref: backend/app/services/notification_center.py:1619
         shows: The visibility is the permission check.
   - id: R-243
     name: may_read_text (skill search text)
@@ -10387,7 +10389,7 @@ entries:
     name: CustomRoleService._manager
     location:
       file: backend/app/services/custom_role.py
-      line: 163
+      line: 187
       symbol: CustomRoleService._manager
       anchor: "if ctx.user_id is None or ctx.api_key_id is not None or current_impersonator() is not None:"
     area: other
@@ -10415,23 +10417,23 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: backend/app/services/custom_role.py:163
+      - ref: backend/app/services/custom_role.py:187
         shows: A missing user, an API key or an active impersonation raises AuthorizationError.
-      - ref: backend/app/services/custom_role.py:168
+      - ref: backend/app/services/custom_role.py:192
         shows: The service looks up the caller's membership in this organization.
-      - ref: backend/app/services/custom_role.py:60
+      - ref: backend/app/services/custom_role.py:76
         shows: Only membership role permissions count toward the check.
-      - ref: backend/app/services/custom_role.py:171
+      - ref: backend/app/services/custom_role.py:195
         shows: A missing membership yields no permissions.
-      - ref: backend/app/services/custom_role.py:172
+      - ref: backend/app/services/custom_role.py:196
         shows: Missing roles:manage raises AuthorizationError.
-      - ref: backend/app/services/custom_role.py:205
+      - ref: backend/app/services/custom_role.py:230
         shows: may_manage translates an authorization refusal to false.
-      - ref: backend/app/services/custom_role.py:260
+      - ref: backend/app/services/custom_role.py:303
         shows: Creation checks the manager before defining a role.
-      - ref: backend/app/services/custom_role.py:288
+      - ref: backend/app/services/custom_role.py:332
         shows: Updates use the same manager check.
-      - ref: backend/app/services/custom_role.py:324
+      - ref: backend/app/services/custom_role.py:374
         shows: Deletion uses the same manager check.
   - id: R-422
     name: MemoryService._object_edit_keys

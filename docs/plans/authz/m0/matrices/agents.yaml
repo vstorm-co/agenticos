@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: f9069499c9
+  commit: 1cf99326d1
   scope: "Agents: view, configuration, edit, publish and run; use_only, read, use and edit grants; agents:run against read grants"
   prefix: AGT
 # Read README.md before adding a case.
@@ -542,7 +542,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:5469
+      - ref: backend/app/services/agent_registry.py:5478
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:508
         shows: Viewer's role holds no agents:edit, agents:publish or agents:run.
@@ -565,7 +565,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:5469
+      - ref: backend/app/services/agent_registry.py:5478
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/services/access.py:224
         shows: For agents:run a read grant never counts, so read alone refuses.
@@ -586,7 +586,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:5469
+      - ref: backend/app/services/agent_registry.py:5478
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/services/access.py:220
         shows: The agents:run grant lookup excludes read rows, so another grant (a group's use) still counts.
@@ -609,7 +609,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:5469
+      - ref: backend/app/services/agent_registry.py:5478
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:466
         shows: Member holds agents:run at SHARED.
@@ -630,7 +630,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:5469
+      - ref: backend/app/services/agent_registry.py:5478
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:508
         shows: Viewer's role holds no agents:edit, agents:publish or agents:run.
@@ -940,7 +940,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:5469
+      - ref: backend/app/services/agent_registry.py:5478
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/api/deps.py:1627
         shows: get_auth_context carries the user's is_app_admin flag.
@@ -1023,9 +1023,9 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:5083
+      - ref: backend/app/services/agent_registry.py:5092
         shows: sees_every_agent is agents:view at Scope.ALL, which Builder holds.
-      - ref: backend/app/services/agent_registry.py:5085
+      - ref: backend/app/services/agent_registry.py:5094
         shows: held is returned to a caller who sees every agent.
       - ref: backend/app/core/permissions.py:366
         shows: Builder holds agents:view at ALL.
@@ -1043,9 +1043,9 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:5083
+      - ref: backend/app/services/agent_registry.py:5092
         shows: Member's agents:view is Scope.SHARED, so sees_every_agent is false.
-      - ref: backend/app/services/agent_registry.py:5085
+      - ref: backend/app/services/agent_registry.py:5094
         shows: held is None for such a caller; limit and at_limit are still returned (the setup asserts them).
       - ref: backend/app/core/permissions.py:462
         shows: Member holds agents:view at SHARED.
@@ -1202,7 +1202,7 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_test_set.py:251
+      - ref: backend/app/services/agent_test_set.py:253
         shows: No editable test set exists. The estimate refuses a caller without creation and edit access.
       - ref: backend/app/core/permissions.py:508
         shows: Viewer's role holds datasets:view only.
@@ -1220,9 +1220,9 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_test_set.py:251
+      - ref: backend/app/services/agent_test_set.py:253
         shows: The estimate checks for an editable dataset or permission to create and populate one.
-      - ref: backend/app/services/agent_test_set.py:252
+      - ref: backend/app/services/agent_test_set.py:254
         shows: The owner can read the agent configuration.
       - ref: backend/app/core/permissions.py:462
         shows: Member holds datasets:create and datasets:edit.

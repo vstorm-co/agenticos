@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: f9069499c9
+  commit: 1cf99326d1
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -135,7 +135,7 @@ entries:
         shows: "The same archive_owner scope read feeds R-056 for the agent listing."
   - search: S-11
     file: backend/app/services/agent_registry.py
-    line: 5505
+    line: 5514
     disposition: rule
     rule_id: R-239
     filled_by: agent:agents-filler
@@ -310,18 +310,18 @@ entries:
     rule_id: R-061
   - search: S-11
     file: backend/app/services/change_feed.py
-    line: 613
+    line: 614
     disposition: rule
     rule_id: R-307
     filled_by: agent:other-filler
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/change_feed.py:609"
+      - ref: "backend/app/services/change_feed.py:610"
         shows: "Knowledge-gap events are heard only with runs:view at ALL."
   - search: S-11
     file: backend/app/services/change_feed.py
-    line: 619
+    line: 620
     disposition: rule
     rule_id: R-308
     note:
@@ -329,7 +329,7 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/change_feed.py:615"
+      - ref: "backend/app/services/change_feed.py:616"
         shows: "A view scope at ALL hears every event of the kind without a row check."
   - search: S-11
     file: backend/app/services/collection_policy.py
@@ -391,40 +391,40 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-11
     file: backend/app/services/dataset.py
-    line: 521
+    line: 524
     disposition: rule
     rule_id: R-054
     filled_by: agent:other-filler
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:521"
+      - ref: "backend/app/services/dataset.py:524"
         shows: "Dataset visibility starts with datasets:view scope before optional edit or run filters."
   - search: S-11
     file: backend/app/services/dataset.py
-    line: 524
+    line: 527
     disposition: rule
     rule_id: R-313
     filled_by: agent:other-filler
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:523"
+      - ref: "backend/app/services/dataset.py:526"
         shows: "The datasets:edit scope narrows the listing in SQL."
   - search: S-11
     file: backend/app/services/dataset.py
-    line: 526
+    line: 529
     disposition: rule
     rule_id: R-316
     filled_by: agent:other-filler
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:525"
+      - ref: "backend/app/services/dataset.py:528"
         shows: "The datasets:run scope narrows the listing in SQL."
   - search: S-11
     file: backend/app/services/dataset.py
-    line: 1581
+    line: 1584
     disposition: rule
     rule_id: R-407
     note:
@@ -432,7 +432,7 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:1578"
+      - ref: "backend/app/services/dataset.py:1581"
         shows: "runs:view at ALL skips the conversation read check."
   - search: S-11
     file: backend/app/services/event_sources.py
@@ -2972,14 +2972,14 @@ entries:
         shows: "Impersonation refuses personal browser authentication."
   - search: S-14
     file: backend/app/services/custom_role.py
-    line: 163
+    line: 187
     disposition: rule
     rule_id: R-421
     filled_by: agent:other-filler
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: backend/app/services/custom_role.py:163
+      - ref: backend/app/services/custom_role.py:187
         shows: Impersonation excludes even a member allowed to manage roles.
   - search: S-14
     file: backend/app/services/eval_suite.py

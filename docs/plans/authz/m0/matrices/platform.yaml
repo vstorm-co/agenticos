@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: f9069499c9
+  commit: 1cf99326d1
   scope: "Organization administration and other platform rules: members, groups, organization settings, model profiles, onboarding, notifications, usage stats, memory and sandbox"
   prefix: PLT
   not_pinned:
@@ -414,9 +414,9 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/change_feed.py:543
+      - ref: backend/app/services/change_feed.py:544
         shows: Without members:view the event loses its actor.
-      - ref: backend/app/services/change_feed.py:545
+      - ref: backend/app/services/change_feed.py:546
         shows: A member or group event becomes an anonymous organization refresh hint.
   - id: M-PLT-023
     principal: P-MEMBER
@@ -432,7 +432,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/change_feed.py:543
+      - ref: backend/app/services/change_feed.py:544
         shows: Every role holds members:view, so the frame is unchanged.
   - id: M-PLT-024
     principal: P-MEMBER
@@ -448,7 +448,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/change_feed.py:574
+      - ref: backend/app/services/change_feed.py:575
         shows: A conversation event is heard by a session caller who can read the conversation.
   - id: M-PLT-025
     principal: P-KEY-FULL
@@ -464,7 +464,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/change_feed.py:578
+      - ref: backend/app/services/change_feed.py:579
         shows: A key never hears conversation events, whatever its scopes.
   - id: M-PLT-026
     principal: P-MEMBER
@@ -480,7 +480,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/change_feed.py:603
+      - ref: backend/app/services/change_feed.py:604
         shows: A notification event is heard by its addressee only.
   - id: M-PLT-027
     principal: P-MEMBER
@@ -496,7 +496,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/change_feed.py:603
+      - ref: backend/app/services/change_feed.py:604
         shows: The addressee hears it.
   - id: M-PLT-028
     principal: P-MEMBER
@@ -512,7 +512,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/change_feed.py:596
+      - ref: backend/app/services/change_feed.py:597
         shows: An invitation event needs members:manage.
   - id: M-PLT-029
     principal: P-ADMIN
@@ -528,7 +528,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/change_feed.py:596
+      - ref: backend/app/services/change_feed.py:597
         shows: An admin holds members:manage.
   - id: M-PLT-030
     principal: P-MEMBER
@@ -544,9 +544,9 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/change_feed.py:615
+      - ref: backend/app/services/change_feed.py:616
         shows: A member holds agents:view at scope shared, not all.
-      - ref: backend/app/services/change_feed.py:617
+      - ref: backend/app/services/change_feed.py:618
         shows: A deletion reaches the deleter, or a caller at scope all.
   - id: M-PLT-031
     principal: P-MEMBER
@@ -562,7 +562,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/change_feed.py:620
+      - ref: backend/app/services/change_feed.py:621
         shows: The person who deleted the row hears it.
   - id: M-PLT-032
     principal: P-ADMIN
@@ -578,7 +578,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/change_feed.py:615
+      - ref: backend/app/services/change_feed.py:616
         shows: An admin holds agents:view at scope all.
   - id: M-PLT-033
     principal: P-MEMBER
@@ -594,7 +594,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/change_feed.py:609
+      - ref: backend/app/services/change_feed.py:610
         shows: Knowledge gaps need runs:view at scope all.
   - id: M-PLT-034
     principal: P-BUILDER
@@ -610,7 +610,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/change_feed.py:609
+      - ref: backend/app/services/change_feed.py:610
         shows: A builder holds runs:view at scope all.
   - id: M-PLT-035
     principal: P-OPERATOR
@@ -626,7 +626,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/change_feed.py:601
+      - ref: backend/app/services/change_feed.py:602
         shows: A channel event needs channels:manage.
   - id: M-PLT-036
     principal: P-ADMIN
@@ -642,7 +642,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/change_feed.py:601
+      - ref: backend/app/services/change_feed.py:602
         shows: An admin holds channels:manage.
   - id: M-PLT-037
     principal: P-MEMBER
@@ -1094,7 +1094,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notification_center.py:1719
+      - ref: backend/app/services/notification_center.py:1720
         shows: Without the app admin flag the cached workflow visibility decides.
   - id: M-PLT-064
     principal: P-APP-ADMIN-MEMBER
@@ -1111,7 +1111,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notification_center.py:1719
+      - ref: backend/app/services/notification_center.py:1720
         shows: An app admin passes without a workflow check, which is the only way a workflow with no row is shown.
   - id: M-PLT-065
     principal: P-KEY-NARROW
@@ -1134,7 +1134,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notification_center.py:1617
+      - ref: backend/app/services/notification_center.py:1618
         shows: The security gate asks the engine for NOTIFICATION_ORG_ADMIN_CONTENT.
       - ref: backend/app/services/notification_content_policy.py:90
         shows: Visibility requires org:settings (or app-admin bypass), so key scopes narrow it.

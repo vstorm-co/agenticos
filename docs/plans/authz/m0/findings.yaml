@@ -1,7 +1,7 @@
 meta:
   kind: findings
   schema_version: 1
-  commit: f9069499c9
+  commit: 1cf99326d1
   scope: "One suspicious behaviour, to be filed as a GitHub issue and fixed in a separate PR"
 # Read README.md before adding an entry.
 entries:
@@ -771,7 +771,7 @@ entries:
           is latent, like F-201; summary reworded and the evidence replaced.
         resolved: true
     evidence:
-      - ref: "backend/app/services/notification_center.py:1679"
+      - ref: "backend/app/services/notification_center.py:1680"
         shows: "The deleted-collection fallback reads role names."
       - ref: "backend/app/services/notification_center.py:1592"
         shows: "The DEGRADE gate uses ctx.has, which applies key scopes."

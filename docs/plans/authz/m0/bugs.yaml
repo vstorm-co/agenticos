@@ -1,7 +1,7 @@
 meta:
   kind: bugs
   schema_version: 1
-  commit: f9069499c9
+  commit: 1cf99326d1
   scope: "One past authorization bug, found with the history searches H-01 to H-04"
 # Read README.md before adding an entry.
 entries:
@@ -112,7 +112,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/invitation.py:201"
+      - ref: "backend/app/services/invitation.py:202"
         shows: "The invitation ceiling now uses the catalog because a custom role with members:manage could otherwise invite an Admin (#696)."
   - id: B-006
     ref: "#700"
@@ -927,12 +927,12 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: evidence
-        note: "backend/app/services/dataset.py:877 is source_privacy, the Add to dataset warning, which neither feature in #3366 uses. The fixes are backend/app/services/dataset.py:820 (masked = await self.masked_case_ids(ctx, matches) on the same_input twins lookup) and backend/app/services/key_coverage.py:423 (labels taken only from cases not in masked_case_ids). Values agreed; replace the ref."
+        note: "backend/app/services/dataset.py:880 is source_privacy, the Add to dataset warning, which neither feature in #3366 uses. The fixes are backend/app/services/dataset.py:823 (masked = await self.masked_case_ids(ctx, matches) on the same_input twins lookup) and backend/app/services/key_coverage.py:423 (labels taken only from cases not in masked_case_ids). Values agreed; replace the ref."
         resolved: true
     evidence:
       - ref: "backend/app/services/key_coverage.py:423"
         shows: "Key coverage takes labels only from cases the caller may see."
-      - ref: "backend/app/services/dataset.py:820"
+      - ref: "backend/app/services/dataset.py:823"
         shows: "The same-input twins lookup masks cases the caller may not see."
   - id: B-050
     ref: "#3369"
@@ -977,7 +977,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:877"
+      - ref: "backend/app/services/dataset.py:880"
         shows: "source_privacy decides whether a case's source conversation is private to someone else."
   - id: B-052
     ref: "#2363"
@@ -1015,10 +1015,10 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: preventable_by
-        note: "none. Issue #3364 locates the defect in a repository read with no organization filter (get_message_by_id in source_privacy) and an uncaught NotFoundError carrying conversation_id; the fix maps it to one answer at backend/app/services/dataset.py:898. No authorize() call stood on that path for M3 to change, and the other missing_tenant_filter entries in this file (B-012, B-013, B-059 to B-068) are judged none for the same reason."
+        note: "none. Issue #3364 locates the defect in a repository read with no organization filter (get_message_by_id in source_privacy) and an uncaught NotFoundError carrying conversation_id; the fix maps it to one answer at backend/app/services/dataset.py:901. No authorize() call stood on that path for M3 to change, and the other missing_tenant_filter entries in this file (B-012, B-013, B-059 to B-068) are judged none for the same reason."
         resolved: true
     evidence:
-      - ref: "backend/app/services/dataset.py:898"
+      - ref: "backend/app/services/dataset.py:901"
         shows: "A message in another organization or an unreadable conversation now answers like an unknown message id."
   - id: B-054
     ref: "#2685"

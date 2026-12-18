@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: f9069499c9
+  commit: 1cf99326d1
   scope: 'Runs and conversations: reading a run, its transcript and manifest, parked calls (read, stop, resume), routine logs, exports; a member deactivated mid-run'
   prefix: RUN
   not_pinned:
@@ -1253,11 +1253,11 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:568
+      - ref: backend/app/services/dataset.py:571
         shows: Without runs:view the question is None.
-      - ref: backend/app/services/dataset.py:490
+      - ref: backend/app/services/dataset.py:493
         shows: list_readable reads the run's question through _question_of.
-      - ref: backend/app/services/dataset.py:492
+      - ref: backend/app/services/dataset.py:495
         shows: A run whose question is not read narrows to nothing.
   - id: M-RUN-069
     principal: P-MEMBER
@@ -1274,9 +1274,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:568
+      - ref: backend/app/services/dataset.py:571
         shows: Without runs:view the question is None.
-      - ref: backend/app/services/dataset.py:492
+      - ref: backend/app/services/dataset.py:495
         shows: A run whose question is not read narrows to nothing.
   - id: M-RUN-070
     principal: P-OPERATOR
@@ -1293,7 +1293,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:860
+      - ref: backend/app/services/dataset.py:863
         shows: runs:view masks nothing.
   - id: M-RUN-071
     principal: P-MEMBER
@@ -1310,9 +1310,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:860
+      - ref: backend/app/services/dataset.py:863
         shows: runs:view masks nothing.
-      - ref: backend/app/services/dataset.py:874
+      - ref: backend/app/services/dataset.py:877
         shows: A conversation-sourced case is masked unless its conversation is readable.
   - id: M-RUN-072
     principal: P-MEMBER
@@ -1329,7 +1329,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:874
+      - ref: backend/app/services/dataset.py:877
         shows: A conversation-sourced case is masked unless its conversation is readable.
   - id: M-RUN-073
     principal: P-BUILDER
@@ -1345,9 +1345,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:887
+      - ref: backend/app/services/dataset.py:890
         shows: No message, or no runs:view and no subject, is not found.
-      - ref: backend/app/services/dataset.py:893
+      - ref: backend/app/services/dataset.py:896
         shows: With runs:view the conversation is read with no reader, otherwise as the caller.
   - id: M-RUN-074
     principal: P-VIEWER
@@ -1364,9 +1364,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:893
+      - ref: backend/app/services/dataset.py:896
         shows: With runs:view the conversation is read with no reader, otherwise as the caller.
-      - ref: backend/app/services/dataset.py:898
+      - ref: backend/app/services/dataset.py:901
         shows: An unreadable conversation is reported as an unknown message.
   - id: M-RUN-075
     principal: P-MEMBER
@@ -1382,7 +1382,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:893
+      - ref: backend/app/services/dataset.py:896
         shows: With runs:view the conversation is read with no reader, otherwise as the caller.
   - id: M-RUN-076
     principal: P-BUILDER
@@ -1398,9 +1398,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:1578
+      - ref: backend/app/services/dataset.py:1581
         shows: A caller with runs:view at ALL reads every run's messages.
-      - ref: backend/app/services/dataset.py:1583
+      - ref: backend/app/services/dataset.py:1586
         shows: user_id is None for an ALL run reader, so the conversation is fetched with no reader.
       - ref: backend/app/services/conversation.py:1076
         shows: get_conversation runs the read check only when user_id is given.
@@ -1419,9 +1419,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:1583
+      - ref: backend/app/services/dataset.py:1586
         shows: user_id is None for an ALL run reader, so the conversation is fetched with no reader.
-      - ref: backend/app/services/dataset.py:1590
+      - ref: backend/app/services/dataset.py:1593
         shows: A refusal is reported as the message not being found.
       - ref: backend/app/services/conversation.py:1076
         shows: get_conversation runs the read check only when user_id is given.
@@ -1440,7 +1440,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:1583
+      - ref: backend/app/services/dataset.py:1586
         shows: user_id is None for an ALL run reader, so the conversation is fetched with no reader.
   - id: M-RUN-079
     principal: P-MEMBER
