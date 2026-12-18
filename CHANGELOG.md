@@ -56,6 +56,9 @@ Two things are versioned separately from this file and worth knowing about:
   below a fixed platform frame, instead of as its system prompt. The run
   manifest records these sources and their levels, and keeps no channel
   details. (#4153)
+- Gmail thread and message reads accept `format`, `metadataHeaders` and
+  `fields`. Fetch headers first and request the body of just the message
+  you need (#4210).
 - When you connect a personal MCP account from the Agent Builder or chat,
   the form now submits every requested credential field and the version of
   the server definition you reviewed. This fixes rejected connections to
