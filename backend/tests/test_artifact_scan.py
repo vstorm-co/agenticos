@@ -115,3 +115,41 @@ def test_findings_past_the_cap_are_dropped_and_the_scan_says_so():
     assert len(result.findings) == MAX_FINDINGS
     assert not result.complete
     assert result.findings[-1].location == f"part-{MAX_FINDINGS - 1}.md"
+
+
+def test_a_source_of_one_matching_character_builds_no_finding_past_the_cap(monkeypatch):
+    """Every zero-width space is a match: the scan stops at the cap rather than
+    building one finding per character and dropping all but fifty."""
+    built = 0
+    real = artifact_scan.ArtifactFindingRead
+
+    def counted(**fields: object) -> artifact_scan.ArtifactFindingRead:
+        nonlocal built
+        built += 1
+        return real.model_validate(fields)
+
+    monkeypatch.setattr(artifact_scan, "ArtifactFindingRead", counted)
+    zero_width = "\u200b" * artifact_scan.MAX_SCANNED_CHARS
+
+    result = scan([ScannedPart("SKILL.md", zero_width[:1000]), ScannedPart("next.md", zero_width)])
+
+    assert built == len(result.findings) == MAX_FINDINGS
+    assert {found.location for found in result.findings} == {"SKILL.md"}
+    assert not result.complete
+
+
+def test_a_part_after_the_cap_is_not_read(monkeypatch):
+    read: list[str] = []
+    every_threat = artifact_scan._EVERY_THREAT
+
+    class Spy:
+        def scan(self, text: str, *, source: str = ""):
+            read.append(source)
+            return every_threat.scan(text, source=source)
+
+    monkeypatch.setattr(artifact_scan, "_EVERY_THREAT", Spy())
+    full = ScannedPart("full.md", "\u200b" * MAX_FINDINGS)
+
+    assert scan([full, ScannedPart("empty.md", "")]).complete
+    assert not scan([full, ScannedPart("later.md", "Plain text.")]).complete
+    assert read == ["full.md", "full.md"]

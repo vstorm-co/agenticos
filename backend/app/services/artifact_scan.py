@@ -31,7 +31,11 @@ MAX_SCANNED_CHARS = 256 * 1024
 """How much of a source one scan reads, across its parts, so a large skill keeps its page fast."""
 
 MAX_FINDINGS = 50
-"""How many findings one scan returns; past this a reviewer has seen what kind of text it is."""
+"""How many findings one scan returns; past this a reviewer has seen what kind of text it is.
+
+The scan stops at the cap: no finding past it is built and no later part is read,
+so a source made of one matching character costs fifty findings, not one per character.
+"""
 
 _MARKDOWN_SUFFIXES = frozenset({"", ".md", ".markdown", ".mdx"})
 
@@ -74,7 +78,7 @@ def scan(parts: Iterable[ScannedPart]) -> ArtifactScanRead:
     budget = MAX_SCANNED_CHARS
     complete = True
     for part in parts:
-        if budget <= 0:
+        if budget <= 0 or len(findings) == MAX_FINDINGS:
             complete = complete and not part.text
             continue
         text = part.text[:budget]
@@ -85,15 +89,16 @@ def scan(parts: Iterable[ScannedPart]) -> ArtifactScanRead:
             if PurePosixPath(part.location).suffix.lower() in _MARKDOWN_SUFFIXES
             else _NO_COMMENTS
         )
-        findings.extend(
-            ArtifactFindingRead(
-                location=part.location,
-                threat=found.threat,
-                pattern=found.pattern,
-                excerpt=found.excerpt,
+        for found in scanner.scan(text, source=part.location).findings:
+            if len(findings) == MAX_FINDINGS:
+                complete = False
+                break
+            findings.append(
+                ArtifactFindingRead(
+                    location=part.location,
+                    threat=found.threat,
+                    pattern=found.pattern,
+                    excerpt=found.excerpt,
+                )
             )
-            for found in scanner.scan(text, source=part.location).findings
-        )
-    if len(findings) > MAX_FINDINGS:
-        return ArtifactScanRead(findings=findings[:MAX_FINDINGS], complete=False)
     return ArtifactScanRead(findings=findings, complete=complete)
