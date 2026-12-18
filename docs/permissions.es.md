@@ -1,5 +1,5 @@
 ---
-source_sha: "b6f6e2282936"
+source_sha: "fe6d570552a4"
 ---
 
 # Permisos { #permissions }
@@ -115,12 +115,16 @@ tiene `<resource>:edit` en algún alcance, así que un Operator solo tiene
 `projects:create`. Las conexiones MCP son la excepción: `mcp:manage` cubre añadir
 una.
 
-Guardar una visualización del chat como página requiere `artifacts:create`. Cuando
+Guardar una visualización del chat como aplicación nueva requiere `artifacts:create`. Actualizar una aplicación guardada requiere `artifacts:edit` sobre esa aplicación. Cuando
 un agente con Apps habilitadas publica una página nueva en nombre de un miembro,
 el servicio comprueba su pertenencia actual a la organización. Un rol personalizado
 necesita `artifacts:create`. Los roles integrados, incluido Operator, conservan la
 posibilidad de publicar mediante un run autorizado. Solo el propietario y las
 personas con permiso de edición pueden modificar una página existente.
+
+Quien pueda editar el agente, consultar sus ejecuciones y leer la habilidad sin cambios puede volver a vincularla tras deshacer la sugerencia sin crear una copia. Crear un conjunto de pruebas de una habilidad requiere `datasets:create` y `datasets:edit`. El servicio configura la evaluación incluso para un conjunto vacío.
+
+La memoria de la organización requiere `context:view` con alcance `SHARED` o superior. El acceso a los datos compartidos con un grupo también exige pertenecer a ese grupo en ese momento. Los mismos límites se aplican cuando el agente consulta la memoria y en las notificaciones de la bandeja de entrada. La memoria personal sigue disponible por separado.
 
 Las claves de API y los grants OAuth emitidos antes de la separación
 recibieron el permiso create de cada `edit` que tenían
@@ -214,6 +218,8 @@ para las que tiene una concesión explícita. Este alcance se aplica a la lista
 de conexiones, la configuración y las exportaciones. Un workflow o un disparador
 puede seguir usando un servidor disponible para toda la organización. Usarlo
 no da derecho a modificar su configuración.
+
+Al volver a autorizar un servidor de la organización, el servicio comprueba el acceso a la conexión identificada por su nombre o entrada de catálogo. En los nuevos flujos OAuth de la organización, al volver del proveedor se comprueban de nuevo los permisos actuales de quien inició la autorización.
 
 Crear, editar o retirar una plantilla de servidor personal modifica la galería de toda la organización. Estas acciones requieren `mcp:manage` con un alcance de al menos `SHARED`. Una concesión para una conexión individual no se extiende a su plantilla.
 

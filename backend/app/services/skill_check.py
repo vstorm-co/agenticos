@@ -2687,16 +2687,18 @@ class SkillCheckService:
         a set a deleted skill of the same name left behind, say.
 
         Raises:
-            AuthorizationError: The caller may not create datasets.
+            AuthorizationError: The caller may not create and configure a dataset.
             AlreadyExistsError: The skill has its test questions already.
             BadRequestError: Every name the set could take is taken.
         """
         skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_EDIT)
-        if not PrincipalService.holds(ctx, Perm.DATASETS_CREATE):
-            raise AuthorizationError(
-                message="A skill's test questions are a dataset, which needs datasets:create",
-                details={"permission": Perm.DATASETS_CREATE.value},
-            )
+        # Even an empty set configures reference scoring on the new dataset.
+        for permission in (Perm.DATASETS_CREATE, Perm.DATASETS_EDIT):
+            if not PrincipalService.holds(ctx, permission):
+                raise AuthorizationError(
+                    message="Creating a skill's test set requires permission to create and edit datasets",
+                    details={"permission": permission.value},
+                )
         if await self._test_set(ctx, skill) is not None:
             raise AlreadyExistsError(
                 message="This skill has its test questions already", details={"skill_id": skill.id}

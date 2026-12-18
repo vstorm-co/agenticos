@@ -103,12 +103,16 @@ role holds `<resource>:create` exactly where it holds `<resource>:edit` at some
 scope, so an Operator holds `projects:create` and no other. MCP connections are
 the exception: `mcp:manage` covers adding one.
 
-Saving a chat visual as a page requires `artifacts:create`. When an agent with
+Saving a chat visual as a new app requires `artifacts:create`. Updating a saved app requires `artifacts:edit` on that app. When an agent with
 Apps enabled publishes a new page for a member, the service checks the current
 membership before creating the page. A custom role needs `artifacts:create`.
 Built-in roles keep their existing ability to publish through an authorized
 run, including Operators. Updating an existing page still requires ownership
 or edit access.
+
+After undoing a skill suggestion, an agent editor who can review runs and read the unchanged skill can bind it again without creating a copy. Starting a skill test set requires both `datasets:create` and `datasets:edit`. The service configures scoring even for an empty set.
+
+Organization memory requires `context:view` at `SHARED` or above. Group shares also require current membership in that group. The same limits apply to agent recall and Inbox notifications. Personal memory remains available separately.
 
 API keys and OAuth grants issued
 before the split gained the create permission for each `edit` they held
@@ -193,6 +197,8 @@ shared with them by an explicit grant. The management list, connection settings
 and exports all apply that scope. A workflow or trigger can still bind a
 server available to the whole organization. Binding it gives no right to
 reconfigure it.
+
+Reauthorizing an organization server checks access to the existing connection by name or catalog entry. For new organization OAuth flows the callback checks the initiator’s current access again before completing consent.
 
 Creating, editing or withdrawing a personal server template changes the gallery for the whole organization. These actions require at least `SHARED` scope on `mcp:manage`. A grant on an individual connection does not extend to its template.
 

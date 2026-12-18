@@ -277,6 +277,39 @@ class TestPublishWrapper:
 
 class TestFirstPublicationPermission:
     @pytest.mark.security
+    @pytest.mark.parametrize("create", [False, True])
+    async def test_a_visual_needs_create_only_before_the_first_insert(
+        self, monkeypatch: pytest.MonkeyPatch, create: bool
+    ) -> None:
+        permission = Perm.ARTIFACTS_CREATE if create else Perm.ARTIFACTS_EDIT
+        ctx = replace(_ctx(), key_scopes=frozenset({permission}))
+        page = _artifact(ctx)
+        monkeypatch.setattr(artifacts.artifact_repo, "get_for_update", AsyncMock(return_value=None))
+        insert = AsyncMock(return_value=page)
+        monkeypatch.setattr(artifacts.artifact_repo, "create", insert)
+
+        async def save() -> tuple[Artifact, bool]:
+            return await artifacts._locked_artifact(
+                MagicMock(),
+                organization_id=ctx.organization_id,
+                agent_id=uuid.uuid4(),
+                environment_id=None,
+                owner_user_id=ctx.user_id,
+                publisher=ctx,
+                run_person=None,
+                name=page.name,
+                title=page.title,
+            )
+
+        if create:
+            assert await save() == (page, True)
+            insert.assert_awaited_once()
+        else:
+            with pytest.raises(AuthorizationError, match="artifacts:create"):
+                await save()
+            insert.assert_not_awaited()
+
+    @pytest.mark.security
     @pytest.mark.parametrize("departed", [False, True])
     async def test_no_insert_for_an_edit_only_or_departed_run_member(
         self, monkeypatch: pytest.MonkeyPatch, departed: bool

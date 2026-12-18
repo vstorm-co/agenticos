@@ -55,6 +55,7 @@ from app.services.authz import (
 )
 from app.services.collection_access import readable_kb
 from app.services.criterion_access import criterion_source_access, readable_criterion_skill_ids
+from app.services.memory_access import can_read_shared_memory
 from app.services.memory_inbox_policy import InboxWording, inbox_wording
 from app.services.notification_catalog import ContentGate, content_gate_for, is_mandatory
 from app.services.notification_content_policy import (
@@ -1387,7 +1388,7 @@ class NotificationCenterService:
             if (
                 gate is ContentGate.SHARED_MEMORY
                 and notification.organization_id == ctx.organization_id
-                and PrincipalService.holds(ctx, Perm.CONTEXT_VIEW)
+                and can_read_shared_memory(ctx)
             ):
                 with contextlib.suppress(ValidationError):
                     memory_contexts[notification.id] = MemoryInboxContext.model_validate(context)

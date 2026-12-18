@@ -1061,7 +1061,7 @@ class AuthoringService:
                 {
                     hunk.id: "create_skill_permission"
                     for hunk in waiting
-                    if hunk.kind == HunkKind.CREATE_SKILL
+                    if hunk.kind == HunkKind.CREATE_SKILL and hunk.accepted_value is None
                 }
             )
         return BatchRead(
@@ -1266,7 +1266,7 @@ class AuthoringService:
                 )
             refuse_never_accepted(hunk)
         if decision.action == "accept" and hunk.kind == HunkKind.CREATE_SKILL.value:
-            if not PrincipalService.holds(ctx, Perm.SKILLS_CREATE):
+            if hunk.accepted_value is None and not PrincipalService.holds(ctx, Perm.SKILLS_CREATE):
                 raise AuthorizationError(message="Creating this skill requires skills:create")
             if decision.text is not None or decision.value is not None:
                 raise BadRequestError(
@@ -1277,7 +1277,8 @@ class AuthoringService:
             data = SkillCreate.model_validate(hunk.new_value)
             if hunk.accepted_value is not None:
                 created = CreatedSkillBinding.model_validate(hunk.accepted_value)
-                skill = await self.skills.get(ctx, created.skill_id, perm=Perm.SKILLS_EDIT)
+                # Undo unbinds the skill without deleting it. Reacceptance only reads it.
+                skill = await self.skills.get(ctx, created.skill_id, perm=Perm.SKILLS_VIEW)
                 if (skill.name, skill.description, skill.content) != (
                     data.name,
                     data.description,

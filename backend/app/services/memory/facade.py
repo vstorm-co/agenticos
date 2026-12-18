@@ -112,6 +112,7 @@ from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
 from app.services.memory import _claims
 from app.services.memory._native import person_still_exists
+from app.services.memory_access import shared_memory_keys
 from app.services.memory_inbox_policy import queue_inbox_change
 from app.services.personal_policy import in_person_for
 from app.worker.jobs import BACKFILL_MEMORY_OBJECTS, BackfillMemoryObjects
@@ -235,15 +236,12 @@ class MemoryService:
             raise AuthorizationError(message="The memory library requires a member session")
         if library == "personal":
             return [person_owner_key(ctx.subject_id)]
-        if not PrincipalService.holds(ctx, Perm.CONTEXT_VIEW):
-            raise AuthorizationError(message="Reading shared memory requires context:view")
-        memberships = await group_repo.list_memberships_in_org(
-            self.db, organization_id=ctx.organization_id, user_id=ctx.subject_id
-        )
-        return [
-            organization_owner_key(ctx.organization_id),
-            *(group_owner_key(membership.group_id) for membership in memberships),
-        ]
+        keys = await shared_memory_keys(self.db, ctx)
+        if not keys:
+            raise AuthorizationError(
+                message="Reading shared memory requires context:view at shared scope or higher"
+            )
+        return keys
 
     async def objects(
         self,

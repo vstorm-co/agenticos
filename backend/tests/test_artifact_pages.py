@@ -25,7 +25,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.core.security import create_artifact_view_token, get_password_hash
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion, ConsentState
@@ -215,6 +215,7 @@ class TestPublishingWithAnEnvironmentAndATitle:
         title: str | None,
         expected_version: int | None = None,
         data: bytes = b"<p>new</p>",
+        publisher: AuthContext | None = None,
     ) -> tuple[Any, AsyncMock, AsyncMock]:
         storage = MagicMock()
         storage.save_at = AsyncMock()
@@ -248,8 +249,31 @@ class TestPublishingWithAnEnvironmentAndATitle:
                 media_type=ArtifactMediaType.HTML,
                 data=data,
                 expected_version=expected_version,
+                publisher=publisher,
             )
         return result, environment, locked
+
+    @pytest.mark.security
+    async def test_saving_a_visual_to_an_existing_app_checks_edit_on_the_locked_row(self) -> None:
+        from dataclasses import replace
+
+        editor = replace(_ctx(CUSTOM_ROLE), role_perms=((Perm.ARTIFACTS_EDIT, Scope.OWN),))
+        artifact = _artifact(editor)
+        latest = _version(artifact)
+        result, _, _ = await self._publish(
+            artifact, created=False, latest=latest, title=None, publisher=editor
+        )
+        assert result.version_number == 2
+
+        creator = replace(
+            editor,
+            role_perms=((Perm.ARTIFACTS_CREATE, Scope.ALL),),
+            key_scopes=frozenset({Perm.ARTIFACTS_CREATE}),
+        )
+        with pytest.raises(AuthorizationError):
+            await self._publish(
+                artifact, created=False, latest=latest, title=None, publisher=creator
+            )
 
     async def test_a_new_page_without_a_title_is_titled_with_its_name(self) -> None:
         artifact = _artifact(_ctx())

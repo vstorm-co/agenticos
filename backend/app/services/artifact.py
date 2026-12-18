@@ -982,6 +982,7 @@ async def publish_with(
     actions: Sequence[ActionRequest] | None = None,
     workflow_ids: Collection[UUID] = (),
     agent_ids: Collection[UUID] = (),
+    publisher: AuthContext | None = None,
 ) -> PublishedArtifact:
     """Publish a page as a new version of the agent's artifact of this name.
 
@@ -1037,6 +1038,8 @@ async def publish_with(
             member.
         workflow_ids: The workflows the agent's spec binds.
         agent_ids: The subagents the agent's spec names: the agents an action may run.
+        publisher: The request principal saving a chat visual. Apply its credential
+            scopes and grants to the actual target, including after an insert race.
 
     Raises:
         AuthorizationError: The member cannot create a new page through this run,
@@ -1062,17 +1065,26 @@ async def publish_with(
         environment_id=environment_id,
         owner_user_id=owner_user_id,
         run_person=run_person,
+        publisher=publisher,
         name=name,
         title=title or name,
     )
-    if not created and not await _may(db, artifact, owner_user_id, Perm.ARTIFACTS_EDIT):
-        raise AuthorizationError(
-            message=(
-                f"An app named {name!r} already exists for this agent, and it is not "
-                "one this run may change. Publish under a different name."
-            ),
-            details={"name": name},
+    if not created:
+        may_edit = (
+            await resolve_access(
+                db, publisher, artifact, Perm.ARTIFACTS_EDIT, resource_type=ARTIFACT
+            )
+            if publisher is not None
+            else await _may(db, artifact, owner_user_id, Perm.ARTIFACTS_EDIT)
         )
+        if not may_edit:
+            raise AuthorizationError(
+                message=(
+                    f"An app named {name!r} already exists for this agent, and it is not "
+                    "one this run may change. Publish under a different name."
+                ),
+                details={"name": name},
+            )
     if artifact.archived_at is not None:
         raise AuthorizationError(message=_archived_page(name), details={"name": name})
     latest = await artifact_repo.latest_version(db, artifact.id)
@@ -1885,6 +1897,7 @@ async def _locked_artifact(
     run_person: UUID | None,
     name: str,
     title: str,
+    publisher: AuthContext | None = None,
 ) -> tuple[Artifact, bool]:
     """The artifact to write to, locked, and whether this call created it.
 
@@ -1900,6 +1913,11 @@ async def _locked_artifact(
     )
     if existing is not None:
         return existing, False
+    if publisher is not None and not PrincipalService.holds(publisher, Perm.ARTIFACTS_CREATE):
+        raise AuthorizationError(
+            message="Saving a new app requires artifacts:create.",
+            details={"permission": Perm.ARTIFACTS_CREATE.value},
+        )
     if run_person is not None:
         member = await PrincipalService(db).for_member(
             organization_id=organization_id, user_id=run_person

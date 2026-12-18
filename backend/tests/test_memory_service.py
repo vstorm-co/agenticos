@@ -13,10 +13,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.memory_keys import person_owner_key
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.memory_keys import group_owner_key, organization_owner_key, person_owner_key
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
+from app.repositories.memory_claim import ClaimScope
 from app.services.authz import PrincipalService
-from app.services.memory import MemoryService
+from app.services.memory import MemoryService, runtime
+from app.services.memory_inbox_policy import current_inbox_scopes
 
 pytestmark = pytest.mark.anyio
 
@@ -48,6 +50,82 @@ def _agent():
 
 def _service() -> MemoryService:
     return MemoryService(AsyncMock())
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("scope", [Scope.OWN, Scope.SHARED, Scope.TEAM, Scope.ALL])
+async def test_shared_library_and_inbox_require_shared_view_and_current_membership(
+    scope: Scope, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.repositories import group_repo
+
+    ctx = AuthContext(
+        organization_id=ORG,
+        user_id=PERSON,
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid.uuid4(),
+        role_perms=((Perm.CONTEXT_VIEW, scope),),
+    )
+    group = uuid.uuid4()
+    memberships = AsyncMock(return_value=[MagicMock(group_id=group)])
+    monkeypatch.setattr(group_repo, "list_memberships_in_org", memberships)
+    monkeypatch.setattr(PrincipalService, "for_tool_member", AsyncMock(return_value=ctx))
+    library = _service()
+    assert await library._library_keys(ctx, "personal") == [person_owner_key(PERSON)]
+    inbox = await current_inbox_scopes(library.db, organization_id=ORG, user_id=PERSON)
+    if scope is Scope.OWN:
+        with pytest.raises(AuthorizationError, match="context:view"):
+            await library._library_keys(ctx, "organization")
+        assert inbox == set()
+        memberships.assert_not_awaited()
+    else:
+        expected = [organization_owner_key(ORG), group_owner_key(group)]
+        assert await library._library_keys(ctx, "organization") == expected
+        assert inbox == set(expected)
+        memberships.return_value = []
+        assert await library._library_keys(ctx, "organization") == [organization_owner_key(ORG)]
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    ("scope", "groups"),
+    [(Scope.OWN, True), (Scope.SHARED, True), (Scope.ALL, False)],
+)
+async def test_recall_replaces_stale_groups_and_respects_the_current_view_scope(
+    scope: Scope, groups: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.repositories import group_repo
+
+    ctx = AuthContext(
+        organization_id=ORG,
+        user_id=PERSON,
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid.uuid4(),
+        role_perms=((Perm.CONTEXT_VIEW, scope),),
+    )
+    group = uuid.uuid4()
+    monkeypatch.setattr(PrincipalService, "for_deferred_agent_tool", AsyncMock(return_value=ctx))
+    memberships = AsyncMock(return_value=[MagicMock(group_id=group)])
+    monkeypatch.setattr(group_repo, "list_memberships_in_org", memberships)
+    recall = AsyncMock(return_value=[])
+    monkeypatch.setattr("app.services.memory._claims.recall", recall)
+    monkeypatch.setattr(runtime, "get_db_context", MagicMock())
+    personal = ClaimScope(person_owner_key(PERSON))
+    org = ClaimScope(organization_owner_key(ORG))
+    old_group = ClaimScope(group_owner_key(uuid.uuid4()))
+    await runtime.recall(
+        organization_id=ORG,
+        scopes=[personal, org, old_group],
+        query="handoff",
+        reading_member=PERSON,
+        include_groups=groups,
+    )
+    expected = [personal]
+    if scope is not Scope.OWN:
+        expected.append(org)
+        if groups:
+            expected.append(ClaimScope(group_owner_key(group)))
+    assert recall.await_args.kwargs["scopes"] == expected
 
 
 class TestForgettingAPerson:

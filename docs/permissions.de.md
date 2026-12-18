@@ -1,5 +1,5 @@
 ---
-source_sha: "b6f6e2282936"
+source_sha: "fe6d570552a4"
 ---
 
 # Berechtigungen { #permissions }
@@ -115,12 +115,16 @@ wo sie `<resource>:edit` in irgendeinem Scope hält; ein Operator hält deshalb 
 `projects:create`. Die Ausnahme sind MCP-Verbindungen: `mcp:manage` deckt das
 Hinzufügen ab.
 
-Wer eine Chat-Visualisierung als Seite speichert, braucht `artifacts:create`.
+Wer eine Chat-Visualisierung als neue App speichert, braucht `artifacts:create`. Zum Aktualisieren einer gespeicherten App ist `artifacts:edit` für diese App erforderlich.
 Wenn ein Agent mit aktivierten Apps eine neue Seite für ein Mitglied veröffentlicht,
 prüft der Dienst dessen aktuelle Mitgliedschaft. Eine benutzerdefinierte Rolle
 braucht dafür `artifacts:create`. Integrierte Rollen wie Operator können wie bisher
 über einen autorisierten Run veröffentlichen. Bestehende Seiten dürfen weiterhin
 nur ihre Eigentümer und Personen mit Bearbeitungsrecht ändern.
+
+Wer einen Agenten bearbeiten, Runs einsehen und den unveränderten Skill lesen darf, kann ihn nach dem Rückgängigmachen erneut anbinden, ohne eine Kopie zu erstellen. Ein neuer Skill-Testsatz erfordert `datasets:create` und `datasets:edit`. Der Dienst richtet die Bewertung auch für einen leeren Satz ein.
+
+Der Organisationsspeicher erfordert `context:view` mit mindestens dem Scope `SHARED`. Gruppenfreigaben erfordern zusätzlich eine aktuelle Mitgliedschaft in der jeweiligen Gruppe. Das gilt auch beim Abruf durch Agenten und für Benachrichtigungen im Posteingang. Der persönliche Speicher bleibt separat verfügbar.
 
 API-Schlüssel und OAuth-Grants, die vor der Trennung ausgestellt
 wurden, haben zu jedem `edit` die passende create-Berechtigung erhalten
@@ -217,6 +221,8 @@ für die es eine ausdrückliche Freigabe hat. Dieser Scope gilt für die Liste,
 die Einstellungen und den Export der Verbindungen. Ein Workflow oder Trigger
 kann weiterhin einen organisationsweit verfügbaren Server einbinden. Daraus
 entsteht kein Recht, den Server neu zu konfigurieren.
+
+Bei der erneuten Autorisierung eines Organisationsservers prüft der Dienst den Zugriff auf die über Namen oder Katalogeintrag ermittelte Verbindung. Bei neuen OAuth-Vorgängen der Organisation prüft der Callback vor Abschluss erneut die aktuellen Rechte der Person, die den Vorgang gestartet hat.
 
 Wer eine Vorlage für persönliche Server erstellt, ändert oder zurückzieht, ändert die Galerie der gesamten Organisation. Dazu ist `mcp:manage` mit mindestens dem Scope `SHARED` erforderlich. Eine Freigabe für eine einzelne Verbindung gilt nicht für deren Vorlage.
 

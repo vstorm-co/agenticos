@@ -6,13 +6,13 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.memory_keys import GROUP_PREFIX, group_owner_key, organization_owner_key
-from app.core.permissions import Perm
+from app.core.memory_keys import GROUP_PREFIX, organization_owner_key
 from app.db.models.memory_claim import MemoryClaim
-from app.repositories import group_repo, memory_claim
+from app.repositories import memory_claim
 from app.schemas.memory import MemoryInboxChange, MemoryInboxContext, MemoryInboxSource
 from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
+from app.services.memory_access import shared_memory_keys
 from app.worker.jobs import DELIVER_MEMORY_INBOX, SHADOW_MEMORY_INBOX, DeliverMemoryInbox
 
 POLICY_VERSION = 1
@@ -169,17 +169,9 @@ async def current_inbox_scopes(
     member = await PrincipalService(db).for_tool_member(
         organization_id=organization_id, user_id=user_id
     )
-    if member is None or not PrincipalService.holds(member, Perm.CONTEXT_VIEW):
+    if member is None:
         return set()
-    groups = await group_repo.list_memberships_in_org(
-        db,
-        organization_id=organization_id,
-        user_id=user_id,
-    )
-    return {
-        organization_owner_key(organization_id),
-        *(group_owner_key(row.group_id) for row in groups),
-    }
+    return set(await shared_memory_keys(db, member))
 
 
 def inbox_evidence(

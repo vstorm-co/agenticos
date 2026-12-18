@@ -1,5 +1,5 @@
 ---
-source_sha: "b6f6e2282936"
+source_sha: "fe6d570552a4"
 ---
 
 # Uprawnienia { #permissions }
@@ -109,12 +109,16 @@ dodawania nowych. Każda wbudowana rola ma `<resource>:create` dokładnie tam, g
 ma `<resource>:edit` w jakimkolwiek zakresie, więc Operator ma tylko
 `projects:create`. Wyjątkiem są połączenia MCP: dodanie ich obejmuje `mcp:manage`.
 
-Zapisanie wizualizacji z czatu jako strony wymaga `artifacts:create`. Gdy agent
+Zapisanie wizualizacji z czatu jako nowej aplikacji wymaga `artifacts:create`. Aktualizacja zapisanej aplikacji wymaga `artifacts:edit` dla tej aplikacji. Gdy agent
 z włączonymi aplikacjami publikuje nową stronę w imieniu członka organizacji,
 usługa sprawdza jego aktualne członkostwo. Rola własna wymaga wtedy
 `artifacts:create`. Role wbudowane, w tym Operator, zachowują możliwość publikacji
 przez agenta, którego mogą uruchomić. Istniejącą stronę nadal może zmienić jej
 właściciel lub osoba z prawem do edycji.
+
+Po cofnięciu sugestii redaktor agenta, który może przeglądać uruchomienia i odczytać niezmienioną umiejętność, może ją ponownie przypiąć bez tworzenia kopii. Utworzenie zestawu testów umiejętności wymaga `datasets:create` i `datasets:edit`. Usługa ustawia ocenianie nawet dla pustego zestawu.
+
+Pamięć organizacji wymaga `context:view` z zakresem co najmniej `SHARED`. Treści udostępnione grupie wymagają też aktualnego członkostwa w tej grupie. Te same zasady obowiązują, gdy agent sięga do pamięci i gdy użytkownik dostaje powiadomienia w skrzynce odbiorczej. Pamięć osobista pozostaje dostępna oddzielnie.
 
 Klucze API i granty OAuth wydane przed tym podziałem dostały uprawnienie create dla
 każdego `edit`, który miały (`0494_create_permissions.py`).
@@ -203,6 +207,8 @@ lub do których otrzymał dostęp przez jawny grant. Ten zakres obowiązuje na
 liście połączeń, w ustawieniach i przy eksporcie. Workflow lub wyzwalacz może
 nadal użyć serwera dostępnego dla całej organizacji. Samo użycie serwera nie
 daje prawa do zmiany jego konfiguracji.
+
+Przy ponownej autoryzacji serwera organizacji usługa sprawdza dostęp do połączenia odnalezionego po nazwie lub wpisie w katalogu. W nowych procesach OAuth organizacji po powrocie od dostawcy usługa ponownie sprawdza bieżące uprawnienia osoby, która rozpoczęła autoryzację.
 
 Utworzenie, edycja lub wycofanie szablonu serwera osobistego zmienia galerię całej organizacji. Te operacje wymagają uprawnienia `mcp:manage` z zakresem co najmniej `SHARED`. Grant na pojedyncze połączenie nie obejmuje jego szablonu.
 

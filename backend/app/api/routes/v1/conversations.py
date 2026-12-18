@@ -440,7 +440,6 @@ async def get_conversation_metadata(
     "/{conversation_id}/visuals/{visual_id}/publish",
     response_model=VisualPublished,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.ARTIFACTS_CREATE))],
 )
 async def publish_visual(
     conversation_id: UUID, visual_id: str, data: VisualPublish, service: VisualSvc, ctx: Auth
@@ -448,7 +447,8 @@ async def publish_visual(
     """Save a visual from this conversation as an app, or as a new version of one.
 
     The visual is rebuilt from the transcript - revisions applied - and published
-    under the agent whose turn drew it, owned by the caller.
+    under the agent whose turn drew it. The locked target determines whether
+    this needs permission to create an app or edit an existing one.
     """
     return await service.publish(ctx, conversation_id, visual_id, data)
 
