@@ -2,7 +2,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 47bb2323d6
+  commit: fc21ebf3d4
   scope: 'Evals and improvement: datasets, eval suites and runs, scoring, authoring requests, improvement and skill-improvement runs, knowledge gaps, promotion gates'
   prefix: EVL
   not_pinned:
@@ -92,9 +92,9 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/eval_suite.py:394
+      - ref: backend/app/services/eval_suite.py:395
         shows: list_for_agent calls _require_runs_view first.
-      - ref: backend/app/services/eval_suite.py:603
+      - ref: backend/app/services/eval_suite.py:606
         shows: Without runs:view the call raises AuthorizationError.
   - id: M-EVL-006
     principal: P-BUILDER
@@ -110,7 +110,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/eval_suite.py:603
+      - ref: backend/app/services/eval_suite.py:606
         shows: Builder holds runs:view and agents:configuration at ALL, so the listing is answered.
   - id: M-EVL-007
     principal: P-MEMBER
@@ -296,9 +296,9 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/eval_suite.py:617
+      - ref: backend/app/services/eval_suite.py:620
         shows: A signed-in person with no key and no impersonation passes the first condition.
-      - ref: backend/app/services/eval_suite.py:625
+      - ref: backend/app/services/eval_suite.py:628
         shows: Builder holds runs:view and edit and run access to their own agent.
   - id: M-EVL-018
     principal: P-KEY-INTERNAL
@@ -315,7 +315,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/eval_suite.py:617
+      - ref: backend/app/services/eval_suite.py:620
         shows: A request authenticated by an API key is refused whatever its issuer holds.
   - id: M-EVL-019
     principal: P-IMPERSONATED
@@ -332,7 +332,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/eval_suite.py:617
+      - ref: backend/app/services/eval_suite.py:620
         shows: current_impersonator() is not None refuses the save.
   - id: M-EVL-020
     principal: P-ADMIN

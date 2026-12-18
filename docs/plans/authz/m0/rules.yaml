@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: 47bb2323d6
+  commit: fc21ebf3d4
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -5311,7 +5311,7 @@ entries:
     name: EvalSuiteService._require_runs_view
     location:
       file: backend/app/services/eval_suite.py
-      line: 603
+      line: 605
       symbol: EvalSuiteService._require_runs_view
       anchor: "def _require_runs_view(ctx: AuthContext) -> None:"
     area: agents
@@ -5323,25 +5323,30 @@ entries:
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
-      Reading and setting up eval suites needs runs:view. Only GET /eval-suites is
-      gated by require(RUNS_VIEW); the per-agent suite paths rely on this check.
+      Reading and setting up eval suites needs runs:view. GET /eval-suites
+      checks this at the route. Per-agent suite reads check it in the service.
+      The owner email also requires members:view on the role and credential.
     finding_ids: []
-    existing_tests: []
+    existing_tests:
+      - backend/tests/integration/test_eval_suites.py::test_reading_suites_needs_permission_to_view_runs
+      - backend/tests/integration/test_eval_suites.py::test_suite_owner_email_requires_directory_access
     filled_by: agent:agents-filler
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/eval_suite.py:603"
+      - ref: "backend/app/services/eval_suite.py:606"
         shows: "Without runs:view the call raises AuthorizationError."
-      - ref: "backend/app/services/eval_suite.py:394"
+      - ref: "backend/app/services/eval_suite.py:395"
         shows: "A suite read calls it."
+      - ref: "backend/app/services/eval_suite.py:495"
+        shows: "All suite responses skip the directory lookup without members:view."
       - ref: "backend/app/api/routes/v1/eval_suites.py:33"
         shows: "The organization-wide listing route repeats the gate."
   - id: R-110
     name: EvalSuiteService._editable
     location:
       file: backend/app/services/eval_suite.py
-      line: 618
+      line: 620
       symbol: EvalSuiteService._editable
       anchor: "if ctx.user_id is None or ctx.api_key_id is not None or current_impersonator() is not None:"
     area: agents
@@ -5365,16 +5370,16 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/eval_suite.py:617"
+      - ref: "backend/app/services/eval_suite.py:620"
         shows: "A key, an impersonated request or no user is refused."
-      - ref: "backend/app/services/eval_suite.py:625"
+      - ref: "backend/app/services/eval_suite.py:628"
         shows: "runs:view is required."
-      - ref: "backend/app/services/eval_suite.py:627"
+      - ref: "backend/app/services/eval_suite.py:630"
         shows: "A system agent is refused."
     disagreements:
       - by: agent:coordinator
         field: monotonic
-        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/eval_suite.py:617."
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/eval_suite.py:620."
         resolved: true
   - id: R-111
     name: runtime_tool_approvals._decider

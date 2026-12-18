@@ -1,7 +1,7 @@
 meta:
   kind: findings
   schema_version: 1
-  commit: 47bb2323d6
+  commit: fc21ebf3d4
   scope: "One suspicious behaviour, to be filed as a GitHub issue and fixed in a separate PR"
 # Read README.md before adding an entry.
 entries:
@@ -1141,7 +1141,7 @@ entries:
         shows: "job_context's session branch builds the context without is_app_admin."
       - ref: "backend/app/services/agent_runner.py:4708"
         shows: "Resuming a run as its owner builds the context without is_app_admin."
-      - ref: "backend/app/services/eval_suite.py:2077"
+      - ref: "backend/app/services/eval_suite.py:2076"
         shows: "A scheduled eval check builds the suite owner's context without is_app_admin."
       - ref: "backend/app/services/channels/mentions.py:869"
         shows: "A linked chat sender's context is built without is_app_admin."

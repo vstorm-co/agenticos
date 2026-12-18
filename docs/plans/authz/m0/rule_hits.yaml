@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: 47bb2323d6
+  commit: fc21ebf3d4
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -2705,13 +2705,13 @@ entries:
         shows: "allows_kb admits a personal base by owns."
   - search: S-13
     file: backend/app/services/eval_suite.py
-    line: 2045
+    line: 2047
     disposition: rule
     filled_by: agent:agents-filler
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/eval_suite.py:2038"
+      - ref: "backend/app/services/eval_suite.py:2041"
         shows: "The docstring says a run somebody else started by hand says nothing about the owner."
     rule_id: R-109
   - search: S-13
@@ -2983,7 +2983,7 @@ entries:
         shows: Impersonation excludes even a member allowed to manage roles.
   - search: S-14
     file: backend/app/services/eval_suite.py
-    line: 618
+    line: 620
     disposition: rule
     rule_id: R-110
     note:
