@@ -16,6 +16,10 @@ vi.mock("next-intl", () => ({
 vi.mock("@/hooks/use-groups", () => ({
   useGroups: () => ({ groups: [{ id: "legal", name: "Legal" }] }),
 }));
+vi.mock("@/lib/memory-api", async (original) => ({
+  ...(await original<typeof import("@/lib/memory-api")>()),
+  getMemoryNoteScan: vi.fn().mockResolvedValue({ findings: [], complete: true }),
+}));
 
 it("requires a reviewed audience and keeps a failed publication available to retry", async () => {
   const publish = vi
@@ -129,6 +133,44 @@ it.each(["note", "claim"] as const)(
     }
   },
 );
+
+it.each([true, false])("warns of a flagged claim on its details (scanned: %s)", async (flagged) => {
+  const get = vi.spyOn(apiClient, "get").mockResolvedValue({
+    ...claim,
+    evidence: [],
+    sources: [],
+    superseded: null,
+    withheld: 0,
+    conflicts: [],
+    scan: flagged
+      ? {
+          findings: [
+            {
+              location: "statement",
+              threat: "html_comment",
+              pattern: "html_comment",
+              excerpt: "<!-- reviewer note -->",
+            },
+          ],
+          complete: true,
+        }
+      : null,
+  });
+  const noop = vi.fn();
+  try {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ClaimDetail canShare claim={claim} onClose={noop} correct={noop} retract={noop} />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/memory/claims/mine/claim"));
+    if (flagged) expect(await screen.findByText("<!-- reviewer note -->")).toBeVisible();
+    else expect(screen.queryByText("intro")).toBeNull();
+    expect(screen.getByRole("button", { name: "share" })).toBeEnabled();
+  } finally {
+    get.mockRestore();
+  }
+});
 
 it("opts a note into updates and restores a previous body using the new revision", async () => {
   const updatedAt = "2026-11-27T00:00:00Z";

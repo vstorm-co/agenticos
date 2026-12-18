@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Brain, CalendarDays, Fingerprint, Pencil, Undo2, UsersRound } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import {
@@ -14,13 +15,17 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui";
+import { ArtifactFindings } from "@/components/shared/artifact-findings";
 import { DIALOG_WIDE, DIALOG_COLUMN, DIALOG_BODY } from "@/lib/dialog-sizes";
 import {
+  getMemoryClaimDetail,
   shareMemoryClaim,
   type MemoryClaim,
   type DecisionEpisode,
   type MemoryValue,
 } from "@/lib/memory-api";
+import { qk } from "@/lib/query-keys";
+import { useOrgStore } from "@/stores";
 import type { AgentUsage } from "@/types/agents";
 import { DecisionEvidence } from "./decision-evidence";
 import { ClaimEditor } from "./claim-editor";
@@ -56,6 +61,11 @@ export function ClaimDetail({
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
   const [openedAt] = useState(() => Date.now());
+  const org = useOrgStore((state) => state.activeOrgId) ?? "current";
+  const { data: detail } = useQuery({
+    queryKey: qk.memory.claimDetail(org, "personal", claim.id),
+    queryFn: () => getMemoryClaimDetail("personal", claim.id),
+  });
   const live =
     (claim.status === "current" || claim.status === "disputed") &&
     (claim.effective_to === null || new Date(claim.effective_to).getTime() > openedAt);
@@ -80,6 +90,7 @@ export function ClaimDetail({
           <DialogDescription className="sr-only">{view("noteDetails")}</DialogDescription>
         </DialogHeader>
         <div className={DIALOG_BODY + " space-y-5"}>
+          <ArtifactFindings scan={detail?.scan} />
           {editing ? (
             <ClaimEditor
               claim={claim}
