@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: 1409dce3b8
+  commit: 84c19c4904
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -349,10 +349,10 @@ entries:
     disagreements:
       - by: agent:sandbox-verifier
         field: inputs
-        note: "[other_relation, role_perm, resource_state, app_admin]. The decider check reads the approver's app admin flag as a separate path: backend/app/services/authz/principals.py:420 (`if membership is None and not user.is_app_admin:`) accepts an app admin who is not a member of the organization, and backend/app/core/permissions.py:801 (`if self.is_app_admin:`) then gives that context approvals:decide, so an action approved by a non-member app admin passes backend/app/services/mcp_app_approval.py:139."
+        note: "[other_relation, role_perm, resource_state, app_admin]. The decider check reads the approver's app admin flag as a separate path: backend/app/services/authz/principals.py:428 (`if membership is None and not user.is_app_admin:`) accepts an app admin who is not a member of the organization, and backend/app/core/permissions.py:801 (`if self.is_app_admin:`) then gives that context approvals:decide, so an action approved by a non-member app admin passes backend/app/services/mcp_app_approval.py:139."
         resolved: true
     evidence:
-      - ref: "backend/app/services/authz/principals.py:421"
+      - ref: "backend/app/services/authz/principals.py:429"
         shows: "decider_context accepts an app admin who is not a member."
       - ref: "backend/app/services/mcp_app_approval.py:78"
         shows: "A context without a user is refused."
@@ -362,7 +362,7 @@ entries:
         shows: "An expired approval is refused."
       - ref: "backend/app/services/mcp_app_approval.py:136"
         shows: "The decider's authority is rebuilt now from the user and membership rows."
-      - ref: "backend/app/services/authz/principals.py:416"
+      - ref: "backend/app/services/authz/principals.py:424"
         shows: "decider_context returns None for a missing or inactive user, and (line 371) for a non-member who is not app admin."
       - ref: "backend/app/services/mcp_app_approval.py:140"
         shows: "Refusal is an AuthorizationError."
@@ -407,7 +407,7 @@ entries:
         resolved: true
       - by: agent:sandbox-verifier
         field: inputs
-        note: '[other_relation, credential_type, role_perm, app_admin]. The authority is rebuilt with decider_context at backend/app/services/mcp_connection.py:3467, which accepts a non-member app admin (backend/app/services/authz/principals.py:420) and gives that context mcp:manage (backend/app/core/permissions.py:801), so an app admin initiator passes :2329 without membership.'
+        note: '[other_relation, credential_type, role_perm, app_admin]. The authority is rebuilt with decider_context at backend/app/services/mcp_connection.py:3467, which accepts a non-member app admin (backend/app/services/authz/principals.py:428) and gives that context mcp:manage (backend/app/core/permissions.py:801), so an app admin initiator passes :2329 without membership.'
         resolved: true
       - by: agent:repin-inventory
         field: location
@@ -418,7 +418,7 @@ entries:
         note: 'Added grant and resource_state: the reconnect branch calls resolve_access on the connection (mcp_connection.py:3325), and MCP_CONNECTION rows can be narrowed to groups (access.py:85-87), so a grant and the row state are read.'
         resolved: true
     evidence:
-      - ref: backend/app/services/authz/principals.py:421
+      - ref: backend/app/services/authz/principals.py:429
         shows: decider_context accepts an app admin who is not a member.
       - ref: backend/app/services/mcp_connection.py:3454
         shows: The acting user must equal the consent's initiator, after the browser nonce digest matched.
@@ -1486,7 +1486,7 @@ entries:
         shows: "Without approvals:decide and not past their own platform call, the reason decider_cannot_decide is returned."
       - ref: "backend/app/services/channels/continuation.py:137"
         shows: "The decider is rebuilt with decider_context at the time of the continuation."
-      - ref: "backend/app/services/authz/principals.py:418"
+      - ref: "backend/app/services/authz/principals.py:426"
         shows: "decider_context reads the membership with member_repo.get and carries is_app_admin."
       - ref: "backend/app/services/channels/continuation.py:151"
         shows: "A refusal reason makes the continuation post the refusal and not resume."
@@ -1570,7 +1570,7 @@ entries:
         shows: "The execution account's membership is read fresh with get_active."
       - ref: "backend/app/services/channels/observation.py:240"
         shows: "The context comes from publisher_context, not the original request."
-      - ref: "backend/app/services/authz/principals.py:402"
+      - ref: "backend/app/services/authz/principals.py:410"
         shows: "publisher_context builds a publisher-fallback context with the member's role and no is_app_admin."
   - id: R-036
     name: "ChannelPrompts._may_decide"
@@ -2518,7 +2518,7 @@ entries:
     target_milestone: M5
     description: >-
       Listing a provider's models from a caller-supplied base_url needs
-      connections:manage on top of the route's agents:view; listing from the
+      models:manage on top of the route's agents:view; listing from the
       provider's own endpoint does not.
     finding_ids: []
     existing_tests: []
@@ -2526,8 +2526,8 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/api/routes/v1/model_providers.py:512"
-        shows: "A base_url without connections:manage raises AuthorizationError."
+      - ref: "backend/app/api/routes/v1/model_providers.py:513"
+        shows: "A base_url without models:manage raises AuthorizationError."
       - ref: "backend/app/api/routes/v1/model_providers.py:415"
         shows: "The route gate is agents:view."
   - id: R-064
@@ -4985,7 +4985,7 @@ entries:
         shows: "A starter without runs:view now stops the request."
       - ref: "backend/app/services/authoring_worker.py:1707"
         shows: "The context is job_context, rebuilt when the job starts."
-      - ref: "backend/app/services/authz/principals.py:208"
+      - ref: "backend/app/services/authz/principals.py:213"
         shows: "job_context reads the membership with get_active."
   - id: R-102
     name: chat cost visibility
@@ -9333,7 +9333,7 @@ entries:
         shows: "Without approvals:decide the decider must also be past their own platform call."
       - ref: backend/app/services/web_chat_continuation.py:119
         shows: "A refusal is logged and the job returns without resuming; nothing is raised."
-      - ref: backend/app/services/authz/principals.py:416
+      - ref: backend/app/services/authz/principals.py:424
         shows: "decider_context returns None for an inactive account, and for a non-member who is not an app admin."
       - ref: backend/app/services/approvals.py:187
         shows: "past_own_platform_call needs answers_for, so the run's person, not impersonated, not a publisher fallback."
@@ -9455,7 +9455,7 @@ entries:
         shows: "resolve_access answers a subject-less context from _agent_allows."
       - ref: backend/app/services/access.py:308
         shows: "accessible_ids answers a subject-less context row by row from _agent_allows."
-      - ref: backend/app/services/authz/principals.py:452
+      - ref: backend/app/services/authz/principals.py:460
         shows: "agent_context grants use on the agent's own id."
       - ref: backend/app/core/permissions.py:760
         shows: "principal_agent_id is set only by agent_context; the context holds no role."
@@ -9898,7 +9898,7 @@ entries:
         shows: A stranger line is a private chat on a bot that answers unlinked direct messages.
       - ref: backend/app/services/channels/public_line.py:89
         shows: The platform must be whatsapp and the policy must open the line.
-      - ref: backend/app/services/authz/principals.py:452
+      - ref: backend/app/services/authz/principals.py:460
         shows: The agent's own grants are one use grant on itself plus what the caller names.
   - id: R-261
     name: ChannelMessageRouter._sender_is_active_member (members keep their standing on a public line)

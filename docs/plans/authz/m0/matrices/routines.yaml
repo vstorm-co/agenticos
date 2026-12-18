@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 1409dce3b8
+  commit: 84c19c4904
   scope: "Routines and triggers: fire as the creator, event-fired memory is read-only, a demoted or departed creator"
   prefix: RTN
 # Read README.md before adding a case.
@@ -286,11 +286,11 @@ entries:
     evidence:
       - ref: backend/app/services/agent_trigger.py:1514
         shows: "update fetches the routine through _owned."
-      - ref: backend/app/services/agent_trigger.py:4423
+      - ref: backend/app/services/agent_trigger.py:4428
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
       - ref: backend/app/core/permissions.py:465
         shows: "Member holds agents:run at SHARED."
-      - ref: backend/app/services/agent_trigger.py:4435
+      - ref: backend/app/services/agent_trigger.py:4440
         shows: "The creator manages their own routine without agents:edit."
   - id: M-RTN-015
     principal: P-MEMBER
@@ -306,13 +306,13 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4423
+      - ref: backend/app/services/agent_trigger.py:4428
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
-      - ref: backend/app/services/agent_trigger.py:4435
+      - ref: backend/app/services/agent_trigger.py:4440
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
       - ref: backend/app/core/permissions.py:464
         shows: "Member holds agents:edit at OWN, which does not reach P-OWNER's agent."
-      - ref: backend/app/services/agent_trigger.py:4438
+      - ref: backend/app/services/agent_trigger.py:4443
         shows: "_owned reports that refusal as NotFoundError (Trigger not found)."
   - id: M-RTN-016
     principal: P-ADMIN
@@ -329,7 +329,7 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4435
+      - ref: backend/app/services/agent_trigger.py:4440
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
       - ref: backend/app/core/permissions.py:337
         shows: "Admin holds agents:edit at ALL."
@@ -389,7 +389,7 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4435
+      - ref: backend/app/services/agent_trigger.py:4440
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
       - ref: backend/app/core/permissions.py:369
         shows: "Builder holds agents:edit at SHARED."
@@ -411,9 +411,9 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4423
+      - ref: backend/app/services/agent_trigger.py:4428
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
-      - ref: backend/app/services/agent_trigger.py:4435
+      - ref: backend/app/services/agent_trigger.py:4440
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
       - ref: backend/app/services/authz/policies.py:15
         shows: "An app admin context holds every permission at ALL."
@@ -431,7 +431,7 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4423
+      - ref: backend/app/services/agent_trigger.py:4428
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
       - ref: backend/app/services/api_key.py:68
         shows: "The read-only preset holds no agents:run."
@@ -453,7 +453,7 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4423
+      - ref: backend/app/services/agent_trigger.py:4428
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
       - ref: backend/app/services/agent_trigger.py:561
         shows: "list_for_agent's docstring: agents:run is the floor _owned checks first, so a creator whose run grant was revoked gets 404."
@@ -477,9 +477,9 @@ entries:
     evidence:
       - ref: backend/app/services/agent_trigger.py:1889
         shows: "delete fetches the routine through _owned."
-      - ref: backend/app/services/agent_trigger.py:4423
+      - ref: backend/app/services/agent_trigger.py:4428
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
-      - ref: backend/app/services/agent_trigger.py:4435
+      - ref: backend/app/services/agent_trigger.py:4440
         shows: "The creator manages their own routine without agents:edit."
   - id: M-RTN-024
     principal: P-OPERATOR
@@ -499,9 +499,9 @@ entries:
         shows: "delete fetches the routine through _owned."
       - ref: backend/app/core/permissions.py:433
         shows: "Operator holds agents:run at ALL but no agents:edit."
-      - ref: backend/app/services/agent_trigger.py:4435
+      - ref: backend/app/services/agent_trigger.py:4440
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
-      - ref: backend/app/services/agent_trigger.py:4438
+      - ref: backend/app/services/agent_trigger.py:4443
         shows: "_owned reports that refusal as NotFoundError (Trigger not found)."
   - id: M-RTN-025
     principal: P-OWNER
@@ -519,7 +519,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_trigger.py:1889
         shows: "delete fetches the routine through _owned."
-      - ref: backend/app/services/agent_trigger.py:4435
+      - ref: backend/app/services/agent_trigger.py:4440
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
       - ref: backend/app/core/permissions.py:303
         shows: "Owner holds agents:edit at ALL."
@@ -537,7 +537,7 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4423
+      - ref: backend/app/services/agent_trigger.py:4428
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
       - ref: backend/app/services/agent_registry.py:1359
         shows: "get reads the agent filtered by the caller's organization."
@@ -559,11 +559,11 @@ entries:
     evidence:
       - ref: backend/app/services/agent_trigger.py:2187
         shows: "run_now fetches the routine through _owned."
-      - ref: backend/app/services/agent_trigger.py:4435
+      - ref: backend/app/services/agent_trigger.py:4440
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
       - ref: backend/app/core/permissions.py:464
         shows: "Member holds agents:edit at OWN, which does not reach P-OWNER's agent."
-      - ref: backend/app/services/agent_trigger.py:4438
+      - ref: backend/app/services/agent_trigger.py:4443
         shows: "_owned reports that refusal as NotFoundError (Trigger not found)."
   - id: M-RTN-028
     principal: P-ROUTINE-CREATOR

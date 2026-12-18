@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 1409dce3b8
+  commit: 84c19c4904
   scope: "API keys: key scopes intersected with the current role, issuing keys, internal run keys"
   prefix: KEY
 # Read README.md before adding a case.
@@ -703,7 +703,7 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/authz/principals.py:198
+      - ref: backend/app/services/authz/principals.py:202
         shows: job_context turns a key that no longer stands into AuthenticationError (KEY_GONE).
       - ref: backend/app/services/api_key.py:439
         shows: context_for_key rebuilds the context through _caller with started_earlier true.
@@ -961,7 +961,7 @@ entries:
     evidence:
       - ref: backend/app/services/run_project_workspace.py:78
         shows: A publisher-fallback subject is refused whatever its role.
-      - ref: backend/app/services/authz/principals.py:349
+      - ref: backend/app/services/authz/principals.py:357
         shows: publisher_context marks the subject as the publisher fallback.
   - id: M-KEY-049
     principal: P-MEMBER

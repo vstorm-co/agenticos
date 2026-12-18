@@ -2,7 +2,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 1409dce3b8
+  commit: 84c19c4904
   scope: 'Evals and improvement: datasets, eval suites and runs, scoring, authoring requests, improvement and skill-improvement runs, knowledge gaps, promotion gates'
   prefix: EVL
   not_pinned:
@@ -1188,7 +1188,7 @@ entries:
         shows: "start records the key the run was started with."
       - ref: backend/app/services/eval_run_worker.py:412
         shows: "The worker rebuilds the run's context through job_context with the recorded key."
-      - ref: backend/app/services/authz/principals.py:199
+      - ref: backend/app/services/authz/principals.py:203
         shows: "A job started with a key takes the key's context as it is now, through context_for_key."
       - ref: backend/app/services/eval_run_worker.py:420
         shows: "The rebuilt context must still hold runs:view, agents:run and datasets:run, which a Builder's full-access key keeps."

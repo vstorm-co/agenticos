@@ -1,7 +1,7 @@
 meta:
   kind: construction_sites
   schema_version: 1
-  commit: 1409dce3b8
+  commit: 84c19c4904
   scope: "One line that matches S-01 (an AuthContext construction or a mention)"
   completeness_search: S-01
 # Read README.md before adding an entry.
@@ -9,7 +9,7 @@ entries:
   - id: CS-001
     location:
       file: backend/app/services/authz/principals.py
-      line: 670
+      line: 678
       symbol: PrincipalService._context
       anchor: return AuthContext(
     area: request
@@ -33,7 +33,7 @@ entries:
     verdict: matches_constructor
     rationale: "Canonical facts→AuthContext builder after M6: account admin and execution are facts; app_admin_bypass decides. All named PrincipalService origins go through here."
     evidence:
-      - ref: backend/app/services/authz/principals.py:670
+      - ref: backend/app/services/authz/principals.py:678
         shows: The one AuthContext( construction in production code.
     existing_tests: []
     filled_by: agent:construction_sites-filler
@@ -43,7 +43,7 @@ entries:
   - id: CS-002
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -52,7 +52,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -60,7 +60,7 @@ entries:
   - id: CS-003
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -70,7 +70,7 @@ entries:
       - F-107
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -78,7 +78,7 @@ entries:
   - id: CS-004
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -88,7 +88,7 @@ entries:
       - F-107
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -96,7 +96,7 @@ entries:
   - id: CS-005
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -105,7 +105,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -113,7 +113,7 @@ entries:
   - id: CS-006
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -123,7 +123,7 @@ entries:
       - F-108
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -131,7 +131,7 @@ entries:
   - id: CS-007
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -142,7 +142,7 @@ entries:
       - F-646
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -150,7 +150,7 @@ entries:
   - id: CS-008
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -160,7 +160,7 @@ entries:
       - F-107
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -168,7 +168,7 @@ entries:
   - id: CS-009
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -177,7 +177,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -185,7 +185,7 @@ entries:
   - id: CS-010
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -195,7 +195,7 @@ entries:
       - F-103
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -203,7 +203,7 @@ entries:
   - id: CS-011
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -212,7 +212,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -220,7 +220,7 @@ entries:
   - id: CS-012
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -229,7 +229,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -237,7 +237,7 @@ entries:
   - id: CS-013
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -246,7 +246,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -254,7 +254,7 @@ entries:
   - id: CS-014
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -264,7 +264,7 @@ entries:
       - F-101
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -272,7 +272,7 @@ entries:
   - id: CS-015
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -281,7 +281,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -289,7 +289,7 @@ entries:
   - id: CS-016
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -299,7 +299,7 @@ entries:
       - F-101
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -307,7 +307,7 @@ entries:
   - id: CS-017
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -317,7 +317,7 @@ entries:
       - F-101
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -325,7 +325,7 @@ entries:
   - id: CS-018
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -335,7 +335,7 @@ entries:
       - F-101
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -343,7 +343,7 @@ entries:
   - id: CS-019
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -353,7 +353,7 @@ entries:
       - F-103
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -361,7 +361,7 @@ entries:
   - id: CS-020
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -371,7 +371,7 @@ entries:
       - F-101
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -379,7 +379,7 @@ entries:
   - id: CS-021
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -389,7 +389,7 @@ entries:
       - F-107
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -397,7 +397,7 @@ entries:
   - id: CS-022
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -406,7 +406,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -414,7 +414,7 @@ entries:
   - id: CS-023
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -424,7 +424,7 @@ entries:
       - F-103
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -432,7 +432,7 @@ entries:
   - id: CS-024
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -442,7 +442,7 @@ entries:
       - F-103
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -450,7 +450,7 @@ entries:
   - id: CS-025
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -460,7 +460,7 @@ entries:
       - F-106
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -468,7 +468,7 @@ entries:
   - id: CS-026
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -478,7 +478,7 @@ entries:
       - F-106
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -486,7 +486,7 @@ entries:
   - id: CS-027
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -496,7 +496,7 @@ entries:
       - F-646
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -504,7 +504,7 @@ entries:
   - id: CS-028
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -514,7 +514,7 @@ entries:
       - F-106
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -522,7 +522,7 @@ entries:
   - id: CS-029
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -531,7 +531,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -539,7 +539,7 @@ entries:
   - id: CS-030
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -548,7 +548,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -556,7 +556,7 @@ entries:
   - id: CS-031
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -567,7 +567,7 @@ entries:
       - F-616
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -575,7 +575,7 @@ entries:
   - id: CS-032
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -585,7 +585,7 @@ entries:
       - F-646
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -593,7 +593,7 @@ entries:
   - id: CS-033
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -602,7 +602,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -610,7 +610,7 @@ entries:
   - id: CS-034
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -619,7 +619,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -627,7 +627,7 @@ entries:
   - id: CS-035
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -636,7 +636,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -644,7 +644,7 @@ entries:
   - id: CS-036
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -653,7 +653,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -661,7 +661,7 @@ entries:
   - id: CS-037
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -670,7 +670,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -678,7 +678,7 @@ entries:
   - id: CS-038
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -687,7 +687,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -695,7 +695,7 @@ entries:
   - id: CS-039
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -705,7 +705,7 @@ entries:
       - F-107
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -713,7 +713,7 @@ entries:
   - id: CS-040
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -722,7 +722,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -730,7 +730,7 @@ entries:
   - id: CS-041
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -739,7 +739,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -747,7 +747,7 @@ entries:
   - id: CS-042
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -756,7 +756,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -764,7 +764,7 @@ entries:
   - id: CS-043
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -774,7 +774,7 @@ entries:
       - F-107
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -782,7 +782,7 @@ entries:
   - id: CS-044
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -792,7 +792,7 @@ entries:
       - F-106
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -800,7 +800,7 @@ entries:
   - id: CS-045
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -810,7 +810,7 @@ entries:
       - F-646
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -818,7 +818,7 @@ entries:
   - id: CS-046
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -828,7 +828,7 @@ entries:
       - F-646
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -836,7 +836,7 @@ entries:
   - id: CS-047
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -845,7 +845,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -853,7 +853,7 @@ entries:
   - id: CS-048
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -862,7 +862,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -870,7 +870,7 @@ entries:
   - id: CS-049
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -881,7 +881,7 @@ entries:
       - F-107
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -889,7 +889,7 @@ entries:
   - id: CS-050
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -898,7 +898,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -906,7 +906,7 @@ entries:
   - id: CS-051
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -916,7 +916,7 @@ entries:
       - F-107
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -924,7 +924,7 @@ entries:
   - id: CS-052
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -934,7 +934,7 @@ entries:
       - F-107
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -942,7 +942,7 @@ entries:
   - id: CS-053
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -952,7 +952,7 @@ entries:
       - F-107
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -960,7 +960,7 @@ entries:
   - id: CS-054
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -969,7 +969,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -977,7 +977,7 @@ entries:
   - id: CS-055
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -986,7 +986,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -994,7 +994,7 @@ entries:
   - id: CS-056
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -1004,7 +1004,7 @@ entries:
       - F-646
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1012,7 +1012,7 @@ entries:
   - id: CS-057
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -1021,7 +1021,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1029,7 +1029,7 @@ entries:
   - id: CS-058
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -1038,7 +1038,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1046,7 +1046,7 @@ entries:
   - id: CS-059
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -1056,7 +1056,7 @@ entries:
       - F-646
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1064,7 +1064,7 @@ entries:
   - id: CS-060
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -1073,7 +1073,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1081,7 +1081,7 @@ entries:
   - id: CS-061
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -1091,7 +1091,7 @@ entries:
       - F-102
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1099,7 +1099,7 @@ entries:
   - id: CS-062
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -1109,7 +1109,7 @@ entries:
       - F-107
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1117,7 +1117,7 @@ entries:
   - id: CS-063
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -1126,7 +1126,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1134,7 +1134,7 @@ entries:
   - id: CS-064
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -1143,7 +1143,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1151,7 +1151,7 @@ entries:
   - id: CS-065
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -1160,7 +1160,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1168,7 +1168,7 @@ entries:
   - id: CS-066
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -1178,7 +1178,7 @@ entries:
       - F-107
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1186,7 +1186,7 @@ entries:
   - id: CS-067
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -1196,7 +1196,7 @@ entries:
       - F-101
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1204,7 +1204,7 @@ entries:
   - id: CS-068
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -1214,7 +1214,7 @@ entries:
       - F-101
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:construction_sites-filler
     status: verified
@@ -1222,7 +1222,7 @@ entries:
   - id: CS-069
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -1231,7 +1231,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:repin-inventory
     status: verified
@@ -1239,7 +1239,7 @@ entries:
   - id: CS-070
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -1248,7 +1248,7 @@ entries:
     finding_ids: []
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:repin-inventory
     status: verified
@@ -1256,7 +1256,7 @@ entries:
   - id: CS-071
     location:
       file: backend/app/services/authz/principals.py
-      line: 568
+      line: 576
       symbol: PrincipalService
       anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
     area: request
@@ -1266,7 +1266,7 @@ entries:
       - F-106
     existing_tests: []
     evidence:
-      - ref: backend/app/services/authz/principals.py:568
+      - ref: backend/app/services/authz/principals.py:576
         shows: S-01 still matches this AuthContext( mention in principals docs.
     filled_by: agent:channels-filler
     status: verified

@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 1409dce3b8
+  commit: 84c19c4904
   scope: "Organization administration and other platform rules: members, groups, organization settings, model profiles, onboarding, notifications, usage stats, memory and sandbox"
   prefix: PLT
   not_pinned:
@@ -102,27 +102,24 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/model_providers.py:512
-        shows: A base_url needs connections:manage; the operator holds only connections:view.
+      - ref: backend/app/api/routes/v1/model_providers.py:513
+        shows: An operator lacks models:manage, which a custom base_url requires.
   - id: M-PLT-006
     principal: P-BUILDER
-    resource: same listing; a builder holds connections:manage
+    resource: same listing with connections:manage and no models:manage
     action: list provider models from a custom endpoint
     entry_point: GET /api/v1/providers/{provider}/models?base_url=...
-    expected: invalid_input
+    expected: authorization_error
     source:
       - R-063
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-006]
-    note: 'Control for M-PLT-005: the builder is past the R-063 gate and is stopped by the next check, so the refusal is not R-063. refused_by names that check.'
     filled_by: agent:platform-matrix-filler-2
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/model_providers.py:512
-        shows: The builder passes the connections:manage check.
-      - ref: backend/app/api/routes/v1/model_providers.py:524
-        shows: The listing then stops, before any network call, because no vault key was chosen.
+      - ref: backend/app/api/routes/v1/model_providers.py:513
+        shows: Managing connections alone cannot authorize a custom model endpoint.
   - id: M-PLT-007
     principal: P-ADMIN
     resource: group a directory mapping places people in as admin
@@ -1003,7 +1000,7 @@ entries:
     resource: new import ticket
     action: start a resource transfer
     entry_point: PortableTransferService.start_upload
-    expected: authorization_error
+    expected: allowed
     source:
       - R-334
     pinned_as: current
@@ -1012,8 +1009,8 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/portability/transfers.py:123
-        shows: Needs agents:edit or workflows:create; an operator holds neither.
+      - ref: backend/app/services/portability/transfers.py:132
+        shows: An operator holds projects:create and can start an upload.
   - id: M-PLT-059
     principal: P-MEMBER
     resource: new import ticket
@@ -1028,8 +1025,8 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/portability/transfers.py:123
-        shows: A member holds agents:edit (own) and workflows:create.
+      - ref: backend/app/services/portability/transfers.py:132
+        shows: A member can create agents, workflows and projects.
   - id: M-PLT-060
     principal: P-MEMBER
     resource: organization usage statistics, scope org

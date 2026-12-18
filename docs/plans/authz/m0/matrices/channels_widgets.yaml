@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 1409dce3b8
+  commit: 84c19c4904
   scope: 'Widgets, public links and channels: publisher authority, a departed publisher becomes viewer, memory routing (#788)'
   prefix: CHN
   not_pinned:
@@ -288,7 +288,7 @@ entries:
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:371
         shows: Builder holds agents:run at ALL.
-      - ref: backend/app/services/authz/principals.py:349
+      - ref: backend/app/services/authz/principals.py:357
         shows: The context is flagged as a publisher stand-in.
       - ref: backend/app/agents/audience.py:167
         shows: A stand-in gives the run no person, so memory has no personal store (#788).
@@ -397,7 +397,7 @@ entries:
     evidence:
       - ref: backend/app/services/member.py:49
         shows: "end_membership deletes every grant made to the leaver in the organization."
-      - ref: backend/app/services/authz/principals.py:385
+      - ref: backend/app/services/authz/principals.py:393
         shows: "publisher_context falls back to the viewer role for a departed publisher."
   - id: M-CHN-017
     principal: P-PUBLISHER-DEPARTED
@@ -715,7 +715,7 @@ entries:
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:371
         shows: Builder holds agents:run at ALL.
-      - ref: backend/app/services/authz/principals.py:349
+      - ref: backend/app/services/authz/principals.py:357
         shows: The context is flagged as a stand-in, so no personal memory is written (#788).
   - id: M-CHN-030
     principal: P-CHANNEL-UNLINKED
@@ -1615,7 +1615,7 @@ entries:
         shows: "as_agent hands the turn to agent_context instead of the binding creator."
       - ref: backend/app/services/channels/mentions.py:897
         shows: "The context is built by agent_context: no subject, the anonymous role."
-      - ref: backend/app/services/authz/principals.py:452
+      - ref: backend/app/services/authz/principals.py:460
         shows: "The agent's reach is one use grant on itself plus the grants the caller names, none here."
       - ref: backend/app/services/agent_registry.py:5859
         shows: "_runnable (behind get_runnable_spec) decides agents:run on the context, so the second agent is not found."
