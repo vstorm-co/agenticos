@@ -2449,7 +2449,9 @@
       "documentPictureFrom": "{document}, page {page}",
       "resultHidden": "Result hidden",
       "hiddenFromOthers": "Hidden from others",
-      "resultHiddenFromOthers": "Result hidden from others"
+      "resultHiddenFromOthers": "Result hidden from others",
+      "openingPreview": "Opening preview…",
+      "openedPreview": "Preview opened"
     },
     "turnWasStopped": "stopped",
     "unfavourite": "Remove from favourites",
@@ -2611,7 +2613,8 @@
       "allFiles": "Back to all files",
       "close": "Close workspace",
       "desktop": "Desktop",
-      "open": "Open workspace"
+      "open": "Open workspace",
+      "preview": "Preview"
     },
     "visuals": {
       "drawing": "Drawing…",
@@ -3283,6 +3286,23 @@
       "rate": "Rate this answer",
       "wasHelpful": "Was this helpful?",
       "title": "Message actions"
+    },
+    "sandboxPreview": {
+      "starting": "Starting",
+      "ready": "Ready",
+      "stopped": "Stopped",
+      "expired": "Expired",
+      "error": "Error",
+      "closed": "Closed",
+      "open": "Open",
+      "pick": "Choose a preview",
+      "refresh": "Refresh",
+      "external": "Open in new tab",
+      "close": "Close preview",
+      "confirm": "Close “{title}”?",
+      "restart": "Ask the agent to start the app again.",
+      "gone": "This preview is unavailable. Refresh or ask the agent to start it again.",
+      "failed": "The action failed. Try again."
     }
   },
   "approvalFeedback": {
@@ -7388,6 +7408,10 @@
         "title": "Open the memory form",
         "body": "Describe the fact and add a typed value or effective date if needed.",
         "absent": "Open the Claims view in Personal or switch to an organization library you can edit."
+      },
+      "chat-preview": {
+        "title": "Preview",
+        "body": "Try the app your agent started. It stays open when you switch workspace tabs."
       }
     },
     "chooseLanguage": "Language",
@@ -17021,6 +17045,10 @@
       "include_execute": {
         "title": "Allow shell commands",
         "description": "Whether the agent may run shell commands. Turning it off leaves the file tools and removes the shell entirely, rather than gating it."
+      },
+      "dev_server_preview": {
+        "title": "Live app previews",
+        "description": "Lets the agent show a web app it runs in this workspace, such as a Vite dev server, in a Preview tab beside the chat. Needs the service backend and a deployment with SANDBOX_PREVIEW_BASE_URL set; works in web chat when the workspace belongs to the conversation."
       }
     },
     "subagents": {

@@ -1191,6 +1191,14 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
   run_workflow: { kind: "write", render: "generic", captionKey: "workflowRunning" },
   get_workflow_run: { kind: "read", render: "generic", captionKey: "workflowRunReading" },
 
+  open_preview: {
+    kind: "shell",
+    render: "generic",
+    captionKey: "openingPreview",
+    displayNameKey: "openedPreview",
+    staysClosed: true,
+  },
+
   // #3686 - an existing file shown as a card under the answer; the step stays a
   // line, the card is drawn with the turn's produced outputs.
   present_file: {

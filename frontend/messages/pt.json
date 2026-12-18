@@ -2449,7 +2449,9 @@
       "documentPictureFrom": "{document}, página {page}",
       "resultHidden": "Resultado oculto",
       "hiddenFromOthers": "Oculto para outros",
-      "resultHiddenFromOthers": "Resultado oculto para outros"
+      "resultHiddenFromOthers": "Resultado oculto para outros",
+      "openingPreview": "Abrindo prévia…",
+      "openedPreview": "Prévia aberta"
     },
     "turnWasStopped": "interrompido",
     "unfavourite": "Remover dos favoritos",
@@ -3060,7 +3062,8 @@
       "allFiles": "Voltar para todos os arquivos",
       "close": "Fechar workspace",
       "desktop": "Ambiente de trabalho",
-      "open": "Abrir workspace"
+      "open": "Abrir workspace",
+      "preview": "Prévia"
     },
     "environmentView": {
       "agentDriving": "O agente está a utilizar este ambiente. Aguarde até o controlo estar disponível.",
@@ -3283,6 +3286,23 @@
       "rate": "Avaliar esta resposta",
       "wasHelpful": "Isto ajudou?",
       "title": "Ações da mensagem"
+    },
+    "sandboxPreview": {
+      "starting": "Iniciando",
+      "ready": "Pronta",
+      "stopped": "Parada",
+      "expired": "Expirada",
+      "error": "Erro",
+      "closed": "Fechada",
+      "open": "Abrir",
+      "pick": "Escolher uma prévia",
+      "refresh": "Atualizar",
+      "external": "Abrir em nova aba",
+      "close": "Fechar prévia",
+      "confirm": "Fechar “{title}”?",
+      "restart": "Peça ao agente para iniciar o aplicativo novamente.",
+      "gone": "Esta prévia não está disponível. Atualize ou peça ao agente para iniciá-la novamente.",
+      "failed": "A ação falhou. Tente novamente."
     }
   },
   "approvalFeedback": {
@@ -7272,6 +7292,10 @@
         "title": "Abrir o formulário de memória",
         "body": "Descreva o facto e, se necessário, indique um valor tipado ou uma data de vigência.",
         "absent": "Abra a lista de factos pessoais ou mude para uma biblioteca da organização que possa editar."
+      },
+      "chat-preview": {
+        "title": "Prévia",
+        "body": "Experimente o aplicativo iniciado pelo agente. Ele continua aberto quando você troca de aba no workspace."
       }
     },
     "chooseLanguage": "Idioma",
@@ -16899,6 +16923,10 @@
       "include_execute": {
         "title": "Permitir comandos de shell",
         "description": "Se o agente pode executar comandos de shell. Desativar mantém as ferramentas de arquivo e remove o shell por completo, em vez de apenas restringi-lo."
+      },
+      "dev_server_preview": {
+        "title": "Prévias de aplicativos ao vivo",
+        "description": "Permite ao agente mostrar um aplicativo web executado neste workspace, como um servidor de desenvolvimento Vite, na aba Prévia ao lado do chat. Requer o backend service e uma implantação com SANDBOX_PREVIEW_BASE_URL definido. Funciona no chat web quando o workspace pertence à conversa."
       }
     },
     "subagents": {

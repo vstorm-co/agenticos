@@ -2397,7 +2397,9 @@
       "documentPictureFrom": "{document}, page {page}",
       "resultHidden": "Résultat masqué",
       "hiddenFromOthers": "Masqué pour les autres",
-      "resultHiddenFromOthers": "Résultat masqué pour les autres"
+      "resultHiddenFromOthers": "Résultat masqué pour les autres",
+      "openingPreview": "Ouverture de l’aperçu…",
+      "openedPreview": "Aperçu ouvert"
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",
@@ -2994,7 +2996,8 @@
       "allFiles": "Retour à tous les fichiers",
       "close": "Fermer le workspace",
       "desktop": "Bureau",
-      "open": "Ouvrir le workspace"
+      "open": "Ouvrir le workspace",
+      "preview": "Aperçu"
     },
     "environmentView": {
       "agentDriving": "L’agent utilise cet environnement. Attendez que le contrôle soit disponible.",
@@ -3211,6 +3214,23 @@
       "rate": "Évaluer cette réponse",
       "wasHelpful": "Cela vous a-t-il aidé ?",
       "title": "Actions du message"
+    },
+    "sandboxPreview": {
+      "starting": "Démarrage",
+      "ready": "Prêt",
+      "stopped": "Arrêté",
+      "expired": "Expiré",
+      "error": "Erreur",
+      "closed": "Fermé",
+      "open": "Ouvrir",
+      "pick": "Choisir un aperçu",
+      "refresh": "Actualiser",
+      "external": "Ouvrir dans un nouvel onglet",
+      "close": "Fermer l’aperçu",
+      "confirm": "Fermer « {title} » ?",
+      "restart": "Demandez à l’agent de relancer l’application.",
+      "gone": "Cet aperçu est indisponible. Actualisez-le ou demandez à l’agent de le relancer.",
+      "failed": "L’action a échoué. Réessayez."
     }
   },
   "common": {
@@ -7044,6 +7064,10 @@
         "title": "Ouvrir le formulaire",
         "body": "Décrivez le fait et, si nécessaire, ajoutez une valeur typée ou une date d’effet.",
         "absent": "Ouvrez la liste des faits personnels ou accédez à une bibliothèque d’organisation que vous pouvez modifier."
+      },
+      "chat-preview": {
+        "title": "Aperçu",
+        "body": "Essayez l’application lancée par votre agent. Elle reste ouverte quand vous changez d’onglet dans le workspace."
       }
     },
     "chooseLanguage": "Langue",
@@ -16108,6 +16132,10 @@
       "include_execute": {
         "title": "Autoriser les commandes shell",
         "description": "Si l’agent peut exécuter des commandes shell. Le désactiver laisse les outils de fichiers et supprime entièrement le shell, au lieu de le soumettre à une approbation."
+      },
+      "dev_server_preview": {
+        "title": "Aperçus en direct des applications",
+        "description": "Permet à l’agent d’afficher une application web exécutée dans ce workspace, par exemple un serveur de développement Vite, dans l’onglet Aperçu à côté du chat. Nécessite le backend service et un déploiement avec SANDBOX_PREVIEW_BASE_URL défini. Fonctionne dans le chat web quand le workspace appartient à la conversation."
       }
     },
     "subagents": {

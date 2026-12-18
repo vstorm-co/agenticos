@@ -39,6 +39,7 @@ export interface PublicConfig {
    * `frame-src` allows cannot name two places.
    */
   artifactUrl: string;
+  previewBaseUrl?: string;
   /** This app's own canonical origin, for metadata, robots and the sitemap. */
   siteUrl: string;
   /**
@@ -107,6 +108,22 @@ function origin(value: string | undefined, fallback: string): string {
   return trimmed ? trimmed.replace(/\/+$/, "") : fallback;
 }
 
+function previewOrigin(value?: string): string | undefined {
+  const url = URL.parse(value?.trim() ?? "");
+  if (
+    !url ||
+    !["http:", "https:"].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    !url.hostname
+      .split(".")
+      .every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label)) ||
+    /(?:^|\.)\d+$/.test(url.hostname)
+  )
+    return undefined;
+  return url.origin;
+}
+
 function megabytes(value: string | undefined, fallback: number): number {
   const parsed = Number(value?.trim());
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
@@ -146,6 +163,7 @@ export function readPublicConfig(env: Readonly<Record<string, string | undefined
       : origin(env.DIAGNOSTICS_PUBLIC_URL, "https://analytics-agenticos.testapp.ovh"),
     apiUrl: origin(env.PUBLIC_API_URL, DEFAULT_PUBLIC_CONFIG.apiUrl),
     wsUrl: origin(env.PUBLIC_WS_URL, DEFAULT_PUBLIC_CONFIG.wsUrl),
+    previewBaseUrl: previewOrigin(env.SANDBOX_PREVIEW_BASE_URL),
     artifactUrl: origin(
       env.ARTIFACT_ORIGIN,
       origin(env.PUBLIC_API_URL, DEFAULT_PUBLIC_CONFIG.artifactUrl),

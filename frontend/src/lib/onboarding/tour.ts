@@ -493,6 +493,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
     optional: true,
   },
   {
+    id: "chat-preview",
+    page: ROUTES.CHAT,
+    target: "chat-preview",
+    optional: true,
+  },
+  {
     id: "chat-visual-workspace",
     page: ROUTES.CHAT,
     target: "chat-visual-workspace",

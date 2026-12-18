@@ -1394,7 +1394,9 @@
       "documentPictureFrom": "{document}, strona {page}",
       "resultHidden": "Wynik ukryty",
       "hiddenFromOthers": "Ukryte przed innymi",
-      "resultHiddenFromOthers": "Wynik ukryty przed innymi"
+      "resultHiddenFromOthers": "Wynik ukryty przed innymi",
+      "openingPreview": "Otwieranie podglądu…",
+      "openedPreview": "Otwarto podgląd"
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
@@ -1556,7 +1558,8 @@
       "allFiles": "Wróć do wszystkich plików",
       "close": "Zamknij workspace",
       "desktop": "Pulpit",
-      "open": "Otwórz workspace"
+      "open": "Otwórz workspace",
+      "preview": "Podgląd"
     },
     "visuals": {
       "drawing": "Rysuje…",
@@ -2228,6 +2231,23 @@
       "rate": "Oceń tę odpowiedź",
       "wasHelpful": "Czy to pomogło?",
       "title": "Akcje wiadomości"
+    },
+    "sandboxPreview": {
+      "starting": "Uruchamianie",
+      "ready": "Gotowy",
+      "stopped": "Zatrzymany",
+      "expired": "Wygasł",
+      "error": "Błąd",
+      "closed": "Zamknięty",
+      "open": "Otwórz",
+      "pick": "Wybierz podgląd",
+      "refresh": "Odśwież",
+      "external": "Otwórz w nowej karcie",
+      "close": "Zamknij podgląd",
+      "confirm": "Zamknąć „{title}”?",
+      "restart": "Poproś agenta o ponowne uruchomienie aplikacji.",
+      "gone": "Podgląd jest niedostępny. Odśwież go lub poproś agenta o ponowne uruchomienie.",
+      "failed": "Operacja się nie powiodła. Spróbuj ponownie."
     }
   },
   "errors": {
@@ -9625,6 +9645,10 @@
         "title": "Otwórz formularz pamięci",
         "body": "Opisz fakt i w razie potrzeby dodaj typowaną wartość lub datę obowiązywania.",
         "absent": "Otwórz listę faktów w bibliotece osobistej lub przejdź do biblioteki organizacji, którą możesz edytować."
+      },
+      "chat-preview": {
+        "title": "Podgląd",
+        "body": "Wypróbuj aplikację uruchomioną przez agenta. Pozostanie otwarta po zmianie karty w workspace."
       }
     },
     "chooseLanguage": "Język",
@@ -12736,6 +12760,10 @@
       "include_execute": {
         "title": "Pozwól na polecenia powłoki",
         "description": "Czy agent może uruchamiać polecenia powłoki. Wyłączenie zostawia narzędzia plikowe i całkowicie usuwa powłokę, zamiast ją blokować."
+      },
+      "dev_server_preview": {
+        "title": "Podgląd aplikacji na żywo",
+        "description": "Pozwala agentowi pokazać aplikację internetową uruchomioną w tym workspace, np. serwer deweloperski Vite, na karcie Podgląd obok czatu. Wymaga backendu service i wdrożenia z ustawioną zmienną SANDBOX_PREVIEW_BASE_URL. Działa w czacie internetowym, gdy workspace należy do rozmowy."
       }
     },
     "subagents": {
