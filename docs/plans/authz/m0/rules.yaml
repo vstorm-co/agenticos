@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: 42737b82db
+  commit: 78574826a4
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -2633,7 +2633,7 @@ entries:
         shows: "An API key without members:manage is refused before the lead check."
       - ref: "backend/app/services/group.py:114"
         shows: "Otherwise only the group's lead passes."
-      - ref: "backend/app/services/group.py:471"
+      - ref: "backend/app/services/group.py:478"
         shows: "Removing a lead needs members:manage, whoever leads the group."
       - ref: "backend/app/services/authz/principals.py:73"
         shows: "The path context admits an app admin who is not a member, so the refusal comes from the service."
@@ -2641,7 +2641,7 @@ entries:
     name: GroupService.delete (mapping guard)
     location:
       file: backend/app/services/group.py
-      line: 252
+      line: 251
       symbol: GroupService.delete
       anchor: "await self._require_manage(ctx)"
     area: request
@@ -2650,17 +2650,17 @@ entries:
     action: delete
     inputs: [role_perm, credential_type, resource_state, app_admin]
     monotonic: false
-    forbid_condition: "ctx lacks members:manage, or a mapping's role is outside the caller's ceiling (app admin outranks every role)."
+    forbid_condition: "The caller lacks a required management permission or cannot assign a mapped role."
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
-      Deleting a group needs members:manage on the request context (F-208). If a
-      directory mapping names the group with a role the caller cannot assign, it is
-      refused; a Discord mapping on the group needs channels:manage, and one that
-      names a role also needs roles:manage and a role the caller can assign. An
-      app admin's ceiling is every role in ROLE_PERMS.
+      Group deletion requires members:manage. Discord mappings require
+      channels:manage as well. Removing any role mapping also requires
+      roles:manage and a membership that outranks its role. A key must
+      authorize the operation. Its scopes do not define role precedence.
     finding_ids: [F-208]
     existing_tests:
+      - backend/tests/test_group_service.py::test_group_removal_compares_mapped_roles_to_membership_not_key_scopes
       - backend/tests/test_group_service.py::TestGroupServiceRefusals::test_an_app_admin_viewer_may_create_and_delete
       - backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-011]
     filled_by: agent:request-filler
@@ -2679,16 +2679,18 @@ entries:
           consistency issue F-208.
         resolved: true
     evidence:
-      - ref: "backend/app/services/group.py:273"
-        shows: "members:manage is read from membership.role with role_has, not from ctx, so the app admin flag does not count."
-      - ref: "backend/app/services/group.py:280"
-        shows: "The role ceiling comes from the stored role; a directory mapping above it refuses."
-      - ref: "backend/app/services/group.py:293"
-        shows: "Any Discord mapping needs channels:manage in the context."
-      - ref: "backend/app/services/group.py:299"
-        shows: "A Discord mapping with a role also needs roles:manage and a role inside the ceiling."
-      - ref: "backend/app/api/routes/v1/groups.py:181"
-        shows: "DELETE /orgs/{org_id}/groups/{group_id} is gated on members:manage in the context."
+      - ref: "backend/app/services/group.py:251"
+        shows: "Deletion checks members:manage against the request context."
+      - ref: "backend/app/services/group.py:258"
+        shows: "Role comparison uses the membership, while roles:manage is checked on the current credential."
+      - ref: "backend/app/services/group.py:266"
+        shows: "A directory mapping requires a role the membership outranks."
+      - ref: "backend/app/services/group.py:277"
+        shows: "Any Discord mapping needs channels:manage."
+      - ref: "backend/app/services/group.py:283"
+        shows: "A Discord role mapping also needs roles:manage and an assignable role."
+      - ref: "backend/app/api/routes/v1/groups.py:179"
+        shows: "DELETE /orgs/{org_id}/groups/{group_id} requires members:manage in the path organization."
   - id: R-066
     name: leads_group (department spend and quality)
     location:

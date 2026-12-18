@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 42737b82db
+  commit: 78574826a4
   scope: "Organization administration and other platform rules: members, groups, organization settings, model profiles, onboarding, notifications, usage stats, memory and sandbox"
   prefix: PLT
   not_pinned:
@@ -134,10 +134,10 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/group.py:282
+      - ref: backend/app/services/group.py:266
         shows: A directory mapping to a role outside the admin ceiling refuses the delete.
-      - ref: backend/app/services/group.py:273
-        shows: delete reads members:manage from the stored membership role.
+      - ref: backend/app/services/group.py:251
+        shows: Deletion checks members:manage on the request context.
   - id: M-PLT-008
     principal: P-OWNER
     resource: same group
@@ -152,7 +152,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/group.py:282
+      - ref: backend/app/services/group.py:266
         shows: The owner outranks admin, so the mapping role is inside the ceiling.
   - id: M-PLT-009
     principal: P-KEY-NARROW
@@ -168,7 +168,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/group.py:293
+      - ref: backend/app/services/group.py:277
         shows: A Discord mapping on the group needs channels:manage in the effective permissions; the key lacks it.
   - id: M-PLT-010
     principal: P-OWNER
@@ -184,7 +184,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/group.py:293
+      - ref: backend/app/services/group.py:277
         shows: The owner session holds channels:manage.
   - id: M-PLT-011
     principal: P-APP-ADMIN-NON-MEMBER
