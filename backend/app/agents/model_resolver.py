@@ -104,8 +104,12 @@ if TYPE_CHECKING:
 
     from app.services.chatgpt_plan import VaultChatGPTCredentials
 
-ModelApi = Literal["chat", "responses", "decisions"]
-"""Which of OpenAI's two APIs a profile's requests go to: Chat Completions or Responses."""
+ModelApi = Literal["chat", "responses", "decisions", "interactions"]
+"""Which API a profile's requests go to.
+
+OpenAI's Chat Completions or Responses, a decision endpoint, or Google's
+stateless Interactions API, which a Google profile chooses over its default.
+"""
 
 
 def api_for_model(surfaces: tuple[str, ...]) -> ModelApi | None:
@@ -230,6 +234,8 @@ class ProviderSpec:
         ordinary: tuple[ModelApi, ...] = (
             ("responses",)
             if self.id == "openai_chatgpt"
+            else ("chat", "interactions")
+            if self.id == "google"
             else ("chat",)
             if self.id in CHAT_ONLY_PROVIDERS
             else ("responses", "chat")
@@ -1038,6 +1044,7 @@ _RUN_MODEL_MODULES = (
     "pydantic_ai.models.anthropic",
     "pydantic_ai.models.openai",
     "pydantic_ai.models.google",
+    "pydantic_ai.models.google_interactions",
 )
 
 
@@ -1135,6 +1142,10 @@ def _build_model(credential: ResolvedCredential, model: str, session: str | None
         from app.agents.stav_cost import StavChatModel
 
         return StavChatModel(model, provider=_build_provider(spec, credential, session))
+    if credential.api == "interactions":
+        from pydantic_ai.models.google_interactions import GoogleInteractionsModel
+
+        return GoogleInteractionsModel(model, provider=_build_provider(spec, credential, session))
     if spec.prefix == "openrouter":
         return _openrouter_model(spec, credential, model)
     if spec.id == "anthropic_compatible":

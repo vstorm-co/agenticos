@@ -621,7 +621,7 @@ class TestProviderCatalog:
         assert offering == {
             "openai": ("responses", "chat", "decisions"),
             "openai_chatgpt": ("responses",),
-            "google": ("chat", "decisions"),
+            "google": ("chat", "interactions", "decisions"),
             "openrouter": ("chat", "decisions"),
             "typesafe": ("decisions",),
             "system-one": ("decisions",),
