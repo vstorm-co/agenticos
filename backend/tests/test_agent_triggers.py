@@ -1376,6 +1376,26 @@ class TestClaiming:
 
 
 class TestQueueingDeliveredFires:
+    def test_only_the_trigger_owner_sets_the_mail_body_limit(self) -> None:
+        text = "a" * 2000 + "end"
+        payload = {"text": text, "body_limit": 20_000}
+        for config, expected in [
+            ({}, text[:2000] + "\n… (truncated)"),
+            ({"body_limit": 2003}, text),
+            ({"body_limit": 1}, "a\n… (truncated)"),
+        ]:
+            trigger = _event_trigger(event_source="gmail", event_config=config)
+            decision = EventFireDecision.from_payload(
+                trigger, payload=payload, source_policy_id=uuid.uuid4()
+            )
+            assert decision.event_context.split("\n\n")[-1] == expected
+
+    @pytest.mark.parametrize("limit", [0, 20_001, True, 1.5, "2000"])
+    def test_gmail_rejects_an_invalid_body_limit(self, limit: object) -> None:
+        trigger = _event_trigger(event_source="gmail")
+        with pytest.raises(ValidationError, match="event_config"):
+            _service()._validated_event_config(trigger, {"body_limit": limit})
+
     @pytest.mark.parametrize("template", [False, True])
     async def test_polled_delivery_queues_the_matching_context_once(self, template, queued_fires):
         service = _service()

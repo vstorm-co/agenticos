@@ -119,6 +119,7 @@ describe("ProviderIcon", () => {
     "requesty",
     "atlara",
     "straitly",
+    "bf16",
     "typesafe",
     "system-one",
   ])("draws a visible mark instead of a letter for %s", (provider) => {

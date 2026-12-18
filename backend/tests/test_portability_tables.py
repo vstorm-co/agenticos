@@ -70,7 +70,13 @@ async def test_project_tables_default_to_schema_only(
         ),
     )
     monkeypatch.setattr(
-        ProjectService, "read", AsyncMock(return_value=SimpleNamespace(default_agent_id=None))
+        ProjectService,
+        "read",
+        AsyncMock(
+            return_value=SimpleNamespace(
+                default_agent_id=None, sandbox_connection_id=None, runtime=None
+            )
+        ),
     )
     link = SimpleNamespace(
         kind=ProjectResourceKind.TABLE, resource_id=source.id, is_entrypoint=False

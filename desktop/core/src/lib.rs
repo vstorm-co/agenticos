@@ -276,12 +276,11 @@ pub const DEEP_LINK_SCHEME: &str = "agenticos";
 /// *itself* - where the cookie exists - and intercepting the redirect it produces
 /// hands the browser a URL that already carries the handle.
 pub fn is_oauth_start(server: Option<&Url>, url: &Url) -> bool {
-    let Some(server) = server else {
-        return false;
-    };
-    if url.origin() != server.origin() {
-        return false;
-    }
+    server.is_some_and(|server| url.origin() == server.origin()) && is_oauth_login_path(url)
+}
+
+/// Whether the path is the API's OAuth login rather than the console's invitation proxy.
+pub fn is_oauth_login_path(url: &Url) -> bool {
     let path = url.path();
     path.starts_with("/api/v1/oauth/") && path.ends_with("/login")
 }
