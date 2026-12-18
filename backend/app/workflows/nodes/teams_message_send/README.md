@@ -61,3 +61,24 @@ In **Send a message** for Teams, Slack, Telegram or WhatsApp, add up to three **
 Links alone continue immediately. Waiting 24 hours without a reply fails with `CHANNEL_CHOICE_TIMEOUT`. In `whatsapp.message.send`, set `channel_id` to the customer’s business-scoped user ID and leave the thread empty. The bot needs an open 24-hour messaging window or the step fails with `CHANNEL_WINDOW_CLOSED`. Each link arrives separately.
 
 Use at most 3000 characters on Slack or 4096 on Telegram with buttons. Longer messages fail with `CHANNEL_TEXT_TOO_LONG`. Sending is never retried automatically.
+
+
+## Optional Adaptive Card
+
+Add these fields alongside the destination. Reply buttons keep their signed choices and 24-hour wait. Links and the local details toggle carry no workflow value.
+
+```json
+{
+  "text": "Check the count.",
+  "card_title": "Inventory review",
+  "card_status": "Pending",
+  "card_logo_url": "https://example.org/logo.png",
+  "card_label_1": "Expected", "card_value_1": "12 units",
+  "card_label_2": "Counted", "card_value_2": "15 units",
+  "card_details": "Two independent counts agree.",
+  "card_link_label": "Open record", "card_link_url": "https://example.org/items/42",
+  "buttons": [{"label": "Confirm", "value": "confirmed"}]
+}
+```
+
+Set `card_title` to enable the card. Both steps share the fields in `TeamsCardFields`. Add a subtitle or up to three label and value pairs as needed. Only public HTTPS domain names without credentials are supported for the image and link. Teams retrieves the image and controls the styling. Hidden details travel with the card. A card over 24,000 serialized bytes fails with `CHANNEL_CARD_TOO_LARGE` before any write.

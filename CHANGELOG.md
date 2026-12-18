@@ -30,6 +30,7 @@ Two things are versioned separately from this file and worth knowing about:
   keyed by the server's tool name, chooses who sees the calls. A server cannot
   change the setting, and the MCP Apps page of a hidden call opens only for
   the agent's configurers. (#4159)
+- Teams workflow steps can send an Adaptive Card with a logo, status, comparison, expandable details and a link. After a reply, Update a message can replace that card with a compact confirmation in the same thread.
 
 - Project ZIP exports can keep empty folders. Select a folder to copy its
   structure and select each file separately. Map a sandbox during import,

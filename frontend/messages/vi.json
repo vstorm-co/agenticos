@@ -13649,6 +13649,21 @@
     "dataSourceWhole": "mọi thứ nó chuyển tiếp",
     "dataSourceInsert": "Chèn dữ liệu từ bước trước vào {field}",
     "dataSourceRead": "Lấy {field} từ bước trước",
+    "teamsCard": {
+      "section": "Thẻ thích ứng Teams",
+      "hint": "Nhập tiêu đề để bật thẻ. Ghép mỗi nhãn với một giá trị. Dùng URL HTTPS công khai. Để giữ liên kết khi cập nhật, hãy liên kết lại.",
+      "title": "Tiêu đề thẻ",
+      "completed": "Hiển thị là đã hoàn tất",
+      "status": "Trạng thái",
+      "subtitle": "Phụ đề",
+      "logo": "URL biểu trưng",
+      "label": "Nhãn {index}",
+      "value": "Giá trị {index}",
+      "linkLabel": "Nội dung nút liên kết",
+      "linkUrl": "URL liên kết",
+      "details": "Chi tiết có thể mở rộng",
+      "toggle": "Nội dung nút chi tiết"
+    },
     "messageButtons": {
       "title": "Nút",
       "label": "Nhãn nút",
@@ -22884,11 +22899,11 @@
       },
       "teams_message_send": {
         "name": "Gửi tin nhắn",
-        "description": "Đăng tin nhắn vào một kênh Teams, hoặc một luồng trong đó, bằng một trong các bot của bạn và nhận lại id của tin nhắn."
+        "description": "Đăng văn bản hoặc thẻ thích ứng vào kênh hoặc luồng Teams bằng bot và nhận ID tin nhắn."
       },
       "teams_message_update": {
         "name": "Cập nhật tin nhắn",
-        "description": "Thay thế nội dung của một tin nhắn mà một trong các bot Teams của bạn đã đăng."
+        "description": "Dùng ID để thay tin nhắn của bot Teams bằng văn bản hoặc thẻ thích ứng."
       },
       "telegram_members_list": {
         "name": "Liệt kê quản trị viên",
@@ -25439,6 +25454,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Tiêu đề thẻ"
+          },
+          "card_completed": {
+            "title": "Hiển thị là đã hoàn tất"
+          },
+          "card_status": {
+            "title": "Trạng thái"
+          },
+          "card_subtitle": {
+            "title": "Phụ đề"
+          },
+          "card_logo_url": {
+            "title": "URL biểu trưng"
+          },
+          "card_link_label": {
+            "title": "Nội dung nút liên kết"
+          },
+          "card_link_url": {
+            "title": "URL liên kết"
+          },
+          "card_details": {
+            "title": "Chi tiết có thể mở rộng"
+          },
+          "card_details_label": {
+            "title": "Nội dung nút chi tiết"
+          },
+          "card_label_1": {
+            "title": "Nhãn 1"
+          },
+          "card_value_1": {
+            "title": "Giá trị 1"
+          },
+          "card_label_2": {
+            "title": "Nhãn 2"
+          },
+          "card_value_2": {
+            "title": "Giá trị 2"
+          },
+          "card_label_3": {
+            "title": "Nhãn 3"
+          },
+          "card_value_3": {
+            "title": "Giá trị 3"
+          },
           "conversation_id": {
             "title": "Kênh Teams",
             "description": "Id của kênh như GET /channels/teams-conversations liệt kê"
@@ -25476,6 +25536,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Tiêu đề thẻ"
+          },
+          "card_completed": {
+            "title": "Hiển thị là đã hoàn tất"
+          },
+          "card_status": {
+            "title": "Trạng thái"
+          },
+          "card_subtitle": {
+            "title": "Phụ đề"
+          },
+          "card_logo_url": {
+            "title": "URL biểu trưng"
+          },
+          "card_link_label": {
+            "title": "Nội dung nút liên kết"
+          },
+          "card_link_url": {
+            "title": "URL liên kết"
+          },
+          "card_details": {
+            "title": "Chi tiết có thể mở rộng"
+          },
+          "card_details_label": {
+            "title": "Nội dung nút chi tiết"
+          },
+          "card_label_1": {
+            "title": "Nhãn 1"
+          },
+          "card_value_1": {
+            "title": "Giá trị 1"
+          },
+          "card_label_2": {
+            "title": "Nhãn 2"
+          },
+          "card_value_2": {
+            "title": "Giá trị 2"
+          },
+          "card_label_3": {
+            "title": "Nhãn 3"
+          },
+          "card_value_3": {
+            "title": "Giá trị 3"
+          },
           "conversation_id": {
             "title": "Kênh Teams",
             "description": "Id của kênh như GET /channels/teams-conversations liệt kê"

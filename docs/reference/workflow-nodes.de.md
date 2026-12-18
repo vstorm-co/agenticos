@@ -1,5 +1,5 @@
 ---
-source_sha: "fb645448f772"
+source_sha: "f6d7a5308104"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -867,6 +867,12 @@ ausführen.
 Füge in **Nachricht senden** für Teams, Slack, Telegram oder WhatsApp bis zu drei Schaltflächen hinzu. Ein Link öffnet eine HTTPS-Adresse. Bei Antwortoptionen wartet der Schritt auf die erste Auswahl im Chat. Lies im nächsten Schritt über `choice` den Wert oder bei leerem Wert die Beschriftung aus. Alle im Chat können antworten. Nutze für Freigaben einen Genehmigungsschritt.
 
 Bei reinen Links geht es sofort weiter. Ohne Antwort endet der Schritt nach 24 Stunden mit `CHANNEL_CHOICE_TIMEOUT`. Verwende bei `whatsapp.message.send` die unternehmensbezogene Benutzer-ID des Kunden als `channel_id` und lasse den Thread leer. Ohne offenes 24-Stunden-Fenster meldet der Schritt `CHANNEL_WINDOW_CLOSED`. Jeder Link kommt einzeln an.
+
+**Adaptive Karten in Teams.** Gib in beiden Teams-Schritten `card_title` an, um den erforderlichen `text` als Karte zu zeigen. Du kannst `card_status`, `card_subtitle`, `card_logo_url` und bis zu drei Paare von `card_label_1` und `card_value_1` bis `card_label_3` und `card_value_3` binden. Vergleiche etwa *Geplant* (12 Stück) mit *Gezählt* (15 Stück). Teams bestimmt die Gestaltung. Verwende öffentliche HTTPS-Adressen ohne Zugangsdaten. Teams lädt das Logo.
+
+Gib in `card_details` Zusatztext an und in `card_details_label` optional die Beschriftung der Schaltfläche. Alle Empfänger erhalten auch den verborgenen Text. Beim Aufklappen oder Öffnen eines Links wartet der Workflow weiter auf eine Antwort. Lass wichtige Informationen für Clients ohne diese Funktion in `text`.
+
+Binde nach einer Auswahl die drei IDs des Sendeschritts im Aktualisierungsschritt. Für eine kompakte Bestätigung setze `card_completed` auf true, gib einen kurzen Titel und Text ein und lass den Vergleich weg. Die Aktualisierung ersetzt die ganze Nachricht und zeigt ✅ neben dem Titel. Binde `card_link_label` und `card_link_url` erneut, um einen Link zu behalten. Antwortschaltflächen sind beim Aktualisieren ausgeschlossen. Bei mehr als 24.000 serialisierten Bytes schlägt die Karte vor dem Versand mit `CHANNEL_CARD_TOO_LARGE` fehl.
 
 ::: app.workflows.nodes._channels.ChannelBotConfig
 

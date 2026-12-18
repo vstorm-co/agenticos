@@ -15,7 +15,7 @@ register(
         version=1,
         name="Update a message",
         category="teams",
-        description="Replace the text of a message one of your Teams bots posted.",
+        description="Replace a Teams bot message with text or an Adaptive Card using its ID.",
         kind="action",
         config_schema=for_platform(ChannelBotConfig, "teams"),
         input_schema=TeamsMessageUpdateInput,

@@ -13573,6 +13573,21 @@
     "dataSourceWhole": "alles wat hij doorgeeft",
     "dataSourceInsert": "Gegevens van een eerdere stap invoegen in {field}",
     "dataSourceRead": "{field} uit een eerdere stap nemen",
+    "teamsCard": {
+      "section": "Teams-kaart",
+      "hint": "Vul een titel in om de kaart te gebruiken. Geef elk label een waarde. Gebruik openbare HTTPS-adressen. Koppel de link opnieuw om hem bij een update te behouden.",
+      "title": "Kaarttitel",
+      "completed": "Toon als afgehandeld",
+      "status": "Status",
+      "subtitle": "Ondertitel",
+      "logo": "Logo-URL",
+      "label": "Label {index}",
+      "value": "Waarde {index}",
+      "linkLabel": "Tekst van de linkknop",
+      "linkUrl": "Link-URL",
+      "details": "Uitklapbare toelichting",
+      "toggle": "Knoptekst voor toelichting"
+    },
     "messageButtons": {
       "title": "Knoppen",
       "label": "Knoptekst",
@@ -22848,11 +22863,11 @@
       },
       "teams_message_send": {
         "name": "Een bericht versturen",
-        "description": "Plaats een bericht in een Teams-kanaal, of in een thread daarin, als een van je bots en krijg het id ervan terug."
+        "description": "Plaats als bot tekst of een adaptieve kaart in een Teams-kanaal of gesprek en ontvang de bericht-ID."
       },
       "teams_message_update": {
         "name": "Een bericht bijwerken",
-        "description": "Vervang de tekst van een bericht dat een van je Teams-bots plaatste."
+        "description": "Vervang een Teams-botbericht via de bericht-ID door tekst of een adaptieve kaart."
       },
       "telegram_members_list": {
         "name": "Beheerders weergeven",
@@ -25403,6 +25418,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Kaarttitel"
+          },
+          "card_completed": {
+            "title": "Toon als afgehandeld"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Ondertitel"
+          },
+          "card_logo_url": {
+            "title": "Logo-URL"
+          },
+          "card_link_label": {
+            "title": "Tekst van de linkknop"
+          },
+          "card_link_url": {
+            "title": "Link-URL"
+          },
+          "card_details": {
+            "title": "Uitklapbare toelichting"
+          },
+          "card_details_label": {
+            "title": "Knoptekst voor toelichting"
+          },
+          "card_label_1": {
+            "title": "Label 1"
+          },
+          "card_value_1": {
+            "title": "Waarde 1"
+          },
+          "card_label_2": {
+            "title": "Label 2"
+          },
+          "card_value_2": {
+            "title": "Waarde 2"
+          },
+          "card_label_3": {
+            "title": "Label 3"
+          },
+          "card_value_3": {
+            "title": "Waarde 3"
+          },
           "conversation_id": {
             "title": "Teams-kanaal",
             "description": "Het id van het kanaal zoals GET /channels/teams-conversations het toont"
@@ -25440,6 +25500,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Kaarttitel"
+          },
+          "card_completed": {
+            "title": "Toon als afgehandeld"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Ondertitel"
+          },
+          "card_logo_url": {
+            "title": "Logo-URL"
+          },
+          "card_link_label": {
+            "title": "Tekst van de linkknop"
+          },
+          "card_link_url": {
+            "title": "Link-URL"
+          },
+          "card_details": {
+            "title": "Uitklapbare toelichting"
+          },
+          "card_details_label": {
+            "title": "Knoptekst voor toelichting"
+          },
+          "card_label_1": {
+            "title": "Label 1"
+          },
+          "card_value_1": {
+            "title": "Waarde 1"
+          },
+          "card_label_2": {
+            "title": "Label 2"
+          },
+          "card_value_2": {
+            "title": "Waarde 2"
+          },
+          "card_label_3": {
+            "title": "Label 3"
+          },
+          "card_value_3": {
+            "title": "Waarde 3"
+          },
           "conversation_id": {
             "title": "Teams-kanaal",
             "description": "Het id van het kanaal zoals GET /channels/teams-conversations het toont"
