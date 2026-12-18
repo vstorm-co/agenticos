@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: 218e75332a
+  commit: 0164a37d3a
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -1407,7 +1407,7 @@ entries:
     rule_id: R-302
   - search: S-12
     file: backend/app/services/approval_policy.py
-    line: 184
+    line: 176
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -2848,7 +2848,7 @@ entries:
         shows: "The refusal is AuthorizationError."
   - search: S-14
     file: backend/app/services/approval_policy.py
-    line: 140
+    line: 132
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -2856,7 +2856,7 @@ entries:
     rule_id: R-302
   - search: S-14
     file: backend/app/services/approval_policy.py
-    line: 200
+    line: 192
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -2864,7 +2864,7 @@ entries:
     rule_id: R-302
   - search: S-14
     file: backend/app/services/approval_policy.py
-    line: 288
+    line: 280
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified

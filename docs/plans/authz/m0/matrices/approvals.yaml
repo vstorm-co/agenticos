@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 218e75332a
+  commit: 0164a37d3a
   scope: "Approvals: approve against reject, by session, API key, owner with approvals:decide and impersonation (plan section 4.2)"
   prefix: APPR
 # Read README.md before adding a case.
@@ -27,7 +27,7 @@ entries:
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
       - ref: backend/app/services/approvals.py:595
         shows: Approving a platform call that always asks is refused unless answers_for the run's person.
-      - ref: backend/app/services/approvals.py:112
+      - ref: backend/app/services/approvals.py:126
         shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
       - ref: backend/app/services/approvals.py:632
         shows: An admitted decision is written with the caller as decider.
@@ -49,7 +49,7 @@ entries:
     evidence:
       - ref: backend/app/services/approvals.py:157
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
-      - ref: backend/app/services/approvals.py:112
+      - ref: backend/app/services/approvals.py:126
         shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
       - ref: backend/app/services/approvals.py:632
         shows: An admitted decision is written with the caller as decider.
@@ -78,7 +78,7 @@ entries:
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
       - ref: backend/app/core/permissions.py:461
         shows: Member's permissions do not include approvals:decide.
-      - ref: backend/app/services/approvals.py:112
+      - ref: backend/app/services/approvals.py:126
         shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
       - ref: backend/app/services/approvals.py:574
         shows: decide refuses with AuthorizationError when may_decide is false.
@@ -105,7 +105,7 @@ entries:
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
       - ref: backend/app/core/permissions.py:461
         shows: Member's permissions do not include approvals:decide.
-      - ref: backend/app/services/approvals.py:112
+      - ref: backend/app/services/approvals.py:126
         shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
       - ref: backend/app/services/approvals.py:574
         shows: decide refuses with AuthorizationError when may_decide is false.
@@ -344,7 +344,7 @@ entries:
         shows: issue_for_run mints the run key with every grantable permission of the run person's context.
       - ref: backend/app/core/permissions.py:461
         shows: Member's permissions do not include approvals:decide.
-      - ref: backend/app/services/approvals.py:112
+      - ref: backend/app/services/approvals.py:126
         shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
       - ref: backend/app/services/approvals.py:574
         shows: decide refuses with AuthorizationError when may_decide is false.
@@ -364,7 +364,7 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/approvals.py:112
+      - ref: backend/app/services/approvals.py:126
         shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
       - ref: backend/app/services/approvals.py:595
         shows: Approving a platform call that always asks is refused unless answers_for the run's person.
@@ -796,7 +796,7 @@ entries:
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
       - ref: backend/app/services/approvals.py:373
         shows: list_approvals narrows the queue for a caller without approvals:decide.
-      - ref: backend/app/services/approvals.py:112
+      - ref: backend/app/services/approvals.py:126
         shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
       - ref: backend/app/services/approvals.py:375
         shows: Without approvals:decide, a caller answers_for rejects (key, impersonation) gets an empty queue.
@@ -1067,7 +1067,7 @@ entries:
         shows: Below runs:view ALL every agent counts as hidden.
       - ref: backend/app/services/approvals.py:490
         shows: At ALL, an agent is still hidden when resolve_access refuses agents:view.
-      - ref: backend/app/services/approvals.py:112
+      - ref: backend/app/services/approvals.py:126
         shows: _own_run is the run's person with no API key.
       - ref: backend/app/services/approvals.py:428
         shows: as_read_by withholds the private keys only for agents _agents_whose_runs_are_hidden returns.
@@ -1090,7 +1090,7 @@ entries:
         shows: Below runs:view ALL every agent counts as hidden.
       - ref: backend/app/services/approvals.py:490
         shows: At ALL, an agent is still hidden when resolve_access refuses agents:view.
-      - ref: backend/app/services/approvals.py:112
+      - ref: backend/app/services/approvals.py:126
         shows: _own_run is the run's person with no API key.
       - ref: backend/app/services/approvals.py:604
         shows: An approval of an always-asking call is refused when hidden_fields is not empty.

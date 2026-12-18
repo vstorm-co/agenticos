@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 218e75332a
+  commit: 0164a37d3a
   scope: 'Runs and conversations: reading a run, its transcript and manifest, parked calls (read, stop, resume), routine logs, exports; a member deactivated mid-run'
   prefix: RUN
   not_pinned:
@@ -251,7 +251,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_runner.py:9344
         shows: Reading the parked calls for a decision needs approvals:decide, or answers_for the run's person.
-      - ref: backend/app/services/approvals.py:112
+      - ref: backend/app/services/approvals.py:126
         shows: _own_run is false for a key and for anyone but the run's person.
   - id: M-RUN-015
     principal: P-IMPERSONATED
@@ -488,7 +488,7 @@ entries:
     evidence:
       - ref: backend/app/services/parked_runs.py:300
         shows: resume needs approvals:decide or the run's person continuing past their own platform call.
-      - ref: backend/app/services/approvals.py:112
+      - ref: backend/app/services/approvals.py:126
         shows: _own_run is false for a key and for anyone but the run's person.
   - id: M-RUN-028
     principal: P-MEMBER

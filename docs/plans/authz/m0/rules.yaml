@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: 218e75332a
+  commit: 0164a37d3a
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -4055,7 +4055,7 @@ entries:
     name: may_decide
     location:
       file: backend/app/services/approval_policy.py
-      line: 163
+      line: 155
       symbol: may_decide
       anchor: "return may_decide_call("
     area: other
@@ -4090,7 +4090,7 @@ entries:
     name: may_approve
     location:
       file: backend/app/services/approval_policy.py
-      line: 182
+      line: 174
       symbol: may_approve
       anchor: "return may_approve_call("
     area: other
@@ -4162,7 +4162,7 @@ entries:
     name: ApprovalService._may_remember / can_remember_run
     location:
       file: backend/app/services/approval_policy.py
-      line: 262
+      line: 254
       symbol: can_remember_run
       anchor: "run_surface == \"web\""
     area: other
@@ -4508,7 +4508,7 @@ entries:
         shows: "Below runs:view ALL every agent counts as hidden."
       - ref: "backend/app/services/approvals.py:490"
         shows: "At ALL, an agent is still hidden when resolve_access refuses agents:view."
-      - ref: "backend/app/services/approvals.py:112"
+      - ref: "backend/app/services/approvals.py:126"
         shows: "_own_run is the run's person with no API key."
       - ref: "backend/app/services/approvals.py:443"
         shows: "as_read_by withholds the private fields for rows whose agent is hidden."
@@ -6898,7 +6898,7 @@ entries:
     name: ParkedRunService.resume
     location:
       file: backend/app/services/approval_policy.py
-      line: 244
+      line: 236
       symbol: may_resume_parked
       anchor: "return holds_approvals_decide or past_own_platform_call"
     area: other
@@ -7767,7 +7767,7 @@ entries:
     name: WorkflowApprovalService queue, _eligible and decide
     location:
       file: backend/app/services/approval_policy.py
-      line: 231
+      line: 223
       symbol: may_decide_workflow_step
       anchor: 'if not holds_approvals_decide:'
     area: other
@@ -7811,7 +7811,7 @@ entries:
     name: personal_session (workflow approvals)
     location:
       file: backend/app/services/approval_policy.py
-      line: 193
+      line: 185
       symbol: personal_session
       anchor: 'def personal_session(ctx: AuthContext, *, impersonator_id: UUID | None = None) -> bool:'
     area: other
