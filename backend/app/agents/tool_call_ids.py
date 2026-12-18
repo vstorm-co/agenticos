@@ -16,6 +16,11 @@ for the same history, so the console and the transcript agree on it.
 A compaction takes messages out of the history a request is sent with, and the
 run still records the calls they held, so an id stays used for the rest of the
 run once a compaction removed it.
+
+A provider marked `response_scoped_tool_call_ids` in the model resolver has
+Pydantic AI qualify each id by its response instead, and get its own id back, so
+its calls normally arrive unique and nothing here renames them. This stays on for
+it anyway: a server that repeats its response id qualifies two calls alike.
 """
 
 from collections.abc import Iterable
