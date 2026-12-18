@@ -60,6 +60,7 @@ from app.services.access import (
     resolve_access,
     visible_resource_ids,
 )
+from app.services.artifact_scan import ScannedPart, scan_off_loop
 from app.services.conversation import ConversationService
 from app.services.file_limits import check_capacity, check_single_upload
 from app.services.file_storage import delete_files_best_effort
@@ -569,10 +570,9 @@ class ProjectService:
     ) -> ProjectFileText:
         """A complete UTF-8 file and its revision, never a shortened preview."""
         await self.get(ctx, project_id, perm=Perm.PROJECTS_USE)
-        data = await self.file_bytes(ctx, project_id, path=project_path(path))
-        return ProjectFileText(
-            content=_editable_text(data), revision=hashlib.sha256(data).hexdigest()
-        )
+        target = project_path(path)
+        data = await self.file_bytes(ctx, project_id, path=target)
+        return await _editable(target, _editable_text(data), data)
 
     async def edit_file(
         self, ctx: AuthContext, project_id: UUID, *, path: str, content: str, revision: str
@@ -606,7 +606,7 @@ class ProjectService:
             if completed and isinstance(result, WorkspaceFlushFailure):
                 raise result.error
         await self._touched(ctx, project, "project.file_edited", target)
-        return ProjectFileText(content=content, revision=hashlib.sha256(data).hexdigest())
+        return await _editable(target, content, data)
 
     async def move_path(
         self, ctx: AuthContext, project_id: UUID, *, source: str, destination: str
@@ -882,6 +882,15 @@ class ProjectService:
                 "Choose a published agent, not one archived or switched off - a new chat "
                 "starts with it",
             )
+
+
+async def _editable(path: str, content: str, data: bytes) -> ProjectFileText:
+    """A file as its editor reads it, warned of text that matches an attack pattern."""
+    return ProjectFileText(
+        content=content,
+        revision=hashlib.sha256(data).hexdigest(),
+        scan=await scan_off_loop([ScannedPart(path, content)]),
+    )
 
 
 def _editable_text(data: bytes) -> str:
