@@ -153,15 +153,13 @@ class AgentTestSetService:
         join the test set when ready, so `gradable` does not count them yet.
 
         Raises:
-            AuthorizationError: The caller's role may not create datasets.
+            AuthorizationError: No editable test set exists and the caller cannot build one.
             NotFoundError: The agent is not one the caller may see.
         """
-        if not PrincipalService.holds(ctx, Perm.DATASETS_CREATE):
-            raise AuthorizationError(
-                message="Building a test set creates a dataset, which your role does not allow"
-            )
+        existing = await self._editable_target(ctx, agent_id)
         agent = await AgentRegistryService(self.db).get(ctx, agent_id)
-        dataset, created = await self._dataset(ctx, agent)
+        created = existing is None
+        dataset = existing if existing is not None else await self._create_dataset(ctx, agent)
         counts = await self._add_rated(ctx, dataset, agent_id, since)
         judge = await self._grade(ctx, dataset, agent, created=created)
         gradable = await self.gradable_count(
@@ -247,13 +245,10 @@ class AgentTestSetService:
         assistance off, costs nothing, because no question would be asked for.
 
         Raises:
-            AuthorizationError: The caller's role may not create datasets.
+            AuthorizationError: No editable test set exists and the caller cannot build one.
             NotFoundError: The agent is not one the caller may see.
         """
-        if not PrincipalService.holds(ctx, Perm.DATASETS_CREATE):
-            raise AuthorizationError(
-                message="Building a test set creates a dataset, which your role does not allow"
-            )
+        await self._editable_target(ctx, agent_id)
         agent = await AgentRegistryService(self.db).get(ctx, agent_id)
         count = more or TARGET
         request = await self._request(ctx, agent, count)
@@ -265,15 +260,26 @@ class AgentTestSetService:
             cost_usd=cost or Decimal(0), priced=cost is not None, generate=request.count
         )
 
-    async def _dataset(self, ctx: AuthContext, agent: Agent) -> tuple[Dataset, bool]:
-        """The agent's test set the caller may edit, and whether it was created now."""
+    async def _editable_target(self, ctx: AuthContext, agent_id: UUID) -> Dataset | None:
+        """Return the editable test set or authorize a new one without writing it."""
         for candidate in await dataset_repo.for_agent(
-            self.db, agent.id, organization_id=ctx.organization_id
+            self.db, agent_id, organization_id=ctx.organization_id
         ):
             if await resolve_access(
                 self.db, ctx, candidate, Perm.DATASETS_EDIT, resource_type=DATASET
             ):
-                return candidate, False
+                return candidate
+        # A new set is private and the build writes its first questions immediately.
+        if not (
+            PrincipalService.holds(ctx, Perm.DATASETS_CREATE)
+            and PrincipalService.holds(ctx, Perm.DATASETS_EDIT)
+        ):
+            raise AuthorizationError(
+                message="Building a new test set requires permission to create and edit datasets"
+            )
+        return None
+
+    async def _create_dataset(self, ctx: AuthContext, agent: Agent) -> Dataset:
         base = f"{agent.name} - test questions"
         for attempt in range(1, _NAME_TRIES + 1):
             name = base if attempt == 1 else f"{base} ({attempt})"
@@ -298,7 +304,7 @@ class AgentTestSetService:
                         )
                     ),
                 )
-            return await self.datasets.get(ctx, read.id, perm=Perm.DATASETS_EDIT), True
+            return await self.datasets.get(ctx, read.id, perm=Perm.DATASETS_EDIT)
         raise BadRequestError(
             message="Every name for this agent's test set is taken. Rename one of them.",
             details={"agent_id": agent.id},
