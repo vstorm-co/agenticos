@@ -1,7 +1,7 @@
 meta:
   kind: findings
   schema_version: 1
-  commit: c1483f8d48
+  commit: 929aed6d80
   scope: "One suspicious behaviour, to be filed as a GitHub issue and fixed in a separate PR"
 # Read README.md before adding an entry.
 entries:
@@ -171,7 +171,7 @@ entries:
         shows: "cleanup_project_copy reads only ctx.organization_id."
       - ref: "backend/app/services/sandbox_connection.py:898"
         shows: "Teardown resolves the connection by ctx.organization_id only."
-      - ref: "backend/app/core/permissions.py:772"
+      - ref: "backend/app/core/permissions.py:781"
         shows: "The anonymous docstring says it is the base of every subject-less context (agent_context is built on it, so the S-01 search does not list it), so \"where can one come from\" is a grep rather than an audit."
       - ref: "backend/app/worker/tasks/project_tasks.py:41"
         shows: "The project copy cleanup builds a subject-less context with role \"owner\"."
@@ -319,7 +319,7 @@ entries:
         note: 'Verified: permissions.py:568 says "exactly three places"; job_context (api_key.py:532, :544) and EvalSuiteService._person (eval_suite.py:2081) also set the flag and are not named, and test_publisher_standing.py:158 pins four setter files. Note the issue draft title still says "names two setters; there are four".'
         resolved: true
     evidence:
-      - ref: "backend/app/core/permissions.py:682"
+      - ref: "backend/app/core/permissions.py:688"
         shows: "The docstring says the flag is set in exactly three places, none of them job_context or the eval suite owner."
       - ref: "backend/tests/integration/test_publisher_standing.py:162"
         shows: "The test pins four setter files, api_key.py and eval_suite.py included."
@@ -356,7 +356,7 @@ entries:
         shows: "The chat cost check on the same socket carries is_app_admin."
       - ref: "backend/app/services/voice/session.py:224"
         shows: "The voice socket carries it on purpose, to match get_auth_context."
-      - ref: "backend/app/core/permissions.py:786"
+      - ref: "backend/app/core/permissions.py:801"
         shows: "The flag replaces the role with every permission."
     disagreements:
       - by: agent:authz-verifier
@@ -430,7 +430,7 @@ entries:
         shows: "Every workflow step is dispatched with the starter's is_app_admin."
       - ref: "backend/app/services/authz/principals.py:205"
         shows: "job_context, for the same kind of queued work, carries no is_app_admin."
-      - ref: "backend/app/core/permissions.py:786"
+      - ref: "backend/app/core/permissions.py:801"
         shows: "The flag replaces the role with every permission."
     disagreements:
       - by: agent:authz-verifier
@@ -515,7 +515,7 @@ entries:
         shows: "job_context's key branch returns the key's rebuilt context, flag included."
       - ref: "backend/app/services/api_key.py:455"
         shows: "personal_mcp_context rebuilds the context mid-run through _caller, without started_earlier, so it carries the flag too."
-      - ref: "backend/app/core/permissions.py:787"
+      - ref: "backend/app/core/permissions.py:802"
         shows: "The flag replaces the role with every permission."
   - id: F-501
     summary: >-
@@ -623,7 +623,7 @@ entries:
         shows: "allow_blocked checks ctx.has(Perm.APPROVALS_DECIDE) on the request context, which includes is_app_admin; the review reads allow_blocked for can_allow."
       - ref: "backend/app/services/routine_access.py:382"
         shows: "Only the creator in person may review and save the routine's access (RoutineAccessService._human)."
-      - ref: "backend/app/core/permissions.py:786"
+      - ref: "backend/app/core/permissions.py:801"
         shows: "An app admin context holds every permission at scope ALL."
       - ref: "backend/app/services/routine_access.py:365"
         shows: "allow_holds rebuilds the creator's context from member.role only, with no is_app_admin, before asking allow_blocked."
@@ -680,7 +680,7 @@ entries:
         shows: "One owner check for the whole review: ctx.acts_in_person, creator only, no impersonation."
       - ref: "backend/app/services/routine_sources.py:428"
         shows: "The source snapshot keeps the same condition (acts_in_person), so both agree."
-      - ref: "backend/app/core/permissions.py:820"
+      - ref: "backend/app/core/permissions.py:835"
         shows: "acts_in_person is true for an external key holding personal:consent."
       - ref: "backend/app/services/routine_access.py:329"
         shows: "in_console refuses any api_key_id for letting a tool run without asking, a stated and reported rule."
@@ -730,7 +730,7 @@ entries:
         shows: "A non-member is refused before validate_configuration runs, app admin or not."
       - ref: "backend/app/services/channels/observation.py:84"
         shows: "Configuration checks ctx.has(CHANNELS_MANAGE) on the request context, which includes is_app_admin."
-      - ref: "backend/app/core/permissions.py:786"
+      - ref: "backend/app/core/permissions.py:801"
         shows: "An app admin context holds every permission at scope ALL."
       - ref: "backend/app/services/authz/principals.py:375"
         shows: "publisher_context takes the role from the active membership and sets no is_app_admin."
@@ -781,7 +781,7 @@ entries:
         shows: "_ESCALATION_ROLES is the literal owner and admin role names."
       - ref: "backend/app/services/notification_center.py:1607"
         shows: "The RUNS_VIEW gate uses ctx.has, which applies key scopes."
-      - ref: "backend/app/core/permissions.py:790"
+      - ref: "backend/app/core/permissions.py:805"
         shows: "Key scopes narrow ctx.has, not ctx.role."
       - ref: "backend/app/api/deps.py:705"
         shows: "A route that is neither public nor an assistant route refuses any API key; the notification routes carry neither mark (M-PLT-078)."
@@ -978,7 +978,7 @@ entries:
           affected.
         resolved: true
     evidence:
-      - ref: "backend/app/core/permissions.py:790"
+      - ref: "backend/app/core/permissions.py:805"
         shows: "Key scopes narrow the held permissions, so a key can hold tables:view without workflows:view."
       - ref: "backend/app/services/artifact_consent.py:236"
         shows: "served requires reads_every_workflow for a log-reading page."
@@ -1268,7 +1268,7 @@ entries:
     evidence:
       - ref: "backend/app/services/api_key.py:148"
         shows: "Grantable scopes come from ctx.permissions, which include every permission for an app admin."
-      - ref: "backend/app/core/permissions.py:786"
+      - ref: "backend/app/core/permissions.py:801"
         shows: "An app admin's session context holds every permission at Scope.ALL."
       - ref: "backend/app/services/api_key.py:185"
         shows: "create refuses only scopes outside those grantable permissions."
@@ -1393,7 +1393,7 @@ entries:
     evidence:
       - ref: "backend/app/services/agent_embed.py:200"
         shows: "create decides agents:publish on the caller's request context."
-      - ref: "backend/app/core/permissions.py:787"
+      - ref: "backend/app/core/permissions.py:802"
         shows: "An app admin's context holds every permission at ALL."
       - ref: "backend/app/services/authz/principals.py:377"
         shows: "publisher_context builds the turn's context from the membership role, without is_app_admin."
@@ -1476,7 +1476,7 @@ entries:
     evidence:
       - ref: "backend/app/services/agent_trigger.py:1060"
         shows: "create checks agents:run on the agent with the request context."
-      - ref: "backend/app/core/permissions.py:787"
+      - ref: "backend/app/core/permissions.py:802"
         shows: "An app admin context holds every permission at ALL."
       - ref: "backend/app/services/authz/principals.py:241"
         shows: "_creator_context builds the fire's context from the membership role, without is_app_admin."

@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: c1483f8d48
+  commit: 929aed6d80
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -132,7 +132,7 @@ entries:
           to every non-member alike, app admin or not, so it is a precondition, not a
           case where more authority refuses; for an active member, app admin only adds
           (backend/app/services/authz/principals.py:127 sets is_app_admin=user.is_app_admin, and
-          backend/app/core/permissions.py:786 then holds every permission at Scope.ALL),
+          backend/app/core/permissions.py:801 then holds every permission at Scope.ALL),
           and a project grant only widens through resolve_access
           (backend/app/services/memory/_runtime.py:359). With true, forbid_condition
           would be dropped.
@@ -349,7 +349,7 @@ entries:
     disagreements:
       - by: agent:sandbox-verifier
         field: inputs
-        note: "[other_relation, role_perm, resource_state, app_admin]. The decider check reads the approver's app admin flag as a separate path: backend/app/services/authz/principals.py:404 (`if membership is None and not user.is_app_admin:`) accepts an app admin who is not a member of the organization, and backend/app/core/permissions.py:786 (`if self.is_app_admin:`) then gives that context approvals:decide, so an action approved by a non-member app admin passes backend/app/services/mcp_app_approval.py:139."
+        note: "[other_relation, role_perm, resource_state, app_admin]. The decider check reads the approver's app admin flag as a separate path: backend/app/services/authz/principals.py:404 (`if membership is None and not user.is_app_admin:`) accepts an app admin who is not a member of the organization, and backend/app/core/permissions.py:801 (`if self.is_app_admin:`) then gives that context approvals:decide, so an action approved by a non-member app admin passes backend/app/services/mcp_app_approval.py:139."
         resolved: true
     evidence:
       - ref: "backend/app/services/authz/principals.py:405"
@@ -407,7 +407,7 @@ entries:
         resolved: true
       - by: agent:sandbox-verifier
         field: inputs
-        note: '[other_relation, credential_type, role_perm, app_admin]. The authority is rebuilt with decider_context at backend/app/services/mcp_connection.py:3467, which accepts a non-member app admin (backend/app/services/authz/principals.py:404) and gives that context mcp:manage (backend/app/core/permissions.py:786), so an app admin initiator passes :2329 without membership.'
+        note: '[other_relation, credential_type, role_perm, app_admin]. The authority is rebuilt with decider_context at backend/app/services/mcp_connection.py:3467, which accepts a non-member app admin (backend/app/services/authz/principals.py:404) and gives that context mcp:manage (backend/app/core/permissions.py:801), so an app admin initiator passes :2329 without membership.'
         resolved: true
       - by: agent:repin-inventory
         field: location
@@ -853,7 +853,7 @@ entries:
         note: >-
           My value: [credential_type, role_perm, ownership, other_relation, grant, scope,
           app_admin]. The ctx.has(...) calls at task_access.py:21, :23 and :68 read
-          is_app_admin through AuthContext.permissions (backend/app/core/permissions.py:786
+          is_app_admin through AuthContext.permissions (backend/app/core/permissions.py:801
           gives an app admin every permission at ALL), so an app admin passes an
           organization board and _may_edit_table on the role layer; the
           forbid_condition itself names the app-admin flag. R-024, R-026 and R-027 list
@@ -909,7 +909,7 @@ entries:
         note: >-
           My value: [role_perm, scope, ownership, other_relation, grant, app_admin,
           credential_type]. task_access.py:101 passes on ctx.scope_for(tables:edit) is
-          ALL, which an app admin always holds (backend/app/core/permissions.py:786);
+          ALL, which an app admin always holds (backend/app/core/permissions.py:801);
           and the board_allows gate at task_access.py:99 reads the credential through
           scope_allows (key_allows at task_access.py:18, publisher fallback at :16),
           which R-019 lists as credential_type.
@@ -963,8 +963,8 @@ entries:
         note: >-
           My value: [role_perm, app_admin, credential_type, resource_state]. ctx.has(mcp:manage)
           at agent_trigger.py:428 (and :417) reads AuthContext.permissions, which grants an
-          app admin everything (backend/app/core/permissions.py:786) and drops every
-          permission a key was not issued for (backend/app/core/permissions.py:791), so a
+          app admin everything (backend/app/core/permissions.py:801) and drops every
+          permission a key was not issued for (backend/app/core/permissions.py:806), so a
           key-scoped caller without mcp:manage in its scopes is refused whatever its role.
         resolved: true
   - id: R-022
@@ -997,7 +997,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_trigger.py:377
         shows: The caller must be the named person.
-      - ref: backend/app/core/permissions.py:806
+      - ref: backend/app/core/permissions.py:821
         shows: acts_in_person is false for publisher fallbacks, fired routines and keys without personal:consent.
       - ref: backend/app/services/agent_trigger.py:379
         shows: An impersonated request is refused.
@@ -1354,7 +1354,7 @@ entries:
     evidence:
       - ref: "backend/app/services/watches.py:207"
         shows: "acts_in_person false or an impersonator present raises AuthorizationError."
-      - ref: "backend/app/core/permissions.py:806"
+      - ref: "backend/app/core/permissions.py:821"
         shows: "acts_in_person is false for publisher fallbacks, routines and keys without personal:consent."
   - id: R-031
     name: RoutineSourceService._human
@@ -1390,12 +1390,12 @@ entries:
         shows: acts_in_person admits a session, a personal:consent key or the person's private chat.
       - ref: backend/app/services/routine_sources.py:429
         shows: Impersonation is refused.
-      - ref: backend/app/core/permissions.py:820
+      - ref: backend/app/core/permissions.py:835
         shows: A key passes acts_in_person when it is external and holds personal:consent.
     disagreements:
       - by: agent:routines-verifier
         field: evidence
-        note: The value is right, but backend/app/core/permissions.py:815 is `if self.api_key_id is None:`, the session branch. The external key with personal:consent condition is backend/app/core/permissions.py:818-676 (`not self.key_internal`, `self.key_scopes is not None`, `self.has(Perm.PERSONAL_CONSENT)`); the ref should point at :676.
+        note: The value is right, but backend/app/core/permissions.py:830 is `if self.api_key_id is None:`, the session branch. The external key with personal:consent condition is backend/app/core/permissions.py:833-676 (`not self.key_internal`, `self.key_scopes is not None`, `self.has(Perm.PERSONAL_CONSENT)`); the ref should point at :676.
         resolved: true
   - id: R-032
     name: "ChannelBotService._refuse_unless_mappings_removable"
@@ -2769,7 +2769,7 @@ entries:
         shows: "The hint needs a conversation and no key on the starting context."
       - ref: "backend/app/services/api_key.py:342"
         shows: "An impersonated request gets no hint."
-      - ref: "backend/app/core/permissions.py:813"
+      - ref: "backend/app/core/permissions.py:828"
         shows: "A context with source_conversation_id acts in person."
     disagreements:
       - by: agent:coordinator
@@ -3255,12 +3255,12 @@ entries:
           My value: the publisher keeps their own trigger's consent when
           acts_in_person holds and nobody impersonates; a key or MCP token counts
           only when it is external and carries personal:consent
-          (backend/app/core/permissions.py:820), not any key they issued, and the
+          (backend/app/core/permissions.py:835), not any key they issued, and the
           internal run credential of the publisher's own private chat does count
-          (source_conversation_id, backend/app/core/permissions.py:813), so "a run
+          (source_conversation_id, backend/app/core/permissions.py:828), so "a run
           credential keeps nobody's" is too broad. Routine, creator-fired and
           publisher-fallback contexts keep nobody's
-          (backend/app/core/permissions.py:807).
+          (backend/app/core/permissions.py:822).
         resolved: true
       - by: agent:coordinator
         field: monotonic
@@ -7232,7 +7232,7 @@ entries:
     name: knowledge gap work in person
     location:
       file: backend/app/services/authz/engine.py
-      line: 440
+      line: 423
       symbol: AuthorizationService.authorize
       anchor: "or principal.impersonator_id is not None"
     area: request
@@ -9457,13 +9457,13 @@ entries:
         shows: "accessible_ids answers a subject-less context row by row from _agent_allows."
       - ref: backend/app/services/authz/principals.py:436
         shows: "agent_context grants use on the agent's own id."
-      - ref: backend/app/core/permissions.py:751
+      - ref: backend/app/core/permissions.py:760
         shows: "principal_agent_id is set only by agent_context; the context holds no role."
   - id: R-271
     name: "AuthContext.runs_for_member"
     location:
       file: backend/app/core/permissions.py
-      line: 805
+      line: 820
       symbol: AuthContext.runs_for_member
       anchor: "return self.user_id is not None and ("
     area: request
@@ -9488,9 +9488,9 @@ entries:
     verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/core/permissions.py:791
+      - ref: backend/app/core/permissions.py:806
         shows: "A subject and either no publisher fallback or a routine id."
-      - ref: backend/app/core/permissions.py:785
+      - ref: backend/app/core/permissions.py:800
         shows: "The docstring names the routine author as a member whose authority is checked again at every tool."
       - ref: backend/app/services/agent_registry.py:1721
         shows: "accessible_delegates is the main consumer."
@@ -9524,7 +9524,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_runner.py:4020
         shows: "A missing user or a context that does not run for a member raises AuthorizationError."
-      - ref: backend/app/core/permissions.py:791
+      - ref: backend/app/core/permissions.py:806
         shows: "runs_for_member admits a person and a routine's author, not a publisher stand-in."
   - id: R-273
     name: "AgentRunnerService._resolve_delegates (catalog discovery gate)"

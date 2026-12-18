@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: c1483f8d48
+  commit: 929aed6d80
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -762,7 +762,7 @@ entries:
         shows: "The line assigns the flag; no decision is read from it."
   - search: S-12
     file: backend/app/core/permissions.py
-    line: 651
+    line: 657
     disposition: core
     note: >-
       The is_app_admin field definition on AuthContext.
@@ -1100,23 +1100,7 @@ entries:
     note: Central authz core after M6.
   - search: S-12
     file: backend/app/services/authz/engine.py
-    line: 317
-    disposition: core
-    filled_by: agent:m6-inventory-filler
-    status: verified
-    verified_by: agent:m6-inventory-repin
-    note: Central authz core after M6.
-  - search: S-12
-    file: backend/app/services/authz/engine.py
-    line: 331
-    disposition: core
-    filled_by: agent:m6-inventory-filler
-    status: verified
-    verified_by: agent:m6-inventory-repin
-    note: Central authz core after M6.
-  - search: S-12
-    file: backend/app/services/authz/engine.py
-    line: 347
+    line: 322
     disposition: core
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1500,7 +1484,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/types.py
-    line: 33
+    line: 28
     disposition: not_a_check
     note: "Typed principal fact declaration."
     filled_by: agent:m2-inventory

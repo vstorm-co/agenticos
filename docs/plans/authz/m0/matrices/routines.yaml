@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: c1483f8d48
+  commit: 929aed6d80
   scope: "Routines and triggers: fire as the creator, event-fired memory is read-only, a demoted or departed creator"
   prefix: RTN
 # Read README.md before adding a case.
@@ -110,7 +110,7 @@ entries:
         shows: "create refuses runs_as_creator unless _acts_as_themselves holds for the caller."
       - ref: backend/app/services/agent_trigger.py:369
         shows: "_acts_as_themselves: the caller is the person, acts in person and is not impersonated."
-      - ref: backend/app/core/permissions.py:796
+      - ref: backend/app/core/permissions.py:811
         shows: "A session (no key) acts in person."
   - id: M-RTN-006
     principal: P-KEY-FULL
@@ -128,7 +128,7 @@ entries:
     evidence:
       - ref: backend/app/services/api_key.py:171
         shows: "The full-access preset holds every grantable permission but personal consent and personal MCP use."
-      - ref: backend/app/core/permissions.py:797
+      - ref: backend/app/core/permissions.py:812
         shows: "A person-issued key acts in person only when it holds personal:consent."
       - ref: backend/app/services/agent_trigger.py:1062
         shows: "create raises AuthorizationError: only the person, signed in as themselves, can let a trigger act as them."
@@ -920,7 +920,7 @@ entries:
     evidence:
       - ref: backend/app/schemas/agent_trigger.py:567
         shows: "TriggerCreate defaults runs_as_creator to true."
-      - ref: backend/app/core/permissions.py:797
+      - ref: backend/app/core/permissions.py:812
         shows: "A key without personal:consent does not act in person."
       - ref: backend/app/services/agent_trigger.py:1062
         shows: "create refuses the defaulted runs_as_creator with AuthorizationError."
@@ -1366,7 +1366,7 @@ entries:
     evidence:
       - ref: backend/app/services/routine_access.py:382
         shows: "The access review needs only acts_in_person."
-      - ref: backend/app/core/permissions.py:796
+      - ref: backend/app/core/permissions.py:811
         shows: "acts_in_person admits a key issued for personal:consent."
       - ref: backend/app/services/agent_trigger.py:1933
         shows: "access hands the owned routine to RoutineAccessService.review."
@@ -1388,7 +1388,7 @@ entries:
     evidence:
       - ref: backend/app/services/routine_access.py:382
         shows: "The access review needs acts_in_person."
-      - ref: backend/app/core/permissions.py:817
+      - ref: backend/app/core/permissions.py:832
         shows: "A key acts in person only when it holds personal:consent."
       - ref: backend/app/services/api_key.py:171
         shows: "The full_access preset holds every grantable permission but personal consent."

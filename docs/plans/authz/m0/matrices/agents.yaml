@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: c1483f8d48
+  commit: 929aed6d80
   scope: "Agents: view, configuration, edit, publish and run; use_only, read, use and edit grants; agents:run against read grants"
   prefix: AGT
 # Read README.md before adding a case.
@@ -1105,7 +1105,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_registry.py:4368
         shows: This key has no personal:consent, so acts_in_person is false and in_person is false.
-      - ref: backend/app/core/permissions.py:800
+      - ref: backend/app/core/permissions.py:815
         shows: acts_in_person needs personal:consent on an external key.
       - ref: backend/app/services/agent_registry.py:4372
         shows: kept_for is None, so even the publisher's own routine loses run-as-me.
@@ -1127,7 +1127,7 @@ entries:
         shows: current_impersonator() is set, so in_person is false whatever the context says.
       - ref: backend/app/services/agent_registry.py:4372
         shows: kept_for is None, so the target's own routine loses run-as-me.
-      - ref: backend/app/core/permissions.py:762
+      - ref: backend/app/core/permissions.py:771
         shows: The session context itself acts in person; only the impersonator check refuses.
 
   - id: M-AGT-067
@@ -1601,7 +1601,7 @@ entries:
     verified_by: agent:agents-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/core/permissions.py:791
+      - ref: backend/app/core/permissions.py:806
         shows: "A person at the keyboard runs for a member."
       - ref: backend/app/services/agent_registry.py:1721
         shows: "The catalog is built only when the context runs for a member."
@@ -1622,7 +1622,7 @@ entries:
     verified_by: agent:agents-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/core/permissions.py:791
+      - ref: backend/app/core/permissions.py:806
         shows: "A publisher fallback without a routine id does not run for a member."
       - ref: backend/app/services/agent_registry.py:1721
         shows: "A context that does not run for a member gets an empty catalog."
@@ -1643,7 +1643,7 @@ entries:
     verified_by: agent:agents-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/core/permissions.py:792
+      - ref: backend/app/core/permissions.py:807
         shows: "routine_id lifts the publisher-fallback exclusion."
       - ref: backend/app/services/agent_registry.py:1721
         shows: "The catalog is built for a context that runs for a member."
