@@ -418,14 +418,62 @@ class TestOtherPeoplesData:
     def test_each_standing_source_has_the_level_of_its_author(self) -> None:
         levels = {
             source: StandingText(source, "text").authority
-            for source in ("channel_context", "account_labels", "specialist_instructions")
+            for source in (
+                "channel_context",
+                "account_labels",
+                "specialist_instructions",
+                "folder_instructions",
+                "repository_instructions",
+            )
         }
 
         assert levels == {
             "channel_context": "none",
             "account_labels": "none",
             "specialist_instructions": "user",
+            "folder_instructions": "user",
+            "repository_instructions": "none",
         }
+
+    async def test_a_folders_unclaimed_instructions_reach_the_model_as_information(
+        self,
+    ) -> None:
+        """The person's own briefing stays their request; the repository's text sits below it."""
+        seen: list[list[ModelMessage]] = []
+
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.append(messages)
+            return ModelResponse(parts=[TextPart("ok")])
+
+        built = build_agent(
+            AgentSpec(name="Desk", instructions=AGENT_RULE),
+            _model_spec(),
+            organization_id=uuid4(),
+            resources={
+                STANDING_TEXTS_RESOURCE: [
+                    StandingText("local_instructions", LOCAL_TEXT),
+                    StandingText("repository_instructions", "Repository conventions."),
+                ]
+            },
+        )
+        with built.agent.override(model=FunctionModel(respond)):
+            await built.agent.run("Tidy the module.", deps=built.deps)
+
+        [messages] = seen
+        blocks = sent_blocks(messages)
+        assert _holding(blocks, LOCAL_TEXT).authority == "user"
+        assert _holding(blocks, "Repository conventions.").authority == "none"
+        assert built.recorder.instruction_sources == [
+            {"kind": "local_instructions", "authority": "user"},
+            {"kind": "repository_instructions", "authority": "none"},
+        ]
+        stored = TypeAdapter(list[ManifestInstructionSource]).validate_python(
+            built.recorder.instruction_sources
+        )
+        assert [source.kind for source in stored] == [
+            "local_instructions",
+            "repository_instructions",
+        ]
 
 
 class TestSources:

@@ -11622,7 +11622,16 @@ class TestPerRunLocalServices:
         agent = MagicMock(id=uuid.uuid4(), current_version_id=uuid.uuid4(), kind="agent")
         spec = AgentSpec(name="Local", model_profile_id=uuid.uuid4())
         toolset = MagicMock()
-        context = LocalContext(toolset=toolset, briefing="### From this person's computer\nUse it.")
+        folder_text = (
+            StandingText("repository_instructions", "The repository's own notes.")
+            if with_folder
+            else None
+        )
+        context = LocalContext(
+            toolset=toolset,
+            briefing="### From this person's computer\nUse it.",
+            folder=folder_text,
+        )
         skills = AsyncMock(return_value=context)
         with (
             patch.object(
@@ -11671,7 +11680,8 @@ class TestPerRunLocalServices:
         assert "Use it." not in build.call_args.args[0].instructions
         standing = build.call_args.kwargs["resources"][STANDING_TEXTS_RESOURCE]
         assert [(text.source, text.text) for text in standing] == [
-            ("local_instructions", "### From this person's computer\nUse it.")
+            ("local_instructions", "### From this person's computer\nUse it."),
+            *([("repository_instructions", "The repository's own notes.")] if with_folder else []),
         ]
 
     @pytest.mark.anyio

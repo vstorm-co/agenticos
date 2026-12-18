@@ -6566,6 +6566,8 @@ class AgentRunnerService:
             resources[STANDING_TEXTS_RESOURCE].append(
                 StandingText("local_instructions", skills_context.briefing)
             )
+            if skills_context.folder is not None:
+                resources[STANDING_TEXTS_RESOURCE].append(skills_context.folder)
 
         from app.agents.capabilities.coding_agent._personal import PERSONAL_EXECUTOR
         from app.services.personal_coding import PersonalCodingSessionFactory

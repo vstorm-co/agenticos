@@ -209,7 +209,8 @@ class ManifestInstructionSource(BaseSchema):
 
     Attributes:
         kind: What the source is: `project`, `person`, `local_instructions`,
-            `skills`, `skill_catalog`, `context_files`, `mcp_server`, `delegates`,
+            `folder_instructions`, `repository_instructions`, `skills`,
+            `skill_catalog`, `context_files`, `mcp_server`, `delegates`,
             `channel_context`, `account_labels`, `integration_accounts` or
             `specialist_instructions`.
         authority: The level it was sent at: `user`, followed as the user's
@@ -222,6 +223,8 @@ class ManifestInstructionSource(BaseSchema):
         "project",
         "person",
         "local_instructions",
+        "folder_instructions",
+        "repository_instructions",
         "skills",
         "skill_catalog",
         "context_files",

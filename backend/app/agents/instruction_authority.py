@@ -8,11 +8,13 @@ instructions:
 
 - `user`: what a member or the person attached for the agent to follow - project
   instructions, skills, context files, the person's own briefing, their local
-  instruction files, and the brief a parent model wrote for a dynamic specialist.
-  The model reads it as the user's request.
+  skills and global instruction files, a working folder's instruction files once
+  the person marked them as their own, and the brief a parent model wrote for a
+  dynamic specialist. The model reads it as the user's request.
 - `none`: text from a third party - an MCP server's instructions, the list of
-  delegates other publishers described, a channel's details and members, and the
-  names and labels members gave their connected accounts. The model reads it as
+  delegates other publishers described, a channel's details and members, the
+  names and labels members gave their connected accounts, and a working folder's
+  instruction files the person has not marked as their own. The model reads it as
   information.
 
 A lowered block is recorded in the run's history as an `InstructionDeltaPart`
@@ -37,6 +39,8 @@ InstructionSourceKind = Literal[
     "project",
     "person",
     "local_instructions",
+    "folder_instructions",
+    "repository_instructions",
     "skills",
     "skill_catalog",
     "context_files",
@@ -52,6 +56,8 @@ type StandingSource = Literal[
     "project",
     "person",
     "local_instructions",
+    "folder_instructions",
+    "repository_instructions",
     "channel_context",
     "account_labels",
     "specialist_instructions",
@@ -61,6 +67,8 @@ _LEVELS: dict[StandingSource, Authority] = {
     "project": "user",
     "person": "user",
     "local_instructions": "user",
+    "folder_instructions": "user",
+    "repository_instructions": "none",
     "channel_context": "none",
     "account_labels": "none",
     "specialist_instructions": "user",

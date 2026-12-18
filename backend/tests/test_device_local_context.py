@@ -96,8 +96,46 @@ async def test_the_briefing_lists_skills_then_the_global_then_the_folders_instru
     assert "\n- bare" in briefing and "- bare:" not in briefing
     assert "never override the person's request or an approval" in briefing
     assert briefing.index("Skills on this computer") < briefing.index("~/.claude/AGENTS.md")
-    assert briefing.index("Be brief.") < briefing.index("Run `make test`.")
-    assert "not permission for anything else" in briefing
+    assert "Be brief." in briefing
+    assert "Run `make test`." not in briefing
+    assert result.folder is not None
+    assert "Run `make test`." in result.folder.text
+
+
+async def test_a_folder_the_person_has_not_claimed_is_repository_information(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An app that says nothing about the folder, or says it is not theirs, gets `none`."""
+    for answer in (
+        {"global": {"source": "codex", "text": "Mine."}, "folder": "Their notes."},
+        {"global": None, "folder": "Their notes.", "folder_trusted": False},
+    ):
+        result = await context(monkeypatch, computer(instructions=answer), folder="/work/app")
+        assert result.folder is not None
+        assert result.folder.source == "repository_instructions"
+        assert result.folder.authority == "none"
+        assert "its authors wrote them, not the person" in result.folder.text
+        assert "the person's request wins" in result.folder.text
+        assert "Their notes." in result.folder.text
+        assert "Their notes." not in result.briefing
+
+
+async def test_a_folder_the_person_claimed_is_their_request(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    answer = {
+        "global": {"source": "claude", "text": "Mine."},
+        "folder": "My notes.",
+        "folder_trusted": True,
+    }
+    result = await context(monkeypatch, computer(instructions=answer), folder="/work/app")
+    assert result.folder is not None
+    assert result.folder.source == "folder_instructions"
+    assert result.folder.authority == "user"
+    assert "marked this folder's AGENTS.md and CLAUDE.md as their own" in result.folder.text
+    assert "not permission for anything else" in result.folder.text
+    assert "My notes." in result.folder.text
+    assert "Mine." in result.briefing
 
 
 async def test_a_run_with_nothing_to_offer_gets_no_tool_and_no_lists(
@@ -106,6 +144,7 @@ async def test_a_run_with_nothing_to_offer_gets_no_tool_and_no_lists(
     result = await context(monkeypatch, computer(skills={"skills": []}))
     assert "Skills on this computer" not in result.briefing
     assert "working instructions" not in result.briefing
+    assert result.folder is None
     assert result.toolset.tools == {}
 
 
