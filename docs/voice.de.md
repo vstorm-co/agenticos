@@ -2,7 +2,7 @@
 title: "Sprachgespräche"
 seo_title: "Sprachgespräche: mit einem veröffentlichten Agent sprechen"
 description: "Einen veröffentlichten Agent anrufen und mit ihm sprechen: Realtime-Modelle, Freigaben im Anruf, Zeitlimits und Budgets, Auflege-Sicherungen, Transkripte als Text."
-source_sha: "eccf7674d3eb"
+source_sha: "ed25b187a751"
 ---
 
 # Sprachgespräche { #voice-conversations }
@@ -283,7 +283,13 @@ liest in diesem Moment, was ein jetzt beginnender Anruf dürfte:
 - jede Organisations-MCP-Verbindung, die der Anruf erreicht: weiterhin
   aktiviert, weiterhin an den Agent gebunden, von der Server-Richtlinie erlaubt,
   mit derselben Adresse und Autorisierung und einer Positivliste, die jedes ihrer
-  Tools behalten hat.
+  Tools behalten hat;
+- das eigene Konto des Anrufers hinter jeder persönlichen MCP-Bindung: die
+  Bindung weiterhin veröffentlicht, das Konto weiterhin seines und aktiviert, von
+  der Server-Richtlinie erlaubt, mit derselben Adresse und Autorisierung, und die
+  Positivlisten auf beiden Seiten enthalten das Tool weiterhin;
+- der plattformeigene MCP-Server: weiterhin gebunden, mit einer Positivliste, die
+  das Tool behalten hat.
 
 Eine Änderung verengt den Anruf nur:
 
@@ -291,7 +297,7 @@ Eine Änderung verengt den Anruf nur:
 |---|---|
 | Der Anrufer hat den Zugriff auf den Agent verloren | Jedes Tool wird abgelehnt; der nächste Heartbeat beendet den Anruf |
 | Eine Capability wurde in der veröffentlichten Version ausgeschaltet | Ihre Tools werden abgelehnt |
-| Ein Organisations-MCP-Server wurde entbunden oder seine Verbindung deaktiviert, gelöscht, verlegt, neu autorisiert oder eingeschränkt | Seine Tools werden abgelehnt |
+| Ein MCP-Server wurde entbunden oder seine Verbindung oder das eigene Konto des Anrufers darauf deaktiviert, gelöscht, verlegt, neu autorisiert oder eingeschränkt | Seine Tools werden abgelehnt |
 | Ein Tool braucht jetzt eine Freigabe | Es fragt die Person im Anruf, wie unter [Freigaben in einem Anruf](#approvals-in-a-call); der Anruf eines Besuchers lehnt es ab |
 | Eine Capability oder ein Tool kam hinzu, oder eine Freigabe entfiel | Bis zum nächsten Anruf ändert sich nichts |
 
@@ -301,9 +307,8 @@ der Anruf geht weiter. Der nächste Heartbeat sagt dem Modell außerdem einmal,
 welche seiner Tools entzogen wurden, damit es sie nicht mehr anbietet. Dieselbe
 Prüfung gilt für die Arbeit, die ein Anruf an das Textmodell des Agents übergibt.
 
-Zwei Arten von Tools bleiben, wie sie beim Verbinden waren: die eines MCP-Servers,
-den jede Person über ihr eigenes Konto erreicht, oder des plattformeigenen Servers,
-und die Tools, die jeder Anruf bekommt, etwa das Übergeben von Arbeit.
+Die Tools, die jeder Anruf bekommt, etwa das Übergeben von Arbeit, bleiben, wie
+sie beim Verbinden waren.
 
 ## Limits und Kosten { #limits-and-cost }
 

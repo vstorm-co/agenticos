@@ -252,7 +252,13 @@ that moment, what a call starting now would be allowed:
   pins, or the one the call's environment runs);
 - each organization MCP connection the call reaches: still enabled, still bound
   to the agent, allowed by the server policy, with the same address and
-  authorization, and an allow-list that kept every tool it had.
+  authorization, and an allow-list that kept every tool it had;
+- the caller's own account behind each personal MCP binding: the binding still
+  published, the account still theirs and enabled, allowed by the server policy,
+  with the same address and authorization, and the allow-lists on both still
+  keeping the tool;
+- the platform's own MCP server: still bound, with an allow-list that kept the
+  tool.
 
 A change only narrows the call:
 
@@ -260,7 +266,7 @@ A change only narrows the call:
 |---|---|
 | The caller lost access to the agent | Every tool is refused; the next heartbeat ends the call |
 | A capability was switched off in the published version | Its tools are refused |
-| An organization MCP server was unbound, or its connection disabled, deleted, moved, re-authorized or narrowed | Its tools are refused |
+| An MCP server was unbound, or its connection or the caller's own account on it disabled, deleted, moved, re-authorized or narrowed | Its tools are refused |
 | A tool now needs an approval | It asks the person on the call, as in [Approvals in a call](#approvals-in-a-call); a visitor's call refuses it |
 | A capability or a tool was added, or an approval removed | Nothing changes until the next call |
 
@@ -270,9 +276,8 @@ heartbeat also tells the model, once, which of its tools were withdrawn, so it
 stops offering them. The same check applies to the work a call hands off to the
 agent's text model.
 
-Two kinds of tool stay as they were when the call connected: those of an MCP
-server reached through each person's own account or the platform's own server,
-and the tools every call is given, such as handing work off.
+The tools every call is given, such as handing work off, stay as they were when
+the call connected.
 
 ## Limits and cost
 

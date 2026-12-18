@@ -1,5 +1,5 @@
 ---
-source_sha: "eccf7674d3eb"
+source_sha: "ed25b187a751"
 title: "Conversaciones de voz"
 seo_title: "Conversaciones de voz: habla con un agent publicado"
 description: "Llama a un agent publicado y habla con él: modelos realtime, aprobaciones en la llamada, límites de tiempo y budgets, redes de seguridad y transcripciones."
@@ -274,7 +274,13 @@ ahora:
 - cada conexión MCP de la organización a la que llega la llamada: todavía
   activada, todavía vinculada al agent, permitida por la política de servidores,
   con la misma dirección y autorización, y una lista de permitidas que conserva
-  todas las herramientas que tenía.
+  todas las herramientas que tenía;
+- la cuenta propia de quien llama detrás de cada vínculo MCP personal: el vínculo
+  todavía publicado, la cuenta todavía suya y activada, permitida por la política
+  de servidores, con la misma dirección y autorización, y las listas de
+  permitidas de ambos lados todavía incluyen la herramienta;
+- el servidor MCP propio de la plataforma: todavía vinculado, con una lista de
+  permitidas que conserva la herramienta.
 
 Un cambio solo reduce la llamada:
 
@@ -282,7 +288,7 @@ Un cambio solo reduce la llamada:
 |---|---|
 | Quien llama perdió el acceso al agent | Se rechaza cualquier herramienta; el siguiente heartbeat termina la llamada |
 | Se desactivó una capability en la versión publicada | Sus herramientas se rechazan |
-| Se desvinculó un servidor MCP de la organización, o su conexión se desactivó, borró, movió, volvió a autorizar o restringió | Sus herramientas se rechazan |
+| Se desvinculó un servidor MCP, o su conexión o la cuenta propia de quien llama en él se desactivó, borró, movió, volvió a autorizar o restringió | Sus herramientas se rechazan |
 | Una herramienta necesita ahora una aprobación | Pregunta a la persona en la llamada, como en [Aprobaciones en una llamada](#approvals-in-a-call); la llamada de un visitante la rechaza |
 | Se añadió una capability o una herramienta, o se quitó una aprobación | Nada cambia hasta la siguiente llamada |
 
@@ -292,9 +298,8 @@ sigue. El siguiente heartbeat también le dice al modelo, una sola vez, cuáles 
 sus herramientas se retiraron, para que deje de ofrecerlas. La misma comprobación
 se aplica al trabajo que una llamada pasa al modelo de texto del agent.
 
-Dos tipos de herramienta quedan como estaban al conectarse la llamada: las de un
-servidor MCP al que cada persona llega con su propia cuenta o del servidor propio
-de la plataforma, y las que recibe toda llamada, como pasar trabajo.
+Las herramientas que recibe toda llamada, como pasar trabajo, quedan como estaban
+al conectarse la llamada.
 
 ## Límites y coste { #limits-and-cost }
 
