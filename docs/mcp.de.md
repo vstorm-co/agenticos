@@ -1,5 +1,5 @@
 ---
-source_sha: "bc33017c3920"
+source_sha: "26a3a36d30e8"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -38,7 +38,7 @@ konfigurieren wäre.
 | `auth_token` | Im [Vault](secrets.md) versiegelt, von keinem Endpunkt je zurückgegeben |
 | `allowed_tools` | Eine Allowlist, oder null für „alles, was der Server anbietet“. Ein Binding grenzt darin weiter ein — siehe unten |
 | `is_enabled` | Aus, ohne die Zugangsdaten zu verlieren |
-| `include_instructions` | Fügt die eigenen `initialize`-Anweisungen des Servers zu denen des Agenten hinzu. Standardmäßig aus - es ist der Text des Serverbetreibers, gelesen als Anweisungen des Agenten - und im Edit-Dialog der Verbindung eingeschaltet |
+| `include_instructions` | Sendet die eigenen `initialize`-Anweisungen des Servers an das Modell. Sie gehen als Information, auf der Stufe `none`, nie als Anweisungen ([Autorität von Anweisungen](security.md#instruction-authority)). Ein [Sprachanruf](voice.md#what-a-call-can-use) lässt sie weg. Standardmäßig aus - es ist der Text des Serverbetreibers - und im Edit-Dialog der Verbindung eingeschaltet |
 | `mcp_apps` | Zeigt die Seite, die ein Tool mitbringt ([MCP Apps](#pages-a-tool-comes-with)), im Web-Chat unter der Antwort an und lässt sie die Tools dieses Servers aufrufen. Standardmäßig aus - die Seite ist Code des Serverbetreibers - und im Edit-Dialog der Verbindung eingeschaltet |
 | `last_status` | Was die letzte Prüfung ergeben hat, und wann |
 
@@ -295,6 +295,35 @@ verknüpfte Identität noch eine Verbindung, Ressourcenzugriff oder weitere OAut
 Nur der vertrauenswürdige Plattformkatalog im selben Prozess liefert Ausnahmen;
 ein externer Server erhält sie nicht durch gleichlautende Metadaten.
 
+### Wer die Aufrufe eines Tools sieht { #who-sees-a-tools-calls }
+
+Ein Tool eines Servers kann zurückgeben, was der Agent braucht und die Menschen,
+die ihn nutzen, nicht lesen sollen. Sein Binding verbirgt solche Aufrufe so, wie
+[**Im Chat sichtbar**](governance.md#hidden-tool-calls) es bei einem Tool einer
+Capability tut. Im Builder wählt das Auge neben dem Schild des Tools **Alles**,
+**Name und Argumente, kein Ergebnis** oder **Nichts**. Die Spec hält die Wahl in
+`tool_ui_visibility` des Bindings, unter dem Namen, den der Server dem Tool gibt,
+und speichert nur die verborgenen Tools:
+
+```yaml
+mcp_servers:
+  - account: organization
+    connection_id: 7b1e…
+    tool_ui_visibility:
+      get_balance: redacted
+      lookup_customer: private
+```
+
+Ein Tool, das die Zuordnung nicht nennt, ist öffentlich. Wer die Konfiguration des
+Agents sehen darf, sieht weiterhin jeden Aufruf. Die Einstellung gehört dem
+Binding, nicht dem Server: Was ein Server in seine eigene Tool-Definition
+schreibt, wird ersetzt, sodass ein Server weder seine eigenen Aufrufe verbergen
+noch die von einem Autor verborgenen zeigen kann. Nur ein
+Binding der Organisation trägt sie. Ein persönliches Binding und der eigene
+Server der Plattform nicht, weil ihre Aufrufe mit dem Konto der fragenden Person
+handeln, die sehen sollte, was in ihrem Namen getan wurde. Ein
+Verbesserungsvorschlag ändert sie nie.
+
 ### Durch wessen Konto ein Binding spricht { #whose-account-a-binding-speaks-through }
 
 Ein Binding ist von einer von zwei Arten, und der Builder fragt in den
@@ -428,6 +457,30 @@ unterscheidet.
     scheitert.
 
     `PATCH` mit `auth_token: ""` löscht es.
+
+    Wenn Sie MCP für die Organisation verwalten, wählen Sie **Persönliche Server**
+    in der Serverliste. Geben Sie Name, Werkzeugpräfix und HTTPS-Adresse ein.
+    Fügen Sie jede Variable mit Header und Bezeichnung hinzu und wählen Sie
+    **Veröffentlichen**. Mitglieder verbinden sich über die Galerie. Geben Sie
+    hier nur Felddefinitionen ein. Eine Änderung oder Löschung widerruft auch
+    bei erneuter Veröffentlichung derselben Definition alle bisherigen Freigaben.
+
+    Für Server mit mehreren Headern kann der Administrator der Installation
+    `personal_fields` zu einem Token-Eintrag in
+    `backend/app/core/catalog/mcp_servers.json` hinzufügen. Geben Sie eine feste
+    HTTPS-URL für Streamable HTTP an. Jedes Feld definiert eine Variable und
+    einen Header, etwa `{"name":"KEY","label":"API key","header":"X-Service-Key"}`.
+    Optional sind `description`, `type` (`text` oder `password`), `required` und
+    `sensitive`. Standardmäßig sind die Felder maskierte Passwortpflichtfelder.
+    Definieren Sie bis zu zwölf eindeutige Felder mit mindestens einem Pflichtfeld.
+    Header beginnen mit `X-Service-`, `X-Account-`, `X-API-`, `X-User-`,
+    `X-Client-` oder `X-Tenant-`.
+
+    Jedes Mitglied gibt eigene Werte ein. Die Konsole sendet `auth_fields` und
+    `field_revision` aus dem Katalog. Der Tresor verschlüsselt alle Felder,
+    auch Textfelder. Bei einer Änderung sind alle Pflichtfelder neu einzugeben.
+    Eine neue URL oder Zuordnung macht die alte Freigabe ungültig.
+    Weiterleitungen können die Header nicht an andere Pfade oder Hosts senden.
 
 === "OAuth 2.1"
 
@@ -709,6 +762,12 @@ Auf einer Verbindung mit eingeschaltetem `mcp_apps`:
 - Die Seite wird bei jeder Anzeige vom Server gelesen, über eine signierte Adresse,
   die fünf Minuten gilt, mit dem Credential der Verbindung. Von der Seite selbst
   wird hier nichts gespeichert.
+
+- Eine Seite ist das Ergebnis ihres Aufrufs. Verbirgt der Autor des Agents den
+  Aufruf, als `redacted` oder `private`, erhält nur eine Person, die die
+  Konfiguration des Agents sehen darf, die Seite, ihre Tool-Aufrufe und ihre
+  Ressourcen; allen anderen wird gesagt, dass sie nicht mehr da ist. Siehe
+  [Wer die Aufrufe eines Tools sieht](#who-sees-a-tools-calls).
 
 - Eine Seite gehört zur genauen gespeicherten Nachricht und zum Tool-Aufruf.
   Verwendet ein Provider dieselbe Aufruf-ID in einem späteren Turn erneut,

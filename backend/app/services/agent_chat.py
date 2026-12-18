@@ -50,6 +50,7 @@ from app.agents.ephemeral_media import dump_messages
 from app.agents.factory import AgentOutput, answer_text, redacts_question_secrets
 from app.agents.failures import run_failure_summary
 from app.agents.loop_guard import ToolLoopStopped
+from app.agents.observability import run_span
 from app.agents.pass_turn import PassTurn
 from app.agents.runtime_questions import RuntimeQuestionsCallback
 from app.agents.steering import SteeringInbox
@@ -75,6 +76,7 @@ from app.services.agent_runner import (
     PausedRunState,
     PersonalServiceGap,
     PreparedRun,
+    UnavailableSkillNotice,
     _classify_output,
     _outcome,
     _partial_reason,
@@ -110,6 +112,10 @@ type ChatStream = Callable[[AgentRun[AgentDeps, AgentOutput]], Awaitable[None]]
 # services this person cannot reach - so a surface can draw the button that
 # connects one beside the sentence the agent is about to say.
 type PersonalGapSink = Callable[[list[PersonalServiceGap]], Awaitable[None]]
+
+# Told once per turn, before the model answers, which of the agent's bound skills
+# this run could not load - the agent is about to say it cannot follow them.
+type UnavailableSkillSink = Callable[[list[UnavailableSkillNotice]], Awaitable[None]]
 
 # Said to someone chatting in an organization they no longer belong to. Their
 # socket was authenticated against that organization at connect time, so this is
@@ -309,6 +315,7 @@ _CONSOLE_ROUTES = frozenset(
         "email-change",
         "evals",
         "event-sources",
+        "explore",
         "f",
         "fonts",
         "forgot-password",
@@ -665,6 +672,7 @@ class ChatAgentRunner:
         browser_events: BrowserEventSink | None = None,
         on_sandbox_wait: SandboxWaitSink | None = None,
         on_personal_gaps: PersonalGapSink | None = None,
+        on_unavailable_skills: UnavailableSkillSink | None = None,
         request_connection: ConnectionCallback | None = None,
         request_computer_access: ComputerAccessCallback | None = None,
         model_profile_id: UUID | None = None,
@@ -728,6 +736,8 @@ class ChatAgentRunner:
                 own services while the run waits. Given, a personal service they
                 have not connected is asked for when the agent reaches for it,
                 and `on_personal_gaps` hears only the gaps nobody here can fix.
+            on_unavailable_skills: Where the bound skills this run could not
+                load are said, once, before the model answers.
             request_computer_access: How to ask the person where the agent may
                 work on their computer, for an agent whose workspace is that
                 computer and that has none chosen yet.
@@ -823,6 +833,8 @@ class ChatAgentRunner:
         # belongs beside that sentence, not under it once the turn is over.
         if on_personal_gaps is not None and prepared.personal_service_gaps:
             await on_personal_gaps(prepared.personal_service_gaps)
+        if on_unavailable_skills is not None and prepared.unavailable_skills:
+            await on_unavailable_skills(prepared.unavailable_skills)
 
         # Before the run, not after: this run may fail, park or be cancelled, and
         # a transcript that holds the answer but not the question is the one shape
@@ -914,129 +926,135 @@ class ChatAgentRunner:
                 conversation_id=conversation_id,
                 content=model_content,
             )
-        try:
-            message_history = await ConversationService(self.db).history_for_provenance(
-                message_history, prepared.history_provenance
-            )
-            message_history = screen_history(message_history, input_edge)
-            prepared.model_context_check = model_context_check(conversation_id, message_history)
-            if isinstance(message_history, ModelHistory):
-                await check_history_snapshot(self.db, conversation_id, message_history)
-            await self.db.commit()
-            await change_feed.publish_run(prepared.run, "created")
-            # Stamped alive while the model works, as `AgentRunnerService._run`
-            # does: a restart under this turn ends it in minutes, not hours.
-            async with (
-                run_heartbeat(prepared.run.id),
-                prepared.iterate(user_input, message_history=message_history) as agent_run,
-            ):
-                await stream(agent_run)
-
-            result = _outcome(agent_run)
-            # Parked runs retain their separate resume state. Conversation history
-            # is checkpointed only after a completed turn, without replayable actions.
-            if not isinstance(result.output, DeferredToolRequests) and not prepared.shared_history:
-                history_snapshot = bounded_stored_history(
-                    await offloaded_history(
-                        prepared.built.capabilities,
-                        dump_messages(
-                            without_standing_instructions(
-                                result.all_messages(), channel_authors=prepared.channel_authors
-                            )
-                        ),
-                    )
-                )
-            status, output, _structured, paused = _classify_output(
-                result,
-                parked=prepared.checkpointed_approvals(),
-                history_revision=message_history.revision
-                if isinstance(message_history, ModelHistory)
-                else None,
-                history_frontier=message_history.frontier
-                if isinstance(message_history, ModelHistory)
-                else None,
-                history_provenance=prepared.history_provenance,
-                live=prepared.stash.live,
-            )
-            if status is RunStatus.COMPLETED:
-                partial_reason = _partial_reason(result, prepared.stash.live)
-            if paused is not None:
-                paused.tool_identities = dict(prepared.built.deps.tool_identities)
-            finished_cleanly = True
-        except asyncio.CancelledError:
-            # The user pressed stop, or the socket went away mid-run. Cancelled
-            # is not failed, and the tokens spent up to here were still spent.
-            status = RunStatus.CANCELLED
-            raise
-        except BudgetExceeded as exc:
-            # Not a malfunction - the platform working - and recorded as its own
-            # status so an operator filtering for problems does not wade through
-            # it. Raised on rather than swallowed because somebody is sitting
-            # there waiting, and they are owed the reason the answer stopped.
-            status = RunStatus.BUDGET_EXCEEDED
-            error = str(exc)
-            budget_scope = exc.scope
-            budget = exc
-            logger.info("Chat run %s stopped by budget: %s", prepared.run.id, exc)
-            raise
-        except GuardrailBlocked as exc:
-            # A refusal, not a malfunction - its own status for the same reason
-            # `BUDGET_EXCEEDED` is. The message names the edge and the refusal, not
-            # the content that tripped it, so it is safe to store and to surface.
-            # Raised on so the visitor is told the guard's plain reason.
-            status = RunStatus.GUARDRAIL_BLOCKED
-            error = str(exc)
-            logger.info("Chat run %s blocked by a %s guardrail", prepared.run.id, exc.edge)
-            raise
-        except ToolLoopStopped as exc:
-            # Raised on, like a guardrail block: the person is owed the reason
-            # the answer stopped, and it names tools, never what they returned.
-            status = RunStatus.LOOP_STOPPED
-            error = str(exc)
-            logger.info("Chat run %s stopped for looping: %s", prepared.run.id, exc)
-            raise
-        except Exception as exc:
-            error = run_failure_summary(exc)
-            logger.exception("Chat run %s failed", prepared.run.id)
-            raise
-        finally:
-            # Neither the terminal write nor its commit may replace the exception
-            # that ended the run. A `stop` cancels the turn, and `finish` or the
-            # commit raising here - a serialization failure, a constraint the
-            # delegation savepoints did not catch, a connection dropped mid-turn -
-            # would otherwise surface as a failed turn instead of a cancelled one
-            # (#235). If the run ended cleanly there is nothing else wrong, so a
-            # persistence failure does surface. Committed here rather than left to
-            # the session context: that exit rolls back on any exception and is
-            # skipped entirely by a cancellation, so a run that failed, was stopped
-            # or ran out of budget would otherwise vanish from history.
+        with run_span(prepared.run.id, prepared.built.agent.instrument):
             try:
-                await self.runner.finish(
-                    prepared,
-                    status=status,
-                    error=error,
-                    paused_state=paused,
-                    budget_scope=budget_scope,
-                    budget=budget,
-                    partial_reason=partial_reason,
+                message_history = await ConversationService(self.db).history_for_provenance(
+                    message_history, prepared.history_provenance
                 )
-                if prepared.run.status == RunStatus.FAILED.value:
-                    status = RunStatus.FAILED
-                    paused = None
-                # Every later turn replays the briefing after the prompt, and the
-                # input edge screens only the newest one - left on the row, a file
-                # the edge refused reaches the model a follow-up later (#2578).
-                if briefed is not None and status is RunStatus.GUARDRAIL_BLOCKED:
-                    await conversation_repo.set_attachment_context(
-                        self.db, message_id=briefed[0], conversation_id=briefed[1], context=None
-                    )
-                await self.runner.keep_plan(prepared, status=status)
+                message_history = screen_history(message_history, input_edge)
+                prepared.model_context_check = model_context_check(conversation_id, message_history)
+                if isinstance(message_history, ModelHistory):
+                    await check_history_snapshot(self.db, conversation_id, message_history)
                 await self.db.commit()
-                await change_feed.publish_run(prepared.run, "updated")
-            except Exception:
-                if finished_cleanly:
-                    raise
-                logger.exception("Could not persist the terminal state of run %s", prepared.run.id)
+                await change_feed.publish_run(prepared.run, "created")
+                # Stamped alive while the model works, as `AgentRunnerService._run`
+                # does: a restart under this turn ends it in minutes, not hours.
+                async with (
+                    run_heartbeat(prepared.run.id),
+                    prepared.iterate(user_input, message_history=message_history) as agent_run,
+                ):
+                    await stream(agent_run)
+
+                result = _outcome(agent_run)
+                # Parked runs retain their separate resume state. Conversation history
+                # is checkpointed only after a completed turn, without replayable actions.
+                if (
+                    not isinstance(result.output, DeferredToolRequests)
+                    and not prepared.shared_history
+                ):
+                    history_snapshot = bounded_stored_history(
+                        await offloaded_history(
+                            prepared.built.capabilities,
+                            dump_messages(
+                                without_standing_instructions(
+                                    result.all_messages(), channel_authors=prepared.channel_authors
+                                )
+                            ),
+                        )
+                    )
+                status, output, _structured, paused = _classify_output(
+                    result,
+                    parked=prepared.checkpointed_approvals(),
+                    history_revision=message_history.revision
+                    if isinstance(message_history, ModelHistory)
+                    else None,
+                    history_frontier=message_history.frontier
+                    if isinstance(message_history, ModelHistory)
+                    else None,
+                    history_provenance=prepared.history_provenance,
+                    live=prepared.stash.live,
+                )
+                if status is RunStatus.COMPLETED:
+                    partial_reason = _partial_reason(result, prepared.stash.live)
+                if paused is not None:
+                    paused.tool_identities = dict(prepared.built.deps.tool_identities)
+                finished_cleanly = True
+            except asyncio.CancelledError:
+                # The user pressed stop, or the socket went away mid-run. Cancelled
+                # is not failed, and the tokens spent up to here were still spent.
+                status = RunStatus.CANCELLED
+                raise
+            except BudgetExceeded as exc:
+                # Not a malfunction - the platform working - and recorded as its own
+                # status so an operator filtering for problems does not wade through
+                # it. Raised on rather than swallowed because somebody is sitting
+                # there waiting, and they are owed the reason the answer stopped.
+                status = RunStatus.BUDGET_EXCEEDED
+                error = str(exc)
+                budget_scope = exc.scope
+                budget = exc
+                logger.info("Chat run %s stopped by budget: %s", prepared.run.id, exc)
+                raise
+            except GuardrailBlocked as exc:
+                # A refusal, not a malfunction - its own status for the same reason
+                # `BUDGET_EXCEEDED` is. The message names the edge and the refusal, not
+                # the content that tripped it, so it is safe to store and to surface.
+                # Raised on so the visitor is told the guard's plain reason.
+                status = RunStatus.GUARDRAIL_BLOCKED
+                error = str(exc)
+                logger.info("Chat run %s blocked by a %s guardrail", prepared.run.id, exc.edge)
+                raise
+            except ToolLoopStopped as exc:
+                # Raised on, like a guardrail block: the person is owed the reason
+                # the answer stopped, and it names tools, never what they returned.
+                status = RunStatus.LOOP_STOPPED
+                error = str(exc)
+                logger.info("Chat run %s stopped for looping: %s", prepared.run.id, exc)
+                raise
+            except Exception as exc:
+                error = run_failure_summary(exc)
+                logger.exception("Chat run %s failed", prepared.run.id)
+                raise
+            finally:
+                # Neither the terminal write nor its commit may replace the exception
+                # that ended the run. A `stop` cancels the turn, and `finish` or the
+                # commit raising here - a serialization failure, a constraint the
+                # delegation savepoints did not catch, a connection dropped mid-turn -
+                # would otherwise surface as a failed turn instead of a cancelled one
+                # (#235). If the run ended cleanly there is nothing else wrong, so a
+                # persistence failure does surface. Committed here rather than left to
+                # the session context: that exit rolls back on any exception and is
+                # skipped entirely by a cancellation, so a run that failed, was stopped
+                # or ran out of budget would otherwise vanish from history.
+                try:
+                    await self.runner.finish(
+                        prepared,
+                        status=status,
+                        error=error,
+                        paused_state=paused,
+                        budget_scope=budget_scope,
+                        budget=budget,
+                        partial_reason=partial_reason,
+                    )
+                    if prepared.run.status == RunStatus.FAILED.value:
+                        status = RunStatus.FAILED
+                        paused = None
+                    # Every later turn replays the briefing after the prompt, and the
+                    # input edge screens only the newest one - left on the row, a file
+                    # the edge refused reaches the model a follow-up later (#2578).
+                    if briefed is not None and status is RunStatus.GUARDRAIL_BLOCKED:
+                        await conversation_repo.set_attachment_context(
+                            self.db, message_id=briefed[0], conversation_id=briefed[1], context=None
+                        )
+                    await self.runner.keep_plan(prepared, status=status)
+                    await self.db.commit()
+                    await change_feed.publish_run(prepared.run, "updated")
+                except Exception:
+                    if finished_cleanly:
+                        raise
+                    logger.exception(
+                        "Could not persist the terminal state of run %s", prepared.run.id
+                    )
 
         if finished_cleanly and prepared.run.status == RunStatus.FAILED.value:
             raise RunFailedError(message=prepared.run.error or "The run could not be saved")

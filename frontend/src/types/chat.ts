@@ -92,6 +92,8 @@ export interface ChatMessage {
   runStepNames?: string[];
   /** Safe run failure explanation, shown separately from the assistant's words. */
   runError?: string;
+  /** Code for why a run did not continue once its calls were decided. */
+  runWaitingReason?: string;
   /** Group ID for related messages in a multi-agent chain. */
   groupId?: string;
   /** IDs of attached files - kept for sending. Use `files` for rendering. */
@@ -183,9 +185,17 @@ export interface ChatMessage {
   usage?: TurnUsage;
 }
 
+/** How a hidden call is shown: name and arguments only, or not at all to most readers. */
+export type ToolUIVisibilityStamp = "redacted" | "private";
+
+/** What a redacted call carries instead of its result for a reader who may not see it. */
+export const REDACTED_RESULT = "[REDACTED]";
+
 export interface ToolCall {
   tool_id?: string | null;
   presentation_kind?: "draft" | "generic" | "platform" | null;
+  /** Set when the agent hides this call from people who may not configure it. */
+  ui_visibility?: ToolUIVisibilityStamp | null;
   id: string;
   name: string;
   args: Record<string, unknown>;
@@ -348,6 +358,7 @@ export type WSEventType =
   | "compaction_finished"
   | "compaction_impossible"
   | "personal_services_unavailable"
+  | "skills_unavailable"
   // The run's sandbox is still being opened - usually its runtime image being built
   // after an update (#2222) - and then that it is open, or failed to open.
   | "sandbox_preparing"
@@ -814,6 +825,11 @@ export interface Compaction {
   messages_before: number | null;
   /** How many it holds now. Null while it is running, and null if it failed. */
   messages_after: number | null;
+  /**
+   * Why it is compacting: `threshold` at the trigger, `context_overflow` when the
+   * provider refused a request as too long and it is sent again. Not rendered.
+   */
+  reason?: string | null;
   /** On `compaction_impossible`: what every request carries before any message. */
   overhead_tokens?: number | null;
   /** On `compaction_impossible`: the window the trigger was measured against. */
@@ -924,6 +940,16 @@ export interface PersonalServiceGap {
   /** As the catalog names it; the key where the catalog no longer holds it. */
   name: string;
   gap: PersonalServiceGapKind;
+}
+
+/**
+ * One of the agent's bound skills this turn could not load, sent once per turn as
+ * `skills_unavailable`. `name` is null where the skill is gone or the person may
+ * not view it.
+ */
+export interface UnavailableSkill {
+  name: string | null;
+  reason: "deleted" | "version_deleted" | "fork_deleted";
 }
 
 /**

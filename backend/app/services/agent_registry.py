@@ -81,6 +81,7 @@ from app.agents.system_agents import (
     refuse_system_agent,
     unusable_parts,
 )
+from app.agents.tool_identity import hides_tools
 from app.agents.tool_names import PLATFORM_TOOL_NAMES, taken_tool_names
 from app.core.audit import current_impersonator, record_audit
 from app.core.config import settings
@@ -1564,6 +1565,17 @@ class AgentRegistryService:
             self.db, ctx, agent, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
         )
 
+    async def may_see_hidden_calls(self, ctx: AuthContext, agent_id: UUID | None) -> bool:
+        """Whether this reader sees the calls the agent's author hid, whole.
+
+        The same authority that shows a run's full messages in its manifest. An
+        agent that is gone, or in another organization, shows them to nobody.
+        """
+        if agent_id is None:
+            return False
+        agent = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
+        return agent is not None and await self.may_view_configuration(ctx, agent)
+
     async def card(self, ctx: AuthContext, agent_id: UUID) -> AgentCard:
         """A discoverable agent's public card; archived agents need configuration access."""
         agent = await self.get(ctx, agent_id, perm=Perm.AGENTS_VIEW)
@@ -1598,8 +1610,17 @@ class AgentRegistryService:
             can_edit=await self.may_edit(ctx, agent),
             can_publish=await self.may_publish(ctx, agent),
             can_view_configuration=await self.may_view_configuration(ctx, agent),
+            hides_tool_calls=await self._hides_tool_calls(agent),
             starters=starters.get(agent.current_version_id, []) if agent.current_version_id else [],
         )
+
+    async def _hides_tool_calls(self, agent: Agent) -> bool:
+        if agent.current_version_id is None:
+            return False
+        bindings = await agent_repo.published_bindings(
+            self.db, version_ids=[agent.current_version_id]
+        )
+        return hides_tools(bindings.get(agent.current_version_id, []))
 
     async def may_run(self, ctx: AuthContext, agent: Agent) -> bool:
         """Whether this caller may run this agent - the floor to create a trigger on it.
@@ -1636,6 +1657,7 @@ class AgentRegistryService:
             update={
                 "can_run": await self.may_run(ctx, agent),
                 "can_view_configuration": await self.may_view_configuration(ctx, agent),
+                "hides_tool_calls": await self._hides_tool_calls(agent),
                 "can_edit": can_edit,
                 "can_publish": can_publish,
                 "can_review_shipped_update": (
@@ -1845,6 +1867,7 @@ class AgentRegistryService:
         published_capabilities = await agent_repo.published_capabilities(
             self.db, version_ids=version_ids
         )
+        bindings = await agent_repo.published_bindings(self.db, version_ids=version_ids)
         coding_agents = await agent_repo.published_coding_agents(self.db, version_ids=version_ids)
         local_workspaces = await agent_repo.published_local_workspaces(
             self.db, version_ids=version_ids
@@ -1885,6 +1908,13 @@ class AgentRegistryService:
         groups = await groups_sharing(
             self.db, ctx, resource_type=AGENT, resource_ids=[agent.id for agent in agents]
         )
+        departments = await groups_sharing(
+            self.db,
+            ctx,
+            resource_type=AGENT,
+            resource_ids=[key for key, names in groups.items() if names],
+            member_only=True,
+        )
         assistant = (
             await organization_assistant_repo.get(self.db, ctx.organization_id)
             if any(
@@ -1911,6 +1941,9 @@ class AgentRegistryService:
                 tags=agent.tags,
                 can_run=agent.id in runnable,
                 can_view_configuration=agent.id in configurable,
+                hides_tool_calls=hides_tools(bindings.get(agent.current_version_id, []))
+                if agent.current_version_id
+                else False,
                 can_edit=agent.id in editable,
                 can_publish=agent.id in publishable,
                 is_starter=bool(
@@ -1925,6 +1958,7 @@ class AgentRegistryService:
                     published_with_model=agent.current_version_id in profile_ids,
                 ),
                 shared_user_count=shared_counts.get(agent.id, 0) if agent.id in configurable else 0,
+                my_departments=departments.get(agent.id, []),
                 shared_groups=groups[agent.id] if agent.id in configurable else [],
                 channels=surfaces.get(agent.id, []) if agent.id in configurable else [],
                 budget_monthly_usd=(
@@ -3590,14 +3624,29 @@ class AgentRegistryService:
                 problems.extend(_platform_tool_approval_problems(ref))
                 continue
             if isinstance(ref, PersonalMcpServerRef):
-                if mcp_catalog.get_entry(ref.catalog_key) is None:
+                owner = mcp_catalog.template_owner(ref.catalog_key)
+                known = (
+                    owner == ctx.organization_id
+                    and any(
+                        entry.key == ref.catalog_key
+                        for entry in await mcp_catalog.organization_entries(self.db, owner)
+                    )
+                    if owner
+                    else mcp_catalog.get_entry(ref.catalog_key) is not None
+                )
+                if not known:
                     problems.append(
                         f"No MCP catalog entry is called {ref.catalog_key!r}. A binding to each "
                         "person's own account names a catalog service, so their connections can "
                         "be matched to it."
                     )
                     continue
-                prefixed.append((ref.catalog_key, f"each person's own {ref.catalog_key}"))
+                prefixed.append(
+                    (
+                        mcp_catalog.binding_name(ref.catalog_key),
+                        f"each person's own {ref.catalog_key}",
+                    )
+                )
                 continue
             connection = found.get(ref.connection_id)
             if (

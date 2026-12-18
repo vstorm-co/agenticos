@@ -101,7 +101,7 @@ selected executor. Explicit project file tools always use the shared project.
 
 | Area | Default and effect |
 |---|---|
-| Project context | Shared project files and reference instructions; existing agent and platform rules still apply |
+| Project context | Shared project files and reference instructions, sent at `user` authority below the agent's and the platform's rules ([instruction authority](security.md#instruction-authority)) |
 | Agent workspace | Default for generic file tools and commands; keeps the agent's configured toolchain |
 | Project executor | An additional command target for work directly on service-backed project files |
 | Stored files only | Project file tools work without a shell; no project executor is available |
@@ -433,6 +433,23 @@ The **Resources** tab groups existing agents, workflows, apps and tables without
 Links do not grant access: each resource keeps its own permissions, versions and schedules. Removing a link or deleting a project leaves the original resource intact. Deleting a resource removes its links. Marking a main workflow does not run it.
 
 A project opens on **Chats** by default; an explicit tab link still opens that tab. Use the plus beside a recent project in the chat sidebar to start a new chat there. Read-only projects do not offer this action.
+
+## Copy a project { #copy-a-project }
+
+Open a project and select **Export**. Choose the linked definitions to include. To copy files, select ZIP and choose individual files. Review the content first. A file can contain private information.
+
+In **Projects**, select **Import** and review each mapping. The copy is private and uses stored files. New agents and workflows remain drafts. Copy supported Apps and tables, link existing ones or skip them. Copied Apps open privately with actions and queries disabled until you review and restore the version with bindings. Sharing, credentials, sandbox settings and run history stay with the original project.
+
+To export current published agent specifications and workflow graphs, select **Use published agents and workflows instead of drafts**. The project keeps its current settings. Publish the root agent or workflow first if you choose this option.
+
+Table managers can copy standalone schemas to new private tables. Choose
+**Table records** in ZIP for up to 10,000 live rows within the 4 MiB manifest
+limit. Review the data before sharing. Automatic numbers allow schema copies
+only. Map tables with links, people, agents, rich text, templates or automatic
+fills to an existing table instead. Copies get new column and option IDs.
+Check workflow bindings that rely on those IDs before publishing.
+Cleared cells stay empty. If a record still uses an archived option,
+replace it before exporting records or copy only the schema.
 
 ## Generate a shared workbook with a private skill { #private-skill-workbook }
 

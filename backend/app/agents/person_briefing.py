@@ -13,7 +13,6 @@ from dataclasses import dataclass
 
 from app.agents.prompt_variables import LANGUAGE_NAMES as LANGUAGE_NAMES
 from app.agents.prompt_variables import flattened, preferred_language
-from app.agents.spec import AgentSpec
 from app.schemas.user import WorkingHours
 
 _WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -66,12 +65,3 @@ def person_briefing(person: Person) -> str:
             "plan around it, and nothing waits on it."
         )
     return "\n".join(["# The person you are talking to", "", *lines])
-
-
-def with_person(spec: AgentSpec, person: Person | None) -> AgentSpec:
-    """`spec` with the person's section after its own instructions, when there is one."""
-    briefing = person_briefing(person) if person is not None else None
-    if briefing is None:
-        return spec
-    instructions = f"{spec.instructions}\n\n{briefing}" if spec.instructions else briefing
-    return spec.model_copy(update={"instructions": instructions})

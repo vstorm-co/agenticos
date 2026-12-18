@@ -218,6 +218,30 @@ async def test_model_is_told_which_accounts_exist_and_where_to_connect(
     assert "grant revoked" in await integration.get_instructions()(context())
 
 
+async def test_an_account_list_stated_apart_says_why_it_is_empty_and_never_reaches_a_refused_turn(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    @asynccontextmanager
+    async def database() -> AsyncIterator[AsyncSession]:
+        yield AsyncMock(spec=AsyncSession)
+
+    monkeypatch.setattr(capability, "get_db_context", database)
+    lookup = AsyncMock(side_effect=AuthorizationError(message="grant revoked"))
+    monkeypatch.setattr(IntegrationService, "available_accounts", lookup)
+    lowered = NativeIntegration(
+        "gmail", AccountSelection(), build_toolset("gmail", AccountSelection())
+    ).lowered()
+    rules, listing = lowered.capabilities
+    accounts = listing.get_instructions()
+    assert callable(accounts)
+
+    assert await accounts(context()) == "Gmail is unavailable: grant revoked."
+    assert "account list" in await rules.get_instructions()(context())
+    assert await accounts(context(private=False)) is None
+    assert "private chat" in await rules.get_instructions()(context(private=False))
+    assert lookup.await_count == 1
+
+
 async def test_shared_surfaces_do_not_disclose_personal_account_metadata(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -1261,7 +1261,13 @@
     "attachmentReaderMissing": "Um servidor do analisador que já não está disponível",
     "attachmentReaderOrganization": "Como na organização",
     "attachmentReaderHint": "O que lê os documentos anexados nos chats deste agente, em vez da escolha da organização. Um servidor do analisador é verificado quando o agente é publicado.",
-    "profileSettings": "Configurações do perfil"
+    "profileSettings": "Configurações do perfil",
+    "callsShown": "Visível no chat",
+    "callsShownAll": "Tudo",
+    "callsShownArgs": "Nome e argumentos, sem resultado",
+    "callsShownNone": "Nada",
+    "callsShownForTool": "Quem vê as chamadas de {tool}",
+    "callsShownNow": "Visível no chat: {shown}"
   },
   "auth": {
     "mfa": {
@@ -1645,6 +1651,8 @@
       "permissionsSection": "Permissões",
       "waiverPermission": "Você precisa de permissão para decidir aprovações e usar este modo. Peça a um administrador da organização.",
       "waiverOrg": "Sua organização desativou este modo. Ele pode ser ativado em Orçamento e aprovações.",
+      "askAllLocked": "Este agent oculta algumas das suas chamadas de ferramentas, por isso “Perguntar sobre tudo” é só para quem pode ver a configuração dele.",
+      "askAllStillWaiting": "Ainda à espera: quem ativou “Perguntar sobre tudo” já não pode ver a configuração deste agent, por isso as chamadas decididas não podem continuar. Pare o run ou peça acesso à configuração.",
       "waiverUnknown": "As configurações de aprovação da organização ainda não estão disponíveis. Tente novamente quando a organização tiver carregado.",
       "waiverSettings": "Abrir configurações de aprovação",
       "toolsTab": "Ferramentas e arquivos",
@@ -2438,7 +2446,10 @@
       "presentedFile": "Ficheiro mostrado",
       "openingPicture": "Abrindo uma imagem",
       "documentPicture": "Imagem do documento",
-      "documentPictureFrom": "{document}, página {page}"
+      "documentPictureFrom": "{document}, página {page}",
+      "resultHidden": "Resultado oculto",
+      "hiddenFromOthers": "Oculto para outros",
+      "resultHiddenFromOthers": "Resultado oculto para outros"
     },
     "turnWasStopped": "interrompido",
     "unfavourite": "Remover dos favoritos",
@@ -2586,6 +2597,10 @@
         "shareAndSend": "Partilhar e enviar"
       },
       "more": "Mais {count} · digite para encontrar"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {O skill {name} não está disponível: a versão fixada para este agent foi excluída. O agent responde sem ele.} fork_deleted {O skill {name} não está disponível: o fork que este agent segue foi excluído. O agent responde sem ele.} other {O skill {name} não está disponível: foi excluído. O agent responde sem ele.}}",
+      "unnamed": "{reason, select, version_deleted {Um skill deste agent não está disponível: a versão fixada foi excluída. O agent responde sem ele.} fork_deleted {Um skill deste agent não está disponível: o fork que ele segue foi excluído. O agent responde sem ele.} other {Um skill deste agent não está disponível: foi excluído. O agent responde sem ele.}}"
     },
     "visuals": {
       "drawing": "Desenhando…",
@@ -5367,6 +5382,19 @@
     "weDoNotTrainOnCustomerData": "<b>Não treinamos com seus Dados do Cliente.</b> Ponto final."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Servidores pessoais",
+      "new": "Novo servidor",
+      "hint": "Cada membro informa suas próprias credenciais. Defina os campos e torne pelo menos um obrigatório.",
+      "variable": "Variável",
+      "header": "Cabeçalho HTTP",
+      "help": "Texto de ajuda",
+      "required": "Obrigatório",
+      "masked": "Oculto",
+      "add": "Adicionar campo",
+      "reauthorize": "Alterar ou excluir a definição revoga as credenciais atuais. Os membros devem se conectar novamente.",
+      "publish": "Publicar"
+    },
     "onboarding": {
       "browseAll": "Ver todos os serviços",
       "showFeatured": "Voltar aos serviços sugeridos",
@@ -5564,7 +5592,37 @@
     "title": "Membros",
     "you": "(você)"
   },
+  "explore": {
+    "title": "Explorar",
+    "description": "Encontre agentes e aplicativos disponíveis.",
+    "all": "Todos",
+    "pinned": "Fixados",
+    "recent": "Recentes",
+    "mine": "Meus departamentos",
+    "organization": "Toda a organização",
+    "search": "Buscar agentes e aplicativos",
+    "types": "Todos os tipos",
+    "agents": "Agentes",
+    "apps": "Aplicativos",
+    "department": "Todos os departamentos",
+    "category": "Todas as categorias",
+    "tag": "Todas as tags",
+    "clear": "Limpar filtros",
+    "failed": "Erro ao carregar o catálogo.",
+    "noPins": "Fixe um agente ou aplicativo para vê-lo aqui e na barra lateral.",
+    "empty": "Nenhum resultado",
+    "agent": "Agente",
+    "app": "Aplicativo",
+    "pin": "Fixar {name}",
+    "unpin": "Desafixar {name}",
+    "appFallback": "Aplicativo publicado",
+    "chat": "Iniciar conversa",
+    "open": "Abrir",
+    "direct": "Acesso pessoal",
+    "searchAgents": "Buscar agentes"
+  },
   "nav": {
+    "explore": "Explorar",
     "accountActivity": "Atividade das contas",
     "members": "Membros",
     "roles": "Funções",
@@ -5742,6 +5800,10 @@
       "improvement-session": {
         "title": "Percorrer esta sessão",
         "body": "Veja o que cada etapa fez: as perguntas, as respostas de hoje, o resultado e o que a publicação muda onde as pessoas usam o agente."
+      },
+      "import-project": {
+        "title": "Copiar projeto",
+        "body": "Escolha Importar projeto para criar uma cópia privada de um pacote."
       },
       "create-project-tracker": {
         "title": "Configurar um acompanhador de projetos?",
@@ -6273,6 +6335,10 @@
         "title": "Ligações de serviço",
         "body": "Ligações de serviço: pontos de acesso de embeddings e OCR – um Ollama, um gateway compatível com OpenAI com a sua chave do cofre, um servidor de OCR – registados uma vez e escolhidos por coleção."
       },
+      "explore": {
+        "title": "Explorar",
+        "body": "Busque por nome ou departamento. Fixe agentes e aplicativos na barra lateral deste dispositivo."
+      },
       "artifacts-list": {
         "title": "Páginas publicadas",
         "body": "Relatórios e dashboards que seus agentes publicaram. Abra um para vê-lo, escolha uma versão anterior, compartilhe com colegas ou gere um link público."
@@ -6485,6 +6551,10 @@
       "agent-identity": {
         "title": "Dê um nome reconhecível",
         "body": "Abra o menu de três pontos e escolha Detalhes para editar o nome, a descrição, as categorias e as tags. Renomear mantém o identificador que os outros agentes usam."
+      },
+      "projects-import": {
+        "title": "Copiar projeto",
+        "body": "Escolha Importar projeto para criar uma cópia privada de um pacote."
       },
       "projects-new": {
         "title": "Comece um projeto",
@@ -6841,6 +6911,10 @@
       "project-tracking": {
         "title": "Mantenha o projeto em dia",
         "body": "Escolha Automatizar a atualização de tarefas. Reveja um agente de origem publicado e as suas contas antes de publicar explicitamente um acompanhador privado que atualiza a tabela de tarefas do projeto de forma programada."
+      },
+      "flow-project-import-review": {
+        "title": "Revisar recursos vinculados",
+        "body": "Escolha um arquivo ZIP, YAML ou JSON. Antes de importar, revise quais recursos criar, reutilizar ou ignorar."
       },
       "flow-project-tracker-create": {
         "title": "Configurar um acompanhador de projeto?",
@@ -14594,6 +14668,20 @@
     },
     "lightTheme": "Usar tema claro do app",
     "darkTheme": "Usar tema escuro do app",
+    "visitorTitle": "Acesso de visitantes",
+    "visitorEnabled": "Interativo",
+    "visitorViewer": "Somente leitura",
+    "visitorStop": "Desativar execução",
+    "visitorWarning": "Qualquer pessoa com o link pode executar este fluxo com suas permissões e ver o resultado. Confira primeiro o fluxo, as contas conectadas e os custos.",
+    "visitorAction": "Fluxo de trabalho",
+    "visitorRate": "Execuções por minuto",
+    "visitorRetention": "Retenção (horas)",
+    "visitorUpload": "Permitir envio de arquivos",
+    "visitorTypes": "Extensões de arquivo",
+    "visitorCount": "Máximo de arquivos",
+    "visitorLimit": "Tamanho total (MB)",
+    "visitorResults": "Permitir prévia e download dos resultados",
+    "visitorEnable": "Ativar execução pública",
     "linkSettings": "Configurações do link",
     "passwordProtected": "Protegido por senha",
     "expiresOn": "Expira em {date}",
@@ -14611,6 +14699,18 @@
       "aProject": "um projeto",
       "chooseFiles": "Escolher arquivos",
       "chooseFile": "Escolher um arquivo",
+      "filing": "Projeto de destino",
+      "filingWhy": "Crie uma tarefa quando um membro adicionar arquivos a este fluxo. Um campo de saída pode definir a subpasta.",
+      "manual": "Escolher tarefa manualmente",
+      "groupBy": "Campo de saída (opcional)",
+      "layout": "Organização",
+      "flatFiles": "Manter arquivos juntos",
+      "separateFiles": "Separar entradas e resultados",
+      "collision": "Se a pasta existir",
+      "timestamp": "Criar subpasta com data e hora",
+      "stopCollision": "Interromper entrega",
+      "saveFiling": "Salvar destino",
+      "automaticWhy": "Adicionar arquivos cria uma tarefa neste projeto. O fluxo fornece o nome da pasta entre chaves.",
       "chooseWhy": "A página pede isso. O que você adicionar fica com a tarefa \"{task}\" e vai para a próxima execução.",
       "fromComputer": "Do seu computador",
       "fromProject": "Do projeto",
@@ -31622,6 +31722,14 @@
     "zipTooLarge": "Os pacotes ZIP não podem exceder 512 MiB.",
     "noTransferSelected": "Nenhuma transferência selecionada",
     "noReviewedTransfer": "Nenhuma transferência revisada selecionada",
+    "exportProjectTitle": "Exportar projeto",
+    "importProjectTitle": "Importar projeto",
+    "openProject": "Abrir projeto",
+    "exportProjectDescription": "Escolha o conteúdo da cópia privada do projeto.",
+    "projectRootDefinition": "Configurações do projeto · obrigatórias",
+    "projectFiles": "Arquivos do projeto",
+    "projectFilesHint": "Selecione até 500 arquivos. Verifique se há dados confidenciais antes de exportar.",
+    "projectFilesUnavailable": "Lista de arquivos incompleta. Você ainda pode exportar a configuração.",
     "exportWorkflowTitle": "Exportar workflow",
     "exportWorkflowDescription": "Escolha a definição do workflow e o conteúdo vinculado.",
     "workflowRootDefinition": "Definição do workflow · obrigatória",
@@ -31635,6 +31743,8 @@
     "layerDefinition": "Definição",
     "layerSkillFiles": "Arquivos Skill",
     "layerContext": "Conteúdo de contexto",
+    "usePublished": "Usar agentes e fluxos publicados em vez de rascunhos",
+    "layerRecords": "Registros da tabela (somente ZIP)",
     "layerOriginals": "Documentos originais",
     "layerParsedText": "Cópias do texto processado",
     "unavailableLayer": "Camada de conteúdo indisponível",

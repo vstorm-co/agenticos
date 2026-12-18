@@ -1,5 +1,5 @@
 ---
-source_sha: "6dd29c892364"
+source_sha: "10977944fe0e"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -403,6 +403,8 @@ albo „to jeszcze nie jest zbudowane” — nigdy milczenie.
 Ostatnia kolumna to Teams (#1985), reprezentujący stojące obok platformy czatu.
 WhatsApp (#2076) czyta i wysyła pliki oraz wiadomości głosowe, odpowiada jedną
 wiadomością, a zatwierdzenia i pytania pokazuje jako przyciski: zobacz [WhatsApp](#whatsapp).
+
+Każda powierzchnia stosuje tę samą regułę do wywołania narzędzia, które agent ukrywa, i rozstrzyga ją dla każdego czytelnika: zobacz [Ukryte wywołania narzędzi](governance.md#hidden-tool-calls). Na sockecie ramki ukrytego wywołania niosą też `ui_visibility` i `agent_id`.
 
 | | `/chat` (dashboard) | Surowy WebSocket | Publiczne API | Teams |
 |---|---|---|---|---|
@@ -2995,7 +2997,7 @@ Diagnostyka usług osobistych obejmuje powiązania MCP oraz natywne produkty, ta
   albo skrypt z tym samym tokenem, i zatrzymać go może tylko jego właściciel.
 - **Kontekst kanału jest dodawany automatycznie przy każdym runie.** Runy z Mattermosta, Slacka, Teams i Telegrama otrzymują nazwę, cel, temat, widoczność, zgłaszaną liczbę członków i ograniczoną listę widocznych osób, także dla istniejących lub wyczyszczonych promptów powiązania. `{channel_members}` to czytelna nazwa listy; `{member_list}` pozostaje aliasem. Pozostałe zmienne to `{channel_name}`, `{channel_purpose}`, `{channel_topic}`, `{channel_visibility}` i `{member_count}`.
 
-    Każde źródło jest odpytywane raz na run, bez cache między turami: do 50 widocznych osób i 2000 znaków na wartość. Telegram zwraca administratorów, a nie wszystkich członków. Każde źródło ma limit pięciu sekund; niedostępne wartości pozostają nieznane. Wartości są spłaszczane i przekazywane jako niezaufane dane rozmowy, poza instrukcjami systemowymi. Slack zwraca identyfikatory członków bez pobierania profilu każdej osoby. Edytowalny tekst powiązania dodaje wskazówki obok tego kontekstu.
+    Każde źródło jest odpytywane raz na run, bez cache między turami: do 50 widocznych osób i 2000 znaków na wartość. Telegram zwraca administratorów, a nie wszystkich członków. Każde źródło ma limit pięciu sekund; niedostępne wartości pozostają nieznane. Wartości są spłaszczane i przekazywane jako informacja bez żadnych uprawnień, poza instrukcjami systemowymi; placeholder w tekście powiązania zostaje bez zmian i odnosi się do tej wartości ([uprawnienia instrukcji](security.md#instruction-authority)). Slack zwraca identyfikatory członków bez pobierania profilu każdej osoby. Edytowalny tekst powiązania dodaje wskazówki obok tego kontekstu.
 
 - **Wybierz, czy wzmianki grupowe uruchamiają run.** W tworzeniu i edycji bota przełącznik *Reaguj na wzmianki grupowe* jest domyślnie wyłączony. Bezpośrednie wywołania nadal działają. Po włączeniu reaguje też na `@all`, `@here` i `@channel` w Mattermoście, natywne wzmianki grupowe Slacka oraz strukturalne wzmianki o kanale lub zespole Teams. Nadal obowiązują tożsamość nadawcy, reguły dostępu i limity. Wzmianki w kodzie i o innych osobach nie wystarczają.
 

@@ -3015,6 +3015,12 @@ booked against the run's ledger, with the provider's own bill where it gives one
 A summary is skipped when the run is already at a cap, and one that crosses a cap
 stops the run before the request it was made for goes out.
 
+**A run records every tool call it made, whatever was compacted.** A compaction
+partway through a run takes the run's earlier messages out of the history it ends
+with. Its transcript, its approvals and what it hands to a workflow step or a
+channel still list each of its calls with the result it returned, read from what
+the compaction replaced. Calls from earlier turns are not recorded again.
+
 **The gauge beside it is not part of this binding.** How full the window was is
 reported by every agent, whether or not it compacts — see
 [how full the context window is](../governance.md#how-full-the-context-window-is).
@@ -3686,7 +3692,7 @@ change four things:
 | `config` | Validated against that capability's schema **at publish**, not at run time |
 | `approval` | `default` \| `required` \| `never` for every tool the capability contributes |
 | `tool_approval` | The same, per tool, overriding `approval` |
-| `tool_overrides` | The `name` and `description` the model sees, per tool |
+| `tool_overrides` | Per tool: the `name` and `description` the model sees, and `ui_visibility`, who sees its calls |
 | `secret_id` | Which organization secret satisfies a declared key requirement |
 | `enabled` | Off without losing the configuration |
 
@@ -3708,6 +3714,8 @@ asks nobody; `side_effecting` only tells the Builder which tools act on the worl
     the visible name would mean a rename silently removes the gate, and a
     side-effecting call then goes unattended with nothing reporting it. An id no such capability exposes
 is refused at publish, and so is a name no model could call, or one another of the agent's tools already has - another capability's, or one the platform adds itself, such as `request_capability`. Nor may a rename start with `agenticos_`, which names the platform's own tools. Who may approve a call never depends on its name: the platform binding marks its own tools, and a call records that mark when it waits for approval.
+
+`ui_visibility` decides what people see of a tool's calls; the model always reads the whole result. `public`, the default, shows everything. `redacted` shows the call's name and arguments and replaces its result with `[REDACTED]`. `private` leaves the call out. Anyone who may view the agent's configuration still sees every call, marked with a badge. [Hidden tool calls](../governance.md#hidden-tool-calls) lists every surface the setting reaches.
 
 ## Scopes
 

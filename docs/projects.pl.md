@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "7bd4c131f31f"
+source_sha: "bce3c3e0a419"
 ---
 
 # Projekty { #projects }
@@ -102,7 +102,7 @@ samego wybranego wykonawcy. Jawne narzędzia plikowe projektu zawsze używają p
 
 | Obszar | Domyślne działanie i skutek |
 |---|---|
-| Kontekst projektu | Wspólne pliki i instrukcje referencyjne; nadal obowiązują zasady agenta i platformy |
+| Kontekst projektu | Wspólne pliki i instrukcje referencyjne, wysyłane na poziomie `user` poniżej zasad agenta i platformy ([uprawnienia instrukcji](security.md#instruction-authority)) |
 | Workspace agenta | Domyślny dla ogólnych narzędzi plikowych i poleceń; zachowuje narzędzia agenta |
 | Wykonawca projektu | Dodatkowy cel poleceń działających bezpośrednio na plikach projektu z sandboxem |
 | Tylko przechowywanie plików | Narzędzia plikowe działają bez powłoki; brak wykonawcy projektu |
@@ -437,6 +437,24 @@ Karta **Zasoby** grupuje istniejących agentów, workflowy, aplikacje i tabele b
 Powiązania nie nadają dostępu: każdy zasób zachowuje własne uprawnienia, wersje i harmonogramy. Usunięcie powiązania lub projektu pozostawia oryginalny zasób. Usunięcie zasobu usuwa jego powiązania. Oznaczenie głównego workflow nie uruchamia go.
 
 Projekt domyślnie otwiera kartę **Chaty**; link wskazujący konkretną kartę nadal ją otwiera. Plus obok ostatniego projektu w panelu bocznym chatu rozpoczyna w nim nowy chat. Projekty tylko do odczytu nie oferują tej akcji.
+
+## Kopiowanie projektu { #copy-a-project }
+
+Otwórz projekt i wybierz **Eksportuj**. Wskaż powiązane definicje. Aby skopiować pliki, wybierz ZIP i zaznacz poszczególne pliki. Najpierw sprawdź ich zawartość, bo mogą zawierać prywatne informacje.
+
+W sekcji **Projekty** wybierz **Importuj** i sprawdź każde powiązanie. Kopia jest prywatna i korzysta z przechowywanych plików. Nowi agenci i przepływy pracy pozostają wersjami roboczymi. Możesz skopiować obsługiwane aplikacje i tabele, powiązać istniejące lub je pominąć. Kopie aplikacji są prywatne. Aby włączyć akcje i zapytania, sprawdź i przywróć wersję z powiązaniami. Uprawnienia, dane uwierzytelniające, ustawienia piaskownicy i historia uruchomień pozostają w źródłowym projekcie.
+
+Aby wyeksportować opublikowane konfiguracje agentów i grafy przepływów pracy, zaznacz **Użyj opublikowanych wersji agentów i przepływów pracy zamiast szkiców**. Projekt zachowa bieżące ustawienia. Jeśli zaczynasz eksport od agenta lub przepływu pracy, najpierw go opublikuj.
+
+Zarządzający tabelą może skopiować samodzielny schemat do nowej prywatnej
+tabeli. W ZIP zaznacz **Rekordy tabeli**, aby dołączyć do 10 000 bieżących
+wierszy w ramach limitu 4 MiB manifestu. Przed udostępnieniem sprawdź dane.
+Automatyczna numeracja pozwala kopiować tylko schemat. Tabele zawierające
+powiązania, osoby, agentów, tekst sformatowany, szablony lub automatyczne
+uzupełnianie przypisz do istniejących tabel. Kopie mają nowe identyfikatory
+kolumn i opcji. Przed publikacją sprawdź powiązania w przepływach pracy.
+Wyczyszczone komórki pozostają puste. Jeżeli rekord zawiera zarchiwizowaną
+opcję, zastąp ją przed eksportem rekordów lub skopiuj sam schemat.
 
 ## Wspólny skoroszyt z prywatną umiejętnością { #private-skill-workbook }
 

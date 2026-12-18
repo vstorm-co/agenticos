@@ -1261,7 +1261,13 @@
     "attachmentReaderMissing": "Een parserserver die niet meer beschikbaar is",
     "attachmentReaderOrganization": "Zoals in de organisatie",
     "attachmentReaderHint": "Wat documenten leest die in de chats van deze agent zijn bijgevoegd, in plaats van de keuze van de organisatie. Een parserserver wordt gecontroleerd bij het publiceren.",
-    "profileSettings": "Profielinstellingen"
+    "profileSettings": "Profielinstellingen",
+    "callsShown": "Zichtbaar in chat",
+    "callsShownAll": "Alles",
+    "callsShownArgs": "Naam en argumenten, geen resultaat",
+    "callsShownNone": "Niets",
+    "callsShownForTool": "Wie de aanroepen van {tool} ziet",
+    "callsShownNow": "Zichtbaar in chat: {shown}"
   },
   "auth": {
     "mfa": {
@@ -1645,6 +1651,8 @@
       "permissionsSection": "Rechten",
       "waiverPermission": "Je hebt het recht nodig om over goedkeuringen te beslissen om deze modus te gebruiken. Vraag het aan een beheerder van de organisatie.",
       "waiverOrg": "Je organisatie heeft deze modus uitgeschakeld. Hij kan worden ingeschakeld onder Budget en goedkeuringen.",
+      "askAllLocked": "Deze agent verbergt een deel van zijn toolaanroepen, dus ‘Altijd vragen’ is alleen voor mensen die zijn configuratie mogen bekijken.",
+      "askAllStillWaiting": "Wacht nog: wie ‘Altijd vragen’ aanzette, mag de configuratie van deze agent niet meer bekijken, dus de beslissingen kunnen niet verder. Stop de run of vraag toegang tot de configuratie.",
       "waiverUnknown": "Goedkeuringsinstellingen van de organisatie zijn nog niet beschikbaar. Probeer het opnieuw als de organisatie is geladen.",
       "waiverSettings": "Goedkeuringsinstellingen openen",
       "toolsTab": "Tools en bestanden",
@@ -2438,7 +2446,10 @@
       "presentedFile": "Bestand getoond",
       "openingPicture": "Afbeelding openen",
       "documentPicture": "Afbeelding uit document",
-      "documentPictureFrom": "{document}, pagina {page}"
+      "documentPictureFrom": "{document}, pagina {page}",
+      "resultHidden": "Resultaat verborgen",
+      "hiddenFromOthers": "Verborgen voor anderen",
+      "resultHiddenFromOthers": "Resultaat verborgen voor anderen"
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",
@@ -2586,6 +2597,10 @@
         "shareAndSend": "Delen en versturen"
       },
       "more": "Nog {count} · typ om te zoeken"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {De skill {name} is niet beschikbaar: de versie waaraan deze agent is vastgezet, is verwijderd. De agent antwoordt zonder.} fork_deleted {De skill {name} is niet beschikbaar: de fork die deze agent volgt, is verwijderd. De agent antwoordt zonder.} other {De skill {name} is niet beschikbaar: hij is verwijderd. De agent antwoordt zonder.}}",
+      "unnamed": "{reason, select, version_deleted {Een skill van deze agent is niet beschikbaar: de vastgezette versie is verwijderd. De agent antwoordt zonder.} fork_deleted {Een skill van deze agent is niet beschikbaar: de gevolgde fork is verwijderd. De agent antwoordt zonder.} other {Een skill van deze agent is niet beschikbaar: hij is verwijderd. De agent antwoordt zonder.}}"
     },
     "visuals": {
       "drawing": "Tekenen…",
@@ -5367,6 +5382,19 @@
     "weDoNotTrainOnCustomerData": "<b>We trainen niet op je Klantgegevens.</b> Punt."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Persoonlijke servers",
+      "new": "Nieuwe server",
+      "hint": "Elk lid voert eigen inloggegevens in. Stel de velden in en maak er minstens één verplicht.",
+      "variable": "Variabele",
+      "header": "HTTP-header",
+      "help": "Helptekst",
+      "required": "Verplicht",
+      "masked": "Gemaskerd",
+      "add": "Veld toevoegen",
+      "reauthorize": "Bij wijzigen of verwijderen vervallen de bestaande inloggegevens. Leden moeten opnieuw verbinding maken.",
+      "publish": "Publiceren"
+    },
     "onboarding": {
       "browseAll": "Alle services bekijken",
       "showFeatured": "Terug naar voorgestelde services",
@@ -5564,7 +5592,37 @@
     "title": "Leden",
     "you": "(jij)"
   },
+  "explore": {
+    "title": "Ontdekken",
+    "description": "Vind beschikbare agents en apps.",
+    "all": "Alles",
+    "pinned": "Vastgemaakt",
+    "recent": "Recent gebruikt",
+    "mine": "Mijn afdelingen",
+    "organization": "Hele organisatie",
+    "search": "Agents en apps zoeken",
+    "types": "Alle typen",
+    "agents": "Agents",
+    "apps": "Apps",
+    "department": "Alle afdelingen",
+    "category": "Alle categorieën",
+    "tag": "Alle tags",
+    "clear": "Filters wissen",
+    "failed": "Catalogus laden mislukt.",
+    "noPins": "Maak een agent of app vast voor snelle toegang via de zijbalk.",
+    "empty": "Geen resultaten",
+    "agent": "Agent",
+    "app": "App",
+    "pin": "{name} vastmaken",
+    "unpin": "{name} losmaken",
+    "appFallback": "Gepubliceerde app",
+    "chat": "Chat starten",
+    "open": "Openen",
+    "direct": "Persoonlijke toegang",
+    "searchAgents": "Agents zoeken"
+  },
   "nav": {
+    "explore": "Ontdekken",
     "accountActivity": "Accountactiviteit",
     "members": "Leden",
     "roles": "Rollen",
@@ -5742,6 +5800,10 @@
       "improvement-session": {
         "title": "Deze sessie doorlopen",
         "body": "Bekijk wat elke stap deed: de vragen, de antwoorden van vandaag, het resultaat, en wat publiceren verandert waar mensen de agent gebruiken."
+      },
+      "import-project": {
+        "title": "Project kopiëren",
+        "body": "Kies Project importeren om een privékopie te maken vanuit een pakket."
       },
       "create-project-tracker": {
         "title": "Een projecttracker instellen?",
@@ -6273,6 +6335,10 @@
         "title": "Dienstverbindingen",
         "body": "Dienstverbindingen: embedding- en OCR-eindpunten – een Ollama, een OpenAI-compatibele gateway met zijn Vault-sleutel, een OCR-server – eenmaal geregistreerd en per collectie gekozen."
       },
+      "explore": {
+        "title": "Ontdekken",
+        "body": "Zoek op naam of afdeling. Maak agents en apps vast in de zijbalk op dit apparaat."
+      },
       "artifacts-list": {
         "title": "Gepubliceerde pagina's",
         "body": "Rapporten en dashboards die je agents hebben gepubliceerd. Open er een om hem te bekijken, kies een eerdere versie, deel hem met collega's of geef hem een openbare link."
@@ -6485,6 +6551,10 @@
       "agent-identity": {
         "title": "Geef hem een herkenbare naam",
         "body": "Open het menu met de drie puntjes en kies Details om de naam, beschrijving, categorieën en tags te bewerken. Hernoemen behoudt de handle die andere agents gebruiken."
+      },
+      "projects-import": {
+        "title": "Project kopiëren",
+        "body": "Kies Project importeren om een privékopie te maken vanuit een pakket."
       },
       "projects-new": {
         "title": "Een project starten",
@@ -6841,6 +6911,10 @@
       "project-tracking": {
         "title": "Houd je project op koers",
         "body": "Kies Taken automatisch bijwerken. Bekijk een gepubliceerde bronagent en de accounts voordat je bewust een privétracker publiceert die de takentabel van het project volgens een schema bijwerkt."
+      },
+      "flow-project-import-review": {
+        "title": "Gekoppelde bronnen controleren",
+        "body": "Kies een ZIP-, YAML- of JSON-bestand. Controleer welke bronnen u wilt maken, hergebruiken of overslaan."
       },
       "flow-project-tracker-create": {
         "title": "Een projecttracker instellen?",
@@ -14594,6 +14668,20 @@
     },
     "lightTheme": "Licht app-thema gebruiken",
     "darkTheme": "Donker app-thema gebruiken",
+    "visitorTitle": "Toegang voor bezoekers",
+    "visitorEnabled": "Interactief",
+    "visitorViewer": "Alleen bekijken",
+    "visitorStop": "Uitvoeren uitschakelen",
+    "visitorWarning": "Iedereen met de link kan deze workflow met je rechten uitvoeren en het resultaat zien. Controleer eerst de workflow, gekoppelde accounts en kosten.",
+    "visitorAction": "Workflow",
+    "visitorRate": "Uitvoeringen per minuut",
+    "visitorRetention": "Bewaartermijn (uur)",
+    "visitorUpload": "Uploads toestaan",
+    "visitorTypes": "Bestandsextensies",
+    "visitorCount": "Maximaal aantal bestanden",
+    "visitorLimit": "Totale grootte (MB)",
+    "visitorResults": "Voorbeeld en download van resultaten toestaan",
+    "visitorEnable": "Openbare uitvoering inschakelen",
     "linkSettings": "Linkinstellingen",
     "passwordProtected": "Beveiligd met wachtwoord",
     "expiresOn": "Verloopt {date}",
@@ -14611,6 +14699,18 @@
       "aProject": "een project",
       "chooseFiles": "Bestanden kiezen",
       "chooseFile": "Bestand kiezen",
+      "filing": "Projectbestemming",
+      "filingWhy": "Maak een projecttaak als een lid bestanden toevoegt aan deze workflow. Een uitvoerveld kan de submap benoemen.",
+      "manual": "Taak handmatig kiezen",
+      "groupBy": "Uitvoerveld (optioneel)",
+      "layout": "Bestandsindeling",
+      "flatFiles": "Bestanden bij elkaar houden",
+      "separateFiles": "Invoer en resultaten scheiden",
+      "collision": "Als de map bestaat",
+      "timestamp": "Submap met tijdstempel maken",
+      "stopCollision": "Opslaan stoppen",
+      "saveFiling": "Bestemming opslaan",
+      "automaticWhy": "Bestanden toevoegen start een taak in dit project. De workflow vult de mapnaam tussen accolades in.",
       "chooseWhy": "De pagina vraagt erom. Wat je toevoegt, bewaart de taak ‘{task}’ en gaat mee in de volgende run.",
       "fromComputer": "Van je computer",
       "fromProject": "Uit het project",
@@ -31622,6 +31722,14 @@
     "zipTooLarge": "ZIP-bundels mogen niet groter zijn dan 512 MiB.",
     "noTransferSelected": "Geen overdracht geselecteerd",
     "noReviewedTransfer": "Geen gecontroleerde overdracht geselecteerd",
+    "exportProjectTitle": "Project exporteren",
+    "importProjectTitle": "Project importeren",
+    "openProject": "Project openen",
+    "exportProjectDescription": "Kies de inhoud van de privékopie van het project.",
+    "projectRootDefinition": "Projectinstellingen · vereist",
+    "projectFiles": "Projectbestanden",
+    "projectFilesHint": "Selecteer maximaal 500 bestanden. Controleer elk bestand op vertrouwelijke gegevens voor het exporteren.",
+    "projectFilesUnavailable": "De bestandslijst is onvolledig. U kunt de configuratie nog steeds exporteren.",
     "exportWorkflowTitle": "Workflow exporteren",
     "exportWorkflowDescription": "Kies de workflowdefinitie en gekoppelde inhoud.",
     "workflowRootDefinition": "Workflowdefinitie · verplicht",
@@ -31635,6 +31743,8 @@
     "layerDefinition": "Definitie",
     "layerSkillFiles": "Skill-bestanden",
     "layerContext": "Contextinhoud",
+    "usePublished": "Gepubliceerde agents en workflows gebruiken in plaats van concepten",
+    "layerRecords": "Tabelrecords (alleen ZIP)",
     "layerOriginals": "Originele documenten",
     "layerParsedText": "Momentopnamen van verwerkte tekst",
     "unavailableLayer": "Inhoudslaag niet beschikbaar",

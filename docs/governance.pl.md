@@ -1,5 +1,5 @@
 ---
-source_sha: "eeb472b15cc8"
+source_sha: "ea21de120c7c"
 ---
 
 # Governance { #governance }
@@ -1668,6 +1668,30 @@ Nowe powiadomienia budżetowe i okresowe raporty użycia zachowują kurs raporto
 Miesięczne limity rutyn zachowują sześć miejsc dziesiętnych USD. Zapis z większą precyzją ułamkową jest odrzucany przed bazą. Powrót do poprzedniej kolumny rutyn z czterema miejscami jest blokowany, jeśli limit zostałby zaokrąglony lub przekroczył zakres.
 
 
+## Ukryte wywołania narzędzi { #hidden-tool-calls }
+
+Narzędzie może zwracać coś, czego agent potrzebuje, a czego ludzie na czacie nie powinni czytać: saldo konta, wewnętrzny identyfikator, odczyt z innego systemu. Ustaw **Widoczne na czacie** przy narzędziu w Builderze albo `ui_visibility` w jego wpisie `tool_overrides`, aby ukryć jego wywołania przed osobami, które nie mogą zobaczyć konfiguracji agenta. Narzędzie z serwera MCP bierze to samo ustawienie z oka obok niego, zapisane w `tool_ui_visibility` powiązania (zobacz [Kto widzi wywołania narzędzia](mcp.md#who-sees-a-tools-calls)).
+
+| Ustawienie | Co widzą wszyscy pozostali |
+|---|---|
+| Wszystko (`public`, domyślne) | Całe wywołanie |
+| Nazwa i argumenty, bez wyniku (`redacted`) | Nazwę i argumenty wywołania. Wynik brzmi `[REDACTED]`, a strona MCP App, źródła ani obraz z niego wzięte nie są pokazywane |
+| Nic (`private`) | Żadnego śladu wywołania |
+
+Reguła działa wszędzie, gdzie ktoś czyta wywołanie: na sockecie czatu, w zapisanych transkryptach i API rozmów, w transkryptach i kontynuacjach runów, w widżecie na stronie, w odpowiedziach na kanałach i ich przyciskach, w rozmowach głosowych, udostępnionych szkicach, wizualizacjach, panelu delegacji i eksporcie danych osobowych. Decyzja zapada dla każdego czytelnika osobno, więc dwie osoby w jednym pokoju mogą widzieć co innego. Osoba, która może zobaczyć konfigurację agenta, widzi każde wywołanie, oznaczone plakietką.
+
+Delegacja podąża za wywołaniem, które ją otworzyło. Gdy to wywołanie jest prywatne, nikt inny nie widzi panelu delegata; gdy jest `redacted`, panel pokazuje, że delegat zaczął, czekał i skończył, bez jego tekstu, rozumowania i wywołań. Panel workera kodu podąża za swoim wywołaniem tak samo. Rozwidlona rozmowa zachowuje ustawienie każdego wywołania.
+
+To, co zapisane, nie jest filtrowane. Model czyta każdy wynik przy odtworzeniu i wznowieniu, a manifest runa zachowuje cały zapis na potrzeby żądania dostępu lub audytu.
+
+Prywatne wywołanie czekające na zatwierdzenie jest pokazywane jako `redacted`, gdy tylko nazwie je karta zatwierdzenia: na żywo, w kanale, w zapisie i wtedy, gdy wykonuje się po decyzji. Prywatne wywołanie, które wykonuje się bez karty, pozostaje prywatne, bo zatwierdzenie zostało zapamiętane, rozmowa zatwierdza wszystko albo obejmował je zatwierdzony plan.
+
+Przy agencie z prywatnym narzędziem o każde narzędzie może pytać tylko ktoś, kto może zobaczyć jego konfigurację, bo każda karta nazwałaby prywatne wywołanie: dla każdego, kto czyta tę rozmowę, nie tylko dla osoby, która to włączyła. Dla pozostałych ten wybór jest niedostępny, a obok widać powód. Żądanie go jest odrzucane z kodem `ASK_ALL_NEEDS_CONFIGURATION` i nigdy nie jest po cichu zastępowane zatwierdzeniami samego agenta. Narzędzie `redacted` się nie liczy.
+
+Sprawdzenie odbywa się na początku tury i ponownie przed pierwszym wywołaniem modelu, gdy toolset czyni narzędzie prywatnym dopiero w trakcie działania. Gdy wstrzymany run jest kontynuowany, sprawdzana jest osoba, która włączyła ten tryb, a nie ta, która zatwierdziła kartę, bo ta widziała już wywołanie na karcie. Jeśli osoba, która włączyła tryb, straciła od tego czasu ten dostęp, kontynuacja jest odrzucana, run pozostaje wstrzymany, a jego tura w czacie wyjaśnia dlaczego.
+
+Niektóre przypadki są stałe. Prywatne wywołanie czekające na odpowiedź jest pomijane na czacie na żywo, a po odpowiedzi albo przeładowaniu czatu jest pokazywane jako `redacted`. Narzędzia wyjściowe i zewnętrzne są zawsze pokazywane. Code mode nigdy nie składa ukrytego narzędzia do skryptu, bo wywołania skryptu są pokazywane jako jeden krok. Serwer MCP nie może ukryć własnych wywołań ani pokazać ukrytych: ustawienie powiązania zastępuje to, co zapisze serwer.
+
 ## Zatwierdzenia { #approvals }
 
 W czacie w przeglądarce, w sekcji Aktywność → Zatwierdzenia lub w Skrzynce
@@ -1952,7 +1976,8 @@ Cztery rzeczy czynią z tego ustawienie sesji, a nie dziurę w modelu:
   wykonały; wiersz jest miejscem, w którym ktoś czyta je potem.
 
 **Ask about everything zaostrza politykę sesji.** Wybranie tego surowszego trybu
-nie wymaga specjalnego uprawnienia. Obejmuje on wywołania MCP obsługiwane przez runner, choć
+nie wymaga specjalnego uprawnienia, chyba że agent
+[ukrywa część wywołań narzędzi](#hidden-tool-calls). Obejmuje on wywołania MCP obsługiwane przez runner, choć
 narzędzia te nie są deklarowane przez capabilities. Listy dozwolonych narzędzi
 na połączeniu i powiązaniu z agentem określają, co jest dostępne; na człowieka
 każe im czekać własna polityka `approval` powiązania - `writes` albo `all` - którą

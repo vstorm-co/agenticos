@@ -207,6 +207,10 @@ def schema_resource_pins(
                 raise TypeError("A filter must identify its column")
             UUID(value)
             return
+        if declaration.get("x-workflow-node-id") is True:
+            # Node IDs are local to the workflow graph, which retains them.
+            # A different graph missing the step cannot serve this query.
+            return
         if declaration.get("format") == "uuid":
             raise ValueError(f"UUID field {path!r} must declare x-resource metadata")
         if isinstance(value, dict):

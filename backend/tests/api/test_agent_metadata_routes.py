@@ -311,6 +311,9 @@ async def test_edit_grant_can_discard_to_the_latest_version_without_publishing(
             f"{REGISTRY_PATH}.agent_repo.newest_version", new=AsyncMock(return_value=latest)
         ) as newest,
         patch(f"{REGISTRY_PATH}.skill_repo.hold", new=AsyncMock()),
+        patch(
+            f"{REGISTRY_PATH}.agent_repo.published_bindings", new=AsyncMock(return_value={})
+        ) as bindings,
         patch(f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock(return_value=saved)) as write,
         patch(f"{REGISTRY_PATH}.agent_repo.create_version", new=AsyncMock()) as publish,
         patch(f"{REGISTRY_PATH}.authoring_repo.get_open_batch", new=AsyncMock(return_value=batch)),
@@ -335,6 +338,8 @@ async def test_edit_grant_can_discard_to_the_latest_version_without_publishing(
     assert body["can_run"] is True
     assert body["can_publish"] is True
     assert body["can_review_shipped_update"] is shipped
+    assert body["hides_tool_calls"] is False
+    assert bindings.await_args.kwargs == {"version_ids": [agent.current_version_id]}
     assert read.await_args.kwargs["for_update"] is True
     assert newest.await_args.kwargs == {"agent_id": agent.id, "organization_id": _ORGANIZATION_ID}
     assert write.await_args.kwargs["update_data"] == {

@@ -22,6 +22,7 @@ def actor() -> AuthContext:
 @pytest.mark.parametrize(
     "kind,path,shape",
     [
+        ("app", "ArtifactService.list_readable", "items"),
         ("context", "ContextService.list_context", "page"),
         ("skill", "SkillService.list_skills", "page"),
         ("agent", "AgentRegistryService.list_agents", "page"),
@@ -43,6 +44,7 @@ async def test_names_are_listed_under_destination_authority_without_loading_defi
     row = SimpleNamespace(
         id=uuid4(),
         name="Policy",
+        title="Policy",
         label="Provider",
         version=2,
         number=3,
@@ -71,6 +73,7 @@ async def test_names_are_listed_under_destination_authority_without_loading_defi
         else "Policy"
     )
     assert "NEVER RETURN THIS" not in data.model_dump_json()
+    assert listing.await_args is not None
     assert listing.await_args.args[0] == ctx
     if kind == "connected_account":
         assert listing.await_args.kwargs == {"for_organization": True, "provider": None}
@@ -168,7 +171,7 @@ async def test_revocation_or_cross_tenant_failure_is_not_presented_as_an_empty_p
         )
     with pytest.raises(BadRequestError, match="owning editor"):
         await BundleDestinations(mock_db_session).list(
-            actor(), BundleDestinationQuery(kind=BundleResourceKind.APP)
+            actor(), BundleDestinationQuery(kind=BundleResourceKind.CHANNEL_BOT)
         )
 
 

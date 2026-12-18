@@ -1,5 +1,5 @@
 ---
-source_sha: "bc33017c3920"
+source_sha: "26a3a36d30e8"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -38,7 +38,7 @@ niczego do konfigurowania.
 | `auth_token` | Zapieczętowany w [vaulcie](secrets.md), nigdy nie zwracany przez żaden endpoint |
 | `allowed_tools` | Lista dozwolonych albo null, czyli „wszystko, co serwer oferuje”. Powiązanie zawęża ją dalej — zobacz niżej |
 | `is_enabled` | Wyłączenie bez utraty poświadczenia |
-| `include_instructions` | Dodaje własne instrukcje serwera z `initialize` do instrukcji agenta. Domyślnie wyłączone - to tekst operatora serwera, czytany jak instrukcje agenta - włączane w oknie Edit połączenia |
+| `include_instructions` | Wysyła modelowi własne instrukcje serwera z `initialize`. Trafiają jako informacja, na poziomie `none`, nigdy jako polecenia ([uprawnienia instrukcji](security.md#instruction-authority)). [Rozmowa głosowa](voice.md#what-a-call-can-use) je pomija. Domyślnie wyłączone - to tekst operatora serwera - włączane w oknie Edit połączenia |
 | `mcp_apps` | Pokazuje stronę, z którą przychodzi narzędzie ([MCP Apps](#pages-a-tool-comes-with)), pod odpowiedzią w czacie webowym i pozwala jej wywoływać narzędzia tego serwera. Domyślnie wyłączone - strona to kod operatora serwera - włączane w oknie Edit połączenia |
 | `last_status` | Co pokazało ostatnie odpytanie i kiedy |
 
@@ -287,6 +287,34 @@ połączenia, dostępu do zasobu ani szerszych zakresów OAuth. Wyjątki pochodz
 z zaufanego katalogu platformy działającego w procesie; zdalny serwer nie uzyska ich
 przez zadeklarowanie takich samych metadanych.
 
+### Kto widzi wywołania narzędzia { #who-sees-a-tools-calls }
+
+Narzędzie serwera może zwracać coś, czego agent potrzebuje, a czego jego
+użytkownicy nie powinni czytać. Powiązanie ukrywa takie wywołania tak samo jak
+[**Widoczne na czacie**](governance.md#hidden-tool-calls) przy narzędziu
+capability. W Builderze oko obok tarczy narzędzia wybiera **Wszystko**, **Nazwa
+i argumenty, bez wyniku** albo **Nic**. Spec trzyma ten wybór w
+`tool_ui_visibility` powiązania, pod nazwą, jaką narzędziu nadaje serwer, i
+zapisuje tylko ukryte narzędzia:
+
+```yaml
+mcp_servers:
+  - account: organization
+    connection_id: 7b1e…
+    tool_ui_visibility:
+      get_balance: redacted
+      lookup_customer: private
+```
+
+Narzędzie, którego mapa nie wymienia, jest publiczne. Osoba, która może zobaczyć
+konfigurację agenta, nadal widzi każde wywołanie. To ustawienie należy do
+powiązania, nie do serwera: to, co serwer zapisze we własnej definicji
+narzędzia, jest zastępowane, więc serwer nie może ani ukryć własnych wywołań,
+ani pokazać tych, które ukrył autor. Ma je tylko
+powiązanie organizacji. Powiązanie osobiste i własny serwer platformy go nie
+mają, bo ich wywołania działają kontem osoby, która pyta, a ona powinna widzieć,
+co zrobiono w jej imieniu. Propozycja ulepszenia nigdy go nie zmienia.
+
 ### Przez czyje konto mówi powiązanie { #whose-account-a-binding-speaks-through }
 
 Powiązanie jest jednego z dwóch rodzajów, a Builder pyta, którego, w ustawieniach
@@ -410,6 +438,27 @@ Trzy tryby — i to jedyne, co naprawdę różni serwery między sobą.
     instrukcje są głównym powodem, dla którego konfiguracja tokena się nie udaje.
 
     `PATCH` z `auth_token: ""` go czyści.
+
+    Jeśli zarządzasz MCP w organizacji, wybierz **Serwery osobiste** na liście
+    serwerów. Podaj nazwę, prefiks narzędzi i adres HTTPS. Dodaj zmienne wraz
+    z nagłówkami i etykietami, po czym wybierz **Opublikuj**. Użytkownicy łączą
+    się z poziomu galerii. Wpisz tu tylko definicje pól. Edycja lub wycofanie
+    unieważnia dotychczasowe zgody, nawet gdy opublikujesz tę samą definicję.
+
+    Jeśli serwer wymaga kilku nagłówków, administrator instalacji może dodać
+    `personal_fields` do wpisu z tokenem w `backend/app/core/catalog/mcp_servers.json`.
+    Ustaw stały adres HTTPS dla Streamable HTTP. Każdy element określa zmienną
+    i nagłówek, np. `{"name":"KEY","label":"API key","header":"X-Service-Key"}`.
+    Możesz też ustawić `description`, `type` (`text` lub `password`), `required`
+    i `sensitive`. Domyślnie pola są wymagane i maskowane jak hasła. Zdefiniuj
+    do dwunastu unikatowych pól, w tym przynajmniej jedno wymagane. Nagłówki
+    mają prefiks `X-Service-`, `X-Account-`, `X-API-`, `X-User-`, `X-Client-` lub `X-Tenant-`.
+
+    Każdy użytkownik wpisuje własne wartości. Konsola wysyła `auth_fields`
+    i `field_revision` z katalogu. Sejf szyfruje cały zestaw wraz z polami
+    tekstowymi. Przy wymianie ponownie podaj wszystkie wymagane wartości.
+    Zmiana adresu lub przypisania nagłówków unieważnia poprzednią zgodę.
+    Przekierowanie nie przeniesie nagłówków na inną ścieżkę ani do innego hosta.
 
 === "OAuth 2.1"
 
@@ -677,6 +726,12 @@ Na połączeniu z włączonym `mcp_apps`:
 
 - Strona jest czytana z serwera przy każdym pokazaniu, przez podpisany adres ważny
   pięć minut, z poświadczeniem połączenia. Nic ze strony nie jest tu zapisywane.
+
+- Strona jest wynikiem swojego wywołania. Gdy autor agenta ukryje wywołanie,
+  jako `redacted` albo `private`, stronę, jej wywołania narzędzi i jej zasoby
+  dostaje tylko osoba, która może zobaczyć konfigurację agenta; wszyscy inni
+  słyszą, że jej już nie ma. Zobacz
+  [Kto widzi wywołania narzędzia](#who-sees-a-tools-calls).
 
 - Strona jest przypisana do konkretnej zapisanej wiadomości i wywołania
   narzędzia, więc ponowne użycie ID wywołania przez providera w późniejszej turze

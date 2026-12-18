@@ -234,6 +234,9 @@ class Call:
     also: tuple[Perm, ...] = ()
     """Further permissions the route demands together with `permission`."""
 
+    alternatives: tuple[Perm, ...] = ()
+    """Any of these permissions also suffices on a require_any route."""
+
     query: str = ""
     """Appended verbatim, so it carries its own `?` - there is no route here that
     needs one twice and no reason for this to guess."""
@@ -345,7 +348,13 @@ CALLS: tuple[Call, ...] = (
     # How close the organization is to its agent limit: only a caller who can
     # create an agent has a use for it.
     Call("GET", "/agents/ceiling", Perm.AGENTS_EDIT),
-    Call("GET", "/agents/import-destinations", Perm.AGENTS_EDIT, query="?kind=agent"),
+    Call(
+        "GET",
+        "/agents/import-destinations",
+        Perm.AGENTS_EDIT,
+        alternatives=(Perm.WORKFLOWS_CREATE, Perm.PROJECTS_EDIT),
+        query="?kind=agent",
+    ),
     Call("POST", "/agents/import-preview", Perm.AGENTS_EDIT, body={"text": "{}"}),
     Call(
         "POST",
@@ -630,6 +639,22 @@ CALLS: tuple[Call, ...] = (
     # decision - the permission the catalog names for MCP servers, which used
     # to be advertised in the matrix and checked nowhere.
     Call("GET", "/mcp-connections", Perm.MCP_MANAGE),
+    Call(
+        "PUT",
+        "/mcp-connections/templates/{slug}",
+        Perm.MCP_MANAGE,
+        body={
+            "name": "Helpdesk",
+            "url": "https://helpdesk.example/mcp",
+            "personal_fields": [{"name": "KEY", "label": "Key", "header": "X-API-Key"}],
+        },
+    ),
+    Call(
+        "DELETE",
+        "/mcp-connections/templates/{slug}",
+        Perm.MCP_MANAGE,
+        query="?revision=" + "a" * 64,
+    ),
     Call(
         # Declared above `/{connection_id}`, which would otherwise read the
         # literal segment as a malformed UUID and answer 422 before the gate.
@@ -917,6 +942,23 @@ WRITE_CALLS: tuple[Call, ...] = tuple(
 )
 
 
+@pytest.mark.security
+@pytest.mark.parametrize("call", [call for call in CALLS if call.alternatives], ids=str)
+@pytest.mark.usefixtures("synthetic_roles")
+async def test_any_one_alternative_permission_suffices(
+    call: Call, as_role: ClientFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    allowed = (call.permission, *call.alternatives)
+    for permission in allowed:
+        async with as_role(only(permission)) as client:
+            # The service stand-in answers 404 once the permission check succeeds.
+            assert (await _send(client, call)).status_code == 404
+    other = tuple(permission for permission in Perm if permission not in allowed)
+    monkeypatch.setitem(ROLE_PERMS, exactly(other), dict.fromkeys(other, Scope.ALL))
+    async with as_role(exactly(other)) as client:
+        assert (await _send(client, call)).status_code == 403
+
+
 class TestEachRouteDemandsItsOwnPermission:
     """The gate is exactly the permission the platform says it is.
 
@@ -927,7 +969,7 @@ class TestEachRouteDemandsItsOwnPermission:
     """
 
     @pytest.mark.security
-    @pytest.mark.parametrize("call", CALLS, ids=str)
+    @pytest.mark.parametrize("call", [call for call in CALLS if not call.alternatives], ids=str)
     @pytest.mark.usefixtures("synthetic_roles")
     async def test_a_caller_missing_only_that_permission_is_refused(
         self, call: Call, as_role: ClientFactory
@@ -940,7 +982,7 @@ class TestEachRouteDemandsItsOwnPermission:
         )
 
     @pytest.mark.security
-    @pytest.mark.parametrize("call", CALLS, ids=str)
+    @pytest.mark.parametrize("call", [call for call in CALLS if not call.alternatives], ids=str)
     @pytest.mark.usefixtures("synthetic_roles")
     async def test_a_caller_holding_only_that_permission_gets_through(
         self, call: Call, as_role: ClientFactory
@@ -1836,7 +1878,9 @@ class TestResumeAnswersWithWhatTheContinuationDid:
         # And what the call the approver decided returned. It is not a step - the
         # caller drew that one before the run parked - so it arrives separately and
         # updates it, rather than putting the same command in the turn twice.
-        assert response.json()["settled"] == [{"tool_call_id": "call-0", "result": "read 6 sheets"}]
+        assert response.json()["settled"] == [
+            {"tool_call_id": "call-0", "result": "read 6 sheets", "ui_visibility": None}
+        ]
         assert response.json()["conversation_id"] == str(run.conversation_id)
         # The cache split, so the resumed turn's cost can be read like any other (#2170).
         assert (response.json()["cache_read_tokens"], response.json()["cache_write_tokens"]) == (
@@ -2358,6 +2402,11 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # the capability, as for the link itself, and its policy lets only the
         # origins the artifact names frame it.
         ("GET", f"{V1}/artifact-embed/{{public_key}}"),
+        # An owner enables one workflow for visitors. Status and downloads
+        # additionally require the receipt for the visitor's own task.
+        ("POST", f"{V1}/artifact-embed/{{public_key}}/tasks"),
+        ("POST", f"{V1}/artifact-embed/{{public_key}}/tasks/state"),
+        ("POST", f"{V1}/artifact-embed/{{public_key}}/tasks/files/{{file_id}}"),
         # Avatars, rendered by `<img src>` in contexts that have no session -
         # an invitation email, a public share. An id, and a picture the owner
         # uploaded to be seen.

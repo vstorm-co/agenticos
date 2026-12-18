@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.agents.spec import CapabilityBindingSpec
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
@@ -100,6 +101,14 @@ async def test_public_card_does_not_serialize_configuration(
         "published_starters",
         AsyncMock(return_value={agent.current_version_id: ["Help me"]}),
     )
+    hidden = CapabilityBindingSpec.model_validate(
+        {"id": "drafts", "tool_overrides": {"write_draft": {"ui_visibility": "private"}}}
+    )
+    monkeypatch.setattr(
+        agent_repo,
+        "published_bindings",
+        AsyncMock(return_value={agent.current_version_id: [hidden]}),
+    )
     monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
     monkeypatch.setattr(
         agent_repo,
@@ -111,6 +120,7 @@ async def test_public_card_does_not_serialize_configuration(
     payload = card.model_dump(mode="json")
     assert payload["name"] == agent.name and payload["starters"] == ["Help me"]
     assert payload["can_run"] is True and payload["can_view_configuration"] is False
+    assert payload["hides_tool_calls"] is True
     assert set(payload) == {
         "id",
         "slug",
@@ -123,6 +133,7 @@ async def test_public_card_does_not_serialize_configuration(
         "tags",
         "can_run",
         "can_view_configuration",
+        "hides_tool_calls",
         "kind",
         "current_version_id",
         "current_version",
@@ -147,7 +158,7 @@ async def test_unpublished_public_card_has_no_published_version(
     monkeypatch.setattr(agent_repo, "get_version", version)
     card = await AgentRegistryService(MagicMock()).card(ctx, agent.id)
     assert card.current_version_id is None and card.current_version is None
-    assert card.starters == []
+    assert card.starters == [] and card.hides_tool_calls is False
     version.assert_not_awaited()
 
 

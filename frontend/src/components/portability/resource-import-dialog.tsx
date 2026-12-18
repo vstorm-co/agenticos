@@ -204,11 +204,17 @@ function ImportResourceContent({
   return (
     <Dialog open={open} onOpenChange={(next) => void close(next)}>
       <DialogContent className={`${DIALOG_FORM} ${DIALOG_COLUMN}`}>
-        <DialogHeader>
+        <DialogHeader data-tour={rootKind === "project" ? "project-import-dialog" : undefined}>
           <DialogTitle>
             {receipt
               ? t("importComplete")
-              : t(rootKind === "workflow" ? "importWorkflowTitle" : "importTitle")}
+              : t(
+                  rootKind === "project"
+                    ? "importProjectTitle"
+                    : rootKind === "workflow"
+                      ? "importWorkflowTitle"
+                      : "importTitle",
+                )}
           </DialogTitle>
           <DialogDescription>
             {receipt
@@ -365,13 +371,15 @@ function ImportResourceContent({
                 }
                 if (!(await close(false))) return;
                 router.push(
-                  rootKind === "agent"
-                    ? ROUTES.AGENT_DETAIL(target)
-                    : ROUTES.WORKFLOW_DETAIL(target),
+                  rootKind === "project"
+                    ? ROUTES.PROJECT_DETAIL(target)
+                    : rootKind === "agent"
+                      ? ROUTES.AGENT_DETAIL(target)
+                      : ROUTES.WORKFLOW_DETAIL(target),
                 );
               }}
             >
-              {t("openDraft")}
+              {t(rootKind === "project" ? "openProject" : "openDraft")}
               <ArrowRight className="size-4" />
             </Button>
           ) : (

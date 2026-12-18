@@ -292,6 +292,18 @@ class TestKeepingATurn:
             await live_turn.publish(turn, kind, {})
         assert store.lists.get(turn.key("trace"), []) == []
 
+    async def test_the_skills_a_turn_could_not_load_are_not_kept_for_other_readers(
+        self, store: _Store
+    ) -> None:
+        """The names were checked against the person who asked, not whoever follows."""
+        turn = await _begin()
+
+        await live_turn.publish(
+            turn, "skills_unavailable", {"skills": [{"name": "refunds", "reason": "deleted"}]}
+        )
+
+        assert store.lists.get(turn.key("trace"), []) == []
+
     async def test_a_parked_question_is_not_broadcast_to_other_conversation_readers(
         self, store: _Store
     ) -> None:
@@ -399,6 +411,17 @@ class TestKeepingATurn:
             "read",
             "update",
         ]
+        await live_turn.end(turn)
+
+    @pytest.mark.security
+    async def test_a_private_call_leaves_no_name_for_a_later_reader(self, store: _Store) -> None:
+        turn = await _begin()
+        turn.run_id = uuid4()
+        hidden = {"tool_name": "look_up_account", "tool_call_id": "a", "ui_visibility": "private"}
+        await live_turn.publish(turn, "part_start", hidden)
+        await live_turn.publish(turn, "tool_call", hidden)
+        await live_turn.publish(turn, "tool_call", {**hidden, "ui_visibility": "redacted"})
+        assert await live_turn.recent_steps(UUID(CONVERSATION), turn.run_id) == ["look_up_account"]
         await live_turn.end(turn)
 
     async def test_only_recent_names_survive_loss_of_the_writer(self, store: _Store) -> None:
