@@ -55,6 +55,7 @@ import type {
   ComputerAccessRequest,
   ConnectionRequest,
   PersonalServiceGap,
+  UnavailableSkill,
   ConversationCost,
   Decision,
   Delegation,
@@ -1647,6 +1648,18 @@ export function useChat(options: UseChatOptions = {}) {
           // Before the model answers, so the button that connects the account is on
           // screen while the agent is still saying it cannot reach it.
           setPersonalGaps((wsEvent.data as { services: PersonalServiceGap[] }).services);
+          break;
+        }
+
+        case "skills_unavailable": {
+          // The agent answers without them and was briefed to say so; this tells the person why.
+          for (const skill of (wsEvent.data as { skills: UnavailableSkill[] }).skills) {
+            toast.warning(
+              skill.name === null
+                ? t("skillsUnavailable.unnamed", { reason: skill.reason })
+                : t("skillsUnavailable.named", { reason: skill.reason, name: skill.name }),
+            );
+          }
           break;
         }
 

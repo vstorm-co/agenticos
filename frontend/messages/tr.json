@@ -12550,6 +12550,10 @@
       },
       "more": "{count} tane daha · bulmak için yazın"
     },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {{name} skill'i kullanılamıyor: bu agent'ın sabitlendiği sürüm silindi. Agent onsuz yanıt veriyor.} fork_deleted {{name} skill'i kullanılamıyor: bu agent'ın izlediği fork silindi. Agent onsuz yanıt veriyor.} other {{name} skill'i kullanılamıyor: silindi. Agent onsuz yanıt veriyor.}}",
+      "unnamed": "{reason, select, version_deleted {Bu agent'ın bir skill'i kullanılamıyor: sabitlenen sürüm silindi. Agent onsuz yanıt veriyor.} fork_deleted {Bu agent'ın bir skill'i kullanılamıyor: izlediği fork silindi. Agent onsuz yanıt veriyor.} other {Bu agent'ın bir skill'i kullanılamıyor: silindi. Agent onsuz yanıt veriyor.}}"
+    },
     "workspace": {
       "title": "Çalışma alanı",
       "visuals": "Görseller",

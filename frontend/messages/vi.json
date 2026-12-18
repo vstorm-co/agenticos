@@ -2570,6 +2570,10 @@
       },
       "more": "Còn {count} · gõ để tìm"
     },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {Skill {name} không khả dụng: phiên bản mà agent này được ghim đã bị xóa. Agent trả lời mà không có nó.} fork_deleted {Skill {name} không khả dụng: fork mà agent này theo dõi đã bị xóa. Agent trả lời mà không có nó.} other {Skill {name} không khả dụng: nó đã bị xóa. Agent trả lời mà không có nó.}}",
+      "unnamed": "{reason, select, version_deleted {Một skill của agent này không khả dụng: phiên bản được ghim đã bị xóa. Agent trả lời mà không có nó.} fork_deleted {Một skill của agent này không khả dụng: fork mà nó theo dõi đã bị xóa. Agent trả lời mà không có nó.} other {Một skill của agent này không khả dụng: nó đã bị xóa. Agent trả lời mà không có nó.}}"
+    },
     "visuals": {
       "drawing": "Đang vẽ…",
       "revising": "Đang sửa…",

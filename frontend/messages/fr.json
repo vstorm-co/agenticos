@@ -2546,6 +2546,10 @@
       },
       "more": "{count} de plus · tapez pour trouver"
     },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {Le skill {name} n'est pas disponible : la version à laquelle cet agent est épinglé a été supprimée. L'agent répond sans lui.} fork_deleted {Le skill {name} n'est pas disponible : le fork que suit cet agent a été supprimé. L'agent répond sans lui.} other {Le skill {name} n'est pas disponible : il a été supprimé. L'agent répond sans lui.}}",
+      "unnamed": "{reason, select, version_deleted {Un skill de cet agent n'est pas disponible : sa version épinglée a été supprimée. L'agent répond sans lui.} fork_deleted {Un skill de cet agent n'est pas disponible : le fork qu'il suit a été supprimé. L'agent répond sans lui.} other {Un skill de cet agent n'est pas disponible : il a été supprimé. L'agent répond sans lui.}}"
+    },
     "visuals": {
       "drawing": "Dessin…",
       "revising": "Révision…",

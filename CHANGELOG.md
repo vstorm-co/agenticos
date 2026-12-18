@@ -30,6 +30,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- A skill bound to a published agent that was deleted, or whose pinned version
+  or followed fork was deleted, no longer disappears silently. The agent is
+  told which skill is missing and why, chat shows a notice that names the skill
+  to people who may view it, and other surfaces log `bound_skill_unavailable`.
+  The run still continues without it. (#3572)
 - Text the agent's publisher did not write can no longer override the agent's
   instructions. Project instructions, skills, injected context files, the
   person's details and their local instruction files go to the model as the
@@ -55,6 +60,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- One unreadable file in a run's materialised skills no longer discards every
+  skill's proposed edit for that turn; only that file is left out. (#3572)
 - Worker runs link to their traces, and each chat turn on a shared connection has its own trace. A run parked and resumed continues its original trace; a run parked before this change, which saved no parent, links to the trace of its resumed part. (#4102)
 
 ### Upgrading

@@ -2598,6 +2598,10 @@
       },
       "more": "{count} more · type to find"
     },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {The skill {name} is unavailable: the version this agent is pinned to was deleted. The agent answers without it.} fork_deleted {The skill {name} is unavailable: the fork this agent follows was deleted. The agent answers without it.} other {The skill {name} is unavailable: it was deleted. The agent answers without it.}}",
+      "unnamed": "{reason, select, version_deleted {A skill this agent uses is unavailable: the version it is pinned to was deleted. The agent answers without it.} fork_deleted {A skill this agent uses is unavailable: the fork it follows was deleted. The agent answers without it.} other {A skill this agent uses is unavailable: it was deleted. The agent answers without it.}}"
+    },
     "workspace": {
       "title": "Workspace",
       "visuals": "Visuals",

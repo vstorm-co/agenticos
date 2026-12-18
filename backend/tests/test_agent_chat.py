@@ -61,6 +61,7 @@ from app.services.agent_runner import (
     ApprovalChannel,
     PersonalServiceGap,
     PreparedRun,
+    UnavailableSkillNotice,
 )
 from app.services.message_history import ModelHistory
 
@@ -268,6 +269,7 @@ async def _run(
     attachments: Any = None,
     subagent_events: Any = None,
     on_personal_gaps: Any = None,
+    on_unavailable_skills: Any = None,
     request_connection: Any = None,
     steering: Any = None,
     on_sandbox_wait: Any = None,
@@ -287,6 +289,7 @@ async def _run(
         stream=stream,
         subagent_events=subagent_events,
         on_personal_gaps=on_personal_gaps,
+        on_unavailable_skills=on_unavailable_skills,
         request_connection=request_connection,
         steering=steering,
         on_sandbox_wait=on_sandbox_wait,
@@ -1494,6 +1497,25 @@ class TestTellingTheChatWhatThePersonCannotReach:
 
         with _runner(_prepared()):
             await _run(_db(), on_personal_gaps=sink)
+
+        sink.assert_not_awaited()
+
+    async def test_the_unavailable_skills_reach_their_sink_before_the_run(self):
+        prepared = _prepared()
+        notice = UnavailableSkillNotice(name="refunds", reason="version_deleted")
+        prepared.unavailable_skills = [notice]
+        sink = AsyncMock()
+
+        with _runner(prepared):
+            await _run(_db(), on_unavailable_skills=sink)
+
+        sink.assert_awaited_once_with([notice])
+
+    async def test_a_turn_with_every_skill_loaded_says_nothing_of_skills(self):
+        sink = AsyncMock()
+
+        with _runner(_prepared()):
+            await _run(_db(), on_unavailable_skills=sink)
 
         sink.assert_not_awaited()
 
