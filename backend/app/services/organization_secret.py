@@ -165,23 +165,11 @@ class OrganizationSecretService:
     async def list_secrets(
         self, ctx: AuthContext, *, purposes: list[str] | None = None
     ) -> list[SecretSummary]:
-        """The secrets this caller may see, with who put each one there and what
-        it is holding up.
+        """List visible secrets, their usage and the caller's effective actions.
 
-        Visibility is resolved here rather than left to the route, because "a
-        member sees their own keys and the organization's" is a property of the
-        vault and not of one endpoint. `purposes` narrows it further - the
-        Tavily keys for a web-search slot, the OpenRouter ones for a model
-        picker.
-
-        Both are answered here rather than left to the caller because both are
-        the difference between a list of names and a list somebody can act on:
-        a key nothing binds is one nobody can account for, and a key whose owner
-        has left is one nobody will rotate.
-
-        Three extra queries for the page, not three per row: the emails, the
-        grant counts and the agent usage each resolve in one grouped lookup,
-        however many secrets the organization has.
+        The requested purposes narrow the visible set. Only callers with
+        members:view can see owner and creator identities. Resolve both in
+        one directory lookup for the page when that permission is present.
         """
         # `None` is the role already reaching every key; anything else is the
         # extra ids a grant opened up. One call answers both, so the scope is
@@ -197,18 +185,19 @@ class OrganizationSecretService:
             shared_ids=[] if shared is None else shared,
             purposes=purposes,
         )
-        people = await member_repo.get_identities_for_users(
-            self.db,
-            organization_id=ctx.organization_id,
-            # Both columns, one lookup: a personal key's owner and whoever
-            # stored it are usually the same person and occasionally are not.
-            user_ids=[
-                user_id
-                for secret in secrets
-                for user_id in (secret.created_by_user_id, secret.owner_user_id)
-                if user_id
-            ],
-        )
+        can_view_members = PrincipalService.holds(ctx, Perm.MEMBERS_VIEW)
+        people: dict[UUID, member_repo.MemberIdentity] = {}
+        if can_view_members:
+            people = await member_repo.get_identities_for_users(
+                self.db,
+                organization_id=ctx.organization_id,
+                user_ids=[
+                    user_id
+                    for secret in secrets
+                    for user_id in (secret.created_by_user_id, secret.owner_user_id)
+                    if user_id
+                ],
+            )
         # How far each key reaches, in one grouped query rather than one per
         # row. A listing that only says "private" cannot distinguish a key
         # nobody else has from one five people were handed.
@@ -256,9 +245,9 @@ class OrganizationSecretService:
                     endpoints=secret.endpoints,
                     purpose=secret.purpose,
                     visibility=as_visibility(secret.visibility),
-                    owner_user_id=secret.owner_user_id,
+                    owner_user_id=secret.owner_user_id if can_view_members else None,
                     owner_email=owner.email,
-                    created_by_user_id=secret.created_by_user_id,
+                    created_by_user_id=secret.created_by_user_id if can_view_members else None,
                     created_by_email=author.email,
                     created_by_avatar_url=author.avatar_url,
                     shared_with=shared_counts.get(secret.id, 0),

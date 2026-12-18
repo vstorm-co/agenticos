@@ -242,6 +242,19 @@ it("shows data without promising unavailable account actions or inventing an acc
   expect(screen.getAllByLabelText("Not recorded")).toHaveLength(2);
 });
 
+it("distinguishes hidden identities from authors who left the organization", () => {
+  renderTable([
+    secret({ name: "Restricted", created_by_user_id: null, created_by_email: null }),
+    secret({
+      name: "Former member",
+      created_by_user_id: crypto.randomUUID(),
+      created_by_email: null,
+    }),
+  ]);
+  expect(screen.getByLabelText("Not recorded")).toHaveTextContent("—");
+  expect(screen.getByText("no longer here")).toBeInTheDocument();
+});
+
 it("uses its real columns while data loads", () => {
   const { rerender } = render(
     <VaultTable

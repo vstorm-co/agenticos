@@ -505,6 +505,10 @@ key. A Viewer with an edit grant gets those controls; a Builder with only read
 access to another person's private resource does not. Collection creation still
 uses the role's permission. The server checks access again on every write.
 
+The vault lists visible keys even when the caller lacks `members:view`.
+In that case the owner and creator IDs, email addresses and creator avatar
+are all `null`. The same rule applies to API keys with limited scopes.
+
 The agents, skills and kb listings also take `?shared_with_me=true`: only rows
 deliberately shared with the caller - org-visible or explicitly granted, and
 never their own. The narrowing applies whatever the role's scope, which needs

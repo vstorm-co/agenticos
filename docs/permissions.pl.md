@@ -1,5 +1,5 @@
 ---
-source_sha: "9fa6bfb27282"
+source_sha: "5fa007749a49"
 ---
 
 # Uprawnienia { #permissions }
@@ -523,6 +523,10 @@ Konsola używa tego efektywnego dostępu do edycji, usuwania, udostępniania i r
 kluczy. Viewer z grantem edycji dostaje kontrolki; Builder z samym odczytem cudzego
 prywatnego zasobu ich nie dostaje. Tworzenie nadal zależy od uprawnienia roli.
 Serwer ponownie sprawdza dostęp przy każdym zapisie.
+
+Bez `members:view` lista w sejfie nadal zawiera dostępne klucze. Identyfikatory
+i adresy e-mail właściciela i autora oraz awatar autora mają wtedy wartość
+`null`. Ta sama zasada dotyczy kluczy API z ograniczonym zakresem uprawnień.
 
 Listowania agentów, skilli i kb przyjmują też `?shared_with_me=true`: tylko
 wiersze celowo udostępnione wywołującemu — widoczne dla organizacji albo jawnie

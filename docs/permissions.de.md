@@ -1,5 +1,5 @@
 ---
-source_sha: "9fa6bfb27282"
+source_sha: "5fa007749a49"
 ---
 
 # Berechtigungen { #permissions }
@@ -559,6 +559,11 @@ Die Konsole verwendet diesen effektiven Zugriff zum Bearbeiten, Löschen, Teilen
 und Rotieren von Schlüsseln. Ein Viewer mit Edit-Grant erhält die Steuerelemente;
 ein Builder mit reinem Lesezugriff auf fremde private Ressourcen nicht. Erstellen
 folgt weiterhin der Rollenberechtigung. Der Server prüft jeden Schreibzugriff erneut.
+
+Auch ohne `members:view` zeigt der Tresor die zugänglichen Schlüssel an.
+Die IDs und E-Mail-Adressen von Eigentümer und Ersteller sowie der Avatar
+des Erstellers haben dann den Wert `null`. Das gilt auch für API-Schlüssel
+mit eingeschränkten Berechtigungen.
 
 Die Auflistungen für Agents, Skills und die kb nehmen außerdem
 `?shared_with_me=true` entgegen: nur Zeilen, die bewusst mit dem Aufrufer geteilt

@@ -1,5 +1,5 @@
 ---
-source_sha: "9fa6bfb27282"
+source_sha: "5fa007749a49"
 ---
 
 # Permisos { #permissions }
@@ -547,6 +547,11 @@ La consola usa ese acceso efectivo para editar, borrar, compartir y rotar claves
 Un Viewer con concesión de edición obtiene los controles; un Builder con solo
 lectura sobre un recurso privado ajeno no. Crear recursos sigue dependiendo del
 permiso del rol. El servidor vuelve a comprobar cada escritura.
+
+Sin `members:view`, la bóveda sigue mostrando las claves accesibles.
+Los identificadores y correos del propietario y del creador, así como el
+avatar del creador, tienen el valor `null`. La misma regla se aplica a
+las claves de API con permisos limitados.
 
 Los listados de agents, skills y kb aceptan además `?shared_with_me=true`: solo
 las filas compartidas deliberadamente con quien llama - visibles para la
