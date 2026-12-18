@@ -1,5 +1,5 @@
 ---
-source_sha: "7e697c2b1c26"
+source_sha: "7a35bec958c0"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -632,6 +632,10 @@ Tras elegir el agente de programación y una carpeta autorizada, **Modelo de pro
 Entre las fuentes activadas, los nombres coincidentes se resuelven por `.agents`, después `.claude` y luego `.codex`. Los contadores respetan la selección actual. El escritorio deduplica los enlaces a la misma carpeta de skill. Las instrucciones globales usan el archivo activado más reciente entre `~/.codex/AGENTS.md`, `~/.claude/AGENTS.md` y `~/.claude/CLAUDE.md`, incluidos enlaces simbólicos a Markdown.
 
 Después se leen `AGENTS.md` y `CLAUDE.md` de la carpeta aprobada. Antes de trabajar en una subcarpeta, el agente puede usar `load_local_instructions` para leer la jerarquía desde la raíz aprobada hasta ella. Los archivos específicos siguen a los de sus padres. El lector no sale de la carpeta aprobada ni sigue enlaces simbólicos del proyecto. Las instrucciones no amplían los permisos del run.
+
+Los archivos de instrucciones de una carpeta pueden pertenecer a un repositorio que escribió otra persona, así que llegan al agente como información sobre el repositorio, por debajo de tu petición. Bajo la carpeta elegida en **Work on**, activa **Instruction files here are mine** si los escribiste tú; el agente los seguirá entonces como tus propias instrucciones. La elección se guarda en la aplicación de escritorio junto al permiso de la carpeta, nunca en el repositorio, y empieza desactivada.
+
+Las carpetas de dependencias (`node_modules`, `vendor`, `third_party`, entornos virtuales), los submódulos de git y el acceso a todo el ordenador nunca cuentan como tuyos. Los archivos leídos después con `load_local_instructions` llegan al agente como salida de una herramienta en cualquier caso.
 
 El texto de skills e instrucciones cargado pasa por tu servidor al modelo configurado del agente. El selector controla ese contexto de AgenticOS; los coding agents locales conservan su propia configuración y búsqueda de instrucciones.
 

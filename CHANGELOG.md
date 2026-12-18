@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Security
+
+- A desktop chat now sends the working folder's `AGENTS.md` and `CLAUDE.md`
+  to the agent as information about the repository, below your own request,
+  unless you turn on **Instruction files here are mine** for that folder in
+  [Work on](docs/desktop.md#your-own-skills-and-instructions). Dependency
+  folders, submodules and whole-computer access never count as yours. (#4242)
+
 ## [1.127.0] - 2026-12-18
 
 ### Security

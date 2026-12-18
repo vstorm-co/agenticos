@@ -592,6 +592,8 @@ Among enabled sources, a name clash goes to `.agents`, then `.claude`, then `.co
 
 The approved working folder's `AGENTS.md` and `CLAUDE.md` follow the global instructions. Before entering a subfolder, the agent can call `load_local_instructions` to read the hierarchy from the approved root down to that directory. More specific files follow parent files. This reader never traverses above the approved folder or follows project symlinks. Instruction files cannot widen the run's permissions.
 
+A folder's instruction files may belong to a repository somebody else wrote, so they reach the agent as information about the repository, below your request. Under the chosen folder in **Work on**, turn on **Instruction files here are mine** when you wrote them; the agent then follows them as your own instructions. The choice is kept in the desktop app beside the folder grant, never in the repository, and starts off. Dependency folders (`node_modules`, `vendor`, `third_party`, virtual environments), git submodules and whole-computer access never count as yours. Files read later with `load_local_instructions` reach the agent as tool output either way.
+
 Loaded skill and instruction text travels through your server to the agent's configured model. The source switch controls this AgenticOS context; locally running coding agents retain their own configuration and instruction discovery.
 
 ## Diagnostics { #diagnostics }

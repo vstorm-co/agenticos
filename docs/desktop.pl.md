@@ -1,5 +1,5 @@
 ---
-source_sha: "7e697c2b1c26"
+source_sha: "7a35bec958c0"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -604,6 +604,8 @@ Po wybraniu agenta kodującego i zatwierdzonego folderu pola **Model kodujący**
 Wśród włączonych źródeł kolizję nazw rozstrzyga kolejność `.agents`, `.claude`, `.codex`. Liczniki uwzględniają bieżący wybór. Desktop deduplikuje linki do tego samego folderu skilla. Globalne instrukcje pochodzą z nowszego włączonego pliku `~/.codex/AGENTS.md`, `~/.claude/AGENTS.md` lub `~/.claude/CLAUDE.md`, także poprzez symlink do Markdowna.
 
 Po globalnych instrukcjach następują `AGENTS.md` i `CLAUDE.md` zatwierdzonego folderu. Przed pracą w podfolderze agent może wywołać `load_local_instructions`, aby odczytać hierarchię od zatwierdzonego katalogu do wskazanego miejsca. Bardziej szczegółowe pliki następują po nadrzędnych. Czytnik nie wychodzi ponad zatwierdzony folder i nie podąża za projektowymi symlinkami. Instrukcje nie rozszerzają uprawnień runu.
+
+Pliki instrukcji folderu mogą pochodzić z repozytorium, które napisał ktoś inny, więc trafiają do agenta jako informacja o repozytorium, poniżej Twojej prośby. Pod wybranym folderem w **Work on** włącz **Pliki instrukcji w tym folderze są moje**, jeśli to Twoje pliki; agent będzie ich wtedy przestrzegał jak Twoich własnych instrukcji. Wybór jest przechowywany w aplikacji desktopowej obok uprawnienia do folderu, nigdy w repozytorium, i domyślnie jest wyłączony. Foldery zależności (`node_modules`, `vendor`, `third_party`, środowiska wirtualne), submoduły git i dostęp do całego komputera nigdy nie są liczone jako Twoje. Pliki odczytane później przez `load_local_instructions` i tak trafiają do agenta jako wynik narzędzia.
 
 Odczytany tekst skilli i instrukcji trafia przez Twój serwer do skonfigurowanego modelu agenta. Przełącznik źródeł steruje tym kontekstem AgenticOS; lokalne coding agents zachowują własną konfigurację i wykrywanie instrukcji.
 

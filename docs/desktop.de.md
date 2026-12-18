@@ -1,5 +1,5 @@
 ---
-source_sha: "7e697c2b1c26"
+source_sha: "7a35bec958c0"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -642,6 +642,8 @@ Nach Auswahl des Coding-Agenten und eines freigegebenen Ordners zeigen **Coding-
 Unter aktivierten Quellen gewinnt bei gleichen Namen `.agents`, dann `.claude`, dann `.codex`. Zähler berücksichtigen die aktuelle Auswahl. Links auf denselben Skill-Ordner werden beim Lesen dedupliziert. Globale Anweisungen stammen aus der neueren aktivierten Datei `~/.codex/AGENTS.md`, `~/.claude/AGENTS.md` oder `~/.claude/CLAUDE.md`, einschließlich Markdown-Symlinks.
 
 Danach folgen `AGENTS.md` und `CLAUDE.md` des freigegebenen Arbeitsordners. Vor Arbeiten in einem Unterordner kann der Agent mit `load_local_instructions` die Hierarchie von der freigegebenen Wurzel bis dorthin lesen. Spezifischere Dateien folgen den übergeordneten. Der Leser verlässt die Freigabe nicht und folgt keinen Projekt-Symlinks. Anweisungen erweitern keine Run-Berechtigungen.
+
+Die Anweisungsdateien eines Ordners können zu einem Repository gehören, das jemand anderes geschrieben hat. Deshalb erreichen sie den Agent als Information über das Repository, unterhalb deiner Anfrage. Schalte unter dem gewählten Ordner in **Work on** die Option **Die Anweisungsdateien hier stammen von mir** ein, wenn du sie geschrieben hast; der Agent folgt ihnen dann als deinen eigenen Anweisungen. Die Wahl liegt in der Desktop-App neben der Ordnerfreigabe, nie im Repository, und ist anfangs aus. Abhängigkeitsordner (`node_modules`, `vendor`, `third_party`, virtuelle Umgebungen), Git-Submodule und der Zugriff auf den ganzen Computer zählen nie als deine. Dateien, die später mit `load_local_instructions` gelesen werden, erreichen den Agent in jedem Fall als Tool-Ausgabe.
 
 Geladene Skill- und Anweisungstexte gelangen über deinen Server zum konfigurierten Modell des Agents. Die Quellenauswahl steuert diesen AgenticOS-Kontext; lokal laufende Coding agents behalten ihre eigene Konfiguration und Anweisungssuche.
 
