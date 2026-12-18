@@ -300,6 +300,7 @@ class PrincipalService:
                 raise AuthenticationError(message=KEY_GONE) from None
             # Key facts stay; job execution refuses the live bypass (F-107).
             return replace(ctx, subject_is_publisher_fallback=True, execution=Execution.JOB.value)
+        # A queued session uses the current membership without the live admin bypass (F-646).
         membership = (
             None
             if user_id is None

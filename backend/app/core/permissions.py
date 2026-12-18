@@ -693,17 +693,13 @@ class AuthContext:
     exists so a person store can refuse to attribute a stranger's note to the
     owner rather than leak it into the owner's store (#788).
 
-    Invariant: set in exactly three places. `PrincipalService.for_public_surface` sets it `True` -
-    the constructor that runs a turn as someone other than the asker, a member -
-    `PrincipalService.for_trigger_fire` sets it for a fire, where `user_id` is
-    the trigger's creator as an authority rather than a person at the keyboard,
-    unless the creator let the trigger act as them (`fired_as_creator`), and
-    `PrincipalService.for_agent_identity` sets it `True` for a run that is the agent itself, where
-    there is no `user_id` at all. Any future stand-in constructor must set it
-    too, or a person-store write silently lands in the owner's store as if it
-    were the visitor's. `test_publisher_standing.py` pins the assignment sites
-    by grep, the way `AuthContext.anonymous` is the base of every subject-less
-    context.
+    The full list of assignment sites is pinned by
+    `tests/integration/test_publisher_standing.py::test_only_named_principals_set_the_fallback_flag`.
+    Public surfaces stand in for visitors, queued jobs for their submitter and
+    agent identities for the agent itself. Unattended triggers use the creator
+    as authority unless the creator explicitly opted in to personal execution.
+    Trigger readiness checks preserve that decision. Scheduled evaluations
+    run under the suite owner's authority without a person present.
     """
 
     fired_as_creator: Literal["schedule", "event"] | None = None

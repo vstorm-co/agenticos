@@ -1,5 +1,5 @@
 ---
-source_sha: "aa64c42c9261"
+source_sha: "4e919e0f0bf3"
 ---
 
 # Permisos { #permissions }
@@ -64,15 +64,17 @@ efectos:
    cada entrada del catálogo de permisos se resuelve contra una sola
    organización, y ninguna puede expresar "cada organización"
    ([Governance](governance.md#alerts)).
-2. **Un bypass en `AuthContext.permissions`**, que devuelve todos los permisos
-   con `Scope.ALL` - en todas las organizaciones de las que es miembro. No llega
-   a una en la que no tiene membresía: la organización activa se resuelve antes
-   de leer ningún permiso, y eso rechaza a quien no es miembro, incluido un app
-   admin.
+2. **Acceso administrativo en una sesión activa.** `PrincipalService` comprueba
+   el contexto de ejecución y la credencial. En una sesión o conexión WebSocket
+   activa, el administrador puede actuar en toda la instalación donde la ruta lo
+   admita. Una clave API requiere además `deployment:admin` y sigue limitada a los
+   ámbitos concedidos. Se mantienen los requisitos de acceso a la organización
+   y las comprobaciones de propiedad.
 
-El bypass es deliberado y el docstring dice por qué: una persona así administra
-el despliegue y ya tiene acceso a la base de datos, así que fingir lo contrario
-sería teatro de seguridad. Lo que la sujeta es el registro de auditoría.
+Las tareas en cola, los flujos de trabajo, las ejecuciones periódicas y los
+mensajes de canales vinculados usan el rol actual del miembro. No heredan acceso
+administrativo de una sesión anterior. La marca de la cuenta sigue disponible
+para la auditoría. La decisión corresponde a `app.services.authz.policies.app_admin_bypass`.
 
 ```bash
 # Grant, or revoke with --revoke.

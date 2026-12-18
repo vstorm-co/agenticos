@@ -28,6 +28,16 @@ def upgrade() -> None:
         "sync_sources",
         sa.Column("created_by_user_id", sa.UUID(), nullable=True),
     )
+    op.add_column(
+        "sync_sources",
+        sa.Column(
+            "legacy_account_binding", sa.Boolean(), nullable=False, server_default=sa.false()
+        ),
+    )
+    op.execute(
+        "UPDATE sync_sources SET legacy_account_binding = true "
+        "WHERE config ->> 'connection_id' IS NOT NULL"
+    )
     op.create_foreign_key(
         op.f("sync_sources_created_by_user_id_fkey"),
         "sync_sources",
@@ -42,4 +52,5 @@ def downgrade() -> None:
     op.drop_constraint(
         op.f("sync_sources_created_by_user_id_fkey"), "sync_sources", type_="foreignkey"
     )
+    op.drop_column("sync_sources", "legacy_account_binding")
     op.drop_column("sync_sources", "created_by_user_id")

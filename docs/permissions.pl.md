@@ -1,5 +1,5 @@
 ---
-source_sha: "aa64c42c9261"
+source_sha: "4e919e0f0bf3"
 ---
 
 # Uprawnienia { #permissions }
@@ -61,16 +61,16 @@ Boolean na użytkowniku, całkowicie poza organizacjami. Dwa skutki:
    Announcements stoją tutaj, a nie za `Perm`, bo każdy wpis w katalogu
    uprawnień rozwiązuje się względem jednej organizacji, a żaden z nich nie
    umie wyrazić „każdej organizacji” ([Governance](governance.md#alerts)).
-2. **Obejście w `AuthContext.permissions`**, które zwraca każde uprawnienie na
-   `Scope.ALL` — w każdej organizacji, której taka osoba jest członkiem. Nie
-   sięga do organizacji, w której nie ma ona członkostwa: aktywna organizacja jest
-   ustalana, zanim zostanie odczytane jakiekolwiek uprawnienie, a to odmawia
-   każdemu, kto nie jest członkiem — także app adminowi.
+2. **Dostęp administratora na żywo.** `PrincipalService` sprawdza kontekst
+   wykonania i dane uwierzytelniające. Administrator korzystający z sesji lub
+   połączenia WebSocket może działać w całym wdrożeniu tam, gdzie zezwala na to
+   endpoint. Klucz API dodatkowo wymaga `deployment:admin` i zachowuje nadane
+   zakresy. Nadal obowiązują warunki dostępu do organizacji oraz własności.
 
-Obejście jest celowe, a docstring mówi dlaczego: taka osoba administruje
-wdrożeniem i tak czy inaczej ma dostęp do bazy danych, więc udawanie czegoś
-innego byłoby teatrem bezpieczeństwa. Tym, co ją z tego rozlicza, jest log
-audytowy.
+Zadania z kolejki, workflow, cykliczne uruchomienia i wiadomości z połączonych
+kanałów korzystają z bieżącej roli członka. Nie dziedziczą uprawnień
+administracyjnych z poprzedniej sesji. Flaga konta pozostaje dostępna do audytu.
+Decyzję podejmuje `app.services.authz.policies.app_admin_bypass`.
 
 ```bash
 # Grant, or revoke with --revoke.

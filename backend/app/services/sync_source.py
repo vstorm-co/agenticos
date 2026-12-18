@@ -784,6 +784,7 @@ class SyncSourceService:
         # F-971: whoever rebinds the account or credential is who later syncs act as.
         if "config" in updates or "secret_id" in updates:
             updates["created_by_user_id"] = ctx.user_id
+            updates["legacy_account_binding"] = False
         if "collection_name" in updates:
             await self._repoint(existing, updates, knowledge_base, ctx)
 

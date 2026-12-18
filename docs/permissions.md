@@ -57,14 +57,16 @@ A boolean on the user, entirely outside organizations. Two effects:
    `Perm` because every entry in the permission catalog resolves against one
    organization, and none of them can express "every organization"
    ([Governance](governance.md#alerts)).
-2. **A bypass in `AuthContext.permissions`**, which returns every permission at
-   `Scope.ALL` - in every organization they are a member of. It does not reach
-   one where they hold no membership: the active organization is resolved before
-   any permission is read, and that refuses a non-member, an app admin included.
+2. **Live administrative access.** `PrincipalService` checks the execution
+   context and credential. An administrator using a session or live socket can
+   act across the deployment where the route admits them. An API key also needs
+   `deployment:admin` and remains limited to its issued scopes. Organization
+   admission and ownership checks still apply.
 
-The bypass is deliberate and the docstring says why: such a person administers
-the deployment and already has database access, so pretending otherwise would be
-security theatre. What holds them to it is the audit log.
+Queued jobs, workflows, recurring runs and linked channel messages use the
+member's current role. They cannot inherit administrative access from a past
+session. The account flag remains available for auditing. The decision lives
+in `app.services.authz.policies.app_admin_bypass`.
 
 ```bash
 # Grant, or revoke with --revoke.

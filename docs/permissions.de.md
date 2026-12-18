@@ -1,5 +1,5 @@
 ---
-source_sha: "aa64c42c9261"
+source_sha: "4e919e0f0bf3"
 ---
 
 # Berechtigungen { #permissions }
@@ -65,16 +65,17 @@ Ein Boolean am Nutzer, gänzlich außerhalb von Organisationen. Zwei Wirkungen:
    `Perm`, weil jeder Eintrag im Berechtigungskatalog sich gegen eine
    Organisation auflöst und keiner von ihnen "jede Organisation" ausdrücken
    kann ([Governance](governance.md#alerts)).
-2. **Eine Umgehung in `AuthContext.permissions`**, die jede Berechtigung auf
-   `Scope.ALL` zurückgibt - in jeder Organisation, in der die Person Mitglied ist.
-   Eine Organisation, in der sie keine Mitgliedschaft hat, erreicht sie nicht: Die
-   aktive Organisation wird aufgelöst, bevor irgendeine Berechtigung gelesen wird,
-   und diese Auflösung weist ein Nicht-Mitglied ab, einen App-Admin eingeschlossen.
+2. **Administrativer Zugriff in einer aktiven Sitzung.** `PrincipalService`
+   prüft den Ausführungskontext und den Anmeldenachweis. Administratoren können
+   in einer Sitzung oder über eine aktive WebSocket-Verbindung dort auf die
+   gesamte Installation zugreifen, wo die Route dies zulässt. Ein API-Schlüssel
+   benötigt zusätzlich `deployment:admin` und bleibt auf seine Bereiche
+   beschränkt. Zugang zur Organisation und Eigentum werden weiterhin geprüft.
 
-Die Umgehung ist Absicht, und der Docstring sagt warum: Eine solche Person
-verwaltet das Deployment und hat ohnehin Datenbankzugriff, sodass etwas anderes
-zu behaupten Sicherheitstheater wäre. Was sie in die Pflicht nimmt, ist das
-Audit-Protokoll.
+Aufträge in der Warteschlange, Workflows, wiederkehrende Läufe und Nachrichten
+aus verknüpften Kanälen verwenden die aktuelle Mitgliedsrolle. Sie übernehmen
+keine Administratorrechte aus einer früheren Sitzung. Das Kontomerkmal steht für
+das Audit zur Verfügung. `app.services.authz.policies.app_admin_bypass` entscheidet.
 
 ```bash
 # Grant, or revoke with --revoke.
