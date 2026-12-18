@@ -31,6 +31,14 @@ def test_admin_cannot_touch_peer_admin() -> None:
     )
 
 
+def test_a_role_change_cannot_demote_an_owner() -> None:
+    assert not may_assign_role(
+        requester_role=OrgRoleName.OWNER.value,
+        target_role=OrgRoleName.OWNER.value,
+        new_role=OrgRoleName.MEMBER.value,
+    )
+
+
 def test_owner_leave_needs_transfer_when_others_remain() -> None:
     assert not may_leave(role=OrgRoleName.OWNER.value, member_count=2)
     assert may_leave(role=OrgRoleName.OWNER.value, member_count=1)

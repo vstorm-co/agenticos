@@ -64,6 +64,10 @@ def test_may_confirm_page_data_owner_or_edit_all() -> None:
     )
 
 
+def test_explicit_impersonation_prevents_personal_consent() -> None:
+    assert not policy.as_themselves(_ctx(), impersonator_id=_OTHER)
+
+
 def test_auth_context_thin_wrappers() -> None:
     ctx = _ctx(api_key_id=uuid4(), key_scopes=frozenset({Perm.PERSONAL_CONSENT}))
     assert policy.in_person_for(ctx)

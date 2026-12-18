@@ -84,7 +84,3 @@ def may_invite(
         return False
     assert requester_role is not None
     return outranks_role(requester_role, offered_role, offered_perms)
-
-
-def assignable_for(requester_role: str) -> frozenset[str]:
-    return frozenset(assignable_roles(requester_role))

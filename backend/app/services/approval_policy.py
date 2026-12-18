@@ -101,14 +101,6 @@ def described_for_call(
     )
 
 
-def _own_run(ctx: AuthContext, run_user_id: UUID | None) -> bool:
-    return own_run(
-        user_id=ctx.user_id,
-        person_id=run_user_id,
-        credential_is_key=ctx.api_key_id is not None,
-    )
-
-
 def described_for(ctx: AuthContext, person_id: UUID | None, *, platform_call: bool) -> bool:
     """Whether `ctx` may read the stored description of a parked call.
 

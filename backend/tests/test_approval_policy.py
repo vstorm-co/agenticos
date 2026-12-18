@@ -7,7 +7,9 @@ import pytest
 
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.services.approval_policy import (
+    can_remember_in_run,
     can_remember_run,
+    described_for,
     may_approve,
     may_decide,
     may_decide_workflow_step,
@@ -138,6 +140,46 @@ async def test_impersonator_cannot_answer_as_the_person() -> None:
     assert not (await engine.authorize(principal, Action.APPROVALS_REJECT, target)).allowed
 
 
+@pytest.mark.parametrize(
+    ("impersonator", "allowed"), [(None, True), (_OTHER, False)], ids=["own", "impersonated"]
+)
+def test_only_the_person_can_answer_and_remember_a_personal_call(
+    impersonator: UUID | None, allowed: bool
+) -> None:
+    ctx = _ctx()
+    assert (
+        may_approve(
+            ctx,
+            tool_id="share_memory",
+            always_asks=True,
+            platform_call=True,
+            person_id=_PERSON,
+            content_hidden=False,
+            impersonator_id=impersonator,
+        )
+        is allowed
+    )
+    assert (
+        can_remember_in_run(
+            ctx,
+            run_user_id=_PERSON,
+            run_surface="web",
+            parent_run_id=None,
+            conversation_id=uuid4(),
+            agent_version_id=uuid4(),
+            test_spec=None,
+            impersonator_id=impersonator,
+        )
+        is allowed
+    )
+
+
+def test_a_key_or_other_person_cannot_read_the_platform_call_description() -> None:
+    assert described_for(_ctx(), _PERSON, platform_call=True)
+    assert not described_for(_ctx(api_key_id=uuid4()), _PERSON, platform_call=True)
+    assert not described_for(_ctx(user_id=_OTHER), _PERSON, platform_call=True)
+
+
 async def test_hidden_content_blocks_approve_but_not_reject() -> None:
     ctx = _ctx(role=OrgRoleName.OPERATOR.value)
     assert may_decide(ctx, always_asks=True, platform_call=False, person_id=_OTHER)
@@ -173,6 +215,14 @@ async def test_deployment_change_needs_app_admin() -> None:
         tool_id="agenticos_change_deployment",
         always_asks=False,
         platform_call=False,
+    )
+    assert not may_approve(
+        _ctx(role=OrgRoleName.OPERATOR.value),
+        tool_id="agenticos_change_deployment",
+        always_asks=False,
+        platform_call=False,
+        person_id=_PERSON,
+        content_hidden=False,
     )
     operator = _principal(role=OrgRoleName.OPERATOR.value)
     admin = _principal(role=OrgRoleName.OPERATOR.value, app_admin=True)
