@@ -101,9 +101,16 @@ scope to reach. It is separate from `edit` because a grant widens `edit` on one
 row, and a share must never become the authority to add new rows. Every built-in
 role holds `<resource>:create` exactly where it holds `<resource>:edit` at some
 scope, so an Operator holds `projects:create` and no other. MCP connections are
-the exception: `mcp:manage` covers adding one. Saving a chat visual as a page
-checks `artifacts:create`; a page an agent publishes during a run is created by
-the run and is not checked against it. API keys and OAuth grants issued
+the exception: `mcp:manage` covers adding one.
+
+Saving a chat visual as a page requires `artifacts:create`. When an agent with
+Apps enabled publishes a new page for a member, the service checks the current
+membership before creating the page. A custom role needs `artifacts:create`.
+Built-in roles keep their existing ability to publish through an authorized
+run, including Operators. Updating an existing page still requires ownership
+or edit access.
+
+API keys and OAuth grants issued
 before the split gained the create permission for each `edit` they held
 (`0494_create_permissions.py`).
 

@@ -23,8 +23,11 @@ api_keys:create   api_keys:view    api_keys:revoke
 *adds* a row on it, never on `<resource>:edit`: a grant widens `edit` on one row
 and must not become the authority to make new ones. Every built-in role holds
 `create` exactly where it holds the matching `edit` at some scope;
-`tests/test_permissions.py` holds that invariant. MCP connections are the one
-exception - `mcp:manage` covers adding one.
+`tests/test_permissions.py` holds that invariant. Adding an MCP connection requires
+`mcp:manage`. Saving a chat visual requires `artifacts:create`. An agent
+publishing a new app for a member checks `can_create_run_artifact` before
+inserting the page. Custom roles need `artifacts:create`. Built-in roles retain
+the ability to publish through an authorized run.
 
 **Resource** — carries a `Scope`, answering *which* rows.
 

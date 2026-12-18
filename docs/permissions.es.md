@@ -1,5 +1,5 @@
 ---
-source_sha: "e273e77aa2ce"
+source_sha: "b9cce421ad92"
 ---
 
 # Permisos { #permissions }
@@ -113,9 +113,16 @@ amplía `edit` sobre una fila, y compartir nunca debe convertirse en la autorida
 para añadir filas nuevas. Cada rol integrado tiene `<resource>:create` justo donde
 tiene `<resource>:edit` en algún alcance, así que un Operator solo tiene
 `projects:create`. Las conexiones MCP son la excepción: `mcp:manage` cubre añadir
-una. Guardar una visualización del chat como página comprueba `artifacts:create`;
-una página que un agente publica durante un run la crea el run y no se comprueba
-contra él. Las claves de API y los grants OAuth emitidos antes de la separación
+una.
+
+Guardar una visualización del chat como página requiere `artifacts:create`. Cuando
+un agente con Apps habilitadas publica una página nueva en nombre de un miembro,
+el servicio comprueba su pertenencia actual a la organización. Un rol personalizado
+necesita `artifacts:create`. Los roles integrados, incluido Operator, conservan la
+posibilidad de publicar mediante un run autorizado. Solo el propietario y las
+personas con permiso de edición pueden modificar una página existente.
+
+Las claves de API y los grants OAuth emitidos antes de la separación
 recibieron el permiso create de cada `edit` que tenían
 (`0494_create_permissions.py`).
 

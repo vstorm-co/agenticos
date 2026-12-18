@@ -12,6 +12,7 @@ import logging
 import re
 import uuid
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -21,8 +22,8 @@ import jwt
 import pytest
 from sqlalchemy.exc import DBAPIError
 
-from app.core.exceptions import DatabaseError, NotFoundError, RateLimitError
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.exceptions import AuthorizationError, DatabaseError, NotFoundError, RateLimitError
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.core.security import create_artifact_view_token, verify_special_token
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion
 from app.db.models.resource_grant import Visibility
@@ -274,6 +275,101 @@ class TestPublishWrapper:
             )
 
 
+class TestFirstPublicationPermission:
+    @pytest.mark.security
+    @pytest.mark.parametrize("departed", [False, True])
+    async def test_no_insert_for_an_edit_only_or_departed_run_member(
+        self, monkeypatch: pytest.MonkeyPatch, departed: bool
+    ) -> None:
+        ctx = AuthContext(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            role=CUSTOM_ROLE,
+            custom_role_id=uuid.uuid4(),
+            role_perms=((Perm.AGENTS_RUN, Scope.ALL), (Perm.ARTIFACTS_EDIT, Scope.OWN)),
+        )
+        current = AsyncMock(return_value=None if departed else ctx)
+        monkeypatch.setattr(PrincipalService, "for_member", current)
+        monkeypatch.setattr(artifacts.artifact_repo, "get_for_update", AsyncMock(return_value=None))
+        insert = AsyncMock(side_effect=AssertionError("An unauthorized page reached insertion"))
+        monkeypatch.setattr(artifacts.artifact_repo, "create", insert)
+
+        with pytest.raises(AuthorizationError, match="artifacts:create"):
+            await artifacts.publish_with(
+                MagicMock(),
+                organization_id=ctx.organization_id,
+                agent_id=uuid.uuid4(),
+                owner_user_id=ctx.user_id,
+                run_id=None,
+                run_person=ctx.user_id,
+                name="weekly-report",
+                title=None,
+                media_type=ArtifactMediaType.HTML,
+                data=b"<p>report</p>",
+            )
+        current.assert_awaited_once_with(organization_id=ctx.organization_id, user_id=ctx.user_id)
+        insert.assert_not_awaited()
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("role", [*OrgRoleName, CUSTOM_ROLE])
+    async def test_authorized_runs_keep_builtin_publication_and_honor_custom_creation(
+        self, monkeypatch: pytest.MonkeyPatch, role: str
+    ) -> None:
+        member = _ctx(role)
+        if role == CUSTOM_ROLE:
+            member = replace(
+                member,
+                custom_role_id=uuid.uuid4(),
+                role_perms=((Perm.ARTIFACTS_CREATE, Scope.ALL),),
+            )
+        page = _artifact(member)
+        monkeypatch.setattr(PrincipalService, "for_member", AsyncMock(return_value=member))
+        monkeypatch.setattr(artifacts.artifact_repo, "get_for_update", AsyncMock(return_value=None))
+        insert = AsyncMock(return_value=page)
+        monkeypatch.setattr(artifacts.artifact_repo, "create", insert)
+
+        found, created = await artifacts._locked_artifact(
+            MagicMock(),
+            organization_id=member.organization_id,
+            agent_id=uuid.uuid4(),
+            environment_id=None,
+            owner_user_id=member.user_id,
+            run_person=member.user_id,
+            name=page.name,
+            title=page.title,
+        )
+        assert (found, created) == (page, True)
+        insert.assert_awaited_once()
+
+    @pytest.mark.security
+    async def test_an_existing_page_still_goes_to_the_edit_check(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        editor = _ctx(CUSTOM_ROLE)
+        page = _artifact(_ctx(org_id=editor.organization_id))
+        monkeypatch.setattr(artifacts.artifact_repo, "get_for_update", AsyncMock(return_value=page))
+        may = AsyncMock(return_value=False)
+        monkeypatch.setattr(artifacts, "_may", may)
+        read = AsyncMock()
+        monkeypatch.setattr(PrincipalService, "for_member", read)
+        db = MagicMock()
+        with pytest.raises(AuthorizationError, match="not one this run may change"):
+            await artifacts.publish_with(
+                db,
+                organization_id=editor.organization_id,
+                agent_id=uuid.uuid4(),
+                owner_user_id=editor.user_id,
+                run_id=None,
+                run_person=editor.user_id,
+                name=page.name,
+                title=page.title,
+                media_type=ArtifactMediaType.HTML,
+                data=b"<p>report</p>",
+            )
+        may.assert_awaited_once_with(db, page, editor.user_id, Perm.ARTIFACTS_EDIT)
+        read.assert_not_awaited()
+
+
 class TestTheRaceForAFirstPublication:
     async def test_the_loser_of_a_create_race_takes_the_winner_s_row(self) -> None:
         from sqlalchemy.exc import IntegrityError
@@ -301,6 +397,7 @@ class TestTheRaceForAFirstPublication:
                 agent_id=uuid.uuid4(),
                 environment_id=None,
                 owner_user_id=ctx.user_id,
+                run_person=None,
                 name="r",
                 title="R",
             )
@@ -328,6 +425,7 @@ class TestTheRaceForAFirstPublication:
                 agent_id=uuid.uuid4(),
                 environment_id=None,
                 owner_user_id=None,
+                run_person=None,
                 name="r",
                 title="R",
             )

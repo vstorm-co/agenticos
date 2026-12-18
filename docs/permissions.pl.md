@@ -1,5 +1,5 @@
 ---
-source_sha: "e273e77aa2ce"
+source_sha: "b9cce421ad92"
 ---
 
 # Uprawnienia { #permissions }
@@ -108,8 +108,14 @@ poszerza `edit` na jednym wierszu, a udostępnienie nigdy nie może dawać prawa
 dodawania nowych. Każda wbudowana rola ma `<resource>:create` dokładnie tam, gdzie
 ma `<resource>:edit` w jakimkolwiek zakresie, więc Operator ma tylko
 `projects:create`. Wyjątkiem są połączenia MCP: dodanie ich obejmuje `mcp:manage`.
-Zapisanie wizualizacji z czatu jako strony sprawdza `artifacts:create`; strony,
-którą agent publikuje w trakcie runu, tworzy run i tego uprawnienia nie sprawdza.
+
+Zapisanie wizualizacji z czatu jako strony wymaga `artifacts:create`. Gdy agent
+z włączonymi aplikacjami publikuje nową stronę w imieniu członka organizacji,
+usługa sprawdza jego aktualne członkostwo. Rola własna wymaga wtedy
+`artifacts:create`. Role wbudowane, w tym Operator, zachowują możliwość publikacji
+przez agenta, którego mogą uruchomić. Istniejącą stronę nadal może zmienić jej
+właściciel lub osoba z prawem do edycji.
+
 Klucze API i granty OAuth wydane przed tym podziałem dostały uprawnienie create dla
 każdego `edit`, który miały (`0494_create_permissions.py`).
 

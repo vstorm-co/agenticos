@@ -204,6 +204,7 @@ from app.services.artifact_requests import (
     widens,
 )
 from app.services.authz import PrincipalService
+from app.services.authz.policies import can_create_run_artifact
 from app.services.file_storage import delete_files_best_effort, get_file_storage
 from app.services.notifications import NotificationService
 from app.services.project import ProjectService, project_path
@@ -1038,8 +1039,9 @@ async def publish_with(
         agent_ids: The subagents the agent's spec names: the agents an action may run.
 
     Raises:
-        AuthorizationError: The name belongs to an artifact this run's person
-            may not edit, the page is archived, or the page reads live data or
+        AuthorizationError: The member cannot create a new page through this run,
+            the name belongs to an artifact the member may not edit, the page
+            is archived, or the page reads live data or
             starts workflows and no member is behind the run (:data:`LIVE_PAGE`,
             :data:`~app.services.artifact_actions.LIVE_ACTIONS`). The message is
             written for the model.
@@ -1059,6 +1061,7 @@ async def publish_with(
         agent_id=agent_id,
         environment_id=environment_id,
         owner_user_id=owner_user_id,
+        run_person=run_person,
         name=name,
         title=title or name,
     )
@@ -1879,6 +1882,7 @@ async def _locked_artifact(
     agent_id: UUID,
     environment_id: UUID | None,
     owner_user_id: UUID | None,
+    run_person: UUID | None,
     name: str,
     title: str,
 ) -> tuple[Artifact, bool]:
@@ -1896,6 +1900,15 @@ async def _locked_artifact(
     )
     if existing is not None:
         return existing, False
+    if run_person is not None:
+        member = await PrincipalService(db).for_member(
+            organization_id=organization_id, user_id=run_person
+        )
+        if not can_create_run_artifact(member):
+            raise AuthorizationError(
+                message="Creating an app through this run requires artifacts:create.",
+                details={"permission": Perm.ARTIFACTS_CREATE.value},
+            )
     try:
         async with db.begin_nested():
             created = await artifact_repo.create(

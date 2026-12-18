@@ -1,5 +1,5 @@
 ---
-source_sha: "e273e77aa2ce"
+source_sha: "b9cce421ad92"
 ---
 
 # Berechtigungen { #permissions }
@@ -113,9 +113,16 @@ Grant `edit` auf einer Zeile erweitert und eine Freigabe nie zum Recht werden da
 neue Zeilen anzulegen. Jede eingebaute Rolle hält `<resource>:create` genau dort,
 wo sie `<resource>:edit` in irgendeinem Scope hält; ein Operator hält deshalb nur
 `projects:create`. Die Ausnahme sind MCP-Verbindungen: `mcp:manage` deckt das
-Hinzufügen ab. Eine Chat-Visualisierung als Seite zu speichern prüft
-`artifacts:create`; eine Seite, die ein Agent während eines Runs veröffentlicht,
-legt der Run an, und sie wird nicht dagegen geprüft. API-Schlüssel und OAuth-Grants, die vor der Trennung ausgestellt
+Hinzufügen ab.
+
+Wer eine Chat-Visualisierung als Seite speichert, braucht `artifacts:create`.
+Wenn ein Agent mit aktivierten Apps eine neue Seite für ein Mitglied veröffentlicht,
+prüft der Dienst dessen aktuelle Mitgliedschaft. Eine benutzerdefinierte Rolle
+braucht dafür `artifacts:create`. Integrierte Rollen wie Operator können wie bisher
+über einen autorisierten Run veröffentlichen. Bestehende Seiten dürfen weiterhin
+nur ihre Eigentümer und Personen mit Bearbeitungsrecht ändern.
+
+API-Schlüssel und OAuth-Grants, die vor der Trennung ausgestellt
 wurden, haben zu jedem `edit` die passende create-Berechtigung erhalten
 (`0494_create_permissions.py`).
 
