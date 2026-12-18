@@ -34,7 +34,7 @@ from app.core.exceptions import (
     NotFoundError,
     ValidationError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.agent_run import PartialReason, RunStatus, RunSurface
 from app.schemas.agent_trigger import TriggerAttemptRead, TriggerCreate, TriggerRead, TriggerUpdate
 from app.services.agent_trigger import (
@@ -5424,7 +5424,7 @@ class TestASharedMailbox:
             event_config=config or None,
         )
 
-    async def _create(self, role: str, data: TriggerCreate) -> AsyncMock:
+    async def _create(self, role: str | AuthContext, data: TriggerCreate) -> AsyncMock:
         agent = _agent()
         service = _service(agent)
         service.connections.get_org_portal_connection.return_value.portal_key = data.portal_key
@@ -5442,7 +5442,9 @@ class TestASharedMailbox:
                     conversation_id=uuid.uuid4(),
                 )
             )
-            await service.create(_ctx(role), agent.id, data)
+            await service.create(
+                role if isinstance(role, AuthContext) else _ctx(role), agent.id, data
+            )
         return repo.create
 
     @pytest.mark.security
@@ -5450,6 +5452,19 @@ class TestASharedMailbox:
         with pytest.raises(AuthorizationError) as refused:
             await self._create(OrgRoleName.OPERATOR, self._outlook_preset(mailbox="ceo@corp.test"))
         assert refused.value.details["fields"][0]["field"] == "event_config.mailbox"
+
+    @pytest.mark.security
+    async def test_own_scope_cannot_choose_a_shared_mailbox(self) -> None:
+        ctx = AuthContext(
+            user_id=_CALLER,
+            organization_id=_ORG,
+            role=CUSTOM_ROLE,
+            role_perms=((Perm.AGENTS_RUN, Scope.ALL), (Perm.MCP_MANAGE, Scope.OWN)),
+        )
+        with pytest.raises(AuthorizationError) as refused:
+            await self._create(ctx, self._outlook_preset(mailbox="ops@example.org"))
+        assert refused.value.details["fields"][0]["field"] == "event_config.mailbox"
+        (await self._create(ctx, self._outlook_preset())).assert_awaited_once()
 
     async def test_the_connected_accounts_own_mailbox_needs_nothing_more(self):
         created = await self._create(OrgRoleName.OPERATOR, self._outlook_preset())

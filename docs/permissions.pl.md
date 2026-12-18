@@ -1,5 +1,5 @@
 ---
-source_sha: "32b0570fe3ba"
+source_sha: "b6f6e2282936"
 ---
 
 # Uprawnienia { #permissions }
@@ -205,6 +205,8 @@ nadal użyć serwera dostępnego dla całej organizacji. Samo użycie serwera ni
 daje prawa do zmiany jego konfiguracji.
 
 Utworzenie, edycja lub wycofanie szablonu serwera osobistego zmienia galerię całej organizacji. Te operacje wymagają uprawnienia `mcp:manage` z zakresem co najmniej `SHARED`. Grant na pojedyncze połączenie nie obejmuje jego szablonu.
+
+Ten sam zakres jest potrzebny, by podłączyć lub zmienić konto portalu organizacji, ustawić częstotliwość odczytu poczty, wskazać udostępnioną skrzynkę Outlooka lub witrynę SharePoint albo zmienić wiadomość w przepływie pracy. Rutyny i przepływy sprawdzają dostęp ponownie przed uruchomieniem. Odczyt własnej skrzynki lub dysku OneDrive podłączonego konta nadal działa bez tego uprawnienia.
 
 ### Scope { #scope }
 

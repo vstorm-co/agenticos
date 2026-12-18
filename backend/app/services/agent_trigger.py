@@ -162,6 +162,7 @@ from app.services.routine_sources import (
     RoutineSourceService,
     RoutineSourcesRequired,
     activation_intent,
+    guard_portal_target,
     read_policy,
 )
 from app.services.spend import month_start
@@ -418,47 +419,6 @@ def _extended_reach(trigger: AgentTrigger, changes: dict[str, Any]) -> list[str]
         for field in ("max_failures", "monthly_budget_usd")
         if field in changes and _later(changes[field], getattr(trigger, field))
     ]
-
-
-def _guard_shared_mailbox(
-    ctx: AuthContext,
-    event_source: str | None,
-    config: dict[str, Any],
-    *,
-    before: dict[str, Any] | None,
-) -> None:
-    """Refuse pointing an Outlook trigger at a shared mailbox without `mcp:manage`.
-
-    The organization's Outlook grant reads with `Mail.Read.Shared`: every shared
-    mailbox the account that consented can open, not only its own. Naming one is
-    therefore spending that account's reach, and the trigger's runs put the mail in
-    a log its creator reads - so it takes the permission that connected the account
-    in the first place (Codex on #2195). A trigger left on the account's own
-    mailbox, or one whose mailbox an edit leaves as it was, needs nothing more.
-
-    Raises:
-        AuthorizationError: A new or changed `mailbox` from a caller without
-            `mcp:manage`.
-    """
-    if event_source == EventSource.MICROSOFT_FILES.value:
-        site = str(config.get("site_url") or "").strip().rstrip("/").casefold()
-        previous = str((before or {}).get("site_url") or "").strip().rstrip("/").casefold()
-        if site and site != previous and not PrincipalService.holds(ctx, Perm.MCP_MANAGE):
-            message = "Choosing a SharePoint site needs the permission to manage connections"
-            raise AuthorizationError(
-                message=message, details=field_details("event_config.site_url", message)
-            )
-        return
-    if event_source != EventSource.OUTLOOK.value:
-        return
-    mailbox = str(config.get("mailbox") or "").casefold()
-    if not mailbox or mailbox == str((before or {}).get("mailbox") or "").casefold():
-        return
-    if not PrincipalService.holds(ctx, Perm.MCP_MANAGE):
-        message = "Reading a shared mailbox needs the permission to manage connections"
-        raise AuthorizationError(
-            message=message, details=field_details("event_config.mailbox", message)
-        )
 
 
 _EVENT_OPEN = "<event_content>"
@@ -1231,7 +1191,7 @@ class AgentTriggerService:
                 now=now,
                 time_zone=time_zone,
             )
-        _guard_shared_mailbox(ctx, event_source, event_config, before=None)
+        guard_portal_target(ctx, event_source, event_config, before=None)
 
         trigger = await agent_trigger_repo.create(
             self.db,
@@ -1647,7 +1607,7 @@ class AgentTriggerService:
         # nothing - the same shape the cadence-on-event refusal below has.
         if "event_config" in changes and "source_id" not in changes:
             changes["event_config"] = self._validated_event_config(trigger, changes["event_config"])
-            _guard_shared_mailbox(
+            guard_portal_target(
                 ctx, trigger.event_source, changes["event_config"], before=trigger.event_config
             )
 

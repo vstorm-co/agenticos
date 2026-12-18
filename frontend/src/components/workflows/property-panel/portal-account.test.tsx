@@ -21,6 +21,7 @@ const state = vi.hoisted(() => ({
 vi.mock("@/hooks", () => ({
   useSecrets: () => ({ kinds: [], create: { mutateAsync: state.create, isPending: false } }),
   usePermissions: () => ({
+    scopeOf: () => (state.canManage ? "shared" : "none"),
     can: (permission: string) =>
       permission === Perm.secretsEdit || permission === Perm.secretsCreate
         ? state.canStore

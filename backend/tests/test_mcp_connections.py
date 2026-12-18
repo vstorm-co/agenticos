@@ -3499,6 +3499,26 @@ class TestOAuthSweep:
 class TestMcpConnectionService:
     @pytest.mark.security
     @pytest.mark.anyio
+    async def test_own_scope_cannot_replace_or_reconfigure_a_shared_portal(
+        self, service: McpConnectionService
+    ) -> None:
+        ctx = AuthContext(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            role=CUSTOM_ROLE,
+            role_perms=((Perm.MCP_MANAGE, Scope.OWN),),
+        )
+        with pytest.raises(AuthorizationError, match="organization-wide MCP access"):
+            await service.set_poll_interval(ctx, connection_id=uuid4(), minutes=30)
+        with pytest.raises(AuthorizationError, match="organization-wide MCP access"):
+            await service.oauth_start_for_polled_portal(ctx, portal_key="microsoft")
+        with pytest.raises(AuthorizationError, match="organization-wide MCP access"):
+            await service.oauth_start_for_org_github(ctx, portal_key="github")
+        with pytest.raises(AuthorizationError, match="organization-wide MCP access"):
+            await service.connect_github_app(ctx, installation_id="123")
+
+    @pytest.mark.security
+    @pytest.mark.anyio
     async def test_templates_require_access_to_organization_visible_connections(
         self, service: McpConnectionService, field_server, monkeypatch: pytest.MonkeyPatch
     ) -> None:

@@ -13,6 +13,11 @@ export type Permission = `${string}:${string}`;
 /** How much of a resource type a permission reaches. */
 export type PermissionScope = "none" | "own" | "shared" | "team" | "all";
 
+/** Scope required for shared portal grants and organization-wide templates. */
+export function coversOrganization(scope: PermissionScope): boolean {
+  return scope === "shared" || scope === "team" || scope === "all";
+}
+
 export interface PermissionEntry {
   permission: Permission;
   scope: PermissionScope;

@@ -19,8 +19,9 @@ from app.agents.mcp import McpSourceIdentity, tool_prefix
 from app.agents.spec import AgentSpec, OrgMcpServerRef, PersonalMcpServerRef, PlatformMcpServerRef
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
+from app.core.field_errors import field_details
 from app.core.permissions import AuthContext, Perm
-from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.agent_trigger import AgentTrigger, EventSource
 from app.db.models.context import ContextFile
 from app.db.models.external_agent import ExternalAgent
 from app.db.models.knowledge_base import KBScope
@@ -66,7 +67,7 @@ from app.services.access import (
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
 from app.services.collection_access import readable_kb
-from app.services.mcp_connection import reviewed_personal_sources
+from app.services.mcp_connection import can_manage_shared_mcp, reviewed_personal_sources
 from app.services.project import ProjectService
 
 _TOOLS = TypeAdapter(list[McpToolRead])
@@ -241,6 +242,41 @@ PLATFORM_NEEDS_CREATOR = "AgenticOS platform MCP (needs Run as me)"
 
 A name, not a sentence: the console puts it inside its own sentence.
 """
+
+
+def guard_portal_target(
+    ctx: AuthContext,
+    event_source: str | None,
+    config: Mapping[str, object],
+    *,
+    before: Mapping[str, object] | None,
+) -> None:
+    """Naming a shared mailbox or SharePoint site spends the organization's grant.
+
+    An editor can leave a previously authorized target unchanged. On admission,
+    recheck the full target against the creator's current permissions.
+    """
+    if event_source == EventSource.MICROSOFT_FILES.value:
+        site = str(config.get("site_url") or "").strip().rstrip("/").casefold()
+        previous = str((before or {}).get("site_url") or "").strip().rstrip("/").casefold()
+        if site and site != previous and not can_manage_shared_mcp(ctx):
+            message = "Choosing a SharePoint site requires organization-wide permission to manage connections"
+            raise AuthorizationError(
+                message=message, details=field_details("event_config.site_url", message)
+            )
+        return
+    if event_source != EventSource.OUTLOOK.value:
+        return
+    mailbox = str(config.get("mailbox") or "").casefold()
+    if not mailbox or mailbox == str((before or {}).get("mailbox") or "").casefold():
+        return
+    if not can_manage_shared_mcp(ctx):
+        message = (
+            "Reading a shared mailbox requires organization-wide permission to manage connections"
+        )
+        raise AuthorizationError(
+            message=message, details=field_details("event_config.mailbox", message)
+        )
 
 
 def read_policy(value: object) -> RoutineSourcePolicy:
@@ -1151,6 +1187,10 @@ class RoutineSourceService:
             RoutineTrustRefused: The routine trusts its agent where that is no longer allowed.
         """
         policy = read_policy(trigger.approved_sources)
+        try:
+            guard_portal_target(ctx, trigger.event_source, trigger.event_config, before=None)
+        except AuthorizationError as exc:
+            raise RoutineSourcesRequired() from exc
         if (
             policy.id != expected_id
             or policy.consented_by != trigger.created_by_user_id

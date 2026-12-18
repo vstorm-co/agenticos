@@ -1039,6 +1039,19 @@ def account_source_organization(account: McpConnection) -> UUID | None:
     return None if payload is None else payload.account_source_organization_id
 
 
+def can_manage_shared_mcp(ctx: AuthContext) -> bool:
+    """Templates and portal grants affect the organization, beyond a single owned row."""
+    return PrincipalService.scope_for(ctx, Perm.MCP_MANAGE) >= Scope.SHARED
+
+
+def _require_shared_mcp(ctx: AuthContext) -> None:
+    if not can_manage_shared_mcp(ctx):
+        raise AuthorizationError(
+            message="Managing server templates or portal grants requires organization-wide MCP access",
+            details={"permission": Perm.MCP_MANAGE.value, "minimum_scope": Scope.SHARED.value},
+        )
+
+
 class McpConnectionService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -1769,6 +1782,7 @@ class McpConnectionService:
                 administrator's own grant would be bound as the member's (#1490).
         """
         refuse_binding_while_impersonating("Connecting an integration")
+        _require_shared_mcp(ctx)
         portal = portal_catalog.get_portal(portal_key)
         if portal is None or portal.mcp_catalog_key is None:
             raise BadRequestError(
@@ -2049,6 +2063,7 @@ class McpConnectionService:
                 administrator's own grant would be bound as the member's (#1490).
         """
         refuse_binding_while_impersonating("Connecting an integration")
+        _require_shared_mcp(ctx)
         portal = portal_catalog.get_portal(portal_key)
         if portal is None or portal.delivery is not portal_catalog.DeliveryMode.POLLING:
             raise BadRequestError(
@@ -2183,6 +2198,7 @@ class McpConnectionService:
                 binding is refused there (#1490).
         """
         refuse_binding_while_impersonating("Connecting an integration")
+        _require_shared_mcp(ctx)
         portal = portal_catalog.get_portal(GitHubAppPortalAdapter.portal_key)
         if portal is None:
             raise BadRequestError(
@@ -3815,11 +3831,7 @@ class McpConnectionService:
         key = f"org-{slug}-{ctx.organization_id.hex}"
         # A template belongs to the organization. Editing one retires all of its
         # grants, including those for connections owned by other members.
-        if PrincipalService.scope_for(ctx, Perm.MCP_MANAGE) < Scope.SHARED:
-            raise AuthorizationError(
-                message="Managing server templates requires organization-wide MCP access",
-                details={"permission": Perm.MCP_MANAGE.value, "minimum_scope": Scope.SHARED.value},
-            )
+        _require_shared_mcp(ctx)
         if template_owner(key) != ctx.organization_id:
             raise refused_field("slug", "Use up to 26 lowercase letters, digits and hyphens")
         response = None
@@ -4204,6 +4216,7 @@ class McpConnectionService:
             NotFoundError: If the grant is not the caller's organization's, or its
                 portal is not a mailbox.
         """
+        _require_shared_mcp(ctx)
         grant = await self.get_org_portal_connection(ctx, connection_id)
         if grant.portal_key not in portal_catalog.MAILBOX_PORTAL_KEYS:
             raise NotFoundError(

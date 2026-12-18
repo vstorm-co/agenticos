@@ -9,10 +9,8 @@ from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from app.core.permissions import Perm
 from app.db.session import get_worker_db_context
-from app.services.authz import PrincipalService
-from app.services.mcp_connection import McpConnectionService
+from app.services.mcp_connection import McpConnectionService, can_manage_shared_mcp
 from app.services.portals import MailFolderNotFound, PortalUnreachable, PortalWriteNotGranted
 from app.services.portals.outlook import OutlookPortalAdapter
 from app.services.workflow_execution import context
@@ -88,11 +86,11 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
     run = context.current()
     # Writing spends the reach of the account that consented, so it takes the
     # permission that connected it - checked for the run's principal on every run.
-    if not PrincipalService.holds(run.auth, Perm.MCP_MANAGE):
+    if not can_manage_shared_mcp(run.auth):
         return files.failed(
             "OUTLOOK_MARK_NOT_ALLOWED",
-            "Changing mail in the organization's Outlook mailbox needs mcp:manage, the "
-            "permission to manage connections",
+            "Changing mail in the organization's Outlook mailbox needs mcp:manage "
+            "with at least shared scope",
         )
     try:
         async with get_worker_db_context() as db:

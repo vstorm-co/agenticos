@@ -1,5 +1,5 @@
 ---
-source_sha: "32b0570fe3ba"
+source_sha: "b6f6e2282936"
 ---
 
 # Berechtigungen { #permissions }
@@ -219,6 +219,8 @@ kann weiterhin einen organisationsweit verfügbaren Server einbinden. Daraus
 entsteht kein Recht, den Server neu zu konfigurieren.
 
 Wer eine Vorlage für persönliche Server erstellt, ändert oder zurückzieht, ändert die Galerie der gesamten Organisation. Dazu ist `mcp:manage` mit mindestens dem Scope `SHARED` erforderlich. Eine Freigabe für eine einzelne Verbindung gilt nicht für deren Vorlage.
+
+Derselbe Umfang ist erforderlich, um ein Organisationsportal zu verbinden oder zu ersetzen, das Abrufintervall zu ändern, ein freigegebenes Outlook-Postfach oder eine SharePoint-Website auszuwählen oder E-Mails in einem Workflow zu bearbeiten. Routinen und Workflows prüfen den Zugriff vor der Ausführung erneut. Das eigene Postfach und OneDrive des verbundenen Kontos bleiben ohne diese Berechtigung lesbar.
 
 ### Scope { #scope }
 

@@ -12,7 +12,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from pydantic import ValidationError
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.exceptions import AuthorizationError
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.workflow_run import WorkflowRunStatus
 from app.repositories import member_repo
 from app.services.workflow_execution import delivery
@@ -114,6 +115,40 @@ async def test_a_runs_files_are_listed_from_what_the_query_answers():
     assert await workflow_file_repo.list_for_run(
         db, workflow_run_id=uuid.uuid4(), organization_id=uuid.uuid4()
     ) == [row]
+
+
+@pytest.mark.security
+def test_shared_mail_requires_organization_scope_at_publish_and_fire() -> None:
+    from app.db.models.workflow import WorkflowVersion
+    from app.db.models.workflow_exposure import ExposureAdapter, WorkflowExposure
+    from app.services.workflow_exposure import WorkflowExposureService
+    from app.workflows.graph.model import NodeInstance, NodePosition, WorkflowGraph
+
+    node = NodeInstance(
+        id=uuid.uuid4(),
+        definition_id="trigger.outlook",
+        definition_version=1,
+        config={"mailbox": "ops@example.org"},
+        layout=NodePosition(x=0, y=0),
+    )
+    graph = WorkflowGraph(entry_node_id=node.id, nodes=(node,))
+    version = WorkflowVersion(id=uuid.uuid4(), graph=graph.model_dump(mode="json"))
+    exposure = WorkflowExposure(adapter=ExposureAdapter.OUTLOOK.value, node_instance_id=node.id)
+    ctx = AuthContext(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        role=CUSTOM_ROLE,
+        role_perms=((Perm.MCP_MANAGE, Scope.OWN),),
+    )
+    service = WorkflowExposureService(MagicMock())
+    with pytest.raises(AuthorizationError, match="mcp:manage"):
+        service._guard_shared_mailbox(ctx, version, node.id)
+    assert not service._still_publishable(ctx, exposure, version)
+    builder = AuthContext(
+        user_id=ctx.user_id, organization_id=ctx.organization_id, role=OrgRoleName.BUILDER
+    )
+    service._guard_shared_mailbox(builder, version, node.id)
+    assert service._still_publishable(builder, exposure, version)
 
 
 @pytest.mark.security

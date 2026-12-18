@@ -1,5 +1,5 @@
 ---
-source_sha: "32b0570fe3ba"
+source_sha: "b6f6e2282936"
 ---
 
 # Permisos { #permissions }
@@ -216,6 +216,8 @@ puede seguir usando un servidor disponible para toda la organización. Usarlo
 no da derecho a modificar su configuración.
 
 Crear, editar o retirar una plantilla de servidor personal modifica la galería de toda la organización. Estas acciones requieren `mcp:manage` con un alcance de al menos `SHARED`. Una concesión para una conexión individual no se extiende a su plantilla.
+
+El mismo alcance es necesario para conectar o sustituir un portal de la organización, cambiar el intervalo de consulta de un buzón, elegir un buzón compartido de Outlook o un sitio de SharePoint y modificar correos desde un flujo de trabajo. Las rutinas y los flujos vuelven a comprobar el acceso antes de ejecutarse. La lectura del buzón propio y de OneDrive de la cuenta conectada sigue disponible sin este permiso.
 
 ### Scope { #scope }
 

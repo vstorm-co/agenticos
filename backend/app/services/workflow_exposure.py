@@ -78,7 +78,7 @@ from app.services.access import WORKFLOW, resolve_access
 from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.channels.base import IncomingMessage, split_thread
-from app.services.mcp_connection import McpConnectionService
+from app.services.mcp_connection import McpConnectionService, can_manage_shared_mcp
 from app.services.portals.mail_thread import clean_text
 from app.services.workflow_authority import require_human_publisher
 from app.services.workflow_execution.exceptions import (
@@ -614,16 +614,16 @@ class WorkflowExposureService:
         The organization's Outlook grant reads with `Mail.Read.Shared`: every
         shared mailbox the account that consented can open. Naming one spends that
         reach, and the runs put its mail where the publisher reads it, so it takes
-        `mcp:manage` - the permission that connected the account. That holds on a
+        `mcp:manage` with at least shared scope. That holds on a
         republish that keeps the mailbox too, because whoever publishes becomes the
         member every later fire reads it as, and each fire checks it again. A
         workflow left on the account's own mailbox needs nothing more.
         """
         node = WorkflowGraph.model_validate(version.graph).node_by_id[node_id]
         mailbox = OutlookTriggerConfig.model_validate(node.config).mailbox
-        if not mailbox or PrincipalService.holds(ctx, Perm.MCP_MANAGE):
+        if not mailbox or can_manage_shared_mcp(ctx):
             return
-        message = "Reading a shared mailbox needs mcp:manage, the permission to manage connections"
+        message = "Reading a shared mailbox needs mcp:manage with at least shared scope"
         raise AuthorizationError(
             message=message,
             details=field_details(f"nodes.{node_id}.config.mailbox", message),
@@ -1873,9 +1873,7 @@ class WorkflowExposureService:
             return PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE)
         if exposure.adapter == ExposureAdapter.OUTLOOK.value:
             config = self._mail_config(exposure, version, OutlookTriggerConfig, source="outlook")
-            return (
-                config is None or not config.mailbox or PrincipalService.holds(ctx, Perm.MCP_MANAGE)
-            )
+            return config is None or not config.mailbox or can_manage_shared_mcp(ctx)
         return True
 
     async def _last_run_live(self, exposure: WorkflowExposure) -> bool:

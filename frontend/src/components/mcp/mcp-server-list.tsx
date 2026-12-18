@@ -42,7 +42,7 @@ import {
 } from "@/components/mcp/mcp-server-list-types";
 import { useMcpServers } from "@/hooks";
 import { usePermissions } from "@/hooks/use-permissions";
-import { Perm } from "@/types/permissions";
+import { coversOrganization, Perm } from "@/types/permissions";
 import { useCreatedToast } from "@/hooks/use-created-toast";
 import {
   MCP_PAGE_SIZE,
@@ -209,9 +209,7 @@ export function McpServerList({
   const catalog = useMcpCatalog(allowMcpServers);
   const { scopeOf } = usePermissions();
   const canManageTemplates =
-    allowMcpServers &&
-    canManageOrganization &&
-    ["shared", "team", "all"].includes(scopeOf(Perm.mcpManage));
+    allowMcpServers && canManageOrganization && coversOrganization(scopeOf(Perm.mcpManage));
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [browsing, setBrowsing] = useState(false);
   const onboarding = presentation === "onboarding";

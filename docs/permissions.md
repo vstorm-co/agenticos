@@ -196,6 +196,8 @@ reconfigure it.
 
 Creating, editing or withdrawing a personal server template changes the gallery for the whole organization. These actions require at least `SHARED` scope on `mcp:manage`. A grant on an individual connection does not extend to its template.
 
+The same scope is required to connect or replace an organization portal, change a mailbox polling interval, select a shared Outlook mailbox or a SharePoint site, or write mail through a workflow. Routines and workflows check access again before they run. Reading the connected account's own mailbox or OneDrive still works without this permission.
+
 ### Scope
 
 Ordered `NONE < OWN < SHARED < TEAM < ALL`.
