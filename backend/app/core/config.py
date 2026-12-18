@@ -1367,6 +1367,12 @@ class Settings(BaseSettings):
     # like any spec-supplied address. Empty refuses browser automation outright.
     BROWSER_CDP_ALLOWED_HOSTS: list[str] = []
     BROWSER_SANDBOX_ENABLED: bool = False
+    HARNESS_SUBAGENTS_PILOT: bool = False
+    """Run a lone pinned, read-only published delegate on Pydantic AI Harness `SubAgents`.
+
+    Off keeps every delegation on subagents-pydantic-ai. On applies only to a run whose
+    sole delegate qualifies; a run parked on either engine resumes on the one it used.
+    """
     CONVERSATION_ENVIRONMENT_MAX_IDLE_SECONDS: int = Field(default=900, ge=60, le=86400)
     CONVERSATION_ENVIRONMENTS_PER_USER: int = Field(default=4, ge=1, le=100)
 

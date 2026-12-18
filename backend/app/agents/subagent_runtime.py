@@ -52,6 +52,14 @@ falls back to an in-memory backend.
 
 DelegationStatus = Literal["completed", "failed", "cancelled"]
 
+DelegationEngine = Literal["library", "harness"]
+"""Which delegation implementation runs one level of the tree.
+
+`library` is subagents-pydantic-ai, which every delegation has run on. `harness` is
+Pydantic AI Harness `SubAgents`, piloted behind `HARNESS_SUBAGENTS_PILOT` for a
+run whose only delegate is one pinned, published, read-only agent.
+"""
+
 DelegateWorkspace = Literal["parent", "own", "none"] | Workspace
 """Which workspace a delegation runs in.
 
@@ -156,6 +164,13 @@ class ResolvedSubagent:
     """
     trace_content: bool = True
     """The delegate may further restrict, but never expand, the parent's tracing policy."""
+    read_only: bool = False
+    """Whether every tool this delegate is built with changes nothing outside the run.
+
+    Classified from the registry when the delegate is resolved: no MCP server, no
+    delegation of its own, no shared sandbox, and every capability tool read-only.
+    Only a published delegate is ever classified; the Harness pilot runs nothing else.
+    """
 
 
 class DynamicSpecialistBuilder(Protocol):
@@ -488,6 +503,13 @@ class ParkedDelegation:
     spent: DelegationSpend
     started_at: datetime | None
     run_counts: CarriedRunCounts | None = None
+    forwarded: dict[str, Any] | None = None
+    """The state reference a Harness delegation raised its approval with, or `None`.
+
+    Set only when the delegation ran on the Harness engine: it names the stored
+    child state and the calls the child stopped on, and the resume hands it back
+    to Pydantic AI Harness through `delegated_results`.
+    """
 
 
 @dataclass(frozen=True)
@@ -566,6 +588,22 @@ class DelegationStash:
     resuming: dict[str, ResumedDelegation] = field(default_factory=dict)
     """Keyed by the `task` call the delegation was made from, which is the only
     thing the toolset knows about a delegation before it starts one."""
+
+    engine: DelegationEngine | None = None
+    """The engine a parked run delegated on, which its continuation must use too.
+
+    `None` on a fresh run, which decides for itself. A resume pins the engine the
+    park was made on, whatever `HARNESS_SUBAGENTS_PILOT` says now, because only that
+    engine can read the state the park left.
+    """
+
+    harness_states: dict[str, bytes] = field(default_factory=dict, repr=False)
+    """Stored child states of the Harness engine, by state id, in both directions.
+
+    The Harness store saves here when a delegate stops for a person, the runner
+    copies them into `PausedRunState.harness_delegations`, and a resume loads them
+    back before the replay takes them.
+    """
 
     registered: dict[str | None, list[RegisteredSpecialist]] = field(default_factory=dict)
     """Each level's kept specialists, snapshotted when the run ends.
@@ -717,6 +755,9 @@ class SubagentRuntime:
     """
 
     ledger: SpendLedger | None = field(default=None, repr=False)
+
+    engine: DelegationEngine = "library"
+    """Which implementation runs this level's delegations; see `DelegationEngine`."""
 
     def named(self, name: str) -> ResolvedSubagent | None:
         """The delegate the model addressed, or `None` if it invented a name."""

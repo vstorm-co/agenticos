@@ -304,6 +304,7 @@ from app.agents.subagent_runtime import (
     SUBAGENT_RUNTIME_RESOURCE,
     WRAP_UP_REASONS,
     DelegateWorkspace,
+    DelegationEngine,
     DelegationOutcome,
     DelegationRecorder,
     DelegationSpend,
@@ -860,6 +861,76 @@ def _delegate_workspace(
     ):
         return "own"
     return "none"
+
+
+def _reads_only(spec: AgentSpec, workspace: DelegateWorkspace, *, mcp_tools: bool) -> bool:
+    """Whether a delegate built from this effective spec changes nothing outside the run.
+
+    Strict by construction: any MCP tool, any delegation of its own, any workspace
+    and any capability tool the registry does not classify as read-only disqualifies it.
+    """
+    return (
+        not mcp_tools
+        and not spec.mcp_servers
+        and _delegation_config(spec) is None
+        and isinstance(workspace, str)
+        and workspace == "none"
+        and all(tool.read_only for tool in capability_tools(spec).values())
+    )
+
+
+def _harness_eligible(
+    config: SubagentsConfig,
+    subagents: Sequence[ResolvedSubagent],
+    dynamic: DynamicSpecialists | None,
+) -> bool:
+    """Whether a run's delegation fits the Harness pilot: one pinned read-only delegate, sync."""
+    if (
+        dynamic is not None
+        or config.inline
+        or config.allow_any_agent
+        or config.allow_questions
+        or config.mode != "sync"
+        or len(subagents) != 1
+    ):
+        return False
+    delegate = subagents[0]
+    return (
+        delegate.agent_id is not None
+        and delegate.authorize is None
+        and not delegate.remote
+        and delegate.read_only
+        and delegate.preferred_mode in (None, "sync")
+    )
+
+
+def _delegation_engine(
+    config: SubagentsConfig,
+    subagents: Sequence[ResolvedSubagent],
+    dynamic: DynamicSpecialists | None,
+    *,
+    pinned: DelegationEngine | None,
+) -> DelegationEngine:
+    """The engine the run's own delegations use.
+
+    A continuation keeps the engine its park was made on, whatever the setting says
+    now: only that engine can read the state the park left.
+
+    Raises:
+        BadRequestError: If a run parked on the Harness engine no longer fits it.
+    """
+    eligible = _harness_eligible(config, subagents, dynamic)
+    if pinned == "harness" and not eligible:
+        raise BadRequestError(
+            message=(
+                "This run paused inside a delegation that no longer qualifies for the "
+                "Harness delegation pilot, so it cannot be continued"
+            ),
+            details={"delegation_engine": pinned},
+        )
+    if pinned is not None:
+        return pinned
+    return "harness" if settings.HARNESS_SUBAGENTS_PILOT and eligible else "library"
 
 
 def _with_shared(spec: AgentSpec, shared: list[CapabilityBindingSpec]) -> AgentSpec:
@@ -4044,6 +4115,7 @@ def _register_runtime(
     depth_remaining: int,
     depth: int,
     dynamic: DynamicSpecialists | None,
+    engine: DelegationEngine = "library",
 ) -> SubagentRuntime:
     """One level of the tree, and a note that its ledger is still owed.
 
@@ -4069,6 +4141,7 @@ def _register_runtime(
         dynamic=dynamic,
         stash=delegation.stash,
         output_screen=delegation.output_screen,
+        engine=engine,
     )
     delegation.runtimes.append(runtime)
     return runtime
@@ -7390,18 +7463,20 @@ class AgentRunnerService:
             depth=0,
             ancestors=frozenset({agent.id}),
         )
+        dynamic = await self._dynamic_specialists(
+            delegation,
+            config,
+            trace_content=spec.trace_content,
+            named=models_a_run_reaches(spec),
+            personal_spec=spec if spec.model_credential_mode == "personal" else None,
+        )
         return _register_runtime(
             delegation,
             subagents,
             depth_remaining=depth_remaining,
             depth=0,
-            dynamic=await self._dynamic_specialists(
-                delegation,
-                config,
-                trace_content=spec.trace_content,
-                named=models_a_run_reaches(spec),
-                personal_spec=spec if spec.model_credential_mode == "personal" else None,
-            ),
+            dynamic=dynamic,
+            engine=_delegation_engine(config, subagents, dynamic, pinned=stash.engine),
         )
 
     async def _dynamic_specialists(
@@ -8048,6 +8123,7 @@ class AgentRunnerService:
         secrets = await self.secrets.resolve_for_bindings(
             ctx, _secret_ids(runnable), addresses=_secret_addresses(runnable)
         )
+        workspace = _delegate_workspace(runnable, shared, delegation)
         return ResolvedSubagent(
             name=delegate.slug,
             trace_content=runnable.trace_content != "none",
@@ -8070,9 +8146,11 @@ class AgentRunnerService:
             ),
             max_steps=runnable.max_steps,
             preferred_mode=ref.preferred_mode,
-            workspace=_delegate_workspace(runnable, shared, delegation),
+            workspace=workspace,
             agent_id=ref.agent_id,
             agent_version_id=ref.agent_version_id,
+            read_only=nested_config is None
+            and _reads_only(runnable, workspace, mcp_tools=bool(toolsets)),
             # Beside the agent as well as inside its deps, because the library
             # replaces those deps with a clone of the parent's - see
             # `ResolvedSubagent.collection_names`.
