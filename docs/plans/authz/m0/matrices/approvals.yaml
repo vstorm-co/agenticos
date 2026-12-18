@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 6372f46bd4
+  commit: 0bd055ee59
   scope: "Approvals: approve against reject, by session, API key, owner with approvals:decide and impersonation (plan section 4.2)"
   prefix: APPR
 # Read README.md before adding a case.
@@ -76,7 +76,7 @@ entries:
         shows: ParkedRunService.decide goes straight to ApprovalService.decide for a run that is not a channel run.
       - ref: backend/app/services/authz/policies.py:64
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:462
         shows: Member's permissions do not include approvals:decide.
       - ref: backend/app/services/approvals.py:126
         shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
@@ -103,7 +103,7 @@ entries:
         shows: POST /approvals/{approval_id} hands the decision to ParkedRunService.decide.
       - ref: backend/app/services/authz/policies.py:64
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:462
         shows: Member's permissions do not include approvals:decide.
       - ref: backend/app/services/approvals.py:126
         shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
@@ -179,7 +179,7 @@ entries:
         shows: answers_for is false while an impersonator is set on the request.
       - ref: backend/app/api/deps.py:1627
         shows: get_auth_context carries the signed-in user's own is_app_admin flag.
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:462
         shows: Member's permissions do not include approvals:decide.
       - ref: backend/app/services/approvals.py:574
         shows: decide refuses with AuthorizationError when may_decide is false.
@@ -206,7 +206,7 @@ entries:
         shows: answers_for is false while an impersonator is set on the request.
       - ref: backend/app/api/deps.py:1627
         shows: get_auth_context carries the signed-in user's own is_app_admin flag.
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:462
         shows: Member's permissions do not include approvals:decide.
       - ref: backend/app/services/approvals.py:574
         shows: decide refuses with AuthorizationError when may_decide is false.
@@ -226,7 +226,7 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/core/permissions.py:447
+      - ref: backend/app/core/permissions.py:448
         shows: Operator holds approvals:decide at ALL.
       - ref: backend/app/services/approvals.py:157
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
@@ -248,7 +248,7 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/core/permissions.py:447
+      - ref: backend/app/core/permissions.py:448
         shows: Operator holds approvals:decide at ALL.
       - ref: backend/app/services/approvals.py:157
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
@@ -317,7 +317,7 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: Viewer's permissions do not include approvals:decide.
       - ref: backend/app/services/approvals.py:157
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
@@ -342,7 +342,7 @@ entries:
     evidence:
       - ref: backend/app/services/api_key.py:323
         shows: issue_for_run mints the run key with every grantable permission of the run person's context.
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:462
         shows: Member's permissions do not include approvals:decide.
       - ref: backend/app/services/approvals.py:126
         shows: _own_run is false for an API key (api_key_id set) and for anyone but the run's person.
@@ -387,7 +387,7 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:462
         shows: Member's permissions do not include approvals:decide.
       - ref: backend/app/services/approvals.py:157
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
@@ -409,7 +409,7 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/core/permissions.py:447
+      - ref: backend/app/core/permissions.py:448
         shows: Operator holds approvals:decide at ALL.
       - ref: backend/app/services/approvals.py:157
         shows: may_decide admits approvals:decide, or the run's own person answering their own platform call that always asks.
@@ -741,7 +741,7 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/core/permissions.py:447
+      - ref: backend/app/core/permissions.py:448
         shows: Operator holds approvals:decide at ALL.
       - ref: backend/app/services/approvals.py:373
         shows: list_approvals narrows the queue for a caller without approvals:decide.
@@ -765,7 +765,7 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: Viewer's permissions do not include approvals:decide.
       - ref: backend/app/services/approvals.py:373
         shows: list_approvals narrows the queue for a caller without approvals:decide.

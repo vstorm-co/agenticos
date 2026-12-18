@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 6372f46bd4
+  commit: 0bd055ee59
   scope: "Agents: view, configuration, edit, publish and run; use_only, read, use and edit grants; agents:run against read grants"
   prefix: AGT
 # Read README.md before adding a case.
@@ -25,7 +25,7 @@ entries:
         shows: card fetches the agent through get with agents:view.
       - ref: backend/app/services/agent_registry.py:1367
         shows: get decides every other permission with resolve_access on the row.
-      - ref: backend/app/core/permissions.py:462
+      - ref: backend/app/core/permissions.py:463
         shows: Member holds agents:view at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only, not team-visible ones.
@@ -48,7 +48,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_registry.py:1440
         shows: card fetches the agent through get with agents:view.
-      - ref: backend/app/core/permissions.py:462
+      - ref: backend/app/core/permissions.py:463
         shows: Member holds agents:view at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only, not team-visible ones.
@@ -74,7 +74,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_registry.py:1440
         shows: card fetches the agent through get with agents:view.
-      - ref: backend/app/core/permissions.py:462
+      - ref: backend/app/core/permissions.py:463
         shows: Member holds agents:view at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only, not team-visible ones.
@@ -97,7 +97,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_registry.py:1440
         shows: card fetches the agent through get with agents:view.
-      - ref: backend/app/core/permissions.py:508
+      - ref: backend/app/core/permissions.py:509
         shows: Viewer holds agents:view at SHARED.
       - ref: backend/app/services/access.py:90
         shows: agents:view needs a use_only grant.
@@ -122,7 +122,7 @@ entries:
         shows: list_agents scopes the listing by visible_resource_ids for agents:view (role scope, else granted ids at use_only or above).
       - ref: backend/app/repositories/agent.py:298
         shows: Without a role reaching every agent, a row is listed only when owned, org-visible or in the granted ids.
-      - ref: backend/app/core/permissions.py:462
+      - ref: backend/app/core/permissions.py:463
         shows: Member holds agents:view at SHARED.
   - id: M-AGT-006
     principal: P-VIEWER
@@ -166,7 +166,7 @@ entries:
         shows: list_versions fetches the agent through get with its default perm, agents:configuration.
       - ref: backend/app/services/agent_registry.py:1365
         shows: agents:configuration is decided by may_view_configuration, which calls resolve_access with that permission.
-      - ref: backend/app/core/permissions.py:509
+      - ref: backend/app/core/permissions.py:510
         shows: Viewer holds agents:configuration at OWN.
       - ref: backend/app/services/access.py:91
         shows: agents:configuration needs a read grant.
@@ -216,7 +216,7 @@ entries:
         shows: list_versions fetches the agent through get with its default perm, agents:configuration.
       - ref: backend/app/services/agent_registry.py:1365
         shows: agents:configuration is decided by may_view_configuration, which calls resolve_access with that permission.
-      - ref: backend/app/core/permissions.py:432
+      - ref: backend/app/core/permissions.py:433
         shows: Operator holds agents:configuration at OWN.
       - ref: backend/app/services/access.py:145
         shows: Scope OWN reaches only rows the caller owns.
@@ -264,7 +264,7 @@ entries:
         shows: list_versions fetches the agent through get with its default perm, agents:configuration.
       - ref: backend/app/services/agent_registry.py:1365
         shows: agents:configuration is decided by may_view_configuration, which calls resolve_access with that permission.
-      - ref: backend/app/core/permissions.py:463
+      - ref: backend/app/core/permissions.py:464
         shows: Member holds agents:configuration at OWN.
       - ref: backend/app/services/access.py:145
         shows: Scope OWN reaches only rows the caller owns.
@@ -331,7 +331,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_registry.py:4679
         shows: set_metadata fetches the agent through get with agents:edit.
-      - ref: backend/app/core/permissions.py:464
+      - ref: backend/app/core/permissions.py:465
         shows: Member holds agents:edit at OWN.
       - ref: backend/app/services/access.py:145
         shows: Scope OWN reaches only rows the caller owns.
@@ -354,7 +354,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_registry.py:4679
         shows: set_metadata fetches the agent through get with agents:edit.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: Viewer's role holds no agents:edit, agents:publish or agents:run.
       - ref: backend/app/services/access.py:93
         shows: agents:edit needs an edit grant.
@@ -458,7 +458,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_registry.py:4201
         shows: publish fetches the agent through get with agents:publish before validating the draft.
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:462
         shows: Member's role grants no agents:publish.
       - ref: backend/app/services/access.py:226
         shows: A grant allows when its level is at least the permission's minimum.
@@ -544,7 +544,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_registry.py:5455
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: Viewer's role holds no agents:edit, agents:publish or agents:run.
       - ref: backend/app/services/access.py:92
         shows: agents:run needs a use_only grant.
@@ -611,7 +611,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_registry.py:5455
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:465
+      - ref: backend/app/core/permissions.py:466
         shows: Member holds agents:run at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only, not team-visible ones.
@@ -632,7 +632,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_registry.py:5455
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: Viewer's role holds no agents:edit, agents:publish or agents:run.
       - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
@@ -767,7 +767,7 @@ entries:
         shows: The full-access preset holds every grantable permission the issuer has but personal consent and personal MCP use.
       - ref: backend/app/services/authz/policies.py:64
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
-      - ref: backend/app/core/permissions.py:464
+      - ref: backend/app/core/permissions.py:465
         shows: Member holds agents:edit at OWN.
       - ref: backend/app/services/access.py:145
         shows: Scope OWN reaches only rows the caller owns.
@@ -840,7 +840,7 @@ entries:
         shows: The read-only preset holds agents:view and agents:configuration, not agents:edit.
       - ref: backend/app/services/authz/policies.py:64
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
-      - ref: backend/app/core/permissions.py:462
+      - ref: backend/app/core/permissions.py:463
         shows: Member holds agents:view at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only, not team-visible ones.
@@ -987,7 +987,7 @@ entries:
         shows: clone reads the source through get, which the edit grant satisfies for view.
       - ref: backend/app/services/agent_registry.py:2313
         shows: clone then needs agents:edit held by the role; the grant does not count and a Viewer role holds none.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: Viewer's role holds no agents:edit at any scope.
   - id: M-AGT-045
     principal: P-MEMBER
@@ -1007,7 +1007,7 @@ entries:
         shows: "The source is read through get with the configuration permission, which its owner holds. (An org-visible agent owned by someone else is not_found for a Member here: configuration is Scope.OWN.)"
       - ref: backend/app/services/agent_registry.py:2313
         shows: Member holds agents:edit at OWN, which is enough to create a copy.
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:462
         shows: Member's role holds agents:edit.
   - id: M-AGT-046
     principal: P-BUILDER
@@ -1047,7 +1047,7 @@ entries:
         shows: Member's agents:view is Scope.SHARED, so sees_every_agent is false.
       - ref: backend/app/services/agent_registry.py:5071
         shows: held is None for such a caller; limit and at_limit are still returned (the setup asserts them).
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:462
         shows: Member holds agents:view at SHARED.
   - id: M-AGT-048
     principal: P-BUILDER
@@ -1105,7 +1105,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_registry.py:4364
         shows: This key has no personal:consent, so acts_in_person is false and in_person is false.
-      - ref: backend/app/core/permissions.py:815
+      - ref: backend/app/core/permissions.py:816
         shows: acts_in_person needs personal:consent on an external key.
       - ref: backend/app/services/agent_registry.py:4368
         shows: kept_for is None, so even the publisher's own routine loses run-as-me.
@@ -1127,7 +1127,7 @@ entries:
         shows: current_impersonator() is set, so in_person is false whatever the context says.
       - ref: backend/app/services/agent_registry.py:4368
         shows: kept_for is None, so the target's own routine loses run-as-me.
-      - ref: backend/app/core/permissions.py:771
+      - ref: backend/app/core/permissions.py:772
         shows: The session context itself acts in person; only the impersonator check refuses.
 
   - id: M-AGT-067
@@ -1204,7 +1204,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_test_set.py:252
         shows: estimate_bootstrap refuses a role without datasets:edit before it reads the agent.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: Viewer's role holds datasets:view only.
   - id: M-AGT-055
     principal: P-MEMBER
@@ -1224,7 +1224,7 @@ entries:
         shows: Member holds datasets:edit at OWN, so the floor passes.
       - ref: backend/app/services/agent_test_set.py:256
         shows: The agent is then read through AgentRegistryService.get with the configuration permission, which its owner holds.
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:462
         shows: Member's role holds datasets:edit.
   - id: M-AGT-056
     principal: P-VIEWER
@@ -1260,7 +1260,7 @@ entries:
     evidence:
       - ref: backend/app/services/assistant.py:227
         shows: Pending count uses ApprovalService.list_approvals; operator sees the org queue.
-      - ref: backend/app/core/permissions.py:430
+      - ref: backend/app/core/permissions.py:431
         shows: Operator holds approvals:decide at ALL.
   - id: M-AGT-058
     principal: P-MEMBER
@@ -1280,7 +1280,7 @@ entries:
         shows: Same list reach as GET /approvals; member sees their own person-only platform call.
       - ref: backend/app/services/approvals.py:301
         shows: Without approvals:decide the queue narrows to answerable platform calls.
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:462
         shows: Member's role holds no approvals:decide.
   - id: M-AGT-059
     principal: P-OPERATOR
@@ -1298,7 +1298,7 @@ entries:
     evidence:
       - ref: backend/app/services/assistant.py:187
         shows: Operator holds runs:view and a user id, so their own recent failed run is reported.
-      - ref: backend/app/core/permissions.py:430
+      - ref: backend/app/core/permissions.py:431
         shows: Operator holds runs:view at ALL.
   - id: M-AGT-060
     principal: P-VIEWER
@@ -1316,7 +1316,7 @@ entries:
     evidence:
       - ref: backend/app/services/assistant.py:187
         shows: Viewer lacks runs:view, so failed_run_id stays None for their own failed run.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: Viewer's role holds no runs:view.
   - id: M-AGT-061
     principal: P-VIEWER
@@ -1408,7 +1408,7 @@ entries:
         shows: '_editable passes: the edit grant gives agents:edit and Operator holds runs:view.'
       - ref: backend/app/services/authoring.py:1269
         shows: Accepting a create-skill hunk needs skills:create held by the role, which Operator lacks; the grant is on the agent, not the skill.
-      - ref: backend/app/core/permissions.py:430
+      - ref: backend/app/core/permissions.py:431
         shows: Operator's role holds no skills:create.
   - id: M-AGT-066
     principal: P-BUILDER
@@ -1426,7 +1426,7 @@ entries:
     evidence:
       - ref: backend/app/services/authoring.py:1269
         shows: Builder holds skills:create (and runs:view for _editable), so the create is allowed.
-      - ref: backend/app/core/permissions.py:414
+      - ref: backend/app/core/permissions.py:415
         shows: Builder's role holds skills:create at ALL.
   - id: M-AGT-068
     principal: P-IMPERSONATED
@@ -1601,7 +1601,7 @@ entries:
     verified_by: agent:agents-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/core/permissions.py:806
+      - ref: backend/app/core/permissions.py:807
         shows: "A person at the keyboard runs for a member."
       - ref: backend/app/services/agent_registry.py:1717
         shows: "The catalog is built only when the context runs for a member."
@@ -1622,7 +1622,7 @@ entries:
     verified_by: agent:agents-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/core/permissions.py:806
+      - ref: backend/app/core/permissions.py:807
         shows: "A publisher fallback without a routine id does not run for a member."
       - ref: backend/app/services/agent_registry.py:1717
         shows: "A context that does not run for a member gets an empty catalog."
@@ -1643,7 +1643,7 @@ entries:
     verified_by: agent:agents-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/core/permissions.py:807
+      - ref: backend/app/core/permissions.py:808
         shows: "routine_id lifts the publisher-fallback exclusion."
       - ref: backend/app/services/agent_registry.py:1717
         shows: "The catalog is built for a context that runs for a member."

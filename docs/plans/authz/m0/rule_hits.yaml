@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: 6372f46bd4
+  commit: 0bd055ee59
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -1094,7 +1094,7 @@ entries:
         shows: "The line assigns the flag; no decision is read from it."
   - search: S-12
     file: backend/app/core/permissions.py
-    line: 657
+    line: 658
     disposition: core
     note: >-
       The is_app_admin field definition on AuthContext.

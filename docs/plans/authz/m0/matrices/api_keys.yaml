@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 6372f46bd4
+  commit: 0bd055ee59
   scope: "API keys: key scopes intersected with the current role, issuing keys, internal run keys"
   prefix: KEY
 # Read README.md before adding a case.
@@ -23,7 +23,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/api_keys.py:39
         shows: POST /api-keys requires api_keys:create and a recent sign-in.
-      - ref: backend/app/core/permissions.py:490
+      - ref: backend/app/core/permissions.py:491
         shows: Member holds api_keys:create.
       - ref: backend/app/services/api_key.py:183
         shows: create refuses only scopes outside the caller's grantable permissions.
@@ -43,7 +43,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/api_keys.py:39
         shows: POST /api-keys requires api_keys:create and a recent sign-in.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
       - ref: backend/app/api/deps.py:1684
         shows: A permission missing from the context raises AuthorizationError (Insufficient permissions).
@@ -182,7 +182,7 @@ entries:
         shows: A key context carries is_app_admin only when the issuer is an app admin and the key is an OAuth grant carrying deployment:admin.
       - ref: backend/app/services/authz/policies.py:64
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
       - ref: backend/app/api/routes/v1/runs.py:69
         shows: GET /runs requires runs:view.
@@ -401,7 +401,7 @@ entries:
     evidence:
       - ref: backend/app/services/api_key.py:78
         shows: The read-only preset includes members:view.
-      - ref: backend/app/core/permissions.py:493
+      - ref: backend/app/core/permissions.py:494
         shows: Member holds members:view.
       - ref: backend/app/services/authz/policies.py:64
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
@@ -443,7 +443,7 @@ entries:
         shows: The issuer's active membership, and so their role, is read again on every key authentication.
       - ref: backend/app/services/authz/policies.py:64
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
       - ref: backend/app/services/agent_registry.py:4679
         shows: set_metadata fetches the agent through get with agents:edit.
@@ -476,14 +476,14 @@ entries:
         shows: GET /runs requires runs:view.
       - ref: backend/app/api/deps.py:1684
         shows: A permission missing from the context raises AuthorizationError (Insufficient permissions).
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:462
         shows: The Member role, the issuer's at issue time, holds no runs:view, so the full-access preset leaves it out.
-      - ref: backend/app/core/permissions.py:406
+      - ref: backend/app/core/permissions.py:407
         shows: The Builder role the issuer is promoted to holds runs:view at ALL.
     disagreements:
       - by: agent:api_keys-matrix-verifier
         field: evidence
-        note: "The deciding fact is that P-MEMBER's role lacks runs:view when the full_access preset is resolved (Member block backend/app/core/permissions.py:461-457 has no RUNS_VIEW) and that Builder holds it (permissions.py:376), but neither is cited; the cited permissions.py:458 is the Viewer block, which this case never uses. Suggest replacing it with refs to the Member and Builder blocks. expected and test agree."
+        note: "The deciding fact is that P-MEMBER's role lacks runs:view when the full_access preset is resolved (Member block backend/app/core/permissions.py:462-457 has no RUNS_VIEW) and that Builder holds it (permissions.py:376), but neither is cited; the cited permissions.py:458 is the Viewer block, which this case never uses. Suggest replacing it with refs to the Member and Builder blocks. expected and test agree."
         resolved: true
   - id: M-KEY-025
     principal: P-KEY-FULL
@@ -601,7 +601,7 @@ entries:
         shows: A run credential holds every grantable permission of the run's context, or none when reporting_only.
       - ref: backend/app/services/agent_environment.py:103
         shows: list_for_agent fetches the agent through AgentRegistryService.get with its default agents:configuration.
-      - ref: backend/app/core/permissions.py:463
+      - ref: backend/app/core/permissions.py:464
         shows: Member holds agents:configuration at OWN.
   - id: M-KEY-031
     principal: P-KEY-INTERNAL
@@ -645,7 +645,7 @@ entries:
         shows: The issuer's active membership, and so their role, is read again on every key authentication.
       - ref: backend/app/services/authz/policies.py:64
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
       - ref: backend/app/services/agent_registry.py:4679
         shows: set_metadata fetches the agent through get with agents:edit.
@@ -995,7 +995,7 @@ entries:
     evidence:
       - ref: backend/app/services/oauth_server.py:408
         shows: Without api_keys:manage the listing is narrowed to the caller's own grants.
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:462
         shows: Member holds no api_keys:manage.
   - id: M-KEY-051
     principal: P-ADMIN
@@ -1112,7 +1112,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/api_keys.py:22
         shows: The route requires api_keys:create.
-      - ref: backend/app/core/permissions.py:490
+      - ref: backend/app/core/permissions.py:491
         shows: Member holds api_keys:create.
   - id: M-KEY-058
     principal: P-VIEWER
@@ -1130,7 +1130,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/api_keys.py:22
         shows: The route requires api_keys:create.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: Viewer holds no api_keys:create.
   - id: M-KEY-059
     principal: P-APP-ADMIN-MEMBER

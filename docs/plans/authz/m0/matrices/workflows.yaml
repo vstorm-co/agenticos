@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 6372f46bd4
+  commit: 0bd055ee59
   scope: "Workflows: edit, run and cancel; the starter is checked again at every node (PrincipalRevokedError)"
   prefix: WF
 # Read README.md before adding a case.
@@ -23,7 +23,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_registry.py:1114
         shows: get loads the workflow through _load with workflows:view.
-      - ref: backend/app/core/permissions.py:475
+      - ref: backend/app/core/permissions.py:476
         shows: Member holds workflows:view at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
@@ -44,7 +44,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_registry.py:1114
         shows: get loads the workflow through _load with workflows:view.
-      - ref: backend/app/core/permissions.py:475
+      - ref: backend/app/core/permissions.py:476
         shows: Member holds workflows:view at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
@@ -67,7 +67,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_registry.py:1114
         shows: get loads the workflow through _load with workflows:view.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
       - ref: backend/app/services/access.py:103
         shows: workflows:view needs a read grant.
@@ -92,7 +92,7 @@ entries:
         shows: list scopes the listing by visible_resource_ids for workflows:view.
       - ref: backend/app/repositories/workflow.py:88
         shows: Without a role reaching every workflow, a row is listed only when owned, org-visible or in the granted ids.
-      - ref: backend/app/core/permissions.py:475
+      - ref: backend/app/core/permissions.py:476
         shows: Member holds workflows:view at SHARED.
   - id: M-WF-005
     principal: P-BUILDER
@@ -156,7 +156,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_registry.py:1129
         shows: update loads the workflow through _load with workflows:edit.
-      - ref: backend/app/core/permissions.py:476
+      - ref: backend/app/core/permissions.py:477
         shows: Member holds workflows:edit at OWN.
       - ref: backend/app/services/access.py:145
         shows: Scope OWN reaches only rows the caller owns.
@@ -179,7 +179,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_registry.py:1129
         shows: update loads the workflow through _load with workflows:edit.
-      - ref: backend/app/core/permissions.py:476
+      - ref: backend/app/core/permissions.py:477
         shows: Member holds workflows:edit at OWN.
       - ref: backend/app/services/access.py:145
         shows: Scope OWN reaches only rows the caller owns.
@@ -200,7 +200,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_registry.py:1129
         shows: update loads the workflow through _load with workflows:edit.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
       - ref: backend/app/services/access.py:104
         shows: workflows:edit needs an edit grant.
@@ -223,7 +223,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_registry.py:1129
         shows: update loads the workflow through _load with workflows:edit.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
       - ref: backend/app/services/access.py:104
         shows: workflows:edit needs an edit grant.
@@ -248,7 +248,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_registry.py:1692
         shows: publish loads the workflow through _load with workflows:edit; there is no separate publish permission.
-      - ref: backend/app/core/permissions.py:476
+      - ref: backend/app/core/permissions.py:477
         shows: Member holds workflows:edit at OWN.
       - ref: backend/app/services/access.py:145
         shows: Scope OWN reaches only rows the caller owns.
@@ -291,7 +291,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_registry.py:1692
         shows: publish loads the workflow through _load with workflows:edit; there is no separate publish permission.
-      - ref: backend/app/core/permissions.py:430
+      - ref: backend/app/core/permissions.py:431
         shows: Operator holds workflows:view and workflows:run at ALL (lines 399-400) and no workflows:edit.
       - ref: backend/app/services/workflow_registry.py:1815
         shows: _load raises NotFoundError (Workflow not found) when resolve_access refuses.
@@ -312,7 +312,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:388
         shows: start authorizes the workflow with workflows:run through _authorize.
-      - ref: backend/app/core/permissions.py:478
+      - ref: backend/app/core/permissions.py:479
         shows: Member holds workflows:run at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
@@ -333,7 +333,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:388
         shows: start authorizes the workflow with workflows:run through _authorize.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
       - ref: backend/app/services/workflow_execution/facade.py:1611
         shows: _authorize raises NotFoundError (Workflow not found) when the workflow is out of reach.
@@ -354,7 +354,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:388
         shows: start authorizes the workflow with workflows:run through _authorize.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
       - ref: backend/app/services/access.py:110
         shows: workflows:run needs a use grant.
@@ -426,7 +426,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:388
         shows: start authorizes the workflow with workflows:run through _authorize.
-      - ref: backend/app/core/permissions.py:430
+      - ref: backend/app/core/permissions.py:431
         shows: Operator holds workflows:view and workflows:run at ALL (lines 399-400) and no workflows:edit.
       - ref: backend/app/services/workflow_execution/facade.py:403
         shows: A test-mode start also needs workflows:edit on the workflow.
@@ -449,7 +449,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:388
         shows: start authorizes the workflow with workflows:run through _authorize.
-      - ref: backend/app/core/permissions.py:478
+      - ref: backend/app/core/permissions.py:479
         shows: Member holds workflows:run at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
@@ -473,11 +473,11 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:823
         shows: cancel first reaches the run's workflow with workflows:view.
-      - ref: backend/app/core/permissions.py:475
+      - ref: backend/app/core/permissions.py:476
         shows: Member holds workflows:view at SHARED.
       - ref: backend/app/services/workflow_execution/facade.py:1642
         shows: _may_cancel allows anyone who may edit the workflow.
-      - ref: backend/app/core/permissions.py:476
+      - ref: backend/app/core/permissions.py:477
         shows: Member holds workflows:edit at OWN.
       - ref: backend/app/services/workflow_execution/facade.py:1646
         shows: Otherwise _may_cancel allows only the run's execution principal, and only while they hold workflows:run on the workflow.
@@ -503,7 +503,7 @@ entries:
         shows: cancel first reaches the run's workflow with workflows:view.
       - ref: backend/app/services/workflow_execution/facade.py:1646
         shows: Otherwise _may_cancel allows only the run's execution principal, and only while they hold workflows:run on the workflow.
-      - ref: backend/app/core/permissions.py:478
+      - ref: backend/app/core/permissions.py:479
         shows: Member holds workflows:run at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
@@ -548,7 +548,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:823
         shows: cancel first reaches the run's workflow with workflows:view.
-      - ref: backend/app/core/permissions.py:430
+      - ref: backend/app/core/permissions.py:431
         shows: Operator holds workflows:view and workflows:run at ALL (lines 399-400) and no workflows:edit.
       - ref: backend/app/services/workflow_execution/facade.py:1642
         shows: _may_cancel allows anyone who may edit the workflow.
@@ -621,7 +621,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:823
         shows: cancel first reaches the run's workflow with workflows:view.
-      - ref: backend/app/core/permissions.py:475
+      - ref: backend/app/core/permissions.py:476
         shows: Member holds workflows:view at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
@@ -647,7 +647,7 @@ entries:
         shows: Admission pins the starter as the run's execution principal.
       - ref: backend/app/services/workflow_execution/dispatcher.py:1106
         shows: begin_attempt rebuilds the principal's context through _principal_context before every step.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
       - ref: backend/app/services/workflow_execution/dispatcher.py:361
         shows: _principal_context raises PrincipalRevokedError when the starter's current context may not run the workflow.
@@ -695,7 +695,7 @@ entries:
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:823
         shows: cancel first reaches the run's workflow with workflows:view.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
       - ref: backend/app/services/workflow_execution/facade.py:1642
         shows: _may_cancel allows anyone who may edit the workflow.
@@ -732,7 +732,7 @@ entries:
         shows: begin_attempt rebuilds the principal's context through _principal_context before every step.
       - ref: backend/app/services/authz/principals.py:402
         shows: Deferred dispatch rebuilds the starter without is_app_admin (F-107).
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: Viewer holds neither workflows:edit nor workflows:run on a private workflow.
   - id: M-WF-032
     principal: P-APP-ADMIN-MEMBER
@@ -864,7 +864,7 @@ entries:
         shows: The full-access preset holds every grantable permission the issuer has but personal consent and personal MCP use.
       - ref: backend/app/services/authz/policies.py:64
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
-      - ref: backend/app/core/permissions.py:476
+      - ref: backend/app/core/permissions.py:477
         shows: Member holds workflows:edit at OWN.
       - ref: backend/app/services/access.py:145
         shows: Scope OWN reaches only rows the caller owns.
@@ -960,7 +960,7 @@ entries:
         shows: Otherwise _may_cancel allows only the run's execution principal, and only while they hold workflows:run on the workflow.
       - ref: backend/app/services/workflow_execution/facade.py:1642
         shows: _may_cancel allows anyone who may edit the workflow.
-      - ref: backend/app/core/permissions.py:476
+      - ref: backend/app/core/permissions.py:477
         shows: Member holds workflows:edit at OWN.
   - id: M-WF-043
     principal: P-MEMBER
@@ -1430,7 +1430,7 @@ entries:
         shows: "begin_attempt rebuilds the principal's context through _principal_context before every step."
       - ref: backend/app/services/authz/principals.py:402
         shows: "A key-started run takes context_for_key and forces is_app_admin False on dispatch."
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: "Viewer alone lacks workflows:run on the private workflow."
   - id: M-WF-065
     principal: P-DEACTIVATED-MIDRUN

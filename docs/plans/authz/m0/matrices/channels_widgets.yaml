@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 6372f46bd4
+  commit: 0bd055ee59
   scope: 'Widgets, public links and channels: publisher authority, a departed publisher becomes viewer, memory routing (#788)'
   prefix: CHN
   not_pinned:
@@ -98,7 +98,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_embed.py:200
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:462
         shows: The member block holds no agents:publish, so its scope is NONE even on the member's own agent.
       - ref: backend/app/services/access.py:94
         shows: agents:publish needs an edit grant, which the member does not hold.
@@ -187,7 +187,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_embed.py:332
         shows: delete needs agents:publish on the widget's agent.
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:462
         shows: The member block holds no agents:publish.
       - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
@@ -343,7 +343,7 @@ entries:
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
       - ref: backend/app/services/agent_registry.py:5455
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
       - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
@@ -372,7 +372,7 @@ entries:
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
       - ref: backend/app/services/agent_registry.py:5455
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
       - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
@@ -426,7 +426,7 @@ entries:
         shows: end_membership deletes the leaver's group memberships in the organization.
       - ref: backend/app/repositories/resource_grant.py:45
         shows: A group grant reaches the subject only through a current group membership.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
       - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
@@ -457,7 +457,7 @@ entries:
         shows: publisher_context builds the context without is_app_admin.
       - ref: backend/app/services/agent_registry.py:5455
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
       - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
@@ -501,7 +501,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_exposure.py:318
         shows: create needs agents:publish on the agent.
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:462
         shows: The member block holds no agents:publish.
       - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
@@ -649,7 +649,7 @@ entries:
         shows: The run's context is the sender's own, else the binding's.
       - ref: backend/app/services/agent_registry.py:5455
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:465
+      - ref: backend/app/core/permissions.py:466
         shows: Member holds agents:run at SHARED, which reaches org-visible agents.
   - id: M-CHN-028
     principal: P-CHANNEL-IDENTITY
@@ -677,7 +677,7 @@ entries:
         shows: The run's context is the sender's own, else the binding's.
       - ref: backend/app/services/agent_registry.py:5455
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:465
+      - ref: backend/app/core/permissions.py:466
         shows: Member holds agents:run at SHARED, which does not reach another's private agent.
       - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
@@ -783,7 +783,7 @@ entries:
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
       - ref: backend/app/services/agent_registry.py:5455
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
       - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
@@ -862,7 +862,7 @@ entries:
         shows: An active linked member runs under a context of their own role; is_app_admin is not set.
       - ref: backend/app/services/agent_registry.py:5455
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
       - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
@@ -951,7 +951,7 @@ entries:
         shows: "An Admin holds roles:manage, so this check passes and the next one decides."
       - ref: backend/app/services/discord_role_mapping.py:96
         shows: "admin is not in assignable_roles(admin): a role does not outrank its own level."
-      - ref: backend/app/core/permissions.py:621
+      - ref: backend/app/core/permissions.py:622
         shows: "assignable_roles keeps only roles the holder strictly exceeds."
   - id: M-CHN-040
     principal: P-ADMIN
@@ -972,7 +972,7 @@ entries:
         shows: "delete applies _may_assign to the mapping's role."
       - ref: backend/app/services/discord_role_mapping.py:96
         shows: "member is in assignable_roles(admin), so the Admin may remove it."
-      - ref: backend/app/core/permissions.py:621
+      - ref: backend/app/core/permissions.py:622
         shows: "An Admin strictly outranks member."
   - id: M-CHN-041
     principal: P-OWNER
@@ -994,7 +994,7 @@ entries:
         shows: "delete applies _may_assign to the mapping's role."
       - ref: backend/app/services/discord_role_mapping.py:96
         shows: "admin is in assignable_roles(owner); the Owner outranks it."
-      - ref: backend/app/core/permissions.py:621
+      - ref: backend/app/core/permissions.py:622
         shows: "An Owner strictly exceeds an Admin."
   - id: M-CHN-042
     principal: P-APP-ADMIN-MEMBER

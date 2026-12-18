@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 6372f46bd4
+  commit: 0bd055ee59
   scope: "Routines and triggers: fire as the creator, event-fired memory is read-only, a demoted or departed creator"
   prefix: RTN
 # Read README.md before adding a case.
@@ -23,7 +23,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_trigger.py:1007
         shows: "create first fetches the agent through get with agents:run, as the caller."
-      - ref: backend/app/core/permissions.py:465
+      - ref: backend/app/core/permissions.py:466
         shows: "Member holds agents:run at SHARED."
       - ref: backend/app/services/access.py:143
         shows: "Scope SHARED reaches the caller's own rows and org-visible rows only."
@@ -45,7 +45,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_trigger.py:1007
         shows: "create first fetches the agent through get with agents:run, as the caller."
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: "The Viewer role holds no agents:run."
       - ref: backend/app/services/agent_registry.py:1369
         shows: "get raises NotFoundError (Agent not found) when resolve_access refuses the permission."
@@ -65,7 +65,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_trigger.py:1007
         shows: "create first fetches the agent through get with agents:run, as the caller."
-      - ref: backend/app/core/permissions.py:465
+      - ref: backend/app/core/permissions.py:466
         shows: "Member holds agents:run at SHARED."
       - ref: backend/app/services/access.py:143
         shows: "Scope SHARED reaches the caller's own rows and org-visible rows only."
@@ -110,7 +110,7 @@ entries:
         shows: "create refuses runs_as_creator unless _acts_as_themselves holds for the caller."
       - ref: backend/app/services/agent_trigger.py:369
         shows: "_acts_as_themselves: the caller is the person, acts in person and is not impersonated."
-      - ref: backend/app/core/permissions.py:811
+      - ref: backend/app/core/permissions.py:812
         shows: "A session (no key) acts in person."
   - id: M-RTN-006
     principal: P-KEY-FULL
@@ -128,7 +128,7 @@ entries:
     evidence:
       - ref: backend/app/services/api_key.py:171
         shows: "The full-access preset holds every grantable permission but personal consent and personal MCP use."
-      - ref: backend/app/core/permissions.py:812
+      - ref: backend/app/core/permissions.py:813
         shows: "A person-issued key acts in person only when it holds personal:consent."
       - ref: backend/app/services/agent_trigger.py:1062
         shows: "create raises AuthorizationError: only the person, signed in as themselves, can let a trigger act as them."
@@ -152,7 +152,7 @@ entries:
         shows: "A key's permissions are the issuer's role narrowed to the key's scopes."
       - ref: backend/app/services/agent_trigger.py:1007
         shows: "create first fetches the agent through get with agents:run, as the caller."
-      - ref: backend/app/core/permissions.py:465
+      - ref: backend/app/core/permissions.py:466
         shows: "The issuer, a Member, holds agents:run at SHARED."
   - id: M-RTN-008
     principal: P-KEY-READONLY
@@ -288,7 +288,7 @@ entries:
         shows: "update fetches the routine through _owned."
       - ref: backend/app/services/agent_trigger.py:4428
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
-      - ref: backend/app/core/permissions.py:465
+      - ref: backend/app/core/permissions.py:466
         shows: "Member holds agents:run at SHARED."
       - ref: backend/app/services/agent_trigger.py:4440
         shows: "The creator manages their own routine without agents:edit."
@@ -310,7 +310,7 @@ entries:
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
       - ref: backend/app/services/agent_trigger.py:4440
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
-      - ref: backend/app/core/permissions.py:464
+      - ref: backend/app/core/permissions.py:465
         shows: "Member holds agents:edit at OWN, which does not reach P-OWNER's agent."
       - ref: backend/app/services/agent_trigger.py:4443
         shows: "_owned reports that refusal as NotFoundError (Trigger not found)."
@@ -497,7 +497,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_trigger.py:1889
         shows: "delete fetches the routine through _owned."
-      - ref: backend/app/core/permissions.py:433
+      - ref: backend/app/core/permissions.py:434
         shows: "Operator holds agents:run at ALL but no agents:edit."
       - ref: backend/app/services/agent_trigger.py:4440
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
@@ -561,7 +561,7 @@ entries:
         shows: "run_now fetches the routine through _owned."
       - ref: backend/app/services/agent_trigger.py:4440
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
-      - ref: backend/app/core/permissions.py:464
+      - ref: backend/app/core/permissions.py:465
         shows: "Member holds agents:edit at OWN, which does not reach P-OWNER's agent."
       - ref: backend/app/services/agent_trigger.py:4443
         shows: "_owned reports that refusal as NotFoundError (Trigger not found)."
@@ -589,7 +589,7 @@ entries:
         shows: "The fire's context is a stand-in (subject_is_publisher_fallback) unless the routine acts as its creator."
       - ref: backend/app/services/agent_trigger.py:3415
         shows: "The fire checks agents:run on the agent as the creator's context before it opens a run."
-      - ref: backend/app/core/permissions.py:465
+      - ref: backend/app/core/permissions.py:466
         shows: "The creator, a Member, holds agents:run at SHARED."
       - ref: backend/app/services/agent_trigger.py:3584
         shows: "The fire then hands the creator's context to AgentRunnerService.execute, where the test stops it."
@@ -785,7 +785,7 @@ entries:
         shows: "A fire rebuilds its context with _creator_context before anything else is decided."
       - ref: backend/app/services/agent_trigger.py:4006
         shows: "_creator_context builds the context with the member role only, no is_app_admin."
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: "The Viewer role holds no agents:run."
       - ref: backend/app/services/agent_trigger.py:3384
         shows: "Before the run check, the fire re-reads the routine's source review as the creator (require_current)."
@@ -920,7 +920,7 @@ entries:
     evidence:
       - ref: backend/app/schemas/agent_trigger.py:567
         shows: "TriggerCreate defaults runs_as_creator to true."
-      - ref: backend/app/core/permissions.py:812
+      - ref: backend/app/core/permissions.py:813
         shows: "A key without personal:consent does not act in person."
       - ref: backend/app/services/agent_trigger.py:1062
         shows: "create refuses the defaulted runs_as_creator with AuthorizationError."
@@ -943,7 +943,7 @@ entries:
         shows: "The routine's person is rebuilt with member_context, None without an active membership."
       - ref: "backend/app/services/routine_delivery.py:256"
         shows: "The task projection runs only for a context that holds tables:create at any scope."
-      - ref: "backend/app/core/permissions.py:474"
+      - ref: "backend/app/core/permissions.py:475"
         shows: "A Member holds tables:create at scope ALL, so the finding is also projected as a task (task_id in the finding payload)."
   - id: M-RTN-043
     principal: P-OPERATOR
@@ -964,7 +964,7 @@ entries:
         shows: "The routine's person is rebuilt with member_context, None without an active membership."
       - ref: "backend/app/services/routine_delivery.py:256"
         shows: "The task projection runs only for a context that holds tables:create at any scope."
-      - ref: "backend/app/core/permissions.py:430"
+      - ref: "backend/app/core/permissions.py:431"
         shows: "The Operator role's block (391-420) holds no tables:create, so the task projection is skipped without an error."
   - id: M-RTN-044
     principal: P-APP-ADMIN-MEMBER
@@ -1366,7 +1366,7 @@ entries:
     evidence:
       - ref: backend/app/services/routine_access.py:382
         shows: "The access review needs only acts_in_person."
-      - ref: backend/app/core/permissions.py:811
+      - ref: backend/app/core/permissions.py:812
         shows: "acts_in_person admits a key issued for personal:consent."
       - ref: backend/app/services/agent_trigger.py:1933
         shows: "access hands the owned routine to RoutineAccessService.review."
@@ -1388,7 +1388,7 @@ entries:
     evidence:
       - ref: backend/app/services/routine_access.py:382
         shows: "The access review needs acts_in_person."
-      - ref: backend/app/core/permissions.py:832
+      - ref: backend/app/core/permissions.py:833
         shows: "A key acts in person only when it holds personal:consent."
       - ref: backend/app/services/api_key.py:171
         shows: "The full_access preset holds every grantable permission but personal consent."

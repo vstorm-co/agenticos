@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 6372f46bd4
+  commit: 0bd055ee59
   scope: "Impersonation: what an app admin acting as a member may and may not do"
   prefix: IMP
 # Read README.md before adding a case.
@@ -321,7 +321,7 @@ entries:
         shows: The route needs api_keys:create and RecentSignIn.
       - ref: backend/app/services/session.py:309
         shows: Only an act token is refused outright; a fresh sign-in passes.
-      - ref: backend/app/core/permissions.py:490
+      - ref: backend/app/core/permissions.py:491
         shows: Member holds api_keys:create.
   - id: M-IMP-015
     principal: P-IMPERSONATED
@@ -340,7 +340,7 @@ entries:
       - *id001
       - *id002
       - *id003
-      - ref: backend/app/core/permissions.py:492
+      - ref: backend/app/core/permissions.py:493
         shows: Member holds mcp:personal:use, so the scope check passes.
       - ref: backend/app/services/api_key.py:188
         shows: A key with mcp:personal:use is refused while current_impersonator() is set.
@@ -826,7 +826,7 @@ entries:
         shows: The path-org context takes the role from P-MEMBER's membership.
       - ref: backend/app/api/routes/v1/members.py:96
         shows: The route requires roles:manage.
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:462
         shows: Member holds no roles:manage.
       - ref: backend/app/api/deps.py:1684
         shows: A missing permission is refused with AuthorizationError.
@@ -947,7 +947,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/members.py:96
         shows: "The route requires roles:manage."
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:462
         shows: "Member holds no roles:manage."
       - ref: backend/app/api/deps.py:1684
         shows: "A missing permission is refused with AuthorizationError."

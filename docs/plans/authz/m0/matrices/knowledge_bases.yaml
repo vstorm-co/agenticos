@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 6372f46bd4
+  commit: 0bd055ee59
   scope: "Knowledge bases: personal, org and app scope; read and write (plan section 4.1)"
   prefix: KB
 # Read README.md before adding a case.
@@ -231,7 +231,7 @@ entries:
         shows: writable_kb admits a personal base only to its owner while a member, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
       - ref: backend/app/services/api_key.py:171
         shows: The full-access preset holds every grantable permission the issuer has but personal consent and personal MCP use.
-      - ref: backend/app/core/permissions.py:467
+      - ref: backend/app/core/permissions.py:468
         shows: Member holds collections:edit at OWN.
   - id: M-KB-011
     principal: P-MEMBER
@@ -299,7 +299,7 @@ entries:
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
       - ref: backend/app/services/collection_access.py:82
         shows: readable_kb decides an org base with resolve_access for collections:view.
-      - ref: backend/app/core/permissions.py:466
+      - ref: backend/app/core/permissions.py:467
         shows: Member holds collections:view at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
@@ -322,7 +322,7 @@ entries:
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
       - ref: backend/app/services/collection_access.py:82
         shows: readable_kb decides an org base with resolve_access for collections:view.
-      - ref: backend/app/core/permissions.py:466
+      - ref: backend/app/core/permissions.py:467
         shows: Member holds collections:view at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
@@ -345,7 +345,7 @@ entries:
         shows: list_accessible answers with knowledge_base_repo.get_accessible.
       - ref: backend/app/repositories/knowledge_base.py:144
         shows: 'An org base below scope ALL is listed only through visible_to_caller: owned, org-visible or granted.'
-      - ref: backend/app/core/permissions.py:466
+      - ref: backend/app/core/permissions.py:467
         shows: Member holds collections:view at SHARED.
   - id: M-KB-016
     principal: P-MEMBER
@@ -368,7 +368,7 @@ entries:
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
       - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
-      - ref: backend/app/core/permissions.py:467
+      - ref: backend/app/core/permissions.py:468
         shows: Member holds collections:edit at OWN.
       - ref: backend/app/services/access.py:145
         shows: Scope OWN reaches only rows the caller owns.
@@ -393,7 +393,7 @@ entries:
         shows: get_for_write returns the base when writable_kb allows.
       - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
-      - ref: backend/app/core/permissions.py:467
+      - ref: backend/app/core/permissions.py:468
         shows: Member holds collections:edit at OWN.
       - ref: backend/app/services/access.py:145
         shows: Scope OWN reaches only rows the caller owns.
@@ -464,7 +464,7 @@ entries:
     evidence:
       - ref: backend/app/services/collection_access.py:82
         shows: readable_kb decides an org base with resolve_access for collections:view.
-      - ref: backend/app/core/permissions.py:434
+      - ref: backend/app/core/permissions.py:435
         shows: Operator holds collections:view at ALL and no collections:edit.
       - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
@@ -518,7 +518,7 @@ entries:
         shows: list_accessible answers with knowledge_base_repo.get_accessible.
       - ref: backend/app/repositories/knowledge_base.py:144
         shows: 'An org base below scope ALL is listed only through visible_to_caller: owned, org-visible or granted.'
-      - ref: backend/app/core/permissions.py:510
+      - ref: backend/app/core/permissions.py:511
         shows: Viewer holds collections:view at SHARED and no collections:edit.
   - id: M-KB-023
     principal: P-VIEWER
@@ -565,7 +565,7 @@ entries:
         shows: get_for_write returns the base when writable_kb allows.
       - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
-      - ref: backend/app/core/permissions.py:510
+      - ref: backend/app/core/permissions.py:511
         shows: Viewer holds collections:view at SHARED and no collections:edit.
       - ref: backend/app/services/access.py:209
         shows: With no role scope, a grant is consulted only when the permission has a minimum level and the credential allows the permission.

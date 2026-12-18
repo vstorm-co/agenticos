@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 6372f46bd4
+  commit: 0bd055ee59
   scope: 'Runs and conversations: reading a run, its transcript and manifest, parked calls (read, stop, resume), routine logs, exports; a member deactivated mid-run'
   prefix: RUN
   not_pinned:
@@ -26,7 +26,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_runner.py:11158
         shows: The transcript read refuses a caller without runs:view, after the tenant-scoped existence check.
-      - ref: backend/app/core/permissions.py:406
+      - ref: backend/app/core/permissions.py:407
         shows: Shipped roles hold runs:view only at Scope.ALL, and Member and Viewer not at all.
   - id: M-RUN-002
     principal: P-MEMBER
@@ -986,7 +986,7 @@ entries:
     evidence:
       - ref: backend/app/services/conversation.py:1010
         shows: runs:view returns every requested conversation.
-      - ref: backend/app/core/permissions.py:406
+      - ref: backend/app/core/permissions.py:407
         shows: Shipped roles hold runs:view only at Scope.ALL, and Member and Viewer not at all.
   - id: M-RUN-055
     principal: P-VIEWER
@@ -1182,7 +1182,7 @@ entries:
         shows: runs:view at ALL gives no floor; anything narrower pins rows to the subject's own id.
       - ref: backend/app/services/run_export.py:184
         shows: export_runs applies the floor to the filters.
-      - ref: backend/app/core/permissions.py:406
+      - ref: backend/app/core/permissions.py:407
         shows: Shipped roles hold runs:view only at Scope.ALL, and Member and Viewer not at all.
   - id: M-RUN-065
     principal: P-MEMBER
@@ -1673,7 +1673,7 @@ entries:
         shows: A run with no conversation is shown only with runs:view.
       - ref: backend/app/services/authoring_evidence.py:672
         shows: Anything not shown is masked.
-      - ref: backend/app/core/permissions.py:406
+      - ref: backend/app/core/permissions.py:407
         shows: Shipped roles hold runs:view only at Scope.ALL, and Member and Viewer not at all.
   - id: M-RUN-092
     principal: P-MEMBER
@@ -2009,7 +2009,7 @@ entries:
     evidence:
       - ref: backend/app/services/authz/principals.py:130
         shows: "member_context takes the role from the membership as it is now."
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: "Viewer holds no agents:run."
       - ref: backend/app/services/conversation_tasks.py:271
         shows: "authority asks for the runnable spec of the topic's agent as the rebuilt context."
@@ -2034,7 +2034,7 @@ entries:
     evidence:
       - ref: backend/app/services/authz/principals.py:276
         shows: "Deferred agent-tool rebuild never carries is_app_admin (F-107)."
-      - ref: backend/app/core/permissions.py:507
+      - ref: backend/app/core/permissions.py:508
         shows: "Viewer holds no agents:run."
       - ref: backend/app/services/conversation_tasks.py:260
         shows: "authority rebuilds through for_deferred_agent_tool."
