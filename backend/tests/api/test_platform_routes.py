@@ -788,17 +788,17 @@ CALLS: tuple[Call, ...] = (
             "value": {"kind": "api_key", "api_key": "not-a-real-key"},
         },
     ),
-    Call("GET", "/secrets/dropbox/redirect-uri", Perm.SECRETS_EDIT),
+    Call("GET", "/secrets/dropbox/redirect-uri", Perm.SECRETS_CREATE),
     Call(
         "POST",
         "/secrets/dropbox/held",
-        Perm.SECRETS_EDIT,
+        Perm.SECRETS_CREATE,
         body={"hold": "h" * 43, "hold_id": "i" * 22, "name": "Dropbox"},
     ),
     Call(
         "POST",
         "/secrets/dropbox/authorize",
-        Perm.SECRETS_EDIT,
+        Perm.SECRETS_CREATE,
         body={
             "browser_nonce": "n" * 43,
             "app_key": "abcdefghij12345",

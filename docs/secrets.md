@@ -203,7 +203,7 @@ copying a token. The Vault dialog asks for a name, the app's key and its secret,
 and shows the redirect URI to register on the app. **Authorize with Dropbox**
 sends the browser to Dropbox, which asks the account to allow the app to read
 file metadata, file content and the account's info (`files.metadata.read`,
-`files.content.read`, `account_info.read`). Adding one needs `secrets:edit`. The
+`files.content.read`, `account_info.read`). Adding one needs `secrets:create`. The
 app must exist first: [Dropbox setup](howto/configure-sync-sources.md#dropbox-setup)
 walks through creating it.
 

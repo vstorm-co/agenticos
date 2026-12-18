@@ -1,5 +1,5 @@
 ---
-source_sha: "6266cd3fe3c2"
+source_sha: "6bd3a80cd21a"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -216,7 +216,7 @@ muestra la redirect URI que hay que registrar en la app. **Authorize with Dropbo
 lleva el navegador a Dropbox, que pide a la cuenta que permita a la app leer los
 metadatos de los archivos, su contenido y la información de la cuenta
 (`files.metadata.read`, `files.content.read`, `account_info.read`). Añadir una
-necesita `secrets:edit`. La app tiene que existir antes: [Configurar
+necesita `secrets:create`. La app tiene que existir antes: [Configurar
 Dropbox](howto/configure-sync-sources.md#dropbox-setup) explica cómo crearla.
 
 Cuando Dropbox devuelve el navegador, todavía no se ha guardado nada. El diálogo

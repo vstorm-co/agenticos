@@ -194,7 +194,7 @@ async def poll_openai_codex_device_sign_in(state: str, service: OpenAICodexSvc, 
 @router.get(
     "/dropbox/redirect-uri",
     response_model=DropboxRedirectUri,
-    dependencies=[Depends(require(Perm.SECRETS_EDIT))],
+    dependencies=[Depends(require(Perm.SECRETS_CREATE))],
 )
 async def dropbox_redirect_uri(service: DropboxAuthorizationSvc) -> Any:
     """The address to register on the Dropbox app before authorizing it from here."""
@@ -207,7 +207,7 @@ async def dropbox_redirect_uri(service: DropboxAuthorizationSvc) -> Any:
 @router.post(
     "/dropbox/authorize",
     response_model=DropboxAuthorizationStart,
-    dependencies=[Depends(require(Perm.SECRETS_EDIT))],
+    dependencies=[Depends(require(Perm.SECRETS_CREATE))],
 )
 async def start_dropbox_authorization(
     data: DropboxAuthorizeCreate, service: DropboxAuthorizationSvc, ctx: Auth
@@ -266,7 +266,7 @@ async def read_held_dropbox_authorization(
     "/dropbox/held",
     response_model=SecretRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.SECRETS_EDIT))],
+    dependencies=[Depends(require(Perm.SECRETS_CREATE))],
 )
 async def save_held_dropbox_authorization(
     data: DropboxHeldSave, service: DropboxAuthorizationSvc, ctx: Auth

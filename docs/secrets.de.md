@@ -1,5 +1,5 @@
 ---
-source_sha: "6266cd3fe3c2"
+source_sha: "6bd3a80cd21a"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -226,7 +226,7 @@ registrieren ist. **Mit Dropbox autorisieren** (Authorize with Dropbox) schickt
 den Browser zu Dropbox, das das Konto bittet, der App das Lesen von
 Datei-Metadaten, Dateiinhalten und Kontoinformationen zu erlauben
 (`files.metadata.read`, `files.content.read`, `account_info.read`). Das Anlegen
-braucht `secrets:edit`. Die App muss zuerst existieren: [Dropbox
+braucht `secrets:create`. Die App muss zuerst existieren: [Dropbox
 einrichten](howto/configure-sync-sources.md#dropbox-setup) führt durch das
 Anlegen.
 

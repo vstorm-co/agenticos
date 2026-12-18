@@ -1,5 +1,5 @@
 ---
-source_sha: "6266cd3fe3c2"
+source_sha: "6bd3a80cd21a"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -215,7 +215,7 @@ oraz pokazuje redirect URI, który trzeba zarejestrować w aplikacji. **Autoryzu
 Dropbox** (Authorize with Dropbox) przenosi przeglądarkę do Dropboxa, który prosi
 konto o zgodę na odczyt metadanych plików, treści plików i informacji o koncie
 (`files.metadata.read`, `files.content.read`, `account_info.read`). Dodanie
-poświadczenia wymaga `secrets:edit`. Aplikacja musi istnieć wcześniej: jak ją
+poświadczenia wymaga `secrets:create`. Aplikacja musi istnieć wcześniej: jak ją
 utworzyć, opisuje [Konfiguracja Dropboxa](howto/configure-sync-sources.md#dropbox-setup).
 
 Gdy Dropbox odsyła przeglądarkę z powrotem, nic nie jest jeszcze zapisane. Okno

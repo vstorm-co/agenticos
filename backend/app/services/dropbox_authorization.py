@@ -320,7 +320,7 @@ class DropboxAuthorizationService:
             key_version=pending.key_version,
         )
         if isinstance(pending, _NewCredential):
-            if not PrincipalService.holds(ctx, Perm.SECRETS_EDIT):
+            if not PrincipalService.holds(ctx, Perm.SECRETS_CREATE):
                 raise AuthorizationError(
                     message="You can no longer add credentials to this organization's vault.",
                     details={"code": "permission"},
