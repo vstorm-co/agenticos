@@ -1,5 +1,5 @@
 ---
-source_sha: "f6d7a5308104"
+source_sha: "78bba240a933"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -1132,10 +1132,14 @@ vuelve a enviar.
 
 **Marcar un mensaje** da a un mensaje del buzón de Outlook de la organización un
 estado que las personas ven en Outlook y por el que pueden filtrar. Añade
-`categories`, opcionalmente marca el mensaje como leído y opcionalmente lo mueve a
+`categories`, opcionalmente marca el mensaje como leído o no leído y puede moverlo a
 `move_to_folder`. Vincula `message_id` y `mailbox` a la salida de
 [trigger.outlook](#trigger-outlook). La carpeta se escribe como la del trigger: un
 nombre conocido o una ruta de nombres para mostrar.
+
+Activa `mark_read` o `mark_unread`. Desactiva ambas opciones para conservar el
+estado de lectura. Si activas ambas, la validación falla al ejecutar el paso,
+antes de contactar con Outlook.
 
 El paso lee primero las categorías del mensaje y añade solo las que faltan, sin
 distinguir mayúsculas. Una categoría que alguien puso a mano se mantiene, y un
@@ -1169,7 +1173,7 @@ con `OUTLOOK_MARK_NOT_ALLOWED`. Un mensaje borrado o movido falla con
 5xx, el paso falla con `OUTLOOK_UNREACHABLE` y se reintenta. Un fallo lleva el estado y
 los códigos de error de Graph, nunca su texto de error. Cuando el movimiento falla
 después de cambiar las categorías o el estado de lectura, `applied` en el fallo nombra
-esos cambios (`categories`, `read`).
+esos cambios (`categories`, `read`, `unread`).
 
 ::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
 

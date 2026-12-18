@@ -22686,7 +22686,7 @@
       },
       "outlook_message_mark": {
         "name": "Oznacz wiadomość",
-        "description": "Dodaj kategorie do wiadomości w skrzynce Outlook organizacji, oznacz ją jako przeczytaną lub przenieś do folderu."
+        "description": "Dodaj kategorie do wiadomości w skrzynce Outlook organizacji, oznacz ją jako przeczytaną lub nieprzeczytaną albo przenieś do folderu."
       },
       "slack_channels_find": {
         "name": "Znajdź kanały",
@@ -24845,6 +24845,10 @@
           },
           "mark_read": {
             "title": "Oznacz jako przeczytaną"
+          },
+          "mark_unread": {
+            "title": "Oznacz jako nieprzeczytaną",
+            "description": "Najpierw wyłącz opcję „Oznacz jako przeczytaną”. Aby zachować bieżący stan wiadomości, pozostaw obie opcje wyłączone."
           },
           "move_to_folder": {
             "title": "Przenieś do folderu",
