@@ -29,6 +29,7 @@ from pydantic_ai.workspaces import (
     WrapperWorkspace,
 )
 from pydantic_ai_harness.report_stale_files import StaleFilesPart
+from pydantic_ai_harness.report_stale_files._capability import _render
 
 from app.agents.audience import RunAudience
 from app.agents.capabilities import sandbox as sandbox_module
@@ -37,11 +38,13 @@ from app.agents.capabilities.sandbox import SandboxConfig
 from app.agents.capabilities.sandbox._capability import build_workspace
 from app.agents.capabilities.sandbox._project import PROJECT_WORKSPACE_RESOURCE
 from app.agents.capabilities.sandbox._stale import (
+    STALE_REPORTED_FILES,
     STALE_TRACKED_FILES,
     StaleProjectFiles,
     StaleSharedFiles,
     least_trusted,
 )
+from app.core.config import Settings
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext
 from app.services import run_project_workspace as module
@@ -314,6 +317,45 @@ class TestScope:
         assert first is not None and first.changed == ("small.md",)
         assert second is not None and set(second.changed) == {"small.md", "large.md"}
 
+    async def test_reading_a_file_again_makes_it_recent(self, setup: SimpleNamespace) -> None:
+        await setup.selector.select(uuid4())
+        names = [f"f{index}.md" for index in range(STALE_TRACKED_FILES + 1)]
+        await setup.project.write_text(names[0], "v1")
+        await setup.selector.read_file(names[0])
+        for name in names[1:-1]:
+            await setup.project.write_text(name, "v1")
+            await setup.selector.read_file(name)
+        await setup.selector.read_file(names[0])
+        await setup.project.write_text(names[-1], "v1")
+        await setup.selector.read_file(names[-1])
+        for name in names:
+            await setup.project.write_text(name, "v2")
+
+        stale, _, _ = await _check(setup)
+
+        assert stale is not None
+        assert names[0] in stale.changed and names[1] not in stale.changed
+        assert stale.changed[:2] == (names[-1], names[0])
+
+    async def test_the_byte_budget_is_shared_by_every_file_in_one_check(
+        self, setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(module, "STALE_CHECKED_BYTES", 10)
+        await setup.selector.select(uuid4())
+        for name in ("older.md", "newer.md"):
+            await setup.project.write_text(name, "abcdef")
+            await setup.selector.read_file(name)
+        await setup.project.write_text("older.md", "ghijkl")
+        await setup.project.write_text("newer.md", "mnopqr")
+
+        first, _, calls = await _check(setup)
+        monkeypatch.setattr(module, "STALE_CHECKED_BYTES", 12)
+        second, _, _ = await _check(setup)
+
+        assert first is not None and first.changed == ("newer.md",)
+        assert calls.count("read_bytes") == 1
+        assert second is not None and second.changed == ("newer.md", "older.md")
+
 
 class TestAcrossRuns:
     async def test_a_continued_run_starts_with_no_record_and_reports_nothing(
@@ -472,6 +514,14 @@ class TestTheNotice:
         assert notice.source.authority == "user"
         assert "`plan.md`" in str(notice.content) and "`old.md`" in str(notice.content)
 
+    def test_the_notice_keeps_the_harness_wording(self) -> None:
+        rendered = _render(("a.md",), ("b.md",), STALE_REPORTED_FILES)
+
+        assert rendered.startswith(
+            "These files changed in the workspace after you last read or wrote them"
+        )
+        assert "These files you read or wrote were deleted from the workspace:" in rendered
+
     async def test_nothing_changed_sends_nothing(self) -> None:
         port = _Port(None)
 
@@ -506,7 +556,14 @@ class TestTheSetting:
         assert isinstance(built, CombinedCapability)
         return list(built.capabilities)
 
-    def test_off_by_default_adds_no_check(self, setup: SimpleNamespace) -> None:
+    def test_the_setting_is_off_by_default(self) -> None:
+        assert Settings.model_fields["PROJECT_STALE_FILE_NOTICES"].default is False
+
+    def test_off_adds_no_check(
+        self, setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(sandbox_module.settings, "PROJECT_STALE_FILE_NOTICES", False)
+
         assert not any(isinstance(c, StaleProjectFiles) for c in self._built(setup.selector))
 
     def test_on_adds_the_check_for_a_project_workspace(
