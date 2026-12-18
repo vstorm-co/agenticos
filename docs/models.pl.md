@@ -1,5 +1,5 @@
 ---
-source_sha: "bb7abbdd76a5"
+source_sha: "aee2e202b37a"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -933,6 +933,10 @@ do domu, co oznacza dwie rzeczy warte wiedzenia:
   `anthropic/claude-sonnet-5.5` z OpenRouter kosztuje tyle, co `claude-sonnet-5-5`
   z Anthropic.
 - Aktualizacja cen to podbicie zależności.
+
+Wyjątkiem jest OpenRouter: run jest obciążany kosztem, który OpenRouter raportuje
+dla każdego żądania, co wycenia także model spoza migawki. Zobacz
+[Koszt, którego nie dało się zmierzyć, mówi o tym wprost](governance.md#a-cost-that-could-not-be-measured-says-so).
 
 W sekcji **Cennik** profilu modelu możesz zastąpić automatyczne ceny tokenów.
 Ustaw stawki wejścia i wyjścia za milion tokenów w wybranej walucie (domyślnie USD). Stawki odczytu i zapisu

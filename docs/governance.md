@@ -280,6 +280,8 @@ marks the source as provider-reported.
 
 An invalid or absent provider cost permits the catalog fallback. A valid bill with a missing or unsupported currency rate remains unpriced: its original amount and currency are retained, and a capped run refuses further requests. A configured custom token-price override remains authoritative.
 
+OpenRouter's reported cost takes precedence over the snapshot in the same way. It comes in USD on an answer or a stream's final usage. With your own provider key (BYOK), it is OpenRouter's fee plus the upstream provider's inference cost, and the run is charged the sum. A model the snapshot does not know is priced from that cost. An answer without a valid cost is priced from the snapshot, and a profile's custom token prices still take precedence. Decision profiles are priced as before.
+
 Without a usable provider-reported cost, pricing falls back to `genai-prices`.
 It does not know every model. When a run reaches one it has no entry
 for, that request is booked at zero and the run is marked `cost_is_partial` — the

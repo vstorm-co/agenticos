@@ -1,5 +1,5 @@
 ---
-source_sha: "bb7abbdd76a5"
+source_sha: "aee2e202b37a"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -958,6 +958,10 @@ conviene saber:
   guiones: el `anthropic/claude-sonnet-5.5` de OpenRouter cuesta lo que el
   `claude-sonnet-5-5` de Anthropic.
 - Actualizar los precios es subir una dependencia.
+
+La excepción es OpenRouter: al run se le carga el coste que OpenRouter informa por
+cada solicitud, lo que también tarifa un modelo que el snapshot no incluye. Consulta
+[Un coste que no se pudo medir lo dice](governance.md#a-cost-that-could-not-be-measured-says-so).
 
 En la sección **Precios** de un perfil puedes sustituir los precios automáticos
 de tokens. Indica entrada y salida por millón de tokens en la moneda elegida (USD por defecto). Las tarifas de
