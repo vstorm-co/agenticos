@@ -1,5 +1,5 @@
 ---
-source_sha: "0a90c8b9d7ec"
+source_sha: "f1cea5f08c50"
 ---
 
 # Uprawnienia { #permissions }
@@ -112,6 +112,8 @@ ma `<resource>:edit` w jakimkolwiek zakresie, więc Operator ma tylko
 Przygotowanie zainstalowanego agenta startowego AgenticOS wymaga uprawnień do jego edycji i publikacji. Jeśli organizacja nie ma jeszcze tego agenta, instalacja wymaga dodatkowo `agents:create`.
 
 Podczas tworzenia zasobu możesz wybrać, kto będzie miał do niego dostęp, w tym wskazać konkretne osoby i grupy. Późniejsza zmiana odbiorców wymaga uprawnienia do edycji tego zasobu.
+
+Aby zapisać nowe dane uwierzytelniające integracji, potrzebujesz uprawnienia `secrets:create`. Formularz możesz otworzyć bez uprawnienia `secrets:view`, które pozwala wyświetlić listę zapisanych danych. Aby podłączyć aplikację działającą w imieniu użytkownika, musisz też mieć prawo do edycji wybranych danych uwierzytelniających.
 
 Zapisanie wizualizacji z czatu jako nowej aplikacji wymaga `artifacts:create`. Aktualizacja zapisanej aplikacji wymaga `artifacts:edit` dla tej aplikacji. Gdy agent
 z włączonymi aplikacjami publikuje nową stronę w imieniu członka organizacji,

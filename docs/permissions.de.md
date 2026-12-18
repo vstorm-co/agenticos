@@ -1,5 +1,5 @@
 ---
-source_sha: "0a90c8b9d7ec"
+source_sha: "f1cea5f08c50"
 ---
 
 # Berechtigungen { #permissions }
@@ -118,6 +118,8 @@ Hinzufügen ab.
 Um den installierten AgenticOS-Startagenten vorzubereiten, benötigen Sie die Berechtigung, diesen Agenten zu bearbeiten und zu veröffentlichen. Hat die Organisation noch keinen Startagenten, erfordert die Installation zusätzlich `agents:create`.
 
 Beim Erstellen einer Ressource können Sie festlegen, wer Zugriff erhält, und einzelne Personen und Gruppen auswählen. Für spätere Änderungen am Empfängerkreis benötigen Sie Bearbeitungsrechte für die Ressource.
+
+Um neue Zugangsdaten für eine Integration zu speichern, benötigen Sie `secrets:create`. Sie können das Formular ohne `secrets:view` öffnen. Diese Berechtigung regelt den Zugriff auf die Liste gespeicherter Zugangsdaten. Wenn Sie eine Anwendung verbinden, die im Namen eines Benutzers handeln kann, müssen Sie die ausgewählten Zugangsdaten auch bearbeiten dürfen.
 
 Wer eine Chat-Visualisierung als neue App speichert, braucht `artifacts:create`. Zum Aktualisieren einer gespeicherten App ist `artifacts:edit` für diese App erforderlich.
 Wenn ein Agent mit aktivierten Apps eine neue Seite für ein Mitglied veröffentlicht,

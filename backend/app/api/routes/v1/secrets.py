@@ -31,6 +31,7 @@ from app.api.deps import (
     OpenAICodexSvc,
     SecretSvc,
     require,
+    require_any,
 )
 from app.api.public_api import ASSISTANT
 from app.core.permissions import Perm
@@ -92,7 +93,7 @@ async def list_secret_references(service: SecretSvc, ctx: Auth) -> Any:
 @router.get(
     "/kinds",
     response_model=SecretKindList,
-    dependencies=[Depends(require(Perm.SECRETS_VIEW))],
+    dependencies=[Depends(require_any(Perm.SECRETS_VIEW, Perm.SECRETS_CREATE))],
 )
 async def list_secret_kinds() -> Any:
     """The shapes a secret can have, and the JSON Schema each form is built from."""
@@ -103,7 +104,7 @@ async def list_secret_kinds() -> Any:
 @router.get(
     "/purposes",
     response_model=SecretPurposeList,
-    dependencies=[Depends(require(Perm.SECRETS_VIEW))],
+    dependencies=[Depends(require_any(Perm.SECRETS_VIEW, Perm.SECRETS_CREATE))],
 )
 async def list_secret_purposes() -> Any:
     """What a secret can be for - model providers, services, and `custom`.

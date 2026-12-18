@@ -87,22 +87,23 @@ describe("the inline vault form's button", () => {
 
 describe("who is offered the form at all", () => {
   /**
-   * The write is `POST /secrets`, which is `Perm.SECRETS_EDIT` and nothing else -
+   * The write is `POST /secrets`, which is `Perm.SECRETS_CREATE` and nothing else -
    * the same permission whichever page rendered this. So the check lives here
    * rather than at seven call sites, six of which had forgotten it (#361), and a
    * caller who cannot make the write is told so instead of finding out from a
    * 403 after pasting a key in.
    */
 
-  it("offers it to a caller holding secrets:edit", () => {
+  it("offers it to a caller holding only secrets:create", () => {
+    held.permissions = [Perm.secretsCreate];
     mount("OpenAI");
 
     expect(screen.getByRole("button", { name: "Add a key: OpenAI" })).toBeInTheDocument();
     expect(screen.queryByText(/permission you do not hold/)).toBeNull();
   });
 
-  it("offers no form, and says why, without it", () => {
-    held.permissions = [];
+  it("offers no form to a caller who can only edit", () => {
+    held.permissions = [Perm.secretsEdit];
     mount("OpenAI");
 
     expect(screen.queryByRole("button", { name: "Add a key: OpenAI" })).toBeNull();

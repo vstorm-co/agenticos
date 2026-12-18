@@ -107,6 +107,8 @@ Preparing the installed AgenticOS starter requires permission to edit and publis
 
 When you create a resource, you can choose its initial audience, including named people and groups. Changing who can access it later requires edit access to that resource.
 
+To save a new integration credential, you need `secrets:create`. You can load the setup form without `secrets:view`, which controls the list of stored credentials. To connect an application that can act on behalf of a user, you also need edit access to the selected credential.
+
 Saving a chat visual as a new app requires `artifacts:create`. Updating a saved app requires `artifacts:edit` on that app. When an agent with
 Apps enabled publishes a new page for a member, the service checks the current
 membership before creating the page. A custom role needs `artifacts:create`.

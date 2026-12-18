@@ -1,5 +1,5 @@
 ---
-source_sha: "0a90c8b9d7ec"
+source_sha: "f1cea5f08c50"
 ---
 
 # Permisos { #permissions }
@@ -118,6 +118,8 @@ una.
 Para preparar el agente inicial de AgenticOS ya instalado se necesitan permisos para editar y publicar ese agente. Si la organización aún no lo tiene, la instalación también requiere `agents:create`.
 
 Al crear un recurso, puedes elegir quién tendrá acceso, incluidas personas y grupos concretos. Para cambiar el acceso más adelante necesitas permiso para editar ese recurso.
+
+Para guardar una credencial de integración nueva, necesitas `secrets:create`. Puedes abrir el formulario sin `secrets:view`, que controla el acceso a la lista de credenciales guardadas. Para conectar una aplicación que actúa en nombre de un usuario, también necesitas permiso para editar la credencial seleccionada.
 
 Guardar una visualización del chat como aplicación nueva requiere `artifacts:create`. Actualizar una aplicación guardada requiere `artifacts:edit` sobre esa aplicación. Cuando
 un agente con Apps habilitadas publica una página nueva en nombre de un miembro,
