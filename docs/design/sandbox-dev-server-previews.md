@@ -1,7 +1,9 @@
 # Sandbox dev-server previews
 
-Status: proposed design for #3184, 2026-12-18. Nothing here is implemented. The
-issue stays in Backlog until the decisions below are accepted. Verified against
+Status: the AgenticOS side (phases 2 to 4) is implemented for #3184 and was
+checked end to end on 2026-12-18 against a stand-in sandboxd that serves the
+routes in section 2. The sandboxd routes (phase 1) are not released yet; until
+they are, `open_preview` reports previews as unsupported. Verified against
 AgenticOS `main` at `d67654d2d0` (1.127.0) and pydantic-ai-backend `origin/main`
 at `ce776cf` (0.3.0).
 
@@ -89,6 +91,9 @@ sandboxd enforces:
   a sandboxd restart end the registration.
 - Readiness separates "connection refused" from an HTTP error: a 404 from a
   listening server is ready.
+- The relay connects from inside the session container's network namespace,
+  so a server listening on `127.0.0.1` is reachable, not only one on `0.0.0.0`.
+  The `open_preview` tool tells the agent either address works.
 - Limits on concurrent connections, header and body size, buffering, socket
   lifetime. Preview traffic does not extend the session's idle deadline.
 
@@ -254,7 +259,9 @@ reach a preview. The person needs write and turn access to the conversation.
 | 3. Console | AgenticOS | Preview tab, CSP `frame-src`, onboarding note, translations |
 | 4. Docs | AgenticOS | `docs/sandbox.md`, `docs/configuration.md`, `docs/reference/capabilities.md`, deploy notes for the wildcard domain, all four languages |
 
-Phases 2 to 4 can be one PR or two; phase 1 must be released first.
+Phases 2 to 4 shipped first, in one AgenticOS PR, and degrade to "unsupported"
+until phase 1 is released. Phase 1 then needs no AgenticOS change beyond the
+pinned sandboxd version.
 
 ## Acceptance before it is switched on anywhere
 
