@@ -11,7 +11,7 @@ import anyio
 import pytest
 from pydantic_ai import Agent
 from pydantic_ai.capabilities import Capability, HandleDeferredToolCalls, ToolSearch
-from pydantic_ai.messages import FunctionToolResultEvent, ModelMessage
+from pydantic_ai.messages import FunctionToolResultEvent, ModelMessage, ToolCallPart
 from pydantic_ai.models import ModelRequestParameters
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.realtime.codec import (
@@ -25,6 +25,7 @@ from pydantic_ai.realtime.codec import (
 from pydantic_ai.realtime.lifecycle import InferredLifecycle, RealtimeFrame
 from pydantic_ai.realtime.model import RealtimeModel
 from pydantic_ai.realtime.openai import OpenAIRealtimeModel
+from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.toolsets import FunctionToolset
 
 from app.agents.capabilities import get as capability_def
@@ -40,7 +41,10 @@ from app.agents.voice import (
     CALL_BRIEFING,
     SPOKEN_STYLE,
     UNAVAILABLE_TOOL,
+    WITHDRAWN_TOOL,
     AnswerUnknownTools,
+    RefuseWithdrawnTools,
+    ToolVerdict,
     VoiceOptions,
     WithoutApprovalTools,
     enabled_binding,
@@ -52,6 +56,7 @@ from app.agents.voice import (
     without_voice_unavailable,
 )
 from app.core.secret_kinds import ApiKeySecret
+from app.services.agent_runner import ApprovalChannel
 from app.services.embed_session import SUPPLIED_HEADER
 
 _REALTIME = OpenAIRealtimeModel("gpt-realtime", provider=OpenAIProvider(api_key="sk-dummy"))
@@ -393,8 +398,8 @@ class _ScriptedConnection(RealtimeConnection):
 
 
 class _ScriptedRealtime(RealtimeModel):
-    def __init__(self, calls: Sequence[str]) -> None:
-        super().__init__()
+    def __init__(self, calls: Sequence[str], *, tool_updates: bool = False) -> None:
+        super().__init__(profile={"supports_tool_updates": tool_updates})
         self.connection = _ScriptedConnection(calls)
         self.offered: list[str] = []
 
@@ -455,6 +460,152 @@ async def test_a_call_answers_a_tool_it_does_not_have_and_carries_on():
     assert answered == "sunny"
     assert [event.part.outcome for event in settled] == ["failed", "failed", "success"]
     assert "web_fetch" not in model.offered
+
+
+class _Verdicts:
+    """A call's tool authority that has already decided, by tool name."""
+
+    def __init__(self, verdicts: dict[str, ToolVerdict]) -> None:
+        self._verdicts = verdicts
+
+    async def verdict(self, call: ToolCallPart, tool_def: ToolDefinition) -> ToolVerdict:
+        return self._verdicts.get(tool_def.name, "allowed")
+
+
+def _office_tools(ran: list[str]) -> FunctionToolset:
+    tools = FunctionToolset()
+
+    @tools.tool_plain
+    def send_invoice() -> str:
+        """Send the invoice."""
+        ran.append("send_invoice")
+        return "sent"
+
+    @tools.tool_plain(metadata={NEEDS_APPROVAL: True})
+    def delete_contact() -> str:
+        """Delete the contact."""
+        ran.append("delete_contact")
+        return "deleted"
+
+    @tools.tool_plain
+    def get_weather() -> str:
+        """The weather."""
+        ran.append("get_weather")
+        return "sunny"
+
+    return tools
+
+
+async def _settle(built: BuiltAgent, model: _ScriptedRealtime, count: int) -> list[str]:
+    settled = 0
+    async with built.agent.realtime(model, deps=built.deps).session() as session:
+        with anyio.fail_after(5):
+            async for event in session:
+                settled += isinstance(event, FunctionToolResultEvent)
+                if settled == count:
+                    break
+    return model.connection.results
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("tool_updates", [True, False], ids=["live-update", "fixed-catalog"])
+async def test_a_tool_withdrawn_mid_call_is_refused_and_the_rest_still_run(tool_updates):
+    """Every provider is held to the server-side refusal: one that could be sent a new
+    tool list is still shown the old one, and the call it makes is what is refused."""
+    ran: list[str] = []
+    built = build_agent(
+        AgentSpec(name="a"),
+        _model_spec(),
+        organization_id=uuid4(),
+        voice=VoiceOptions(
+            on_deferred=_deny, tool_authority=_Verdicts({"send_invoice": "withdrawn"})
+        ),
+        extra_toolsets=[_office_tools(ran)],
+    )
+    model = _ScriptedRealtime(
+        ["send_invoice", "get_weather", "send_invoice"], tool_updates=tool_updates
+    )
+
+    results = await _settle(built, model, 3)
+
+    refused = {"error": WITHDRAWN_TOOL.format(name="send_invoice")}
+    assert [json.loads(results[0]), results[1], json.loads(results[2])] == [
+        refused,
+        "sunny",
+        refused,
+    ]
+    assert ran == ["get_weather"]
+    assert "send_invoice" in model.offered
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("anonymous", [False, True], ids=["member", "visitor"])
+async def test_a_tool_gated_mid_call_is_put_to_a_person_before_it_runs(anonymous):
+    asked: list[str] = []
+
+    async def deny(ctx, requests):
+        asked.extend(call.tool_name for call in requests.approvals)
+        return requests.build_results(approve_all=False)
+
+    ran: list[str] = []
+    built = build_agent(
+        AgentSpec(name="a"),
+        _model_spec(),
+        organization_id=uuid4(),
+        voice=VoiceOptions(
+            on_deferred=deny,
+            anonymous=anonymous,
+            tool_authority=_Verdicts({"send_invoice": "ask"}),
+        ),
+        extra_toolsets=[_office_tools(ran)],
+    )
+    built.deps.request_approval = ApprovalChannel(
+        organization_id=uuid4(), agent_id=uuid4(), run_id=uuid4()
+    )
+
+    await _settle(built, _ScriptedRealtime(["send_invoice", "get_weather"]), 2)
+
+    assert asked == ["send_invoice"]
+    assert ran == ["get_weather"]
+
+
+@pytest.mark.anyio
+async def test_an_allowed_verdict_never_lifts_a_gate_the_call_connected_with():
+    asked: list[str] = []
+
+    async def deny(ctx, requests):
+        asked.extend(call.tool_name for call in requests.approvals)
+        return requests.build_results(approve_all=False)
+
+    ran: list[str] = []
+    built = build_agent(
+        AgentSpec(name="a"),
+        _model_spec(),
+        organization_id=uuid4(),
+        voice=VoiceOptions(on_deferred=deny, tool_authority=_Verdicts({})),
+        extra_toolsets=[_office_tools(ran)],
+    )
+    built.deps.request_approval = ApprovalChannel(
+        organization_id=uuid4(), agent_id=uuid4(), run_id=uuid4()
+    )
+
+    await _settle(built, _ScriptedRealtime(["delete_contact"]), 1)
+
+    assert asked == ["delete_contact"]
+    assert ran == []
+
+
+def test_a_calls_text_twin_is_held_to_the_same_authority():
+    built_authority = _Verdicts({"send_invoice": "withdrawn"})
+    built = build_agent(
+        AgentSpec(name="a"),
+        _model_spec(),
+        organization_id=uuid4(),
+        answering_call=VoiceOptions(on_deferred=_deny, tool_authority=built_authority),
+    )
+
+    refusing = [c for c in _capabilities_of(built) if isinstance(c, RefuseWithdrawnTools)]
+    assert [c.tools for c in refusing] == [built_authority]
 
 
 @pytest.mark.anyio

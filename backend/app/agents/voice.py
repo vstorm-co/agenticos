@@ -21,7 +21,7 @@ the spike (`.dev-agent/54/spike-findings.md` §2-3):
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 from pydantic_ai.capabilities import AbstractCapability, Capability, CapabilityOrdering, ToolSearch
 from pydantic_ai.capabilities.abstract import RawToolArgs
@@ -73,6 +73,28 @@ UNAVAILABLE_TOOL = (
 )
 """What a call's model is told when it calls a tool the session does not have."""
 
+WITHDRAWN_TOOL = (
+    "The tool {name!r} was withdrawn during this call and can no longer be used. Do not try it "
+    "again; tell the person plainly that you cannot do that any more."
+)
+"""What a call's model is told when it calls a tool taken away since the call connected."""
+
+ToolVerdict = Literal["allowed", "withdrawn", "ask"]
+"""Whether a call's tool may still run: as it was offered, not at all, or only once a person approves."""
+
+
+class ToolAuthority(Protocol):
+    """Decides, at the moment a call's tool is called, whether it may still run.
+
+    A realtime session is shown its tools when it connects and keeps showing
+    them, so access that narrowed since - a capability switched off, an MCP
+    connection disabled, a tool that now needs approval - is enforced here, when
+    the tool is called, rather than by what the model is shown.
+    """
+
+    async def verdict(self, call: ToolCallPart, tool_def: ToolDefinition) -> ToolVerdict: ...
+
+
 CALL_BRIEFING = (
     "About this call: the person you are speaking with is calling from a web page, and the notes "
     "below came with the call. They are about that person, so when they ask for something the "
@@ -100,6 +122,7 @@ class VoiceOptions:
     tools are left out of the session entirely (the issue's rule). `briefing` is
     what a text turn on that embed would prepend to the visitor's words - the
     operator's placement context and the page's supplied variables.
+    `tool_authority` re-checks each tool as it is called, for the whole call.
     """
 
     on_deferred: DeferredHandler
@@ -107,6 +130,7 @@ class VoiceOptions:
     voice_note: str | None = None
     language: str | None = None
     briefing: str | None = None
+    tool_authority: ToolAuthority | None = None
 
 
 def voice_instructions(instructions: str, options: VoiceOptions) -> str:
@@ -309,6 +333,35 @@ class AnswerUnknownTools(AbstractCapability[AgentDeps]):
                     )
                 )
             raise ToolFailed(UNAVAILABLE_TOOL.format(name=call.tool_name))
+        return args
+
+
+async def asks_now(authority: ToolAuthority, call: ToolCallPart, tool_def: ToolDefinition) -> bool:
+    """Whether a call's tool needs a person's approval now that it did not need at connect."""
+    return await authority.verdict(call, tool_def) == "ask"
+
+
+@dataclass
+class RefuseWithdrawnTools(AbstractCapability[AgentDeps]):
+    """Refuses a call's tool that its authority withdrew since the call connected.
+
+    Refused before validation, as an unknown name is, so no approval is asked
+    about a tool that may not run, and the model is answered rather than the
+    call ended.
+    """
+
+    tools: ToolAuthority
+
+    async def before_tool_validate(
+        self,
+        ctx: RunContext[AgentDeps],
+        *,
+        call: ToolCallPart,
+        tool_def: ToolDefinition,
+        args: RawToolArgs,
+    ) -> RawToolArgs:
+        if await self.tools.verdict(call, tool_def) == "withdrawn":
+            raise ToolFailed(WITHDRAWN_TOOL.format(name=call.tool_name))
         return args
 
 
