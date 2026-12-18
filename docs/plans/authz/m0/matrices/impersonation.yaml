@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: fc3c148c99
+  commit: c1483f8d48
   scope: "Impersonation: what an app admin acting as a member may and may not do"
   prefix: IMP
 # Read README.md before adding a case.
@@ -33,7 +33,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/admin_users.py:219
         shows: The route needs only CurrentAppAdmin, no membership in the target's organization.
-      - ref: backend/app/api/deps.py:2156
+      - ref: backend/app/api/deps.py:2283
         shows: CurrentAppAdmin passes any account with is_app_admin.
       - ref: backend/app/services/impersonation.py:152
         shows: start refuses only a missing target, the admin themselves or a suspended target.
@@ -65,7 +65,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/admin_users.py:219
         shows: The route needs CurrentAppAdmin.
-      - ref: backend/app/api/deps.py:2156
+      - ref: backend/app/api/deps.py:2283
         shows: An account without is_app_admin is refused with AuthorizationError, whatever its organization role.
   - id: M-IMP-003
     principal: P-APP-ADMIN-MEMBER
@@ -94,7 +94,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/admin_users.py:219
         shows: The route needs only CurrentAppAdmin.
-      - ref: backend/app/api/deps.py:2156
+      - ref: backend/app/api/deps.py:2283
         shows: The app admin flag passes; the viewer role in org A plays no part.
   - id: M-IMP-004
     principal: P-IMPERSONATED
@@ -120,9 +120,9 @@ entries:
           should list R-073, the rule that decides the case.
         resolved: true
     evidence:
-      - ref: backend/app/api/deps.py:697
+      - ref: backend/app/api/deps.py:735
         shows: The impersonation token is accepted and the request's user is the target.
-      - ref: backend/app/api/deps.py:2156
+      - ref: backend/app/api/deps.py:2283
         shows: CurrentAppAdmin reads is_app_admin from the target P-MEMBER, which is false, so the request is refused.
       - ref: backend/app/services/impersonation.py:161
         shows: The nested-chain branch in start is reached only when the impersonated account is itself an app admin.
@@ -238,7 +238,7 @@ entries:
     verified_by: agent:impersonation-matrix-verifier
     evidence:
       - &id001
-        ref: backend/app/api/deps.py:697
+        ref: backend/app/api/deps.py:735
         shows: get_current_user binds an act token to its session row through ImpersonationService.verify before loading the subject.
       - &id002
         ref: backend/app/services/impersonation.py:282
@@ -262,7 +262,7 @@ entries:
       - *id001
       - *id002
       - &id003
-        ref: backend/app/api/deps.py:1563
+        ref: backend/app/api/deps.py:1626
         shows: get_auth_context takes the role from the target's own membership, so the context is P-MEMBER's.
       - ref: backend/app/api/routes/v1/api_keys.py:30
         shows: The listing has no impersonation check and no permission gate beyond the context.
@@ -281,7 +281,7 @@ entries:
     status: verified
     verified_by: agent:impersonation-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:697
+      - ref: backend/app/api/deps.py:735
         shows: The impersonation token is accepted and the request's user is the target.
       - ref: backend/app/api/routes/v1/users.py:136
         shows: The listing reads the current user's credentials with no impersonation check.
@@ -321,7 +321,7 @@ entries:
         shows: The route needs api_keys:create and RecentSignIn.
       - ref: backend/app/services/session.py:309
         shows: Only an act token is refused outright; a fresh sign-in passes.
-      - ref: backend/app/core/permissions.py:450
+      - ref: backend/app/core/permissions.py:490
         shows: Member holds api_keys:create.
   - id: M-IMP-015
     principal: P-IMPERSONATED
@@ -340,9 +340,9 @@ entries:
       - *id001
       - *id002
       - *id003
-      - ref: backend/app/core/permissions.py:452
+      - ref: backend/app/core/permissions.py:492
         shows: Member holds mcp:personal:use, so the scope check passes.
-      - ref: backend/app/services/api_key.py:185
+      - ref: backend/app/services/api_key.py:188
         shows: A key with mcp:personal:use is refused while current_impersonator() is set.
   - id: M-IMP-016
     principal: P-IMPERSONATED
@@ -362,9 +362,9 @@ entries:
       - *id001
       - *id002
       - *id003
-      - ref: backend/app/services/api_key.py:185
+      - ref: backend/app/services/api_key.py:188
         shows: The service's only impersonation check is for mcp:personal:use.
-      - ref: backend/app/services/api_key.py:190
+      - ref: backend/app/services/api_key.py:193
         shows: Any other key is minted for the context's subject, P-MEMBER.
   - id: M-IMP-017
     principal: P-IMPERSONATED
@@ -386,7 +386,7 @@ entries:
       - *id003
       - ref: backend/app/api/routes/v1/api_keys.py:51
         shows: The route has no RecentSignIn and no impersonation check.
-      - ref: backend/app/services/api_key.py:360
+      - ref: backend/app/services/api_key.py:365
         shows: revoke allows the key's own issuer, which the context's subject is.
   - id: M-IMP-018
     principal: P-IMPERSONATED
@@ -505,11 +505,11 @@ entries:
           test are right; the source ID is wrong and the rule needs an R- entry from a filler.
         resolved: true
     evidence:
-      - ref: backend/app/api/routes/v1/me_mcp_connections.py:63
+      - ref: backend/app/api/routes/v1/me_mcp_connections.py:71
         shows: The route creates the connection for the request's user, the target.
-      - ref: backend/app/services/mcp_connection.py:962
+      - ref: backend/app/services/mcp_connection.py:1038
         shows: A non-empty token reaches the impersonation check.
-      - ref: backend/app/services/mcp_connection.py:963
+      - ref: backend/app/services/mcp_connection.py:1039
         shows: refuse_binding_while_impersonating refuses it.
       - ref: backend/app/services/impersonation.py:116
         shows: The refusal is AuthorizationError while an impersonation is active.
@@ -540,11 +540,11 @@ entries:
           test are right; the source ID is wrong and the rule needs an R- entry from a filler.
         resolved: true
     evidence:
-      - ref: backend/app/api/routes/v1/me_mcp_connections.py:63
+      - ref: backend/app/api/routes/v1/me_mcp_connections.py:71
         shows: The route creates the connection for the request's user, the target.
-      - ref: backend/app/services/mcp_connection.py:962
+      - ref: backend/app/services/mcp_connection.py:1038
         shows: The impersonation check runs only when a token is supplied.
-      - ref: backend/app/services/mcp_connection.py:966
+      - ref: backend/app/services/mcp_connection.py:1042
         shows: Otherwise the connection is saved under P-MEMBER.
   - id: M-IMP-025
     principal: P-MEMBER
@@ -571,9 +571,9 @@ entries:
           test are right; the source ID is wrong and the rule needs an R- entry from a filler.
         resolved: true
     evidence:
-      - ref: backend/app/services/mcp_connection.py:963
+      - ref: backend/app/services/mcp_connection.py:1039
         shows: Only an impersonation is refused for a token.
-      - ref: backend/app/services/mcp_connection.py:966
+      - ref: backend/app/services/mcp_connection.py:1042
         shows: The connection is saved.
   - id: M-IMP-026
     principal: P-IMPERSONATED
@@ -675,7 +675,7 @@ entries:
       - *id003
       - ref: backend/app/services/routine_access.py:383
         shows: _human refuses while current_impersonator() is set.
-      - ref: backend/app/services/agent_trigger.py:1925
+      - ref: backend/app/services/agent_trigger.py:1933
         shows: access hands the owned routine to RoutineAccessService.review, which checks _human first.
   - id: M-IMP-031
     principal: P-IMPERSONATED
@@ -695,7 +695,7 @@ entries:
       - *id001
       - *id002
       - *id003
-      - ref: backend/app/services/agent_trigger.py:1931
+      - ref: backend/app/services/agent_trigger.py:1939
         shows: set_access hands the owned routine to RoutineAccessService.replace.
       - ref: backend/app/services/routine_access.py:569
         shows: replace checks _human first.
@@ -717,13 +717,13 @@ entries:
     status: verified
     verified_by: agent:impersonation-matrix-verifier
     evidence:
-      - ref: backend/app/services/approvals.py:363
+      - ref: backend/app/services/approvals.py:373
         shows: Member lacks approvals:decide, so the queue narrows to the caller's own calls.
-      - ref: backend/app/services/approvals.py:143
+      - ref: backend/app/services/approvals.py:145
         shows: answers_for holds for the run's person with no impersonator.
-      - ref: backend/app/services/approvals.py:369
+      - ref: backend/app/services/approvals.py:379
         shows: The queue is narrowed to calls the caller alone may answer.
-      - ref: backend/app/repositories/agent_run.py:2931
+      - ref: backend/app/repositories/agent_run.py:3067
         shows: That narrowing keeps the caller's own always-asking platform calls.
   - id: M-IMP-033
     principal: P-IMPERSONATED
@@ -745,9 +745,9 @@ entries:
       - *id001
       - *id002
       - *id003
-      - ref: backend/app/services/approvals.py:143
+      - ref: backend/app/services/approvals.py:145
         shows: answers_for is false while current_impersonator() is set.
-      - ref: backend/app/services/approvals.py:364
+      - ref: backend/app/services/approvals.py:374
         shows: Without approvals:decide and answers_for, the queue is empty.
   - id: M-IMP-034
     principal: P-IMPERSONATED
@@ -803,7 +803,7 @@ entries:
     status: verified
     verified_by: agent:impersonation-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:697
+      - ref: backend/app/api/deps.py:735
         shows: The impersonation token is accepted and current_impersonator() is set.
       - ref: backend/app/services/console_experience.py:52
         shows: sidebar_promotions refuses while current_impersonator() is set.
@@ -822,13 +822,13 @@ entries:
     status: verified
     verified_by: agent:impersonation-matrix-verifier
     evidence:
-      - ref: backend/app/services/authz/principals.py:58
+      - ref: backend/app/services/authz/principals.py:66
         shows: The path-org context takes the role from P-MEMBER's membership.
-      - ref: backend/app/api/routes/v1/members.py:94
+      - ref: backend/app/api/routes/v1/members.py:96
         shows: The route requires roles:manage.
-      - ref: backend/app/core/permissions.py:421
+      - ref: backend/app/core/permissions.py:461
         shows: Member holds no roles:manage.
-      - ref: backend/app/api/deps.py:1621
+      - ref: backend/app/api/deps.py:1684
         shows: A missing permission is refused with AuthorizationError.
   - id: M-IMP-038
     principal: P-IMPERSONATED
@@ -847,9 +847,9 @@ entries:
     verified_by: agent:impersonation-matrix-verifier
     note: "F-931 fixed: the route refuses an impersonation token before the service runs, as revoking acting credentials does; the membership stays."
     evidence:
-      - ref: backend/app/api/routes/v1/members.py:147
+      - ref: backend/app/api/routes/v1/members.py:153
         shows: The route comment calls leaving a decision about the person themselves.
-      - ref: backend/app/api/routes/v1/members.py:165
+      - ref: backend/app/api/routes/v1/members.py:171
         shows: The route refuses a request made under an impersonation, before the service runs.
       - ref: backend/app/api/routes/v1/users.py:226
         shows: Revoking acting credentials refuses an impersonation the same way.
@@ -878,7 +878,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/admin_users.py:33
         shows: The route needs CurrentAppAdmin.
-      - ref: backend/app/api/deps.py:2156
+      - ref: backend/app/api/deps.py:2283
         shows: is_app_admin is read from the target P-MEMBER, so the request is refused.
   - id: M-IMP-040
     principal: P-IMPERSONATED-APP-ADMIN
@@ -901,7 +901,7 @@ entries:
     status: verified
     verified_by: agent:impersonation-matrix-verifier-2
     evidence:
-      - ref: backend/app/api/deps.py:2156
+      - ref: backend/app/api/deps.py:2283
         shows: "CurrentAppAdmin reads is_app_admin from the impersonated P-APP-ADMIN-MEMBER, which is true."
       - ref: backend/app/services/impersonation.py:161
         shows: "actor = current_impersonator() or admin.id: the chain keeps the first human."
@@ -945,11 +945,11 @@ entries:
     status: verified
     verified_by: agent:impersonation-matrix-verifier-2
     evidence:
-      - ref: backend/app/api/routes/v1/members.py:94
+      - ref: backend/app/api/routes/v1/members.py:96
         shows: "The route requires roles:manage."
-      - ref: backend/app/core/permissions.py:421
+      - ref: backend/app/core/permissions.py:461
         shows: "Member holds no roles:manage."
-      - ref: backend/app/api/deps.py:1621
+      - ref: backend/app/api/deps.py:1684
         shows: "A missing permission is refused with AuthorizationError."
   - id: M-IMP-043
     principal: P-MEMBER
@@ -970,7 +970,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/admin_users.py:33
         shows: "The route needs CurrentAppAdmin."
-      - ref: backend/app/api/deps.py:2156
+      - ref: backend/app/api/deps.py:2283
         shows: "is_app_admin is false for P-MEMBER, so the request is refused."
   - id: M-IMP-044
     principal: P-IMPERSONATED
@@ -1065,9 +1065,9 @@ entries:
     verified_by: agent:impersonation-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/parked_runs.py:221
+      - ref: backend/app/services/parked_runs.py:222
         shows: "The job's impersonator_id is current_impersonator() at the decision."
-      - ref: backend/app/services/web_chat_continuation.py:81
+      - ref: backend/app/services/web_chat_continuation.py:83
         shows: "The continuation re-establishes the named impersonator for its own session."
   - id: M-IMP-049
     principal: P-IMPERSONATED
@@ -1086,9 +1086,9 @@ entries:
     verified_by: agent:impersonation-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/web_chat_continuation.py:81
+      - ref: backend/app/services/web_chat_continuation.py:83
         shows: "set_impersonator(impersonator_id) binds the named impersonator before the run resumes."
-      - ref: backend/app/services/web_chat_continuation.py:114
+      - ref: backend/app/services/web_chat_continuation.py:116
         shows: "The decider holds approvals:decide, so the impersonated continuation is not refused."
   - id: M-IMP-050
     principal: P-IMPERSONATED
@@ -1106,7 +1106,7 @@ entries:
     verified_by: agent:impersonation-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/web_chat_continuation.py:108
+      - ref: backend/app/services/web_chat_continuation.py:110
         shows: "set_impersonator(None) drops the impersonator before the person's own call is replayed."
-      - ref: backend/app/services/approvals.py:143
+      - ref: backend/app/services/approvals.py:145
         shows: "answers_for is false while current_impersonator() is set."

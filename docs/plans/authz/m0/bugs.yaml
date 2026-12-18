@@ -1,7 +1,7 @@
 meta:
   kind: bugs
   schema_version: 1
-  commit: fc3c148c99
+  commit: c1483f8d48
   scope: "One past authorization bug, found with the history searches H-01 to H-04"
 # Read README.md before adding an entry.
 entries:
@@ -31,7 +31,7 @@ entries:
         note: "Re-pinned: the docstring phrase is at access.py:471-472 (two copies of an authorization decision); publisher_context is no longer the only constructor of a stand-in context, agent_context builds the agent's own, so the evidence says so. The bug and its fix are unchanged."
         resolved: true
     evidence:
-      - ref: "backend/app/services/authz/principals.py:325"
+      - ref: "backend/app/services/authz/principals.py:352"
         shows: "publisher_context's docstring records that the two copies of an authorization decision were merged into one constructor (#640); agent_context (access.py:504) is a second, separate constructor, for a run that is the agent."
   - id: B-002
     ref: "#788"
@@ -52,16 +52,16 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: regression_test
-        note: "backend/tests/test_agent_runner.py::TestResume::test_the_audience_is_the_runs_own_not_the_approvers. Its docstring at backend/tests/test_agent_runner.py:5510 names exactly this defect: a resume re-derived the memory identity off the approver and wrote the member's notes under the approver's account (#788)."
+        note: "backend/tests/test_agent_runner.py::TestResume::test_the_audience_is_the_runs_own_not_the_approvers. Its docstring at backend/tests/test_agent_runner.py:6125 names exactly this defect: a resume re-derived the memory identity off the approver and wrote the member's notes under the approver's account (#788)."
         resolved: true
       - by: agent:catchup-fixer
         field: evidence
         note: "Re-pinned: the flag docstring (permissions.py:558-568) now covers an agent run and names its three setters, agent_context among them; the evidence says so. The bug and its fix are unchanged."
         resolved: true
     evidence:
-      - ref: "backend/app/core/permissions.py:566"
+      - ref: "backend/app/core/permissions.py:680"
         shows: "AuthContext.subject_is_publisher_fallback (a stand-in for an unidentified asker, or absent for an agent run) exists so a person store refuses a stranger's note instead of writing it to the owner (#788). The flag is set in three places named at permissions.py:568, the third being agent_context (access.py:531), so a stranger's note on an agent-principal run is refused too."
-      - ref: "backend/app/services/agent_runner.py:1173"
+      - ref: "backend/app/services/agent_runner.py:1177"
         shows: "audience_user_id is stored because a resume that re-derived it from the approver wrote one person's notes under another (#788)."
   - id: B-003
     ref: "#551"
@@ -78,7 +78,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/schemas/organization.py:401"
+      - ref: "backend/app/schemas/organization.py:423"
         shows: "The shared invitable-role type now covers the invite link, which used to be a mintable owner credential (#551)."
   - id: B-004
     ref: "#672"
@@ -95,7 +95,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/core/permissions.py:507"
+      - ref: "backend/app/core/permissions.py:612"
         shows: "assignable_roles documents that no role may assign owner, so change_role cannot mint a second owner (#672)."
   - id: B-005
     ref: "#696"
@@ -112,7 +112,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/invitation.py:154"
+      - ref: "backend/app/services/invitation.py:201"
         shows: "The invitation ceiling now uses the catalog because a custom role with members:manage could otherwise invite an Admin (#696)."
   - id: B-006
     ref: "#700"
@@ -130,7 +130,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/member.py:207"
+      - ref: "backend/app/services/member.py:219"
         shows: "change_role now refuses a target the requester does not outrank, closing the demotion one Admin could take from another (#700)."
   - id: B-007
     ref: "#1066"
@@ -147,7 +147,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/member.py:297"
+      - ref: "backend/app/services/member.py:332"
         shows: "remove now decides by the same catalog rule as change_role, closing the hole on this side (#700, #1066)."
   - id: B-008
     ref: "#1028"
@@ -166,10 +166,10 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: evidence
-        note: "The cited line is the can_change_role field docstring, which cites #700 and is about whose role may be changed, not which roles a picker offers. The #1028 fix (PRs #1031, #1033) computes the offer in the console from the catalog: frontend/src/lib/assignable-roles.ts:46 records that the pickers offered every role bar owner and an Admin got a 403 after typing the address (#1028). Values agreed; replace the ref."
+        note: "The cited line is the can_change_role field docstring, which cites #700 and is about whose role may be changed, not which roles a picker offers. The #1028 fix (PRs #1031, #1033) computes the offer in the console from the catalog: frontend/src/lib/assignable-roles.ts:51 records that the pickers offered every role bar owner and an Admin got a 403 after typing the address (#1028). Values agreed; replace the ref."
         resolved: true
     evidence:
-      - ref: "frontend/src/lib/assignable-roles.ts:46"
+      - ref: "frontend/src/lib/assignable-roles.ts:51"
         shows: "The console now offers only the roles the catalog lets the caller assign; before, an Admin got a 403 (#1028)."
   - id: B-009
     ref: "#1032"
@@ -186,7 +186,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/api/deps.py:1639"
+      - ref: "backend/app/api/deps.py:1702"
         shows: "The organization in the URL is now the tenant the membership is read for (#1032); the defect was the console's choice of organization."
   - id: B-010
     ref: "#1015"
@@ -220,7 +220,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/conversation.py:1373"
+      - ref: "backend/app/services/conversation.py:1521"
         shows: "The unowned room thread is now writable only by its participants; it used to be writable by the whole organization (#701)."
   - id: B-012
     ref: "#706"
@@ -237,7 +237,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent.py:251"
+      - ref: "backend/app/services/agent.py:252"
         shows: "Linking now scopes files to the caller, so another user's id answers like one that does not exist (#706)."
   - id: B-013
     ref: "#930"
@@ -254,7 +254,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/conversation_share.py:184"
+      - ref: "backend/app/services/conversation_share.py:186"
         shows: "Sharing now refuses a recipient outside the conversation's organization, whose share would be unreadable (#930)."
   - id: B-014
     ref: "#943"
@@ -312,7 +312,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/mcp_connection.py:1628"
+      - ref: "backend/app/services/mcp_connection.py:1769"
         shows: "The org OAuth start now refuses under an impersonation, because the admin's own grant would be bound as the member's (#1490)."
   - id: B-017
     ref: "#1492"
@@ -329,7 +329,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/mcp_connection.py:1032"
+      - ref: "backend/app/services/mcp_connection.py:1113"
         shows: "create now refuses a token under an impersonation, since it would stand recorded against the target (#1492)."
   - id: B-018
     ref: "#1521"
@@ -346,7 +346,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/mcp_connection.py:3789"
+      - ref: "backend/app/services/mcp_connection.py:4018"
         shows: "The org token path now records and refuses under an impersonation (#1521)."
   - id: B-019
     ref: "#3590"
@@ -380,7 +380,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "frontend/src/components/chat/chat-approval-selector.tsx:43"
+      - ref: "frontend/src/components/chat/chat-approval-selector.tsx:46"
         shows: "The chat now asks for approvals:decide before it offers the decision."
   - id: B-021
     ref: "#1203"
@@ -415,7 +415,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/approvals.py:161"
+      - ref: "backend/app/services/approvals.py:163"
         shows: "may_approve now reserves approving an always-asking platform call to the run's own person."
   - id: B-023
     ref: "#3402"
@@ -433,7 +433,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/approvals.py:134"
+      - ref: "backend/app/services/approvals.py:136"
         shows: "answers_for lets the run's own person answer in the service, which the route-level require refused before #3402."
   - id: B-024
     ref: "#3330"
@@ -451,7 +451,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:4218"
+      - ref: "backend/app/services/agent_runner.py:4683"
         shows: "An existing run with no person now resumes with no person's context instead of the resumer's."
   - id: B-025
     ref: "#2899"
@@ -469,7 +469,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/approvals.py:147"
+      - ref: "backend/app/services/approvals.py:149"
         shows: "may_decide is the approvals rule the queue-reader refusal now goes through."
   - id: B-026
     ref: "#1427"
@@ -487,7 +487,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/channels/mentions.py:839"
+      - ref: "backend/app/services/channels/mentions.py:865"
         shows: "The channel principal is now built from member_repo.get_active, so a deactivated member is refused."
   - id: B-027
     ref: "#1456"
@@ -504,7 +504,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/channels/router.py:1919"
+      - ref: "backend/app/services/channels/router.py:1929"
         shows: "The router now applies the active-member refusal that _membership_context makes at the run, before storing files (#1456)."
   - id: B-028
     ref: "#1469"
@@ -521,7 +521,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:5257"
+      - ref: "backend/app/services/agent_runner.py:5799"
         shows: "The runner now records that the run is on behalf of an anonymous guest, so the publisher's MCP is not lent (#1469)."
   - id: B-029
     ref: "#2235"
@@ -539,7 +539,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/repositories/personal_data.py:338"
+      - ref: "backend/app/repositories/personal_data.py:341"
         shows: "The export now leaves out runs made under the publisher fallback, which made it an account of strangers' activity (#2235)."
   - id: B-030
     ref: "#1454"
@@ -556,7 +556,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/channels/router.py:1958"
+      - ref: "backend/app/services/channels/router.py:1968"
         shows: "_admits_unlinked now refuses an unlinked sender whenever the mode is jwt_linked."
   - id: B-031
     ref: "#2931"
@@ -574,7 +574,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_runner.py:6139"
+      - ref: "backend/app/services/agent_runner.py:6764"
         shows: "The runner now marks a project or edit-shared chat as a shared transcript, which has no personal store."
   - id: B-032
     ref: "#2421"
@@ -592,7 +592,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/authz/principals.py:137"
+      - ref: "backend/app/services/authz/principals.py:153"
         shows: "job_context is now the one way a worker rebuilds the starter's context, with the key's scopes when a key started it."
   - id: B-033
     ref: "#3377"
@@ -731,7 +731,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:3433"
+      - ref: "backend/app/services/agent_registry.py:3546"
         shows: "Publish now resolves each bound skill with the publisher's SKILLS_VIEW access."
   - id: B-040
     ref: "#186"
@@ -927,12 +927,12 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: evidence
-        note: "backend/app/services/dataset.py:877 is source_privacy, the Add to dataset warning, which neither feature in #3366 uses. The fixes are backend/app/services/dataset.py:820 (masked = await self.masked_case_ids(ctx, matches) on the same_input twins lookup) and backend/app/services/key_coverage.py:423 (labels taken only from cases not in masked_case_ids). Values agreed; replace the ref."
+        note: "backend/app/services/dataset.py:878 is source_privacy, the Add to dataset warning, which neither feature in #3366 uses. The fixes are backend/app/services/dataset.py:821 (masked = await self.masked_case_ids(ctx, matches) on the same_input twins lookup) and backend/app/services/key_coverage.py:423 (labels taken only from cases not in masked_case_ids). Values agreed; replace the ref."
         resolved: true
     evidence:
       - ref: "backend/app/services/key_coverage.py:423"
         shows: "Key coverage takes labels only from cases the caller may see."
-      - ref: "backend/app/services/dataset.py:820"
+      - ref: "backend/app/services/dataset.py:821"
         shows: "The same-input twins lookup masks cases the caller may not see."
   - id: B-050
     ref: "#3369"
@@ -977,7 +977,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/dataset.py:877"
+      - ref: "backend/app/services/dataset.py:878"
         shows: "source_privacy decides whether a case's source conversation is private to someone else."
   - id: B-052
     ref: "#2363"
@@ -1015,10 +1015,10 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: preventable_by
-        note: "none. Issue #3364 locates the defect in a repository read with no organization filter (get_message_by_id in source_privacy) and an uncaught NotFoundError carrying conversation_id; the fix maps it to one answer at backend/app/services/dataset.py:898. No authorize() call stood on that path for M3 to change, and the other missing_tenant_filter entries in this file (B-012, B-013, B-059 to B-068) are judged none for the same reason."
+        note: "none. Issue #3364 locates the defect in a repository read with no organization filter (get_message_by_id in source_privacy) and an uncaught NotFoundError carrying conversation_id; the fix maps it to one answer at backend/app/services/dataset.py:899. No authorize() call stood on that path for M3 to change, and the other missing_tenant_filter entries in this file (B-012, B-013, B-059 to B-068) are judged none for the same reason."
         resolved: true
     evidence:
-      - ref: "backend/app/services/dataset.py:898"
+      - ref: "backend/app/services/dataset.py:899"
         shows: "A message in another organization or an unreadable conversation now answers like an unknown message id."
   - id: B-054
     ref: "#2685"
@@ -1058,7 +1058,7 @@ entries:
         note: "backend/tests/test_publish_sign_ins.py::TestTheAgentsOwnModel::test_a_sign_in_the_publisher_cannot_see_is_refused_on_the_field. The module docstring at backend/tests/test_publish_sign_ins.py:1 reads 'Publishing on a ChatGPT sign-in the publisher cannot use is refused (#2546)'; backend/tests/integration/test_publish_sign_in_access.py:1 is the real-rows counterpart."
         resolved: true
     evidence:
-      - ref: "backend/app/services/agent_registry.py:3080"
+      - ref: "backend/app/services/agent_registry.py:3193"
         shows: "Publish now applies the same secrets:view predicate that the runtime guard uses."
   - id: B-056
     ref: "#3290"
@@ -1077,10 +1077,10 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: preventable_by
-        note: "none. The withdrawal rule itself was right (issue #3290: 'The withdrawal itself is right ... It is too broad'); the defect was which triggers publish selected, every unpinned trigger instead of those whose environment moved. The fix narrows the selection to environment_ids, backend/app/services/agent_registry.py:4614-4227. A named consent policy (M5) decides whether a person may consent, not which rows a publish touches."
+        note: "none. The withdrawal rule itself was right (issue #3290: 'The withdrawal itself is right ... It is too broad'); the defect was which triggers publish selected, every unpinned trigger instead of those whose environment moved. The fix narrows the selection to environment_ids, backend/app/services/agent_registry.py:4749-4227. A named consent policy (M5) decides whether a person may consent, not which rows a publish touches."
         resolved: true
     evidence:
-      - ref: "backend/app/services/agent_registry.py:4616"
+      - ref: "backend/app/services/agent_registry.py:4751"
         shows: "Creator consent is now withdrawn only where the environment moved."
   - id: B-057
     ref: "#367"
@@ -1115,7 +1115,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_base.py:1028"
+      - ref: "backend/app/services/knowledge_base.py:1135"
         shows: "Binding an embedding secret now resolves secrets:view on it."
   - id: B-059
     ref: "#913"
@@ -1132,7 +1132,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/worker/tasks/rag_tasks.py:105"
+      - ref: "backend/app/worker/tasks/rag_tasks.py:106"
         shows: "Resolution now uses the right base's key rather than whichever base the database ordered first (#913)."
   - id: B-060
     ref: "#1684"
@@ -1155,7 +1155,7 @@ entries:
         note: "backend/tests/integration/test_rag_ingest_tenant_scope.py::test_org_a_cannot_delete_org_bs_document (line 152). That file was added by the fix itself (PR #1688, commit 114bbe8849) and tests the replace/delete across tenants that #1684 describes. The cited test_it_stamps_the_rows_with_the_authorized_bases_scope was given its current name in commit 43022c91b0 (2026-10-30) and tests row stamping, not the cross-tenant delete."
         resolved: true
     evidence:
-      - ref: "backend/app/worker/tasks/rag_tasks.py:745"
+      - ref: "backend/app/worker/tasks/rag_tasks.py:761"
         shows: "Ingestion now scopes its rows to the tenant because the rows are deployment-wide (#1684)."
   - id: B-061
     ref: "#1362"
@@ -1189,7 +1189,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_base.py:380"
+      - ref: "backend/app/services/knowledge_base.py:481"
         shows: "Teardown now takes only the base's own rows, not every row under the name (#2560)."
   - id: B-063
     ref: "#2537"
@@ -1211,7 +1211,7 @@ entries:
         note: "backend/tests/test_rag_ingest_tenant_scope.py::TestKnowledgeBaseVectorTenant::test_a_personal_base_in_an_organization_names_itself. Its docstring at backend/tests/test_rag_ingest_tenant_scope.py:287 says only the base id keeps an organization's search from returning a member's personal chunks (#2537), the case-2 leak of the issue."
         resolved: true
     evidence:
-      - ref: "backend/app/worker/tasks/rag_tasks.py:742"
+      - ref: "backend/app/worker/tasks/rag_tasks.py:758"
         shows: "Every chunk is now filed under its own base as well as its tenant (#2537)."
   - id: B-064
     ref: "#2747"
@@ -1280,7 +1280,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/worker/tasks/rag_tasks.py:235"
+      - ref: "backend/app/worker/tasks/rag_tasks.py:236"
         shows: "A sync now writes to the base the source records, not one resolved by name (#2551)."
   - id: B-068
     ref: "#3243"
@@ -1297,7 +1297,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_gaps.py:1183"
+      - ref: "backend/app/services/knowledge_gaps.py:1184"
         shows: "The gap search now passes the base's own vector scope."
   - id: B-069
     ref: "#2773"
@@ -1352,7 +1352,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_base.py:633"
+      - ref: "backend/app/services/knowledge_base.py:734"
         shows: "Base reads now return can_edit from writable_kb, the predicate the writes use."
   - id: B-072
     ref: "#2519"
@@ -1372,12 +1372,12 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: evidence
-        note: "backend/app/services/collection_access.py:277 is about sync run logs and cites #2745, a later issue. The #2519 fix (issue #2486) is the per-base document scope: backend/app/repositories/rag_document.py:85 records that on (name, organization) alone the app base, readable by every organization, held the person's documents (#2486), and :124 that listing, counts and per-document checks now share one definition. Values agreed; replace the ref."
+        note: "backend/app/services/collection_access.py:277 is about sync run logs and cites #2745, a later issue. The #2519 fix (issue #2486) is the per-base document scope: backend/app/repositories/rag_document.py:86 records that on (name, organization) alone the app base, readable by every organization, held the person's documents (#2486), and :124 that listing, counts and per-document checks now share one definition. Values agreed; replace the ref."
         resolved: true
     evidence:
-      - ref: "backend/app/repositories/rag_document.py:126"
+      - ref: "backend/app/repositories/rag_document.py:127"
         shows: "Listing, counts and per-document checks share one definition."
-      - ref: "backend/app/repositories/rag_document.py:85"
+      - ref: "backend/app/repositories/rag_document.py:86"
         shows: "Documents are scoped per base, because on name and organization alone the app base held a person's documents (#2486)."
   - id: B-073
     ref: "#3277"
@@ -1410,7 +1410,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:3368"
+      - ref: "backend/app/services/agent_registry.py:3481"
         shows: "Publish resolves each bound collection with resolve_access and reports a refused one as not found."
   - id: B-075
     ref: "#1"
@@ -1428,7 +1428,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/conversation.py:1030"
+      - ref: "backend/app/services/conversation.py:1176"
         shows: "Conversation reads now refuse a conversation of another organization as not found."
   - id: B-076
     ref: "commit:13ee51670d"
@@ -1446,7 +1446,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/conversation.py:1030"
+      - ref: "backend/app/services/conversation.py:1176"
         shows: "The same resolve path now serves the conversation and its messages."
   - id: B-077
     ref: "commit:4bbaf216f0"
@@ -1463,7 +1463,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/knowledge_base.py:636"
+      - ref: "backend/app/services/knowledge_base.py:737"
         shows: "KB writes now go through get_for_write, which asks for collections:edit or an edit grant."
   - id: B-078
     ref: "#106"
@@ -1481,7 +1481,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "frontend/src/lib/api-client.ts:567"
+      - ref: "frontend/src/lib/api-client.ts:587"
         shows: "Without X-Organization-Id an org-scoped endpoint falls back to another organization, which the bare fetches hit."
   - id: B-079
     ref: "#3538"
@@ -1503,7 +1503,7 @@ entries:
         note: "backend/tests/test_secret_endpoints.py::TestTheRule::test_another_tenant_scheme_port_or_host_is_not_the_stored_base. Issue #3538 lists tests/test_secret_endpoints.py::TestTheRule under Verification; the class is at backend/tests/test_secret_endpoints.py:88."
         resolved: true
     evidence:
-      - ref: "backend/app/services/model_profile.py:548"
+      - ref: "backend/app/services/model_profile.py:549"
         shows: "A key is now sent only to an endpoint its secret allows (may_send)."
   - id: B-080
     ref: "#3542"
@@ -1539,10 +1539,10 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: regression_test
-        note: "backend/tests/test_mcp_connections.py::TestOrganizationConnections::test_an_organizations_token_does_not_follow_its_connection_to_another_host. Issue #3539 names this test under Verification; it is at backend/tests/test_mcp_connections.py:4963."
+        note: "backend/tests/test_mcp_connections.py::TestOrganizationConnections::test_an_organizations_token_does_not_follow_its_connection_to_another_host. Issue #3539 names this test under Verification; it is at backend/tests/test_mcp_connections.py:5471."
         resolved: true
     evidence:
-      - ref: "backend/app/services/mcp_connection.py:156"
+      - ref: "backend/app/services/mcp_connection.py:174"
         shows: "A stored token no longer follows its connection to another host unless it is sent again."
   - id: B-083
     ref: "#2271"
@@ -1559,7 +1559,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:1582"
+      - ref: "backend/app/services/agent_registry.py:1613"
         shows: "Agent reads now return can_publish resolved per caller."
   - id: B-084
     ref: "#2284"
@@ -1624,7 +1624,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "frontend/src/components/chat/chat-model-picker.tsx:513"
+      - ref: "frontend/src/components/chat/chat-model-picker.tsx:514"
         shows: "The picker now asks for connections:manage before offering the write."
   - id: B-088
     ref: "#433"
@@ -1679,7 +1679,7 @@ entries:
     verified_by: agent:catchup-bugs-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/services/agent_runner.py:3679"
+      - ref: "backend/app/services/agent_runner.py:4032"
         shows: "Only a role change or a lost app admin flag refuses; the flag the run never held changes nothing."
-      - ref: "backend/app/services/agent_runner.py:3683"
+      - ref: "backend/app/services/agent_runner.py:4036"
         shows: "The delegate's context keeps the run's own is_app_admin instead of the user row's."

@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: fc3c148c99
+  commit: c1483f8d48
   scope: "Workflows: edit, run and cancel; the starter is checked again at every node (PrincipalRevokedError)"
   prefix: WF
 # Read README.md before adding a case.
@@ -21,9 +21,9 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_registry.py:1095
+      - ref: backend/app/services/workflow_registry.py:1114
         shows: get loads the workflow through _load with workflows:view.
-      - ref: backend/app/core/permissions.py:435
+      - ref: backend/app/core/permissions.py:475
         shows: Member holds workflows:view at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
@@ -42,13 +42,13 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_registry.py:1095
+      - ref: backend/app/services/workflow_registry.py:1114
         shows: get loads the workflow through _load with workflows:view.
-      - ref: backend/app/core/permissions.py:435
+      - ref: backend/app/core/permissions.py:475
         shows: Member holds workflows:view at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
-      - ref: backend/app/services/workflow_registry.py:1796
+      - ref: backend/app/services/workflow_registry.py:1815
         shows: _load raises NotFoundError (Workflow not found) when resolve_access refuses.
   - id: M-WF-003
     principal: P-VIEWER
@@ -65,9 +65,9 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_registry.py:1095
+      - ref: backend/app/services/workflow_registry.py:1114
         shows: get loads the workflow through _load with workflows:view.
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
       - ref: backend/app/services/access.py:103
         shows: workflows:view needs a read grant.
@@ -88,11 +88,11 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_registry.py:1059
+      - ref: backend/app/services/workflow_registry.py:1078
         shows: list scopes the listing by visible_resource_ids for workflows:view.
       - ref: backend/app/repositories/workflow.py:87
         shows: Without a role reaching every workflow, a row is listed only when owned, org-visible or in the granted ids.
-      - ref: backend/app/core/permissions.py:435
+      - ref: backend/app/core/permissions.py:475
         shows: Member holds workflows:view at SHARED.
   - id: M-WF-005
     principal: P-BUILDER
@@ -110,9 +110,9 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_registry.py:1110
+      - ref: backend/app/services/workflow_registry.py:1129
         shows: update loads the workflow through _load with workflows:edit.
-      - ref: backend/app/core/permissions.py:352
+      - ref: backend/app/core/permissions.py:382
         shows: Builder holds workflows:edit at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
@@ -131,13 +131,13 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_registry.py:1110
+      - ref: backend/app/services/workflow_registry.py:1129
         shows: update loads the workflow through _load with workflows:edit.
-      - ref: backend/app/core/permissions.py:352
+      - ref: backend/app/core/permissions.py:382
         shows: Builder holds workflows:edit at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
-      - ref: backend/app/services/workflow_registry.py:1796
+      - ref: backend/app/services/workflow_registry.py:1815
         shows: _load raises NotFoundError (Workflow not found) when resolve_access refuses.
   - id: M-WF-007
     principal: P-MEMBER
@@ -154,13 +154,13 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_registry.py:1110
+      - ref: backend/app/services/workflow_registry.py:1129
         shows: update loads the workflow through _load with workflows:edit.
-      - ref: backend/app/core/permissions.py:436
+      - ref: backend/app/core/permissions.py:476
         shows: Member holds workflows:edit at OWN.
       - ref: backend/app/services/access.py:145
         shows: Scope OWN reaches only rows the caller owns.
-      - ref: backend/app/services/workflow_registry.py:1796
+      - ref: backend/app/services/workflow_registry.py:1815
         shows: _load raises NotFoundError (Workflow not found) when resolve_access refuses.
   - id: M-WF-008
     principal: P-MEMBER
@@ -177,9 +177,9 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_registry.py:1110
+      - ref: backend/app/services/workflow_registry.py:1129
         shows: update loads the workflow through _load with workflows:edit.
-      - ref: backend/app/core/permissions.py:436
+      - ref: backend/app/core/permissions.py:476
         shows: Member holds workflows:edit at OWN.
       - ref: backend/app/services/access.py:145
         shows: Scope OWN reaches only rows the caller owns.
@@ -198,9 +198,9 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_registry.py:1110
+      - ref: backend/app/services/workflow_registry.py:1129
         shows: update loads the workflow through _load with workflows:edit.
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
       - ref: backend/app/services/access.py:104
         shows: workflows:edit needs an edit grant.
@@ -221,15 +221,15 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_registry.py:1110
+      - ref: backend/app/services/workflow_registry.py:1129
         shows: update loads the workflow through _load with workflows:edit.
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
       - ref: backend/app/services/access.py:104
         shows: workflows:edit needs an edit grant.
       - ref: backend/app/services/access.py:226
         shows: A grant allows when its level is at least the permission's minimum.
-      - ref: backend/app/services/workflow_registry.py:1796
+      - ref: backend/app/services/workflow_registry.py:1815
         shows: _load raises NotFoundError (Workflow not found) when resolve_access refuses.
   - id: M-WF-011
     principal: P-MEMBER
@@ -246,9 +246,9 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_registry.py:1673
+      - ref: backend/app/services/workflow_registry.py:1692
         shows: publish loads the workflow through _load with workflows:edit; there is no separate publish permission.
-      - ref: backend/app/core/permissions.py:436
+      - ref: backend/app/core/permissions.py:476
         shows: Member holds workflows:edit at OWN.
       - ref: backend/app/services/access.py:145
         shows: Scope OWN reaches only rows the caller owns.
@@ -268,7 +268,7 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_registry.py:1673
+      - ref: backend/app/services/workflow_registry.py:1692
         shows: publish loads the workflow through _load with workflows:edit; there is no separate publish permission.
       - ref: backend/app/services/access.py:104
         shows: workflows:edit needs an edit grant.
@@ -289,11 +289,11 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_registry.py:1673
+      - ref: backend/app/services/workflow_registry.py:1692
         shows: publish loads the workflow through _load with workflows:edit; there is no separate publish permission.
-      - ref: backend/app/core/permissions.py:391
+      - ref: backend/app/core/permissions.py:430
         shows: Operator holds workflows:view and workflows:run at ALL (lines 399-400) and no workflows:edit.
-      - ref: backend/app/services/workflow_registry.py:1796
+      - ref: backend/app/services/workflow_registry.py:1815
         shows: _load raises NotFoundError (Workflow not found) when resolve_access refuses.
   - id: M-WF-014
     principal: P-MEMBER
@@ -310,9 +310,9 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:374
+      - ref: backend/app/services/workflow_execution/facade.py:388
         shows: start authorizes the workflow with workflows:run through _authorize.
-      - ref: backend/app/core/permissions.py:438
+      - ref: backend/app/core/permissions.py:478
         shows: Member holds workflows:run at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
@@ -331,11 +331,11 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:374
+      - ref: backend/app/services/workflow_execution/facade.py:388
         shows: start authorizes the workflow with workflows:run through _authorize.
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
-      - ref: backend/app/services/workflow_execution/facade.py:1493
+      - ref: backend/app/services/workflow_execution/facade.py:1610
         shows: _authorize raises NotFoundError (Workflow not found) when the workflow is out of reach.
   - id: M-WF-016
     principal: P-VIEWER
@@ -352,9 +352,9 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:374
+      - ref: backend/app/services/workflow_execution/facade.py:388
         shows: start authorizes the workflow with workflows:run through _authorize.
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
       - ref: backend/app/services/access.py:110
         shows: workflows:run needs a use grant.
@@ -375,13 +375,13 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:374
+      - ref: backend/app/services/workflow_execution/facade.py:388
         shows: start authorizes the workflow with workflows:run through _authorize.
       - ref: backend/app/services/access.py:110
         shows: workflows:run needs a use grant.
       - ref: backend/app/services/access.py:226
         shows: A grant allows when its level is at least the permission's minimum.
-      - ref: backend/app/services/workflow_execution/facade.py:1493
+      - ref: backend/app/services/workflow_execution/facade.py:1610
         shows: _authorize raises NotFoundError (Workflow not found) when the workflow is out of reach.
   - id: M-WF-018
     principal: P-VIEWER
@@ -398,15 +398,15 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:374
+      - ref: backend/app/services/workflow_execution/facade.py:388
         shows: start authorizes the workflow with workflows:run through _authorize.
       - ref: backend/app/services/access.py:110
         shows: workflows:run needs a use grant.
-      - ref: backend/app/services/workflow_execution/facade.py:386
+      - ref: backend/app/services/workflow_execution/facade.py:403
         shows: A test-mode start also needs workflows:edit on the workflow.
       - ref: backend/app/services/access.py:104
         shows: workflows:edit needs an edit grant.
-      - ref: backend/app/services/workflow_execution/facade.py:389
+      - ref: backend/app/services/workflow_execution/facade.py:406
         shows: Without workflows:edit a test-mode start raises NotFoundError.
   - id: M-WF-019
     principal: P-OPERATOR
@@ -424,13 +424,13 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:374
+      - ref: backend/app/services/workflow_execution/facade.py:388
         shows: start authorizes the workflow with workflows:run through _authorize.
-      - ref: backend/app/core/permissions.py:391
+      - ref: backend/app/core/permissions.py:430
         shows: Operator holds workflows:view and workflows:run at ALL (lines 399-400) and no workflows:edit.
-      - ref: backend/app/services/workflow_execution/facade.py:386
+      - ref: backend/app/services/workflow_execution/facade.py:403
         shows: A test-mode start also needs workflows:edit on the workflow.
-      - ref: backend/app/services/workflow_execution/facade.py:389
+      - ref: backend/app/services/workflow_execution/facade.py:406
         shows: Without workflows:edit a test-mode start raises NotFoundError.
   - id: M-WF-020
     principal: P-MEMBER
@@ -447,13 +447,13 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:374
+      - ref: backend/app/services/workflow_execution/facade.py:388
         shows: start authorizes the workflow with workflows:run through _authorize.
-      - ref: backend/app/core/permissions.py:438
+      - ref: backend/app/core/permissions.py:478
         shows: Member holds workflows:run at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
-      - ref: backend/app/services/workflow_execution/facade.py:1493
+      - ref: backend/app/services/workflow_execution/facade.py:1610
         shows: _authorize raises NotFoundError (Workflow not found) when the workflow is out of reach.
   - id: M-WF-021
     principal: P-MEMBER
@@ -471,17 +471,17 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:778
+      - ref: backend/app/services/workflow_execution/facade.py:823
         shows: cancel first reaches the run's workflow with workflows:view.
-      - ref: backend/app/core/permissions.py:435
+      - ref: backend/app/core/permissions.py:475
         shows: Member holds workflows:view at SHARED.
-      - ref: backend/app/services/workflow_execution/facade.py:1522
+      - ref: backend/app/services/workflow_execution/facade.py:1639
         shows: _may_cancel allows anyone who may edit the workflow.
-      - ref: backend/app/core/permissions.py:436
+      - ref: backend/app/core/permissions.py:476
         shows: Member holds workflows:edit at OWN.
-      - ref: backend/app/services/workflow_execution/facade.py:1526
+      - ref: backend/app/services/workflow_execution/facade.py:1643
         shows: Otherwise _may_cancel allows only the run's execution principal, and only while they hold workflows:run on the workflow.
-      - ref: backend/app/services/workflow_execution/facade.py:788
+      - ref: backend/app/services/workflow_execution/facade.py:833
         shows: cancel refuses with AuthorizationError when _may_cancel is false.
   - id: M-WF-022
     principal: P-MEMBER
@@ -499,11 +499,11 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:778
+      - ref: backend/app/services/workflow_execution/facade.py:823
         shows: cancel first reaches the run's workflow with workflows:view.
-      - ref: backend/app/services/workflow_execution/facade.py:1526
+      - ref: backend/app/services/workflow_execution/facade.py:1643
         shows: Otherwise _may_cancel allows only the run's execution principal, and only while they hold workflows:run on the workflow.
-      - ref: backend/app/core/permissions.py:438
+      - ref: backend/app/core/permissions.py:478
         shows: Member holds workflows:run at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
@@ -522,11 +522,11 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:778
+      - ref: backend/app/services/workflow_execution/facade.py:823
         shows: cancel first reaches the run's workflow with workflows:view.
-      - ref: backend/app/services/workflow_execution/facade.py:1522
+      - ref: backend/app/services/workflow_execution/facade.py:1639
         shows: _may_cancel allows anyone who may edit the workflow.
-      - ref: backend/app/core/permissions.py:352
+      - ref: backend/app/core/permissions.py:382
         shows: Builder holds workflows:edit at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
@@ -546,15 +546,15 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:778
+      - ref: backend/app/services/workflow_execution/facade.py:823
         shows: cancel first reaches the run's workflow with workflows:view.
-      - ref: backend/app/core/permissions.py:391
+      - ref: backend/app/core/permissions.py:430
         shows: Operator holds workflows:view and workflows:run at ALL (lines 399-400) and no workflows:edit.
-      - ref: backend/app/services/workflow_execution/facade.py:1522
+      - ref: backend/app/services/workflow_execution/facade.py:1639
         shows: _may_cancel allows anyone who may edit the workflow.
-      - ref: backend/app/services/workflow_execution/facade.py:1526
+      - ref: backend/app/services/workflow_execution/facade.py:1643
         shows: Otherwise _may_cancel allows only the run's execution principal, and only while they hold workflows:run on the workflow.
-      - ref: backend/app/services/workflow_execution/facade.py:788
+      - ref: backend/app/services/workflow_execution/facade.py:833
         shows: cancel refuses with AuthorizationError when _may_cancel is false.
   - id: M-WF-025
     principal: P-VIEWER
@@ -571,15 +571,15 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:778
+      - ref: backend/app/services/workflow_execution/facade.py:823
         shows: cancel first reaches the run's workflow with workflows:view.
       - ref: backend/app/services/access.py:103
         shows: workflows:view needs a read grant.
-      - ref: backend/app/services/workflow_execution/facade.py:1522
+      - ref: backend/app/services/workflow_execution/facade.py:1639
         shows: _may_cancel allows anyone who may edit the workflow.
-      - ref: backend/app/services/workflow_execution/facade.py:1526
+      - ref: backend/app/services/workflow_execution/facade.py:1643
         shows: Otherwise _may_cancel allows only the run's execution principal, and only while they hold workflows:run on the workflow.
-      - ref: backend/app/services/workflow_execution/facade.py:788
+      - ref: backend/app/services/workflow_execution/facade.py:833
         shows: cancel refuses with AuthorizationError when _may_cancel is false.
   - id: M-WF-026
     principal: P-VIEWER
@@ -596,9 +596,9 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:778
+      - ref: backend/app/services/workflow_execution/facade.py:823
         shows: cancel first reaches the run's workflow with workflows:view.
-      - ref: backend/app/services/workflow_execution/facade.py:1526
+      - ref: backend/app/services/workflow_execution/facade.py:1643
         shows: Otherwise _may_cancel allows only the run's execution principal, and only while they hold workflows:run on the workflow.
       - ref: backend/app/services/access.py:110
         shows: workflows:run needs a use grant.
@@ -619,13 +619,13 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:778
+      - ref: backend/app/services/workflow_execution/facade.py:823
         shows: cancel first reaches the run's workflow with workflows:view.
-      - ref: backend/app/core/permissions.py:435
+      - ref: backend/app/core/permissions.py:475
         shows: Member holds workflows:view at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
-      - ref: backend/app/services/workflow_execution/facade.py:787
+      - ref: backend/app/services/workflow_execution/facade.py:832
         shows: A run whose workflow is out of reach (or a key on a non-public run) raises WorkflowRunNotFoundError (404).
   - id: M-WF-028
     principal: P-DEMOTED-MIDRUN
@@ -643,15 +643,15 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:710
+      - ref: backend/app/services/workflow_execution/facade.py:754
         shows: Admission pins the starter as the run's execution principal.
-      - ref: backend/app/services/workflow_execution/dispatcher.py:1075
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1106
         shows: begin_attempt rebuilds the principal's context through _principal_context before every step.
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
-      - ref: backend/app/services/workflow_execution/dispatcher.py:357
+      - ref: backend/app/services/workflow_execution/dispatcher.py:361
         shows: _principal_context raises PrincipalRevokedError when the starter's current context may not run the workflow.
-      - ref: backend/app/services/workflow_execution/dispatcher.py:1087
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1118
         shows: A refused dispatch fails the run with the refusal's code (PRINCIPAL_REVOKED).
   - id: M-WF-029
     principal: P-REMOVED-MIDRUN
@@ -669,13 +669,13 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:710
+      - ref: backend/app/services/workflow_execution/facade.py:754
         shows: Admission pins the starter as the run's execution principal.
-      - ref: backend/app/services/workflow_execution/dispatcher.py:1075
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1106
         shows: begin_attempt rebuilds the principal's context through _principal_context before every step.
-      - ref: backend/app/services/authz/principals.py:273
+      - ref: backend/app/services/authz/principals.py:297
         shows: _principal_context raises PrincipalRevokedError when the starter has no active membership.
-      - ref: backend/app/services/workflow_execution/dispatcher.py:1087
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1118
         shows: A refused dispatch fails the run with the refusal's code (PRINCIPAL_REVOKED).
   - id: M-WF-030
     principal: P-DEMOTED-MIDRUN
@@ -693,15 +693,15 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:778
+      - ref: backend/app/services/workflow_execution/facade.py:823
         shows: cancel first reaches the run's workflow with workflows:view.
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: Viewer holds workflows:view at SHARED (line 464) and neither workflows:edit nor workflows:run.
-      - ref: backend/app/services/workflow_execution/facade.py:1522
+      - ref: backend/app/services/workflow_execution/facade.py:1639
         shows: _may_cancel allows anyone who may edit the workflow.
-      - ref: backend/app/services/workflow_execution/facade.py:1526
+      - ref: backend/app/services/workflow_execution/facade.py:1643
         shows: Otherwise _may_cancel allows only the run's execution principal, and only while they hold workflows:run on the workflow.
-      - ref: backend/app/services/workflow_execution/facade.py:788
+      - ref: backend/app/services/workflow_execution/facade.py:833
         shows: cancel refuses with AuthorizationError when _may_cancel is false.
   - id: M-WF-031
     principal: P-APP-ADMIN-MEMBER
@@ -722,17 +722,17 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:1564
+      - ref: backend/app/api/deps.py:1627
         shows: get_auth_context carries the user's is_app_admin flag.
-      - ref: backend/app/services/workflow_execution/facade.py:374
+      - ref: backend/app/services/workflow_execution/facade.py:388
         shows: start authorizes the workflow with workflows:run through _authorize.
-      - ref: backend/app/services/workflow_execution/facade.py:710
+      - ref: backend/app/services/workflow_execution/facade.py:754
         shows: Admission pins the starter as the run's execution principal.
-      - ref: backend/app/services/workflow_execution/dispatcher.py:1075
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1106
         shows: begin_attempt rebuilds the principal's context through _principal_context before every step.
-      - ref: backend/app/services/authz/principals.py:349
+      - ref: backend/app/services/authz/principals.py:378
         shows: Deferred dispatch rebuilds the starter without is_app_admin (F-107).
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: Viewer holds neither workflows:edit nor workflows:run on a private workflow.
   - id: M-WF-032
     principal: P-APP-ADMIN-MEMBER
@@ -749,9 +749,9 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_registry.py:1110
+      - ref: backend/app/services/workflow_registry.py:1129
         shows: update loads the workflow through _load with workflows:edit.
-      - ref: backend/app/api/deps.py:1564
+      - ref: backend/app/api/deps.py:1627
         shows: get_auth_context carries the user's is_app_admin flag.
       - ref: backend/app/services/authz/policies.py:15
         shows: An app admin context holds every permission at ALL.
@@ -769,11 +769,11 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_registry.py:1095
+      - ref: backend/app/services/workflow_registry.py:1114
         shows: get loads the workflow through _load with workflows:view.
       - ref: backend/app/repositories/workflow.py:24
         shows: The workflow is read filtered by the caller's organization; another tenant's is not found.
-      - ref: backend/app/services/workflow_registry.py:1796
+      - ref: backend/app/services/workflow_registry.py:1815
         shows: _load raises NotFoundError (Workflow not found) when resolve_access refuses.
   - id: M-WF-034
     principal: P-OTHER-ORG-OWNER
@@ -789,9 +789,9 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/repositories/workflow_run.py:188
+      - ref: backend/app/repositories/workflow_run.py:191
         shows: The run is read filtered by the caller's organization.
-      - ref: backend/app/services/workflow_execution/facade.py:787
+      - ref: backend/app/services/workflow_execution/facade.py:832
         shows: A run whose workflow is out of reach (or a key on a non-public run) raises WorkflowRunNotFoundError (404).
   - id: M-WF-035
     principal: P-NON-MEMBER
@@ -808,7 +808,7 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:888
+      - ref: backend/app/api/deps.py:925
         shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
   - id: M-WF-036
     principal: P-APP-ADMIN-NON-MEMBER
@@ -825,7 +825,7 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:888
+      - ref: backend/app/api/deps.py:925
         shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
   - id: M-WF-037
     principal: P-DEACTIVATED
@@ -841,7 +841,7 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:701
+      - ref: backend/app/api/deps.py:739
         shows: get_current_user refuses a deactivated account with AuthenticationError (401).
   - id: M-WF-038
     principal: P-KEY-FULL
@@ -858,13 +858,13 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_registry.py:1110
+      - ref: backend/app/services/workflow_registry.py:1129
         shows: update loads the workflow through _load with workflows:edit.
-      - ref: backend/app/services/api_key.py:169
+      - ref: backend/app/services/api_key.py:171
         shows: The full-access preset holds every grantable permission the issuer has but personal consent and personal MCP use.
-      - ref: backend/app/services/authz/policies.py:61
+      - ref: backend/app/services/authz/policies.py:64
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
-      - ref: backend/app/core/permissions.py:436
+      - ref: backend/app/core/permissions.py:476
         shows: Member holds workflows:edit at OWN.
       - ref: backend/app/services/access.py:145
         shows: Scope OWN reaches only rows the caller owns.
@@ -884,15 +884,15 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_registry.py:1095
+      - ref: backend/app/services/workflow_registry.py:1114
         shows: get loads the workflow through _load with workflows:view.
       - ref: backend/app/services/api_key.py:68
         shows: The read-only preset holds no workflows permission at all.
-      - ref: backend/app/services/authz/policies.py:61
+      - ref: backend/app/services/authz/policies.py:64
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
-      - ref: backend/app/services/authz/policies.py:61
+      - ref: backend/app/services/authz/policies.py:64
         shows: key_allows is false for a permission outside the key's scopes, so no grant widens a key.
-      - ref: backend/app/services/workflow_registry.py:1796
+      - ref: backend/app/services/workflow_registry.py:1815
         shows: _load raises NotFoundError (Workflow not found) when resolve_access refuses.
   - id: M-WF-040
     principal: P-KEY-READONLY
@@ -909,13 +909,13 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:374
+      - ref: backend/app/services/workflow_execution/facade.py:388
         shows: start authorizes the workflow with workflows:run through _authorize.
       - ref: backend/app/services/api_key.py:68
         shows: The read-only preset holds no workflows permission at all.
-      - ref: backend/app/services/authz/policies.py:61
+      - ref: backend/app/services/authz/policies.py:64
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
-      - ref: backend/app/services/workflow_execution/facade.py:1493
+      - ref: backend/app/services/workflow_execution/facade.py:1610
         shows: _authorize raises NotFoundError (Workflow not found) when the workflow is out of reach.
   - id: M-WF-041
     principal: P-KEY-FULL
@@ -933,9 +933,9 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:785
+      - ref: backend/app/services/workflow_execution/facade.py:830
         shows: cancel treats a key on a run that is not public_origin as not found.
-      - ref: backend/app/services/workflow_execution/facade.py:787
+      - ref: backend/app/services/workflow_execution/facade.py:832
         shows: A run whose workflow is out of reach (or a key on a non-public run) raises WorkflowRunNotFoundError (404).
   - id: M-WF-042
     principal: P-KEY-FULL
@@ -952,15 +952,15 @@ entries:
     status: verified
     verified_by: agent:workflows-matrix-verifier
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:699
+      - ref: backend/app/services/workflow_execution/facade.py:743
         shows: A run admitted with a key is stored public_origin.
-      - ref: backend/app/services/api_key.py:169
+      - ref: backend/app/services/api_key.py:171
         shows: The full-access preset holds every grantable permission the issuer has but personal consent and personal MCP use.
-      - ref: backend/app/services/workflow_execution/facade.py:1526
+      - ref: backend/app/services/workflow_execution/facade.py:1643
         shows: Otherwise _may_cancel allows only the run's execution principal, and only while they hold workflows:run on the workflow.
-      - ref: backend/app/services/workflow_execution/facade.py:1522
+      - ref: backend/app/services/workflow_execution/facade.py:1639
         shows: _may_cancel allows anyone who may edit the workflow.
-      - ref: backend/app/core/permissions.py:436
+      - ref: backend/app/core/permissions.py:476
         shows: Member holds workflows:edit at OWN.
   - id: M-WF-043
     principal: P-MEMBER
@@ -1173,7 +1173,7 @@ entries:
     evidence:
       - ref: backend/app/services/access.py:264
         shows: "With no project only the run's execution principal reads it, once runs:view does not apply."
-      - ref: backend/app/services/workflow_execution/facade.py:1678
+      - ref: backend/app/services/workflow_execution/facade.py:1795
         shows: "A run the task rules refuse answers WorkflowRunNotFoundError."
   - id: M-WF-053
     principal: P-MEMBER
@@ -1274,9 +1274,9 @@ entries:
     verified_by: agent:workflows-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:1228
+      - ref: backend/app/services/workflow_execution/facade.py:1333
         shows: "The listing's reader without runs:view carries only the caller's own user id and visible projects."
-      - ref: backend/app/services/workflow_execution/facade.py:1211
+      - ref: backend/app/services/workflow_execution/facade.py:1271
         shows: "list passes the reader to the repository as a filter."
   - id: M-WF-058
     principal: P-OPERATOR
@@ -1296,7 +1296,7 @@ entries:
     verified_by: agent:workflows-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:1223
+      - ref: backend/app/services/workflow_execution/facade.py:1328
         shows: "A holder of runs:view reads every App task run in the listing."
   - id: M-WF-059
     principal: P-MEMBER
@@ -1315,9 +1315,9 @@ entries:
     verified_by: agent:workflows-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:1228
+      - ref: backend/app/services/workflow_execution/facade.py:1333
         shows: "The reader names only the projects the caller may view."
-      - ref: backend/app/services/workflow_execution/facade.py:1211
+      - ref: backend/app/services/workflow_execution/facade.py:1271
         shows: "list passes the reader to the repository as a filter."
   - id: M-WF-060
     principal: P-KEY-CONSENT
@@ -1359,9 +1359,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:1082
+      - ref: backend/app/services/workflow_execution/facade.py:1139
         shows: "The inbox passes the caller's run scope and the shared ids to the repository filter."
-      - ref: backend/app/repositories/workflow_run.py:1125
+      - ref: backend/app/repositories/workflow_run.py:1153
         shows: "Only workflows the caller reaches with workflows:run are joined in."
   - id: M-WF-062
     principal: P-KEY-FULL
@@ -1380,7 +1380,7 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:1077
+      - ref: backend/app/services/workflow_execution/facade.py:1134
         shows: "A context with no user, an API key id or key scopes gets an empty list."
   - id: M-WF-063
     principal: P-MEMBER
@@ -1399,9 +1399,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/repositories/workflow_run.py:1145
+      - ref: backend/app/repositories/workflow_run.py:1173
         shows: "A test-mode run is listed only when the caller can edit the workflow."
-      - ref: backend/app/services/workflow_execution/facade.py:1082
+      - ref: backend/app/services/workflow_execution/facade.py:1139
         shows: "The edit scope is passed to the repository next to view and run."
   - id: M-WF-064
     principal: P-KEY-DEPLOYMENT-ADMIN
@@ -1422,15 +1422,15 @@ entries:
     status: verified
     verified_by: agent:m0-gaps-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:522
+      - ref: backend/app/services/api_key.py:527
         shows: "started_earlier rebuilds drop deployment:admin bypass (F-108)."
-      - ref: backend/app/services/workflow_execution/facade.py:770
+      - ref: backend/app/services/workflow_execution/facade.py:815
         shows: "Admission records the key the run was started with."
-      - ref: backend/app/services/workflow_execution/dispatcher.py:1075
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1106
         shows: "begin_attempt rebuilds the principal's context through _principal_context before every step."
-      - ref: backend/app/services/authz/principals.py:349
+      - ref: backend/app/services/authz/principals.py:378
         shows: "A key-started run takes context_for_key and forces is_app_admin False on dispatch."
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: "Viewer alone lacks workflows:run on the private workflow."
   - id: M-WF-065
     principal: P-DEACTIVATED-MIDRUN
@@ -1447,14 +1447,14 @@ entries:
     filled_by: agent:workflows-deactivated-filler
     status: verified
     evidence:
-      - ref: backend/app/services/workflow_execution/facade.py:769
+      - ref: backend/app/services/workflow_execution/facade.py:814
         shows: Admission pins the starter as the run's execution principal.
-      - ref: backend/app/services/workflow_execution/dispatcher.py:1075
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1106
         shows: begin_attempt rebuilds the principal's context through _principal_context before every step.
-      - ref: backend/app/services/authz/principals.py:275
+      - ref: backend/app/services/authz/principals.py:299
         shows: _principal_context raises PrincipalRevokedError when the starter's account is no longer active.
-      - ref: backend/app/services/authz/principals.py:277
-        shows: The membership is read through get_active, which joins the account and requires it to be active (backend/app/repositories/member.py:94).
-      - ref: backend/app/services/workflow_execution/dispatcher.py:1087
+      - ref: backend/app/services/authz/principals.py:301
+        shows: The membership is read through get_active, which joins the account and requires it to be active (backend/app/repositories/member.py:98).
+      - ref: backend/app/services/workflow_execution/dispatcher.py:1118
         shows: A refused dispatch fails the run with the refusal's code (PRINCIPAL_REVOKED).
     verified_by: agent:m6-inventory-repin

@@ -2,7 +2,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: fc3c148c99
+  commit: c1483f8d48
   scope: 'Evals and improvement: datasets, eval suites and runs, scoring, authoring requests, improvement and skill-improvement runs, knowledge gaps, promotion gates'
   prefix: EVL
   not_pinned:
@@ -194,7 +194,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/authoring_evidence.py:395
+      - ref: backend/app/services/authoring_evidence.py:396
         shows: Without runs:view the read raises AuthorizationError before the session is looked up.
   - id: M-EVL-012
     principal: P-BUILDER
@@ -210,7 +210,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/authoring_evidence.py:405
+      - ref: backend/app/services/authoring_evidence.py:406
         shows: Builder passes runs:view and holds datasets:run on the dataset, so the pack is read.
   - id: M-EVL-013
     principal: P-DEMOTED-MIDRUN
@@ -419,7 +419,7 @@ entries:
     evidence:
       - ref: backend/app/services/criterion_access.py:20
         shows: Without runs:view both sets come back empty, so the criterion notification fails its gate.
-      - ref: backend/app/services/notification_center.py:1372
+      - ref: backend/app/services/notification_center.py:1438
         shows: The inbox gate asks criterion_source_access for the dataset.
   - id: M-EVL-025
     principal: P-BUILDER
@@ -452,9 +452,9 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:201
+      - ref: backend/app/services/dataset.py:202
         shows: Without runs:view the conversation origin is hidden.
-      - ref: backend/app/services/dataset.py:398
+      - ref: backend/app/services/dataset.py:399
         shows: The origin is passed as without_origin to the proposal count.
   - id: M-EVL-027
     principal: P-BUILDER
@@ -470,7 +470,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:201
+      - ref: backend/app/services/dataset.py:202
         shows: Builder holds runs:view, so nothing is hidden and both proposals are counted.
   - id: M-EVL-028
     principal: P-MEMBER
@@ -487,7 +487,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:312
+      - ref: backend/app/services/dataset.py:313
         shows: Missing runs:view is reported in run_needs, not raised.
   - id: M-EVL-029
     principal: P-BUILDER
@@ -504,7 +504,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:312
+      - ref: backend/app/services/dataset.py:313
         shows: Builder holds runs:view and datasets:run, so nothing is reported.
   - id: M-EVL-030
     principal: P-MEMBER
@@ -520,7 +520,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:523
+      - ref: backend/app/services/dataset.py:524
         shows: The edit scope is passed to the repository when editable is asked.
       - ref: backend/app/repositories/_visibility.py:85
         shows: reached_by_scope keeps only rows the OWN scope reaches, so P-OWNER's row is left out.
@@ -538,7 +538,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:523
+      - ref: backend/app/services/dataset.py:524
         shows: Builder's SHARED edit scope reaches org-visible rows, so the dataset is listed.
   - id: M-EVL-032
     principal: P-VIEWER
@@ -918,9 +918,9 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_gaps.py:876
+      - ref: backend/app/services/knowledge_gaps.py:877
         shows: The listing calls _require_runs_view first.
-      - ref: backend/app/services/knowledge_gaps.py:282
+      - ref: backend/app/services/knowledge_gaps.py:283
         shows: A runs:view scope below ALL, here none, refuses.
   - id: M-EVL-054
     principal: P-BUILDER
@@ -936,7 +936,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_gaps.py:282
+      - ref: backend/app/services/knowledge_gaps.py:283
         shows: Builder holds runs:view at ALL.
   - id: M-EVL-055
     principal: P-BUILDER
@@ -953,7 +953,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/authz/engine.py:79
+      - ref: backend/app/services/authz/engine.py:80
         shows: A signed-in person who is not impersonated passes.
   - id: M-EVL-056
     principal: P-IMPERSONATED
@@ -970,7 +970,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/authz/engine.py:72
+      - ref: backend/app/services/authz/engine.py:73
         shows: An impersonated request is refused for a check, whatever the role.
   - id: M-EVL-057
     principal: P-MEMBER
@@ -1188,7 +1188,7 @@ entries:
         shows: "start records the key the run was started with."
       - ref: backend/app/services/eval_run_worker.py:412
         shows: "The worker rebuilds the run's context through job_context with the recorded key."
-      - ref: backend/app/services/authz/principals.py:169
+      - ref: backend/app/services/authz/principals.py:187
         shows: "A job started with a key takes the key's context as it is now, through context_for_key."
       - ref: backend/app/services/eval_run_worker.py:420
         shows: "The rebuilt context must still hold runs:view, agents:run and datasets:run, which a Builder's full-access key keeps."

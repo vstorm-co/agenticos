@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: fc3c148c99
+  commit: c1483f8d48
   scope: 'Runs and conversations: reading a run, its transcript and manifest, parked calls (read, stop, resume), routine logs, exports; a member deactivated mid-run'
   prefix: RUN
   not_pinned:
@@ -24,9 +24,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:10389
+      - ref: backend/app/services/agent_runner.py:11158
         shows: The transcript read refuses a caller without runs:view, after the tenant-scoped existence check.
-      - ref: backend/app/core/permissions.py:376
+      - ref: backend/app/core/permissions.py:406
         shows: Shipped roles hold runs:view only at Scope.ALL, and Member and Viewer not at all.
   - id: M-RUN-002
     principal: P-MEMBER
@@ -43,7 +43,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:10389
+      - ref: backend/app/services/agent_runner.py:11158
         shows: The transcript read refuses a caller without runs:view, after the tenant-scoped existence check.
   - id: M-RUN-003
     principal: P-VIEWER
@@ -59,7 +59,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:10389
+      - ref: backend/app/services/agent_runner.py:11158
         shows: The transcript read refuses a caller without runs:view, after the tenant-scoped existence check.
   - id: M-RUN-004
     principal: P-OTHER-ORG-OWNER
@@ -76,7 +76,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:10387
+      - ref: backend/app/services/agent_runner.py:11156
         shows: A run outside the caller's organization reads as not found before the permission is checked.
   - id: M-RUN-005
     principal: P-OPERATOR
@@ -92,7 +92,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:10451
+      - ref: backend/app/services/agent_runner.py:11224
         shows: The attachment read applies the same runs:view check.
   - id: M-RUN-006
     principal: P-MEMBER
@@ -108,7 +108,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:10451
+      - ref: backend/app/services/agent_runner.py:11224
         shows: The attachment read applies the same runs:view check.
   - id: M-RUN-007
     principal: P-OPERATOR
@@ -124,7 +124,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:10501
+      - ref: backend/app/services/agent_runner.py:11712
         shows: The manifest read applies the same runs:view check.
   - id: M-RUN-008
     principal: P-MEMBER
@@ -140,7 +140,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:10501
+      - ref: backend/app/services/agent_runner.py:11712
         shows: The manifest read applies the same runs:view check.
   - id: M-RUN-009
     principal: P-BUILDER
@@ -157,9 +157,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:10513
+      - ref: backend/app/services/agent_runner.py:11290
         shows: The manifest's configuration is shown only to a caller who may view the agent's configuration.
-      - ref: backend/app/services/agent_runner.py:10523
+      - ref: backend/app/services/agent_runner.py:11300
         shows: Otherwise the manifest keeps only the typed request timings and counts.
   - id: M-RUN-010
     principal: P-OPERATOR
@@ -176,9 +176,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:10513
+      - ref: backend/app/services/agent_runner.py:11290
         shows: The manifest's configuration is shown only to a caller who may view the agent's configuration.
-      - ref: backend/app/services/agent_runner.py:10523
+      - ref: backend/app/services/agent_runner.py:11300
         shows: Otherwise the manifest keeps only the typed request timings and counts.
   - id: M-RUN-011
     principal: P-MEMBER
@@ -194,11 +194,11 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:8647
+      - ref: backend/app/services/agent_runner.py:9344
         shows: Reading the parked calls for a decision needs approvals:decide, or answers_for the run's person.
-      - ref: backend/app/api/routes/v1/runs.py:514
+      - ref: backend/app/api/routes/v1/runs.py:616
         shows: GET /runs/{id}/parked reads with for_decision=True.
-      - ref: backend/app/services/approvals.py:141
+      - ref: backend/app/services/approvals.py:143
         shows: answers_for is the run's person, in a session, not a publisher fallback and not impersonated.
   - id: M-RUN-012
     principal: P-BUILDER
@@ -215,9 +215,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:8647
+      - ref: backend/app/services/agent_runner.py:9344
         shows: Reading the parked calls for a decision needs approvals:decide, or answers_for the run's person.
-      - ref: backend/app/api/routes/v1/runs.py:514
+      - ref: backend/app/api/routes/v1/runs.py:616
         shows: GET /runs/{id}/parked reads with for_decision=True.
   - id: M-RUN-013
     principal: P-OPERATOR
@@ -233,7 +233,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:8647
+      - ref: backend/app/services/agent_runner.py:9344
         shows: Reading the parked calls for a decision needs approvals:decide, or answers_for the run's person.
   - id: M-RUN-014
     principal: P-KEY-FULL
@@ -249,9 +249,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:8647
+      - ref: backend/app/services/agent_runner.py:9344
         shows: Reading the parked calls for a decision needs approvals:decide, or answers_for the run's person.
-      - ref: backend/app/services/approvals.py:110
+      - ref: backend/app/services/approvals.py:112
         shows: _own_run is false for a key and for anyone but the run's person.
   - id: M-RUN-015
     principal: P-IMPERSONATED
@@ -268,9 +268,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:8647
+      - ref: backend/app/services/agent_runner.py:9344
         shows: Reading the parked calls for a decision needs approvals:decide, or answers_for the run's person.
-      - ref: backend/app/services/approvals.py:143
+      - ref: backend/app/services/approvals.py:145
         shows: An administrator impersonating the person never answers for them.
   - id: M-RUN-016
     principal: P-MEMBER
@@ -286,7 +286,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:9231
+      - ref: backend/app/services/agent_runner.py:9943
         shows: Anyone else but the run's person is refused.
   - id: M-RUN-017
     principal: P-BUILDER
@@ -302,9 +302,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:9227
+      - ref: backend/app/services/agent_runner.py:9939
         shows: A decider may stop only a run waiting on approval (or already cancelled).
-      - ref: backend/app/services/agent_runner.py:9231
+      - ref: backend/app/services/agent_runner.py:9943
         shows: Anyone else but the run's person is refused.
   - id: M-RUN-018
     principal: P-OPERATOR
@@ -320,7 +320,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:9227
+      - ref: backend/app/services/agent_runner.py:9939
         shows: A decider may stop only a run waiting on approval (or already cancelled).
   - id: M-RUN-019
     principal: P-KEY-FULL
@@ -338,9 +338,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:632
+      - ref: backend/app/api/deps.py:670
         shows: A key presented to a console-only (INTERNAL) route is refused before the handler runs.
-      - ref: backend/app/services/agent_runner.py:9218
+      - ref: backend/app/services/agent_runner.py:9930
         shows: The service refuses any API key too; unreachable over HTTP while the route gate holds.
   - id: M-RUN-020
     principal: P-OPERATOR
@@ -357,9 +357,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:9227
+      - ref: backend/app/services/agent_runner.py:9939
         shows: A decider may stop only a run waiting on approval (or already cancelled).
-      - ref: backend/app/services/agent_runner.py:9231
+      - ref: backend/app/services/agent_runner.py:9943
         shows: Anyone else but the run's person is refused.
   - id: M-RUN-021
     principal: P-OPERATOR
@@ -376,7 +376,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:9202
+      - ref: backend/app/services/agent_runner.py:9912
         shows: can_stop_parked answers the same question as a bool.
   - id: M-RUN-022
     principal: P-MEMBER
@@ -392,7 +392,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:9202
+      - ref: backend/app/services/agent_runner.py:9912
         shows: can_stop_parked answers the same question as a bool.
   - id: M-RUN-023
     principal: P-BUILDER
@@ -408,9 +408,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/parked_runs.py:299
+      - ref: backend/app/services/parked_runs.py:300
         shows: resume needs approvals:decide or the run's person continuing past their own platform call.
-      - ref: backend/app/services/approvals.py:185
+      - ref: backend/app/services/approvals.py:187
         shows: past_own_platform_call requires answers_for and a parked platform call that always asks.
   - id: M-RUN-024
     principal: P-OPERATOR
@@ -427,9 +427,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/parked_runs.py:299
+      - ref: backend/app/services/parked_runs.py:300
         shows: resume needs approvals:decide or the run's person continuing past their own platform call.
-      - ref: backend/app/services/agent_runner.py:9611
+      - ref: backend/app/services/agent_runner.py:10350
         shows: A continuation that passed the gate stops here, before any model call, while a call is undecided.
   - id: M-RUN-025
     principal: P-MEMBER
@@ -446,11 +446,11 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/parked_runs.py:299
+      - ref: backend/app/services/parked_runs.py:300
         shows: resume needs approvals:decide or the run's person continuing past their own platform call.
-      - ref: backend/app/services/approvals.py:185
+      - ref: backend/app/services/approvals.py:187
         shows: past_own_platform_call requires answers_for and a parked platform call that always asks.
-      - ref: backend/app/services/agent_runner.py:9611
+      - ref: backend/app/services/agent_runner.py:10350
         shows: A continuation that passed the gate stops here, before any model call, while a call is undecided.
   - id: M-RUN-026
     principal: P-MEMBER
@@ -467,9 +467,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/parked_runs.py:299
+      - ref: backend/app/services/parked_runs.py:300
         shows: resume needs approvals:decide or the run's person continuing past their own platform call.
-      - ref: backend/app/services/approvals.py:185
+      - ref: backend/app/services/approvals.py:187
         shows: past_own_platform_call requires answers_for and a parked platform call that always asks.
   - id: M-RUN-027
     principal: P-KEY-FULL
@@ -486,9 +486,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/parked_runs.py:299
+      - ref: backend/app/services/parked_runs.py:300
         shows: resume needs approvals:decide or the run's person continuing past their own platform call.
-      - ref: backend/app/services/approvals.py:110
+      - ref: backend/app/services/approvals.py:112
         shows: _own_run is false for a key and for anyone but the run's person.
   - id: M-RUN-028
     principal: P-MEMBER
@@ -505,11 +505,11 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:9518
+      - ref: backend/app/services/agent_runner.py:10257
         shows: Answering is refused to anyone but run.user_id.
-      - ref: backend/app/services/agent_runner.py:9534
+      - ref: backend/app/services/agent_runner.py:10273
         shows: An answer that passed the gate is stopped by an unknown question id, before any continuation.
-      - ref: backend/app/services/agent_runner.py:9484
+      - ref: backend/app/services/agent_runner.py:10220
         shows: accept_answers runs the same answerer check before saving.
   - id: M-RUN-029
     principal: P-OWNER
@@ -526,7 +526,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:9518
+      - ref: backend/app/services/agent_runner.py:10257
         shows: Answering is refused to anyone but run.user_id.
   - id: M-RUN-030
     principal: P-KEY-FULL
@@ -542,11 +542,11 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:9520
+      - ref: backend/app/services/agent_runner.py:10259
         shows: A key cannot answer a run a person started.
-      - ref: backend/app/api/routes/v1/runs.py:609
+      - ref: backend/app/api/routes/v1/runs.py:711
         shows: POST /runs/{id}/answers hands the answers to ParkedRunService.answer, which reaches runner.answer.
-      - ref: backend/app/services/agent_runner.py:3858
+      - ref: backend/app/services/agent_runner.py:4220
         shows: '_key_may_continue: a session passes; a key needs agents:run and a key-started run.'
   - id: M-RUN-031
     principal: P-KEY-FULL
@@ -563,11 +563,11 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:9525
+      - ref: backend/app/services/agent_runner.py:10264
         shows: A key needs agents:run to answer.
-      - ref: backend/app/services/agent_runner.py:9534
+      - ref: backend/app/services/agent_runner.py:10273
         shows: An answer that passed the gate is stopped by an unknown question id, before any continuation.
-      - ref: backend/app/services/agent_runner.py:3858
+      - ref: backend/app/services/agent_runner.py:4220
         shows: '_key_may_continue: a session passes; a key needs agents:run and a key-started run.'
   - id: M-RUN-032
     principal: P-KEY-READONLY
@@ -584,9 +584,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:9525
+      - ref: backend/app/services/agent_runner.py:10264
         shows: A key needs agents:run to answer.
-      - ref: backend/app/services/agent_runner.py:3858
+      - ref: backend/app/services/agent_runner.py:4220
         shows: '_key_may_continue: a session passes; a key needs agents:run and a key-started run.'
   - id: M-RUN-033
     principal: P-MEMBER
@@ -602,7 +602,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:9566
+      - ref: backend/app/services/agent_runner.py:10305
         shows: parked_questions returns [] for anyone but the run's person.
   - id: M-RUN-034
     principal: P-OWNER
@@ -619,7 +619,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:9566
+      - ref: backend/app/services/agent_runner.py:10305
         shows: parked_questions returns [] for anyone but the run's person.
   - id: M-RUN-035
     principal: P-OPERATOR
@@ -636,11 +636,11 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:4389
+      - ref: backend/app/services/agent_runner.py:4854
         shows: prepare applies the check to the requested mode.
-      - ref: backend/app/services/agent_runner.py:4481
+      - ref: backend/app/services/agent_runner.py:4944
         shows: Without approvals:decide the waiver is refused.
-      - ref: backend/app/services/agent_runner.py:4487
+      - ref: backend/app/services/agent_runner.py:4950
         shows: The organization must allow waiving.
   - id: M-RUN-036
     principal: P-OPERATOR
@@ -657,7 +657,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:4476
+      - ref: backend/app/services/agent_runner.py:4939
         shows: A surface other than the web chat is refused.
   - id: M-RUN-037
     principal: P-MEMBER
@@ -674,7 +674,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:4481
+      - ref: backend/app/services/agent_runner.py:4944
         shows: Without approvals:decide the waiver is refused.
   - id: M-RUN-038
     principal: P-OPERATOR
@@ -690,7 +690,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:4487
+      - ref: backend/app/services/agent_runner.py:4950
         shows: The organization must allow waiving.
   - id: M-RUN-039
     principal: P-OWNER
@@ -707,7 +707,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:4476
+      - ref: backend/app/services/agent_runner.py:4939
         shows: A surface other than the web chat is refused.
   - id: M-RUN-040
     principal: P-MEMBER
@@ -724,11 +724,11 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:2748
+      - ref: backend/app/services/agent_runner.py:3024
         shows: A private in-person web interaction is lent as the routine source.
-      - ref: backend/app/services/agent_runner.py:5101
+      - ref: backend/app/services/agent_runner.py:5637
         shows: prepare passes the run's conversation through _routine_source into the platform credential.
-      - ref: backend/app/services/agent_runner.py:4080
+      - ref: backend/app/services/agent_runner.py:4459
         shows: The credential carries the conversation id _routine_source returned.
   - id: M-RUN-041
     principal: P-MEMBER
@@ -745,9 +745,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:2727
+      - ref: backend/app/services/agent_runner.py:3003
         shows: A surface that is not the web chat or a channel gets no routine source.
-      - ref: backend/app/services/agent_runner.py:5101
+      - ref: backend/app/services/agent_runner.py:5637
         shows: prepare passes the run's conversation through _routine_source into the platform credential.
   - id: M-RUN-042
     principal: P-MEMBER
@@ -763,9 +763,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:2729
+      - ref: backend/app/services/agent_runner.py:3005
         shows: A public-origin run gets no routine source.
-      - ref: backend/app/services/agent_runner.py:5101
+      - ref: backend/app/services/agent_runner.py:5637
         shows: prepare passes the run's conversation through _routine_source into the platform credential.
   - id: M-RUN-043
     principal: P-MEMBER
@@ -984,9 +984,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/conversation.py:864
+      - ref: backend/app/services/conversation.py:1010
         shows: runs:view returns every requested conversation.
-      - ref: backend/app/core/permissions.py:376
+      - ref: backend/app/core/permissions.py:406
         shows: Shipped roles hold runs:view only at Scope.ALL, and Member and Viewer not at all.
   - id: M-RUN-055
     principal: P-VIEWER
@@ -1003,9 +1003,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/conversation.py:864
+      - ref: backend/app/services/conversation.py:1010
         shows: runs:view returns every requested conversation.
-      - ref: backend/app/services/conversation.py:871
+      - ref: backend/app/services/conversation.py:1017
         shows: Otherwise only conversations get_conversation opens for the caller are readable.
   - id: M-RUN-056
     principal: P-MEMBER
@@ -1021,9 +1021,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/conversation.py:864
+      - ref: backend/app/services/conversation.py:1010
         shows: runs:view returns every requested conversation.
-      - ref: backend/app/services/conversation.py:871
+      - ref: backend/app/services/conversation.py:1017
         shows: Otherwise only conversations get_conversation opens for the caller are readable.
   - id: M-RUN-057
     principal: P-BUILDER
@@ -1039,11 +1039,11 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/conversation.py:1186
+      - ref: backend/app/services/conversation.py:1334
         shows: A trigger's run-log needs runs:view.
-      - ref: backend/app/services/conversation.py:1196
+      - ref: backend/app/services/conversation.py:1344
         shows: Then agents:view on the trigger's agent decides.
-      - ref: backend/app/services/conversation.py:1090
+      - ref: backend/app/services/conversation.py:1238
         shows: A conversation that is not the caller's own is readable when it is a trigger's run-log the caller may see.
   - id: M-RUN-058
     principal: P-MEMBER
@@ -1060,7 +1060,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/conversation.py:1186
+      - ref: backend/app/services/conversation.py:1334
         shows: A trigger's run-log needs runs:view.
   - id: M-RUN-059
     principal: P-OWNER
@@ -1077,9 +1077,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/conversation.py:1186
+      - ref: backend/app/services/conversation.py:1334
         shows: A trigger's run-log needs runs:view.
-      - ref: backend/app/services/conversation.py:1196
+      - ref: backend/app/services/conversation.py:1344
         shows: Then agents:view on the trigger's agent decides.
   - id: M-RUN-060
     principal: P-BUILDER
@@ -1097,15 +1097,15 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/conversation.py:1521
+      - ref: backend/app/services/conversation.py:1698
         shows: runs:view is required before routine-log access is built.
-      - ref: backend/app/services/conversation.py:1527
+      - ref: backend/app/services/conversation.py:1704
         shows: The agents:view scope is handed to the repository as the reach.
-      - ref: backend/app/repositories/conversation.py:533
+      - ref: backend/app/repositories/conversation.py:519
         shows: The routine-log reach is one of the ways a thread appears in a person's list.
-      - ref: backend/app/repositories/conversation.py:492
+      - ref: backend/app/repositories/conversation.py:478
         shows: Only the routine's creator matches, whatever the scope.
-      - ref: backend/app/repositories/conversation.py:475
+      - ref: backend/app/repositories/conversation.py:461
         shows: Scope.ALL reaches every agent's routine log of the creator.
   - id: M-RUN-061
     principal: P-OPERATOR
@@ -1122,11 +1122,11 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/repositories/conversation.py:492
+      - ref: backend/app/repositories/conversation.py:478
         shows: Only the routine's creator matches, whatever the scope.
-      - ref: backend/app/repositories/conversation.py:484
+      - ref: backend/app/repositories/conversation.py:470
         shows: Only ownerless routine-log conversations come in this way.
-      - ref: backend/app/services/conversation.py:1521
+      - ref: backend/app/services/conversation.py:1698
         shows: runs:view is required before routine-log access is built.
   - id: M-RUN-062
     principal: P-OWNER
@@ -1143,9 +1143,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/repositories/conversation.py:492
+      - ref: backend/app/repositories/conversation.py:478
         shows: Only the routine's creator matches, whatever the scope.
-      - ref: backend/app/repositories/conversation.py:484
+      - ref: backend/app/repositories/conversation.py:470
         shows: Only ownerless routine-log conversations come in this way.
   - id: M-RUN-063
     principal: P-MEMBER
@@ -1162,7 +1162,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/conversation.py:1521
+      - ref: backend/app/services/conversation.py:1698
         shows: runs:view is required before routine-log access is built.
   - id: M-RUN-064
     principal: P-BUILDER
@@ -1178,11 +1178,11 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/run_export.py:160
+      - ref: backend/app/services/run_export.py:161
         shows: runs:view at ALL gives no floor; anything narrower pins rows to the subject's own id.
-      - ref: backend/app/services/run_export.py:183
+      - ref: backend/app/services/run_export.py:184
         shows: export_runs applies the floor to the filters.
-      - ref: backend/app/core/permissions.py:376
+      - ref: backend/app/core/permissions.py:406
         shows: Shipped roles hold runs:view only at Scope.ALL, and Member and Viewer not at all.
   - id: M-RUN-065
     principal: P-MEMBER
@@ -1199,9 +1199,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/run_export.py:160
+      - ref: backend/app/services/run_export.py:161
         shows: runs:view at ALL gives no floor; anything narrower pins rows to the subject's own id.
-      - ref: backend/app/services/run_export.py:183
+      - ref: backend/app/services/run_export.py:184
         shows: export_runs applies the floor to the filters.
   - id: M-RUN-066
     principal: P-BUILDER
@@ -1253,11 +1253,11 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:568
+      - ref: backend/app/services/dataset.py:569
         shows: Without runs:view the question is None.
-      - ref: backend/app/services/dataset.py:490
+      - ref: backend/app/services/dataset.py:491
         shows: list_readable reads the run's question through _question_of.
-      - ref: backend/app/services/dataset.py:492
+      - ref: backend/app/services/dataset.py:493
         shows: A run whose question is not read narrows to nothing.
   - id: M-RUN-069
     principal: P-MEMBER
@@ -1274,9 +1274,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:568
+      - ref: backend/app/services/dataset.py:569
         shows: Without runs:view the question is None.
-      - ref: backend/app/services/dataset.py:492
+      - ref: backend/app/services/dataset.py:493
         shows: A run whose question is not read narrows to nothing.
   - id: M-RUN-070
     principal: P-OPERATOR
@@ -1293,7 +1293,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:860
+      - ref: backend/app/services/dataset.py:861
         shows: runs:view masks nothing.
   - id: M-RUN-071
     principal: P-MEMBER
@@ -1310,9 +1310,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:860
+      - ref: backend/app/services/dataset.py:861
         shows: runs:view masks nothing.
-      - ref: backend/app/services/dataset.py:874
+      - ref: backend/app/services/dataset.py:875
         shows: A conversation-sourced case is masked unless its conversation is readable.
   - id: M-RUN-072
     principal: P-MEMBER
@@ -1329,7 +1329,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:874
+      - ref: backend/app/services/dataset.py:875
         shows: A conversation-sourced case is masked unless its conversation is readable.
   - id: M-RUN-073
     principal: P-BUILDER
@@ -1345,9 +1345,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:887
+      - ref: backend/app/services/dataset.py:888
         shows: No message, or no runs:view and no subject, is not found.
-      - ref: backend/app/services/dataset.py:893
+      - ref: backend/app/services/dataset.py:894
         shows: With runs:view the conversation is read with no reader, otherwise as the caller.
   - id: M-RUN-074
     principal: P-VIEWER
@@ -1364,9 +1364,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:893
+      - ref: backend/app/services/dataset.py:894
         shows: With runs:view the conversation is read with no reader, otherwise as the caller.
-      - ref: backend/app/services/dataset.py:898
+      - ref: backend/app/services/dataset.py:899
         shows: An unreadable conversation is reported as an unknown message.
   - id: M-RUN-075
     principal: P-MEMBER
@@ -1382,7 +1382,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:893
+      - ref: backend/app/services/dataset.py:894
         shows: With runs:view the conversation is read with no reader, otherwise as the caller.
   - id: M-RUN-076
     principal: P-BUILDER
@@ -1398,11 +1398,11 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:1566
+      - ref: backend/app/services/dataset.py:1579
         shows: A caller with runs:view at ALL reads every run's messages.
-      - ref: backend/app/services/dataset.py:1571
+      - ref: backend/app/services/dataset.py:1584
         shows: user_id is None for an ALL run reader, so the conversation is fetched with no reader.
-      - ref: backend/app/services/conversation.py:930
+      - ref: backend/app/services/conversation.py:1076
         shows: get_conversation runs the read check only when user_id is given.
   - id: M-RUN-077
     principal: P-MEMBER
@@ -1419,11 +1419,11 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:1571
+      - ref: backend/app/services/dataset.py:1584
         shows: user_id is None for an ALL run reader, so the conversation is fetched with no reader.
-      - ref: backend/app/services/dataset.py:1578
+      - ref: backend/app/services/dataset.py:1591
         shows: A refusal is reported as the message not being found.
-      - ref: backend/app/services/conversation.py:930
+      - ref: backend/app/services/conversation.py:1076
         shows: get_conversation runs the read check only when user_id is given.
   - id: M-RUN-078
     principal: P-MEMBER
@@ -1440,7 +1440,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/dataset.py:1571
+      - ref: backend/app/services/dataset.py:1584
         shows: user_id is None for an ALL run reader, so the conversation is fetched with no reader.
   - id: M-RUN-079
     principal: P-MEMBER
@@ -1457,7 +1457,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/conversation.py:1126
+      - ref: backend/app/services/conversation.py:1274
         shows: With no reader, visible_project_ids builds the context from _member_ctx.
   - id: M-RUN-080
     principal: P-DEACTIVATED
@@ -1476,9 +1476,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/conversation.py:1216
+      - ref: backend/app/services/conversation.py:1364
         shows: "_member_ctx reads the membership with get_active."
-      - ref: backend/app/repositories/member.py:64
+      - ref: backend/app/repositories/member.py:68
         shows: "get_active joins the user and requires is_active."
   - id: M-RUN-081
     principal: P-REMOVED-MIDRUN
@@ -1495,7 +1495,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/conversation.py:1104
+      - ref: backend/app/services/conversation.py:1252
         shows: _member_ctx reads the membership with member_repo.get, which does not check is_active.
   - id: M-RUN-082
     principal: P-MEMBER
@@ -1566,7 +1566,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/openai_codex.py:156
+      - ref: backend/app/services/openai_codex.py:169
         shows: The Codex credential check reads the membership with member_repo.get.
   - id: M-RUN-086
     principal: P-DEACTIVATED
@@ -1585,7 +1585,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/openai_codex.py:156
+      - ref: backend/app/services/openai_codex.py:169
         shows: "visible_to reads the membership with get_active and answers False without one."
   - id: M-RUN-087
     principal: P-REMOVED-MIDRUN
@@ -1601,7 +1601,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/openai_codex.py:156
+      - ref: backend/app/services/openai_codex.py:169
         shows: The Codex credential check reads the membership with member_repo.get.
   - id: M-RUN-088
     principal: P-MEMBER
@@ -1669,11 +1669,11 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/authoring_evidence.py:669
+      - ref: backend/app/services/authoring_evidence.py:670
         shows: A run with no conversation is shown only with runs:view.
-      - ref: backend/app/services/authoring_evidence.py:671
+      - ref: backend/app/services/authoring_evidence.py:672
         shows: Anything not shown is masked.
-      - ref: backend/app/core/permissions.py:376
+      - ref: backend/app/core/permissions.py:406
         shows: Shipped roles hold runs:view only at Scope.ALL, and Member and Viewer not at all.
   - id: M-RUN-092
     principal: P-MEMBER
@@ -1690,9 +1690,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/authoring_evidence.py:669
+      - ref: backend/app/services/authoring_evidence.py:670
         shows: A run with no conversation is shown only with runs:view.
-      - ref: backend/app/services/authoring_evidence.py:671
+      - ref: backend/app/services/authoring_evidence.py:672
         shows: Anything not shown is masked.
   - id: M-RUN-093
     principal: P-MEMBER
@@ -1709,9 +1709,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/authoring_evidence.py:667
+      - ref: backend/app/services/authoring_evidence.py:668
         shows: A run with a conversation is shown only when ConversationService.readable returns it.
-      - ref: backend/app/services/conversation.py:871
+      - ref: backend/app/services/conversation.py:1017
         shows: Otherwise only conversations get_conversation opens for the caller are readable.
   - id: M-RUN-094
     principal: P-VIEWER
@@ -1727,9 +1727,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/authoring_evidence.py:667
+      - ref: backend/app/services/authoring_evidence.py:668
         shows: A run with a conversation is shown only when ConversationService.readable returns it.
-      - ref: backend/app/services/conversation.py:871
+      - ref: backend/app/services/conversation.py:1017
         shows: Otherwise only conversations get_conversation opens for the caller are readable.
   - id: M-RUN-095
     principal: P-MEMBER
@@ -1746,9 +1746,9 @@ entries:
     status: verified
     verified_by: agent:runs-round2-verifier-b
     evidence:
-      - ref: backend/app/services/agent_runner.py:2730
+      - ref: backend/app/services/agent_runner.py:3006
         shows: An impersonated run gets no routine source.
-      - ref: backend/app/services/agent_runner.py:5108
+      - ref: backend/app/services/agent_runner.py:5644
         shows: prepare marks the run impersonated whenever an impersonator is bound.
   - id: M-RUN-096
     principal: P-OPERATOR
@@ -1766,9 +1766,9 @@ entries:
     verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/web_chat_continuation.py:111
+      - ref: backend/app/services/web_chat_continuation.py:113
         shows: "The decider is rebuilt with decider_context at the time of the continuation."
-      - ref: backend/app/services/web_chat_continuation.py:114
+      - ref: backend/app/services/web_chat_continuation.py:116
         shows: "An Operator holds approvals:decide, so the continuation is not refused."
   - id: M-RUN-097
     principal: P-OPERATOR
@@ -1786,9 +1786,9 @@ entries:
     verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/web_chat_continuation.py:111
+      - ref: backend/app/services/web_chat_continuation.py:113
         shows: "The decider is rebuilt from the membership as it is now, so the demotion applies."
-      - ref: backend/app/services/web_chat_continuation.py:114
+      - ref: backend/app/services/web_chat_continuation.py:116
         shows: "Without approvals:decide and not past their own platform call, the continuation logs a refusal and returns."
   - id: M-RUN-098
     principal: P-MEMBER
@@ -1806,9 +1806,9 @@ entries:
     verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/web_chat_continuation.py:115
+      - ref: backend/app/services/web_chat_continuation.py:117
         shows: "past_own_platform_call lets the run's person continue without approvals:decide."
-      - ref: backend/app/services/approvals.py:185
+      - ref: backend/app/services/approvals.py:187
         shows: "past_own_platform_call requires answers_for: the run's person, not impersonated."
   - id: M-RUN-099
     principal: P-OPERATOR
@@ -1827,9 +1827,9 @@ entries:
     verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/web_chat_continuation.py:105
+      - ref: backend/app/services/web_chat_continuation.py:107
         shows: "A run holding its person's approved platform call is continued as that person, whoever decided the rest."
-      - ref: backend/app/services/approvals.py:201
+      - ref: backend/app/services/approvals.py:203
         shows: "holds_approved_own_call is true for an approved always-asks platform call in the current park."
   - id: M-RUN-100
     principal: P-OPERATOR
@@ -1847,9 +1847,9 @@ entries:
     verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/parked_runs.py:199
+      - ref: backend/app/services/parked_runs.py:200
         shows: "decided_by_a_person is true for a session."
-      - ref: backend/app/services/parked_runs.py:214
+      - ref: backend/app/services/parked_runs.py:215
         shows: "The continuation is enqueued with the decider and current_impersonator()."
   - id: M-RUN-101
     principal: P-KEY-NARROW
@@ -1871,7 +1871,7 @@ entries:
     evidence:
       - ref: backend/app/services/channels/handback.py:94
         shows: "decided_by_a_person is false when the context carries an api_key_id."
-      - ref: backend/app/services/parked_runs.py:231
+      - ref: backend/app/services/parked_runs.py:232
         shows: "A key's last decision on a run a person started marks the park for the stranded sweep."
   - id: M-RUN-102
     principal: P-MEMBER
@@ -1889,9 +1889,9 @@ entries:
     verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/live_turn.py:229
+      - ref: backend/app/services/live_turn.py:234
         shows: "The turn's alive marker must equal the asker's organization:user."
-      - ref: backend/app/services/live_turn.py:237
+      - ref: backend/app/services/live_turn.py:242
         shows: "request_stop writes the stop marker only after may_stop agrees."
   - id: M-RUN-103
     principal: P-OPERATOR
@@ -1909,7 +1909,7 @@ entries:
     verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/live_turn.py:229
+      - ref: backend/app/services/live_turn.py:234
         shows: "The marker names the owner's user, so a colleague's differs."
   - id: M-RUN-104
     principal: P-OTHER-ORG-OWNER
@@ -1927,7 +1927,7 @@ entries:
     verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/live_turn.py:137
+      - ref: backend/app/services/live_turn.py:140
         shows: "TurnOwner.marker is organization_id:user_id."
   - id: M-RUN-105
     principal: P-KEY-NARROW
@@ -1948,9 +1948,9 @@ entries:
     verified_by: agent:runs-matrix-verifier-2
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_runner.py:9222
+      - ref: backend/app/services/agent_runner.py:9934
         shows: "resume refuses an API key for a run a person started."
-      - ref: backend/app/services/approvals.py:932
+      - ref: backend/app/services/approvals.py:1009
         shows: "The stranded sweep treats a park a key decided last as having nothing outstanding."
   - id: M-RUN-106
     principal: P-MEMBER
@@ -1969,7 +1969,7 @@ entries:
     evidence:
       - ref: backend/app/services/conversation_tasks.py:262
         shows: "authority rebuilds the starter through acting_member."
-      - ref: backend/app/services/authz/principals.py:135
+      - ref: backend/app/services/authz/principals.py:151
         shows: "acting_member parses the run's text identifier and delegates to member_context."
       - ref: backend/app/services/conversation_tasks.py:271
         shows: "The rebuilt context must still run the topic's agent, which a Member's agents:run at SHARED reaches on an org-visible agent."
@@ -1988,7 +1988,7 @@ entries:
     status: verified
     verified_by: agent:m0-gaps-verifier
     evidence:
-      - ref: backend/app/services/authz/principals.py:104
+      - ref: backend/app/services/authz/principals.py:118
         shows: "member_context reads the membership with get_active and has none for a removed member."
       - ref: backend/app/services/conversation_tasks.py:264
         shows: "No context refuses with AuthorizationError: the starter can no longer run it."
@@ -2007,13 +2007,13 @@ entries:
     status: verified
     verified_by: agent:m0-gaps-verifier
     evidence:
-      - ref: backend/app/services/authz/principals.py:104
+      - ref: backend/app/services/authz/principals.py:118
         shows: "member_context takes the role from the membership as it is now."
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: "Viewer holds no agents:run."
       - ref: backend/app/services/conversation_tasks.py:271
         shows: "authority asks for the runnable spec of the topic's agent as the rebuilt context."
-      - ref: backend/app/services/agent_registry.py:1481
+      - ref: backend/app/services/agent_registry.py:1501
         shows: "get refuses an agent the context may not run with NotFoundError."
   - id: M-RUN-109
     principal: P-APP-ADMIN-MEMBER
@@ -2032,9 +2032,9 @@ entries:
     status: verified
     verified_by: agent:m0-gaps-verifier
     evidence:
-      - ref: backend/app/services/authz/principals.py:228
+      - ref: backend/app/services/authz/principals.py:252
         shows: "Deferred agent-tool rebuild never carries is_app_admin (F-107)."
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: "Viewer holds no agents:run."
       - ref: backend/app/services/conversation_tasks.py:260
         shows: "authority rebuilds through for_deferred_agent_tool."

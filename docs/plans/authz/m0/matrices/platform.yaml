@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: fc3c148c99
+  commit: c1483f8d48
   scope: "Organization administration and other platform rules: members, groups, organization settings, model profiles, onboarding, notifications, usage stats, memory and sandbox"
   prefix: PLT
   not_pinned:
@@ -30,7 +30,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/members.py:48
         shows: include_mfa is true only for a session (key_scopes None) holding org:settings.
-      - ref: backend/app/services/member.py:150
+      - ref: backend/app/services/member.py:153
         shows: Without include_mfa the totp_enabled column is None.
   - id: M-PLT-002
     principal: P-MEMBER
@@ -49,7 +49,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/members.py:48
         shows: include_mfa is true only for a session (key_scopes None) holding org:settings.
-      - ref: backend/app/services/member.py:150
+      - ref: backend/app/services/member.py:153
         shows: Without include_mfa the totp_enabled column is None.
   - id: M-PLT-003
     principal: P-APP-ADMIN-MEMBER
@@ -86,7 +86,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/members.py:48
         shows: include_mfa is true only for a session (key_scopes None) holding org:settings.
-      - ref: backend/app/services/member.py:150
+      - ref: backend/app/services/member.py:153
         shows: Without include_mfa the totp_enabled column is None.
   - id: M-PLT-005
     principal: P-OPERATOR
@@ -121,7 +121,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/model_providers.py:512
         shows: The builder passes the connections:manage check.
-      - ref: backend/app/api/routes/v1/model_providers.py:523
+      - ref: backend/app/api/routes/v1/model_providers.py:524
         shows: The listing then stops, before any network call, because no vault key was chosen.
   - id: M-PLT-007
     principal: P-ADMIN
@@ -137,9 +137,9 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/group.py:290
+      - ref: backend/app/services/group.py:282
         shows: A directory mapping to a role outside the admin ceiling refuses the delete.
-      - ref: backend/app/services/group.py:283
+      - ref: backend/app/services/group.py:273
         shows: delete reads members:manage from the stored membership role.
   - id: M-PLT-008
     principal: P-OWNER
@@ -155,7 +155,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/group.py:290
+      - ref: backend/app/services/group.py:282
         shows: The owner outranks admin, so the mapping role is inside the ceiling.
   - id: M-PLT-009
     principal: P-KEY-NARROW
@@ -171,7 +171,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/group.py:301
+      - ref: backend/app/services/group.py:293
         shows: A Discord mapping on the group needs channels:manage in the effective permissions; the key lacks it.
   - id: M-PLT-010
     principal: P-OWNER
@@ -187,7 +187,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/group.py:301
+      - ref: backend/app/services/group.py:293
         shows: The owner session holds channels:manage.
   - id: M-PLT-011
     principal: P-APP-ADMIN-NON-MEMBER
@@ -208,7 +208,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/group.py:80
+      - ref: backend/app/services/group.py:81
         shows: Manage checks read the path-org context, where app admin holds members:manage.
   - id: M-PLT-012
     principal: P-APP-ADMIN-MEMBER
@@ -227,7 +227,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/group.py:80
+      - ref: backend/app/services/group.py:81
         shows: delete gates on ctx.has(members:manage), which app admin holds.
   - id: M-PLT-013
     principal: P-APP-ADMIN-MEMBER
@@ -246,7 +246,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/group.py:80
+      - ref: backend/app/services/group.py:81
         shows: create gates on the path-org context.
   - id: M-PLT-014
     principal: P-APP-ADMIN-NON-MEMBER
@@ -265,7 +265,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/group.py:148
+      - ref: backend/app/services/group.py:138
         shows: create no longer requires a membership row when ctx.has(members:manage).
   - id: M-PLT-015
     principal: P-OWNER
@@ -281,9 +281,9 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/organization.py:536
+      - ref: backend/app/services/organization.py:547
         shows: The owner holds org:settings.
-      - ref: backend/app/services/organization.py:543
+      - ref: backend/app/services/organization.py:554
         shows: Changing public_live_data is refused while an impersonator is set.
   - id: M-PLT-016
     principal: P-IMPERSONATED
@@ -299,7 +299,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/organization.py:543
+      - ref: backend/app/services/organization.py:554
         shows: Changing public_live_data is refused while an impersonator is set.
   - id: M-PLT-017
     principal: P-IMPERSONATED
@@ -316,7 +316,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/organization.py:542
+      - ref: backend/app/services/organization.py:553
         shows: Only a value different from the stored one is a change.
   - id: M-PLT-018
     principal: P-OWNER
@@ -335,9 +335,9 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/organizations.py:101
         shows: The route hands the service the request's mfa_verified, false unless the token's session passed two-step verification.
-      - ref: backend/app/api/deps.py:705
+      - ref: backend/app/api/deps.py:743
         shows: A session token's mfa_verified comes from its session row's mfa_method.
-      - ref: backend/app/services/organization.py:554
+      - ref: backend/app/services/organization.py:571
         shows: require_mfa changes need a verified session, no key and no impersonation.
   - id: M-PLT-019
     principal: P-OWNER
@@ -356,7 +356,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/organizations.py:101
         shows: The route hands the service the request's mfa_verified, false unless the token's session passed two-step verification.
-      - ref: backend/app/api/deps.py:705
+      - ref: backend/app/api/deps.py:743
         shows: A session token's mfa_verified comes from its session row's mfa_method.
       - ref: backend/app/services/mfa.py:169
         shows: require_policy_editor raises MfaPolicyError.
@@ -379,7 +379,7 @@ entries:
         shows: The route passes the key_scopes of a key's context.
       - ref: backend/app/api/routes/v1/organizations.py:101
         shows: The route hands the service the request's mfa_verified, false unless the token's session passed two-step verification.
-      - ref: backend/app/services/organization.py:554
+      - ref: backend/app/services/organization.py:571
         shows: require_mfa changes need a verified session, no key and no impersonation.
   - id: M-PLT-021
     principal: P-IMPERSONATED
@@ -400,7 +400,7 @@ entries:
         shows: An impersonation token returns no session method, so it is never mfa-verified.
       - ref: backend/app/api/routes/v1/organizations.py:101
         shows: The route hands the service the request's mfa_verified, false unless the token's session passed two-step verification.
-      - ref: backend/app/services/organization.py:554
+      - ref: backend/app/services/organization.py:571
         shows: require_mfa changes need a verified session, no key and no impersonation.
   - id: M-PLT-022
     principal: P-KEY-NARROW
@@ -694,7 +694,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/resource_usage.py:113
+      - ref: backend/app/services/resource_usage.py:114
         shows: The names are shown to a caller with members:view.
   - id: M-PLT-040
     principal: P-KEY-NARROW
@@ -711,7 +711,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/resource_usage.py:113
+      - ref: backend/app/services/resource_usage.py:114
         shows: Without members:view the caller is told of no group.
   - id: M-PLT-041
     principal: P-MEMBER
@@ -761,7 +761,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/model_profile.py:385
+      - ref: backend/app/services/model_profile.py:386
         shows: Custom prices need budgets:manage.
   - id: M-PLT-044
     principal: P-ADMIN
@@ -777,7 +777,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/model_profile.py:385
+      - ref: backend/app/services/model_profile.py:386
         shows: An admin holds budgets:manage.
   - id: M-PLT-045
     principal: P-BUILDER
@@ -793,7 +793,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/model_profile.py:602
+      - ref: backend/app/services/model_profile.py:603
         shows: A custom_pricing change needs budgets:manage.
   - id: M-PLT-046
     principal: P-BUILDER
@@ -810,7 +810,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/model_profile.py:602
+      - ref: backend/app/services/model_profile.py:603
         shows: Without custom_pricing in the request the check does not apply.
   - id: M-PLT-047
     principal: P-MEMBER
@@ -1012,7 +1012,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/portability/transfers.py:114
+      - ref: backend/app/services/portability/transfers.py:123
         shows: Needs agents:edit or workflows:create; an operator holds neither.
   - id: M-PLT-059
     principal: P-MEMBER
@@ -1028,7 +1028,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/portability/transfers.py:114
+      - ref: backend/app/services/portability/transfers.py:123
         shows: A member holds agents:edit (own) and workflows:create.
   - id: M-PLT-060
     principal: P-MEMBER
@@ -1092,7 +1092,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notification_center.py:1612
+      - ref: backend/app/services/notification_center.py:1718
         shows: Without the app admin flag the cached workflow visibility decides.
   - id: M-PLT-064
     principal: P-APP-ADMIN-MEMBER
@@ -1109,7 +1109,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notification_center.py:1612
+      - ref: backend/app/services/notification_center.py:1718
         shows: An app admin passes without a workflow check, which is the only way a workflow with no row is shown.
   - id: M-PLT-065
     principal: P-KEY-NARROW
@@ -1132,7 +1132,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notification_center.py:1523
+      - ref: backend/app/services/notification_center.py:1616
         shows: The security gate asks the engine for NOTIFICATION_ORG_ADMIN_CONTENT.
       - ref: backend/app/services/notification_content_policy.py:90
         shows: Visibility requires org:settings (or app-admin bypass), so key scopes narrow it.
@@ -1150,7 +1150,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notification_center.py:1510
+      - ref: backend/app/services/notification_center.py:1603
         shows: A member role is not in the escalation roles.
   - id: M-PLT-067
     principal: P-MEMBER
@@ -1167,7 +1167,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notifications.py:2000
+      - ref: backend/app/services/notifications.py:2117
         shows: 'Private and owned by someone else: the notice does not name it.'
   - id: M-PLT-068
     principal: P-MEMBER
@@ -1183,7 +1183,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notifications.py:1998
+      - ref: backend/app/services/notifications.py:2115
         shows: An organization-visible resource is named.
   - id: M-PLT-069
     principal: P-MEMBER
@@ -1199,7 +1199,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notifications.py:2000
+      - ref: backend/app/services/notifications.py:2117
         shows: A resource owned by the agent owner is named.
   - id: M-PLT-070
     principal: P-BUILDER
@@ -1240,7 +1240,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/sandbox_workspace.py:2750
+      - ref: backend/app/services/sandbox_workspace.py:2800
         shows: A conversation-scoped workspace goes to ConversationService before the connections:manage check.
   - id: M-PLT-072
     principal: P-APP-ADMIN-MEMBER
@@ -1259,7 +1259,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_gaps.py:1768
+      - ref: backend/app/services/knowledge_gaps.py:1769
         shows: After admission, classify resolves direct_job_facts and checks CLASSIFY_GAPS before enqueue.
       - ref: backend/app/services/authz/engine.py:21
         shows: A job never receives the deployment-admin bypass, so this viewer's missing runs:view refuses.
@@ -1279,9 +1279,9 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_gaps.py:1907
+      - ref: backend/app/services/knowledge_gaps.py:1908
         shows: Each direct batch resolves the starter's current job principal.
-      - ref: backend/app/services/authz/engine.py:66
+      - ref: backend/app/services/authz/engine.py:67
         shows: The job has no request bypass; the viewer's missing runs:view is the refusal, before KB access.
   - id: M-PLT-074
     principal: P-MEMBER
@@ -1297,7 +1297,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/memory/facade.py:493
+      - ref: backend/app/services/memory/facade.py:1555
         shows: A person may always erase themselves.
   - id: M-PLT-075
     principal: P-KEY-FULL
@@ -1314,7 +1314,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:631
+      - ref: backend/app/api/deps.py:669
         shows: A key on a route that is neither public nor an assistant route is refused before the service runs.
   - id: M-PLT-076
     principal: P-KEY-NARROW
@@ -1333,7 +1333,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/memory/facade.py:493
+      - ref: backend/app/services/memory/facade.py:1555
         shows: The self branch does not consult key_scopes.
   - id: M-PLT-077
     principal: P-KEY-NARROW
@@ -1350,7 +1350,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/memory/facade.py:493
+      - ref: backend/app/services/memory/facade.py:1555
         shows: Erasing someone else goes through ctx.has(members:manage), which the key scopes narrow.
   - id: M-PLT-078
     principal: P-KEY-NARROW
@@ -1368,9 +1368,9 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-round2-verifier
     evidence:
-      - ref: backend/app/api/deps.py:631
+      - ref: backend/app/api/deps.py:669
         shows: A key on a route that is neither public nor an assistant route is refused before the service runs.
-      - ref: backend/app/api/deps.py:641
+      - ref: backend/app/api/deps.py:679
         shows: The same refusal repeats after the key authenticates, for a key whose surface is not an assistant one.
   - id: M-PLT-079
     principal: P-KEY-NARROW
@@ -1388,9 +1388,9 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-round2-verifier
     evidence:
-      - ref: backend/app/api/deps.py:631
+      - ref: backend/app/api/deps.py:669
         shows: A key on a route that is neither public nor an assistant route is refused before the service runs.
-      - ref: backend/app/api/deps.py:641
+      - ref: backend/app/api/deps.py:679
         shows: The same refusal repeats after the key authenticates, for a key whose surface is not an assistant one.
   - id: M-PLT-080
     principal: P-MEMBER
@@ -1502,7 +1502,7 @@ entries:
     evidence:
       - ref: backend/app/services/email_confirmation.py:30
         shows: An unconfirmed account that is not an app admin is held back when the deployment requires confirmation.
-      - ref: backend/app/api/deps.py:741
+      - ref: backend/app/api/deps.py:779
         shows: An access-token request that is not an impersonation calls the confirmation check.
   - id: M-PLT-086
     principal: P-APP-ADMIN-MEMBER
@@ -1613,9 +1613,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:740
+      - ref: backend/app/api/deps.py:778
         shows: "A token carrying the act claim skips the confirmed-address check."
-      - ref: backend/app/api/deps.py:741
+      - ref: backend/app/api/deps.py:779
         shows: "Without the claim the check runs, as M-PLT-085 shows."
   - id: M-PLT-092
     principal: P-KEY-FULL
@@ -1634,9 +1634,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/api_key.py:468
+      - ref: backend/app/services/api_key.py:473
         shows: "A key that is not internal is checked against its issuer's address."
-      - ref: backend/app/services/api_key.py:469
+      - ref: backend/app/services/api_key.py:474
         shows: "The issuer's unconfirmed address refuses the key."
   - id: M-PLT-093
     principal: P-KEY-INTERNAL
@@ -1654,9 +1654,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/api_key.py:468
+      - ref: backend/app/services/api_key.py:473
         shows: "An internal key skips the confirmed-address check."
-      - ref: backend/app/services/api_key.py:469
+      - ref: backend/app/services/api_key.py:474
         shows: "Only ordinary keys reach the check."
   - id: M-PLT-094
     principal: P-MEMBER
@@ -1832,9 +1832,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:751
+      - ref: backend/app/api/deps.py:789
         shows: "The recovery list names /users/me/preferences."
-      - ref: backend/app/api/deps.py:761
+      - ref: backend/app/api/deps.py:799
         shows: "A listed path skips the policy refusal."
   - id: M-PLT-103
     principal: P-OWNER
@@ -1852,9 +1852,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:746
+      - ref: backend/app/api/deps.py:784
         shows: "The policy applies to an unverified session."
-      - ref: backend/app/api/deps.py:762
+      - ref: backend/app/api/deps.py:800
         shows: "A path outside the list is refused, whatever the person's role."
   - id: M-PLT-104
     principal: P-MEMBER
@@ -1872,9 +1872,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:1757
+      - ref: backend/app/api/deps.py:1820
         shows: "personal_key_needs depends on the person only, so the organization's policy is not read for a session."
-      - ref: backend/app/api/deps.py:1759
+      - ref: backend/app/api/deps.py:1822
         shows: "Only a key is held to what it was issued for."
   - id: M-PLT-105
     principal: P-MEMBER
@@ -1892,9 +1892,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:1734
+      - ref: backend/app/api/deps.py:1797
         shows: "key_needs resolves the whole organization context."
-      - ref: backend/app/api/deps.py:1737
+      - ref: backend/app/api/deps.py:1800
         shows: "The context carries the organization's two-step policy, so the unverified session is refused before the key check."
   - id: M-PLT-106
     principal: P-KEY-NARROW
@@ -1912,9 +1912,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/organization.py:583
+      - ref: backend/app/services/organization.py:602
         shows: "holds() needs the role to hold the permission and the key to have been issued for it."
-      - ref: backend/app/services/organization.py:614
+      - ref: backend/app/services/organization.py:633
         shows: "routines_may_trust_agent needs approvals:decide, which this key was not issued for."
   - id: M-PLT-107
     principal: P-KEY-NARROW
@@ -1932,7 +1932,7 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/organization.py:614
+      - ref: backend/app/services/organization.py:633
         shows: "With approvals:decide in the key's scopes the change goes through."
   - id: M-PLT-108
     principal: P-MEMBER
@@ -1950,7 +1950,7 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_presence.py:300
+      - ref: backend/app/services/agent_presence.py:354
         shows: "A pin needs the agent to be visible to the caller and readable through resolve_access."
   - id: M-PLT-109
     principal: P-MEMBER
@@ -1967,7 +1967,7 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_presence.py:300
+      - ref: backend/app/services/agent_presence.py:354
         shows: "The owner sees the agent and holds agents:view on it."
   - id: M-PLT-110
     principal: P-KEY-NARROW
@@ -1985,7 +1985,7 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_presence.py:293
+      - ref: backend/app/services/agent_presence.py:347
         shows: "A key not issued for agents:view is refused whatever the role."
   - id: M-PLT-111
     principal: P-KEY-NARROW
@@ -2003,7 +2003,7 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_presence.py:293
+      - ref: backend/app/services/agent_presence.py:347
         shows: "The key allows agents:view and the agent is visible."
   - id: M-PLT-112
     principal: P-MEMBER
@@ -2021,9 +2021,9 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_presence.py:234
+      - ref: backend/app/services/agent_presence.py:270
         shows: "Candidates are narrowed to the agents the caller can see now."
-      - ref: backend/app/services/agent_presence.py:233
+      - ref: backend/app/services/agent_presence.py:262
         shows: "The pin itself stays, but the agent is left out of the list."
   - id: M-PLT-113
     principal: P-MEMBER
@@ -2041,7 +2041,7 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_presence.py:234
+      - ref: backend/app/services/agent_presence.py:270
         shows: "A visible pinned agent is listed."
   - id: M-PLT-114
     principal: P-OWNER
@@ -2136,7 +2136,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/admin_users.py:141
         shows: "The route takes CurrentAppAdmin."
-      - ref: backend/app/api/deps.py:2234
+      - ref: backend/app/api/deps.py:2329
         shows: "An application administrator passes the flag check."
   - id: M-PLT-119
     principal: P-OWNER
@@ -2154,5 +2154,5 @@ entries:
     verified_by: agent:pltv-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/deps.py:2234
+      - ref: backend/app/api/deps.py:2329
         shows: "An organization Owner is not an application administrator."

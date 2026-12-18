@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: fc3c148c99
+  commit: c1483f8d48
   scope: "Knowledge bases: personal, org and app scope; read and write (plan section 4.1)"
   prefix: KB
 # Read README.md before adding a case.
@@ -21,7 +21,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:625
+      - ref: backend/app/services/knowledge_base.py:726
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
       - ref: backend/app/services/collection_policy.py:35
         shows: allows_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
@@ -42,11 +42,11 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:659
+      - ref: backend/app/services/knowledge_base.py:760
         shows: get_for_write answers not found when the caller cannot read the base.
       - ref: backend/app/services/collection_policy.py:35
         shows: allows_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
-      - ref: backend/app/services/knowledge_base.py:661
+      - ref: backend/app/services/knowledge_base.py:762
         shows: get_for_write returns the base when writable_kb allows.
       - ref: backend/app/services/collection_access.py:103
         shows: writable_kb admits a personal base only to its owner while a member, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
@@ -65,7 +65,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:625
+      - ref: backend/app/services/knowledge_base.py:726
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
       - ref: backend/app/services/collection_policy.py:35
         shows: allows_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
@@ -88,11 +88,11 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:659
+      - ref: backend/app/services/knowledge_base.py:760
         shows: get_for_write answers not found when the caller cannot read the base.
       - ref: backend/app/services/collection_policy.py:35
         shows: allows_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
-      - ref: backend/app/core/permissions.py:277
+      - ref: backend/app/core/permissions.py:307
         shows: Owner holds collections:edit at ALL.
   - id: M-KB-005
     principal: P-OWNER
@@ -109,7 +109,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:255
+      - ref: backend/app/services/knowledge_base.py:269
         shows: list_accessible answers with knowledge_base_repo.get_accessible.
       - ref: backend/app/repositories/knowledge_base.py:128
         shows: The listing includes a personal base only when owner_user_id is the caller; no role, grant or organization is read.
@@ -129,7 +129,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:659
+      - ref: backend/app/services/knowledge_base.py:760
         shows: get_for_write answers not found when the caller cannot read the base.
       - ref: backend/app/services/collection_policy.py:35
         shows: allows_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
@@ -152,7 +152,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:659
+      - ref: backend/app/services/knowledge_base.py:760
         shows: get_for_write answers not found when the caller cannot read the base.
       - ref: backend/app/services/collection_policy.py:35
         shows: allows_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
@@ -173,9 +173,9 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/knowledge_bases.py:139
+      - ref: backend/app/api/routes/v1/knowledge_bases.py:143
         shows: GET /kb/{id} has no require(...) and resolves the base through KnowledgeBaseService.get.
-      - ref: backend/app/services/knowledge_base.py:625
+      - ref: backend/app/services/knowledge_base.py:726
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
       - ref: backend/app/services/collection_policy.py:35
         shows: allows_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
@@ -196,9 +196,9 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/knowledge_bases.py:160
+      - ref: backend/app/api/routes/v1/knowledge_bases.py:164
         shows: PATCH /kb/{id} has no require(...) and calls KnowledgeBaseService.update.
-      - ref: backend/app/services/knowledge_base.py:1064
+      - ref: backend/app/services/knowledge_base.py:1171
         shows: update resolves the base through get_for_write before reading the body.
       - ref: backend/app/services/collection_policy.py:35
         shows: allows_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
@@ -206,7 +206,7 @@ entries:
         shows: writable_kb admits a personal base only to its owner while a member, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
       - ref: backend/app/services/api_key.py:72
         shows: The read-only preset holds collections:view, not collections:edit.
-      - ref: backend/app/services/knowledge_base.py:667
+      - ref: backend/app/services/knowledge_base.py:768
         shows: A base the caller can read but not write is refused with AuthorizationError.
   - id: M-KB-010
     principal: P-KEY-FULL
@@ -223,15 +223,15 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/knowledge_bases.py:160
+      - ref: backend/app/api/routes/v1/knowledge_bases.py:164
         shows: PATCH /kb/{id} has no require(...) and calls KnowledgeBaseService.update.
-      - ref: backend/app/services/knowledge_base.py:1064
+      - ref: backend/app/services/knowledge_base.py:1171
         shows: update resolves the base through get_for_write before reading the body.
       - ref: backend/app/services/collection_access.py:103
         shows: writable_kb admits a personal base only to its owner while a member, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
-      - ref: backend/app/services/api_key.py:169
+      - ref: backend/app/services/api_key.py:171
         shows: The full-access preset holds every grantable permission the issuer has but personal consent and personal MCP use.
-      - ref: backend/app/core/permissions.py:427
+      - ref: backend/app/core/permissions.py:467
         shows: Member holds collections:edit at OWN.
   - id: M-KB-011
     principal: P-MEMBER
@@ -250,13 +250,13 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:625
+      - ref: backend/app/services/knowledge_base.py:726
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
       - ref: backend/app/services/collection_policy.py:35
         shows: allows_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
       - ref: backend/app/services/collection_policy.py:15
         shows: 'owns compares owner_user_id with the caller and nothing else: not the base''s organization.'
-      - ref: docs/file-processing.md:1295
+      - ref: docs/file-processing.md:1650
         shows: The docs state the owner may read a personal base they made in another organization.
   - id: M-KB-012
     principal: P-MEMBER
@@ -295,11 +295,11 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:625
+      - ref: backend/app/services/knowledge_base.py:726
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
       - ref: backend/app/services/collection_access.py:82
         shows: readable_kb decides an org base with resolve_access for collections:view.
-      - ref: backend/app/core/permissions.py:426
+      - ref: backend/app/core/permissions.py:466
         shows: Member holds collections:view at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
@@ -318,11 +318,11 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:625
+      - ref: backend/app/services/knowledge_base.py:726
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
       - ref: backend/app/services/collection_access.py:82
         shows: readable_kb decides an org base with resolve_access for collections:view.
-      - ref: backend/app/core/permissions.py:426
+      - ref: backend/app/core/permissions.py:466
         shows: Member holds collections:view at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
@@ -341,11 +341,11 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:255
+      - ref: backend/app/services/knowledge_base.py:269
         shows: list_accessible answers with knowledge_base_repo.get_accessible.
       - ref: backend/app/repositories/knowledge_base.py:136
         shows: 'An org base below scope ALL is listed only through visible_to_caller: owned, org-visible or granted.'
-      - ref: backend/app/core/permissions.py:426
+      - ref: backend/app/core/permissions.py:466
         shows: Member holds collections:view at SHARED.
   - id: M-KB-016
     principal: P-MEMBER
@@ -368,11 +368,11 @@ entries:
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
       - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
-      - ref: backend/app/core/permissions.py:427
+      - ref: backend/app/core/permissions.py:467
         shows: Member holds collections:edit at OWN.
       - ref: backend/app/services/access.py:145
         shows: Scope OWN reaches only rows the caller owns.
-      - ref: backend/app/services/knowledge_base.py:667
+      - ref: backend/app/services/knowledge_base.py:768
         shows: A base the caller can read but not write is refused with AuthorizationError.
   - id: M-KB-017
     principal: P-MEMBER
@@ -389,11 +389,11 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:661
+      - ref: backend/app/services/knowledge_base.py:762
         shows: get_for_write returns the base when writable_kb allows.
       - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
-      - ref: backend/app/core/permissions.py:427
+      - ref: backend/app/core/permissions.py:467
         shows: Member holds collections:edit at OWN.
       - ref: backend/app/services/access.py:145
         shows: Scope OWN reaches only rows the caller owns.
@@ -412,11 +412,11 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:661
+      - ref: backend/app/services/knowledge_base.py:762
         shows: get_for_write returns the base when writable_kb allows.
       - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
-      - ref: backend/app/core/permissions.py:343
+      - ref: backend/app/core/permissions.py:373
         shows: Builder holds collections:edit at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
@@ -437,15 +437,15 @@ entries:
     evidence:
       - ref: backend/app/services/collection_access.py:82
         shows: readable_kb decides an org base with resolve_access for collections:view.
-      - ref: backend/app/core/permissions.py:342
+      - ref: backend/app/core/permissions.py:372
         shows: Builder holds collections:view at ALL.
       - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
-      - ref: backend/app/core/permissions.py:343
+      - ref: backend/app/core/permissions.py:373
         shows: Builder holds collections:edit at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows and org-visible rows only.
-      - ref: backend/app/services/knowledge_base.py:667
+      - ref: backend/app/services/knowledge_base.py:768
         shows: A base the caller can read but not write is refused with AuthorizationError.
   - id: M-KB-020
     principal: P-OPERATOR
@@ -464,13 +464,13 @@ entries:
     evidence:
       - ref: backend/app/services/collection_access.py:82
         shows: readable_kb decides an org base with resolve_access for collections:view.
-      - ref: backend/app/core/permissions.py:395
+      - ref: backend/app/core/permissions.py:434
         shows: Operator holds collections:view at ALL and no collections:edit.
       - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
       - ref: backend/app/services/access.py:209
         shows: With no role scope, a grant is consulted only when the permission has a minimum level and the credential allows the permission.
-      - ref: backend/app/services/knowledge_base.py:667
+      - ref: backend/app/services/knowledge_base.py:768
         shows: A base the caller can read but not write is refused with AuthorizationError.
   - id: M-KB-021
     principal: P-ADMIN
@@ -488,11 +488,11 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:661
+      - ref: backend/app/services/knowledge_base.py:762
         shows: get_for_write returns the base when writable_kb allows.
       - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
-      - ref: backend/app/core/permissions.py:311
+      - ref: backend/app/core/permissions.py:341
         shows: Admin holds collections:edit at ALL.
       - ref: backend/app/services/access.py:135
         shows: Scope ALL reaches every row of the organization.
@@ -512,13 +512,13 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:240
+      - ref: backend/app/services/knowledge_base.py:254
         shows: list_accessible reads the caller's grants on collections through visible_resource_ids.
-      - ref: backend/app/services/knowledge_base.py:255
+      - ref: backend/app/services/knowledge_base.py:269
         shows: list_accessible answers with knowledge_base_repo.get_accessible.
       - ref: backend/app/repositories/knowledge_base.py:136
         shows: 'An org base below scope ALL is listed only through visible_to_caller: owned, org-visible or granted.'
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:510
         shows: Viewer holds collections:view at SHARED and no collections:edit.
   - id: M-KB-023
     principal: P-VIEWER
@@ -543,7 +543,7 @@ entries:
         shows: writable_kb decides an org base with resolve_access for collections:edit.
       - ref: backend/app/services/access.py:226
         shows: The grant must be at least the permission's minimum level (collections:edit needs edit).
-      - ref: backend/app/services/knowledge_base.py:667
+      - ref: backend/app/services/knowledge_base.py:768
         shows: A base the caller can read but not write is refused with AuthorizationError.
   - id: M-KB-024
     principal: P-VIEWER
@@ -561,11 +561,11 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:661
+      - ref: backend/app/services/knowledge_base.py:762
         shows: get_for_write returns the base when writable_kb allows.
       - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
-      - ref: backend/app/core/permissions.py:461
+      - ref: backend/app/core/permissions.py:510
         shows: Viewer holds collections:view at SHARED and no collections:edit.
       - ref: backend/app/services/access.py:209
         shows: With no role scope, a grant is consulted only when the permission has a minimum level and the credential allows the permission.
@@ -599,7 +599,7 @@ entries:
           agents group cases (M-AGT-005 and others) carry.
         resolved: true
     evidence:
-      - ref: backend/app/services/knowledge_base.py:661
+      - ref: backend/app/services/knowledge_base.py:762
         shows: get_for_write returns the base when writable_kb allows.
       - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
@@ -674,11 +674,11 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:661
+      - ref: backend/app/services/knowledge_base.py:762
         shows: get_for_write returns the base when writable_kb allows.
       - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
-      - ref: backend/app/api/deps.py:1564
+      - ref: backend/app/api/deps.py:1627
         shows: get_auth_context carries the user's is_app_admin flag.
       - ref: backend/app/services/authz/policies.py:15
         shows: An app admin context holds every permission at ALL.
@@ -699,19 +699,19 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/knowledge_bases.py:160
+      - ref: backend/app/api/routes/v1/knowledge_bases.py:164
         shows: PATCH /kb/{id} has no require(...) and calls KnowledgeBaseService.update.
-      - ref: backend/app/services/knowledge_base.py:1064
+      - ref: backend/app/services/knowledge_base.py:1171
         shows: update resolves the base through get_for_write before reading the body.
       - ref: backend/app/services/api_key.py:72
         shows: The read-only preset holds collections:view, not collections:edit.
-      - ref: backend/app/services/authz/policies.py:61
+      - ref: backend/app/services/authz/policies.py:64
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
       - ref: backend/app/services/collection_access.py:107
         shows: writable_kb decides an org base with resolve_access for collections:edit.
       - ref: backend/app/services/access.py:209
         shows: With no role scope, a grant is consulted only when the permission has a minimum level and the credential allows the permission.
-      - ref: backend/app/services/knowledge_base.py:667
+      - ref: backend/app/services/knowledge_base.py:768
         shows: A base the caller can read but not write is refused with AuthorizationError.
   - id: M-KB-030
     principal: P-KEY-READONLY
@@ -730,17 +730,17 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/knowledge_bases.py:160
+      - ref: backend/app/api/routes/v1/knowledge_bases.py:164
         shows: PATCH /kb/{id} has no require(...) and calls KnowledgeBaseService.update.
-      - ref: backend/app/services/knowledge_base.py:1064
+      - ref: backend/app/services/knowledge_base.py:1171
         shows: update resolves the base through get_for_write before reading the body.
       - ref: backend/app/services/collection_access.py:82
         shows: readable_kb decides an org base with resolve_access for collections:view.
-      - ref: backend/app/services/authz/policies.py:61
+      - ref: backend/app/services/authz/policies.py:64
         shows: key_allows is false for a permission outside the key's scopes.
       - ref: backend/app/services/access.py:209
         shows: With no role scope, a grant is consulted only when the permission has a minimum level and the credential allows the permission.
-      - ref: backend/app/services/knowledge_base.py:667
+      - ref: backend/app/services/knowledge_base.py:768
         shows: A base the caller can read but not write is refused with AuthorizationError.
   - id: M-KB-031
     principal: P-OTHER-ORG-OWNER
@@ -757,7 +757,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:625
+      - ref: backend/app/services/knowledge_base.py:726
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
       - ref: backend/app/services/collection_access.py:82
         shows: readable_kb decides an org base with resolve_access for collections:view.
@@ -778,7 +778,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:888
+      - ref: backend/app/api/deps.py:925
         shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
   - id: M-KB-033
     principal: P-NON-MEMBER
@@ -795,7 +795,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:888
+      - ref: backend/app/api/deps.py:925
         shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
   - id: M-KB-034
     principal: P-APP-ADMIN-NON-MEMBER
@@ -812,7 +812,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:888
+      - ref: backend/app/api/deps.py:925
         shows: get_active_organization answers 404 when the caller has no membership in the X-Organization-Id organization, app admin or not.
   - id: M-KB-035
     principal: P-DEACTIVATED
@@ -828,7 +828,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:701
+      - ref: backend/app/api/deps.py:739
         shows: get_current_user refuses a deactivated account with AuthenticationError (401).
   - id: M-KB-036
     principal: P-OTHER-ORG-OWNER
@@ -846,7 +846,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:625
+      - ref: backend/app/services/knowledge_base.py:726
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
       - ref: backend/app/services/collection_access.py:78
         shows: readable_kb admits every caller to an app-scoped base.
@@ -869,7 +869,7 @@ entries:
         shows: readable_kb admits every caller to an app-scoped base.
       - ref: backend/app/services/collection_access.py:100
         shows: writable_kb admits only an app admin to an app-scoped base.
-      - ref: backend/app/services/knowledge_base.py:663
+      - ref: backend/app/services/knowledge_base.py:764
         shows: An app-scoped base the caller cannot write is refused with AuthorizationError (app admin required).
   - id: M-KB-038
     principal: P-OWNER
@@ -908,11 +908,11 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:661
+      - ref: backend/app/services/knowledge_base.py:762
         shows: get_for_write returns the base when writable_kb allows.
       - ref: backend/app/services/collection_access.py:100
         shows: writable_kb admits only an app admin to an app-scoped base.
-      - ref: backend/app/api/deps.py:1564
+      - ref: backend/app/api/deps.py:1627
         shows: get_auth_context carries the user's is_app_admin flag.
   - id: M-KB-040
     principal: P-OWNER
@@ -929,9 +929,9 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:793
+      - ref: backend/app/services/knowledge_base.py:900
         shows: create checks the scope permission before anything else.
-      - ref: backend/app/services/knowledge_base.py:1505
+      - ref: backend/app/services/knowledge_base.py:1612
         shows: Creating an app-scoped base without the app admin flag raises AuthorizationError.
   - id: M-KB-041
     principal: P-MEMBER
@@ -950,9 +950,9 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:692
+      - ref: backend/app/services/knowledge_base.py:793
         shows: The import needs collections:edit on the request context, which a Viewer lacks.
-      - ref: backend/app/services/knowledge_base.py:694
+      - ref: backend/app/services/knowledge_base.py:795
         shows: The scope check that follows would admit a personal base, so the Viewer's refusal is this rule's.
   - id: M-KB-042
     principal: P-VIEWER
@@ -971,9 +971,9 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:692
+      - ref: backend/app/services/knowledge_base.py:793
         shows: The import needs collections:edit on the request context, which a Viewer lacks.
-      - ref: backend/app/services/knowledge_base.py:694
+      - ref: backend/app/services/knowledge_base.py:795
         shows: The scope check that follows would admit a personal base, so the Viewer's refusal is this rule's.
   - id: M-KB-043
     principal: P-MEMBER
@@ -992,9 +992,9 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:716
+      - ref: backend/app/services/knowledge_base.py:817
         shows: A keyed embedding connection is refused without connections:view.
-      - ref: backend/app/services/knowledge_base.py:717
+      - ref: backend/app/services/knowledge_base.py:818
         shows: The refusal is a BadRequestError naming connections:view, not a 403.
   - id: M-KB-044
     principal: P-BUILDER
@@ -1012,9 +1012,9 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:716
+      - ref: backend/app/services/knowledge_base.py:817
         shows: A keyed embedding connection is refused without connections:view.
-      - ref: backend/app/services/knowledge_base.py:717
+      - ref: backend/app/services/knowledge_base.py:818
         shows: The refusal is a BadRequestError naming connections:view, not a 403.
   - id: M-KB-045
     principal: P-MEMBER
@@ -1033,9 +1033,9 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:716
+      - ref: backend/app/services/knowledge_base.py:817
         shows: A keyed embedding connection is refused without connections:view.
-      - ref: backend/app/services/knowledge_base.py:717
+      - ref: backend/app/services/knowledge_base.py:818
         shows: The refusal is a BadRequestError naming connections:view, not a 403.
   - id: M-KB-046
     principal: P-MEMBER
@@ -1054,9 +1054,9 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:978
+      - ref: backend/app/services/knowledge_base.py:1085
         shows: A custom embedding base URL needs connections:manage.
-      - ref: backend/app/services/knowledge_base.py:850
+      - ref: backend/app/services/knowledge_base.py:957
         shows: The model listing of the custom endpoint is the first call after the check; a case that skips the check reaches it.
   - id: M-KB-047
     principal: P-BUILDER
@@ -1075,9 +1075,9 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:978
+      - ref: backend/app/services/knowledge_base.py:1085
         shows: A custom embedding base URL needs connections:manage.
-      - ref: backend/app/services/knowledge_base.py:850
+      - ref: backend/app/services/knowledge_base.py:957
         shows: The model listing of the custom endpoint is the first call after the check; a case that skips the check reaches it.
   - id: M-KB-048
     principal: P-MEMBER
@@ -1098,7 +1098,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/embedding_probe.py:184
+      - ref: backend/app/services/embedding_probe.py:198
         shows: At call time the refreshed context must still hold collections:edit.
       - ref: backend/app/services/embedding_probe_call.py:88
         shows: run_probe_call asks authorize on the refreshed context before the provider is reached.
@@ -1120,7 +1120,7 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-verifier
     evidence:
-      - ref: backend/app/services/embedding_probe.py:184
+      - ref: backend/app/services/embedding_probe.py:198
         shows: At call time the refreshed context must still hold collections:edit.
       - ref: backend/app/services/embedding_probe_call.py:88
         shows: run_probe_call asks authorize on the refreshed context before the provider is reached.
@@ -1148,7 +1148,7 @@ entries:
         shows: A request through an API key is refused.
       - ref: backend/app/services/project_tracking.py:88
         shows: An impersonated request is refused.
-      - ref: backend/app/api/routes/v1/projects.py:265
+      - ref: backend/app/api/routes/v1/projects.py:332
         shows: The route hands the context to ProjectTrackingService.get.
   - id: M-KB-051
     principal: P-KEY-FULL
@@ -1173,7 +1173,7 @@ entries:
         shows: A request through an API key is refused.
       - ref: backend/app/services/project_tracking.py:88
         shows: An impersonated request is refused.
-      - ref: backend/app/api/routes/v1/projects.py:265
+      - ref: backend/app/api/routes/v1/projects.py:332
         shows: The route hands the context to ProjectTrackingService.get.
   - id: M-KB-052
     principal: P-IMPERSONATED
@@ -1197,7 +1197,7 @@ entries:
         shows: A request through an API key is refused.
       - ref: backend/app/services/project_tracking.py:88
         shows: An impersonated request is refused.
-      - ref: backend/app/api/routes/v1/projects.py:265
+      - ref: backend/app/api/routes/v1/projects.py:332
         shows: The route hands the context to ProjectTrackingService.get.
   - id: M-KB-053
     principal: P-MEMBER
@@ -1278,9 +1278,9 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-round2-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:1156
+      - ref: backend/app/services/knowledge_base.py:1263
         shows: Changing the URL on update needs connections:manage.
-      - ref: backend/app/services/knowledge_base.py:1084
+      - ref: backend/app/services/knowledge_base.py:1191
         shows: update resolves its embedding rules through plan_embedding.
   - id: M-KB-057
     principal: P-BUILDER
@@ -1298,9 +1298,9 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-round2-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:1156
+      - ref: backend/app/services/knowledge_base.py:1263
         shows: Changing the URL on update needs connections:manage.
-      - ref: backend/app/services/knowledge_base.py:1084
+      - ref: backend/app/services/knowledge_base.py:1191
         shows: update resolves its embedding rules through plan_embedding.
   - id: M-KB-058
     principal: P-MEMBER
@@ -1318,9 +1318,9 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-round2-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:1199
+      - ref: backend/app/services/knowledge_base.py:1306
         shows: The update path names the connection through _check_embedding_endpoint.
-      - ref: backend/app/services/knowledge_base.py:1370
+      - ref: backend/app/services/knowledge_base.py:1477
         shows: An embedding connection with a secret is refused without connections:view.
   - id: M-KB-059
     principal: P-BUILDER
@@ -1338,9 +1338,9 @@ entries:
     status: verified
     verified_by: agent:knowledge_bases-matrix-round2-verifier
     evidence:
-      - ref: backend/app/services/knowledge_base.py:1199
+      - ref: backend/app/services/knowledge_base.py:1306
         shows: The update path names the connection through _check_embedding_endpoint.
-      - ref: backend/app/services/knowledge_base.py:1370
+      - ref: backend/app/services/knowledge_base.py:1477
         shows: An embedding connection with a secret is refused without connections:view.
   - id: M-KB-060
     principal: P-MEMBER
@@ -1360,9 +1360,9 @@ entries:
     verified_by: agent:knowledge_bases-round2-verifier-b
     disagreements: []
     evidence:
-      - ref: backend/app/services/knowledge_base.py:729
+      - ref: backend/app/services/knowledge_base.py:836
         shows: The import refuses a keyed Docling parser connection without connections:view.
-      - ref: backend/app/services/knowledge_base.py:716
+      - ref: backend/app/services/knowledge_base.py:817
         shows: The embedding-connection check beside it, pinned by M-KB-043.
   - id: M-KB-061
     principal: P-BUILDER
@@ -1381,9 +1381,9 @@ entries:
     verified_by: agent:knowledge_bases-round2-verifier-b
     disagreements: []
     evidence:
-      - ref: backend/app/services/knowledge_base.py:729
+      - ref: backend/app/services/knowledge_base.py:836
         shows: The import refuses a keyed Docling parser connection without connections:view.
-      - ref: backend/app/services/knowledge_base.py:716
+      - ref: backend/app/services/knowledge_base.py:817
         shows: The embedding-connection check beside it, pinned by M-KB-043.
   - id: M-KB-062
     principal: P-MEMBER
@@ -1403,9 +1403,9 @@ entries:
     verified_by: agent:knowledge_bases-round2-verifier-b
     disagreements: []
     evidence:
-      - ref: backend/app/services/knowledge_base.py:1475
+      - ref: backend/app/services/knowledge_base.py:1582
         shows: create and update refuse a keyed Docling parser connection without connections:view.
-      - ref: backend/app/services/knowledge_base.py:803
+      - ref: backend/app/services/knowledge_base.py:910
         shows: create resolves the ingestion config through _usable_config.
   - id: M-KB-063
     principal: P-BUILDER
@@ -1424,7 +1424,7 @@ entries:
     verified_by: agent:knowledge_bases-round2-verifier-b
     disagreements: []
     evidence:
-      - ref: backend/app/services/knowledge_base.py:1475
+      - ref: backend/app/services/knowledge_base.py:1582
         shows: create and update refuse a keyed Docling parser connection without connections:view.
-      - ref: backend/app/services/knowledge_base.py:803
+      - ref: backend/app/services/knowledge_base.py:910
         shows: create resolves the ingestion config through _usable_config.

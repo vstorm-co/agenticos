@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: fc3c148c99
+  commit: c1483f8d48
   scope: 'Widgets, public links and channels: publisher authority, a departed publisher becomes viewer, memory routing (#788)'
   prefix: CHN
   not_pinned:
@@ -24,15 +24,15 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:197
+      - ref: backend/app/services/agent_embed.py:200
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
-      - ref: backend/app/services/agent_registry.py:1348
+      - ref: backend/app/services/agent_registry.py:1367
         shows: get decides agents:publish and agents:run with resolve_access on the row.
-      - ref: backend/app/core/permissions.py:340
+      - ref: backend/app/core/permissions.py:370
         shows: Builder holds agents:publish at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows.
-      - ref: backend/app/services/agent_embed.py:213
+      - ref: backend/app/services/agent_embed.py:216
         shows: The widget records the caller as owner_user_id, the publisher its turns later run as.
   - id: M-CHN-002
     principal: P-BUILDER
@@ -49,15 +49,15 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:197
+      - ref: backend/app/services/agent_embed.py:200
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
-      - ref: backend/app/core/permissions.py:340
+      - ref: backend/app/core/permissions.py:370
         shows: Builder holds agents:publish at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches own and org-visible rows only.
       - ref: backend/app/services/access.py:94
         shows: agents:publish needs an edit grant.
-      - ref: backend/app/services/agent_registry.py:1350
+      - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
   - id: M-CHN-003
     principal: P-BUILDER
@@ -75,9 +75,9 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:197
+      - ref: backend/app/services/agent_embed.py:200
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
-      - ref: backend/app/core/permissions.py:340
+      - ref: backend/app/core/permissions.py:370
         shows: Builder holds agents:publish at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches org-visible rows, whoever owns them.
@@ -96,13 +96,13 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:197
+      - ref: backend/app/services/agent_embed.py:200
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
-      - ref: backend/app/core/permissions.py:421
+      - ref: backend/app/core/permissions.py:461
         shows: The member block holds no agents:publish, so its scope is NONE even on the member's own agent.
       - ref: backend/app/services/access.py:94
         shows: agents:publish needs an edit grant, which the member does not hold.
-      - ref: backend/app/services/agent_registry.py:1350
+      - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
   - id: M-CHN-005
     principal: P-VIEWER
@@ -119,7 +119,7 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:197
+      - ref: backend/app/services/agent_embed.py:200
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
       - ref: backend/app/services/access.py:94
         shows: agents:publish needs an edit grant.
@@ -142,11 +142,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:197
+      - ref: backend/app/services/agent_embed.py:200
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
-      - ref: backend/app/services/agent_registry.py:1340
+      - ref: backend/app/services/agent_registry.py:1359
         shows: get reads the agent only inside the caller's organization.
-      - ref: backend/app/services/agent_registry.py:1342
+      - ref: backend/app/services/agent_registry.py:1361
         shows: An agent of another organization is reported as not found.
   - id: M-CHN-007
     principal: P-ADMIN
@@ -164,11 +164,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:1126
+      - ref: backend/app/services/agent_embed.py:1152
         shows: _owned reads the widget by id inside the caller's organization only, not by publisher.
-      - ref: backend/app/services/agent_embed.py:245
+      - ref: backend/app/services/agent_embed.py:248
         shows: update then needs agents:publish on the widget's agent.
-      - ref: backend/app/core/permissions.py:308
+      - ref: backend/app/core/permissions.py:338
         shows: Admin holds agents:publish at ALL.
   - id: M-CHN-008
     principal: P-MEMBER
@@ -185,11 +185,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:329
+      - ref: backend/app/services/agent_embed.py:332
         shows: delete needs agents:publish on the widget's agent.
-      - ref: backend/app/core/permissions.py:421
+      - ref: backend/app/core/permissions.py:461
         shows: The member block holds no agents:publish.
-      - ref: backend/app/services/agent_registry.py:1350
+      - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
   - id: M-CHN-009
     principal: P-MEMBER
@@ -209,7 +209,7 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:174
+      - ref: backend/app/services/agent_embed.py:177
         shows: get is called with perm=agents:view.
   - id: M-CHN-010
     principal: P-KEY-READONLY
@@ -228,11 +228,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:631
+      - ref: backend/app/api/deps.py:669
         shows: An organization key is accepted only on a route marked public or assistant.
-      - ref: backend/app/api/deps.py:632
+      - ref: backend/app/api/deps.py:670
         shows: Any other route refuses the key before it is looked up (API keys are not accepted on this endpoint).
-      - ref: backend/app/api/deps.py:641
+      - ref: backend/app/api/deps.py:679
         shows: After the lookup, a valid key held on a surface the route does not admit is refused with the same message.
       - ref: backend/app/api/public_api.py:71
         shows: A route is public only when marked public_api; the widget management routes are not.
@@ -254,11 +254,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:197
+      - ref: backend/app/services/agent_embed.py:200
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
       - ref: backend/app/services/authz/policies.py:15
         shows: An app admin's context holds every permission at ALL, whatever their role (viewer here).
-      - ref: backend/app/services/agent_embed.py:213
+      - ref: backend/app/services/agent_embed.py:216
         shows: The widget records the app admin as owner_user_id.
   - id: M-CHN-012
     principal: P-PUBLISHER
@@ -280,15 +280,15 @@ entries:
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
-      - ref: backend/app/services/authz/principals.py:128
+      - ref: backend/app/services/authz/principals.py:144
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
-      - ref: backend/app/services/authz/principals.py:132
+      - ref: backend/app/services/authz/principals.py:148
         shows: An active publisher lends their own role (builder).
-      - ref: backend/app/services/agent_registry.py:5324
+      - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:341
+      - ref: backend/app/core/permissions.py:371
         shows: Builder holds agents:run at ALL.
-      - ref: backend/app/services/authz/principals.py:306
+      - ref: backend/app/services/authz/principals.py:333
         shows: The context is flagged as a publisher stand-in.
       - ref: backend/app/agents/audience.py:167
         shows: A stand-in gives the run no person, so memory has no personal store (#788).
@@ -312,11 +312,11 @@ entries:
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
-      - ref: backend/app/services/authz/principals.py:132
+      - ref: backend/app/services/authz/principals.py:148
         shows: An active publisher lends their own role (builder).
-      - ref: backend/app/services/agent_registry.py:5324
+      - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:341
+      - ref: backend/app/core/permissions.py:371
         shows: Builder holds agents:run at ALL.
   - id: M-CHN-014
     principal: P-PUBLISHER-DEPARTED
@@ -337,15 +337,15 @@ entries:
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
-      - ref: backend/app/services/authz/principals.py:126
+      - ref: backend/app/services/authz/principals.py:142
         shows: publisher_context starts from viewer and keeps it unless an active membership is found.
-      - ref: backend/app/services/authz/principals.py:128
+      - ref: backend/app/services/authz/principals.py:144
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
-      - ref: backend/app/services/agent_registry.py:5324
+      - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
-      - ref: backend/app/services/agent_registry.py:1350
+      - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
   - id: M-CHN-015
     principal: P-PUBLISHER-DEPARTED
@@ -366,15 +366,15 @@ entries:
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
-      - ref: backend/app/services/authz/principals.py:126
+      - ref: backend/app/services/authz/principals.py:142
         shows: publisher_context starts from viewer and keeps it unless an active membership is found.
-      - ref: backend/app/services/authz/principals.py:128
+      - ref: backend/app/services/authz/principals.py:144
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
-      - ref: backend/app/services/agent_registry.py:5324
+      - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
-      - ref: backend/app/services/agent_registry.py:1350
+      - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
   - id: M-CHN-016
     principal: P-PUBLISHER-DEPARTED
@@ -395,9 +395,9 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/member.py:42
+      - ref: backend/app/services/member.py:49
         shows: "end_membership deletes every grant made to the leaver in the organization."
-      - ref: backend/app/services/authz/principals.py:340
+      - ref: backend/app/services/authz/principals.py:369
         shows: "publisher_context falls back to the viewer role for a departed publisher."
   - id: M-CHN-017
     principal: P-PUBLISHER-DEPARTED
@@ -418,17 +418,17 @@ entries:
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
-      - ref: backend/app/services/authz/principals.py:126
+      - ref: backend/app/services/authz/principals.py:142
         shows: publisher_context starts from viewer and keeps it unless an active membership is found.
-      - ref: backend/app/services/agent_registry.py:5324
+      - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/services/member.py:41
+      - ref: backend/app/services/member.py:48
         shows: end_membership deletes the leaver's group memberships in the organization.
       - ref: backend/app/repositories/resource_grant.py:45
         shows: A group grant reaches the subject only through a current group membership.
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
-      - ref: backend/app/services/agent_registry.py:1350
+      - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
   - id: M-CHN-018
     principal: P-PUBLISHER
@@ -451,15 +451,15 @@ entries:
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
-      - ref: backend/app/services/authz/principals.py:132
+      - ref: backend/app/services/authz/principals.py:148
         shows: The publisher lends their membership role, viewer.
-      - ref: backend/app/services/authz/principals.py:133
+      - ref: backend/app/services/authz/principals.py:149
         shows: publisher_context builds the context without is_app_admin.
-      - ref: backend/app/services/agent_registry.py:5324
+      - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
-      - ref: backend/app/services/agent_registry.py:1350
+      - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
   - id: M-CHN-019
     principal: P-BUILDER
@@ -478,7 +478,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_exposure.py:318
         shows: create needs agents:publish on the agent.
-      - ref: backend/app/core/permissions.py:340
+      - ref: backend/app/core/permissions.py:370
         shows: Builder holds agents:publish at SHARED.
       - ref: backend/app/services/agent_exposure.py:17
         shows: Binding deliberately needs no channels:manage on the bot.
@@ -501,9 +501,9 @@ entries:
     evidence:
       - ref: backend/app/services/agent_exposure.py:318
         shows: create needs agents:publish on the agent.
-      - ref: backend/app/core/permissions.py:421
+      - ref: backend/app/core/permissions.py:461
         shows: The member block holds no agents:publish.
-      - ref: backend/app/services/agent_registry.py:1350
+      - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
   - id: M-CHN-021
     principal: P-OTHER-ORG-OWNER
@@ -577,11 +577,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/channels.py:38
+      - ref: backend/app/api/routes/v1/channels.py:39
         shows: The route requires channels:manage.
-      - ref: backend/app/core/permissions.py:336
+      - ref: backend/app/core/permissions.py:366
         shows: The builder block holds no channels:manage (a global permission only owner and admin hold).
-      - ref: backend/app/api/deps.py:1621
+      - ref: backend/app/api/deps.py:1684
         shows: require refuses a missing permission with AuthorizationError.
   - id: M-CHN-025
     principal: P-ADMIN
@@ -597,9 +597,9 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/channels.py:38
+      - ref: backend/app/api/routes/v1/channels.py:39
         shows: The route requires channels:manage.
-      - ref: backend/app/core/permissions.py:302
+      - ref: backend/app/core/permissions.py:332
         shows: Admin holds every global permission but org:delete, channels:manage included.
   - id: M-CHN-026
     principal: P-OTHER-ORG-OWNER
@@ -616,11 +616,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/channels.py:78
+      - ref: backend/app/api/routes/v1/channels.py:81
         shows: The route reads the bot through the service scoped to the caller's active organization.
-      - ref: backend/app/services/channel_bot.py:652
+      - ref: backend/app/services/channel_bot.py:653
         shows: The bot is read inside that organization only.
-      - ref: backend/app/services/channel_bot.py:656
+      - ref: backend/app/services/channel_bot.py:657
         shows: A bot of another organization is reported as not found.
   - id: M-CHN-027
     principal: P-CHANNEL-IDENTITY
@@ -639,17 +639,17 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/mentions.py:628
+      - ref: backend/app/services/channels/mentions.py:640
         shows: answer_default decides the sender's context before the run.
-      - ref: backend/app/services/channels/mentions.py:809
+      - ref: backend/app/services/channels/mentions.py:835
         shows: _membership_context reads the linked person's membership with member_repo.get_active.
-      - ref: backend/app/services/channels/mentions.py:813
+      - ref: backend/app/services/channels/mentions.py:839
         shows: An active linked member runs under a context of their own role; is_app_admin is not set.
-      - ref: backend/app/services/channels/mentions.py:635
+      - ref: backend/app/services/channels/mentions.py:647
         shows: The run's context is the sender's own, else the binding's.
-      - ref: backend/app/services/agent_registry.py:5324
+      - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:425
+      - ref: backend/app/core/permissions.py:465
         shows: Member holds agents:run at SHARED, which reaches org-visible agents.
   - id: M-CHN-028
     principal: P-CHANNEL-IDENTITY
@@ -669,17 +669,17 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/mentions.py:809
+      - ref: backend/app/services/channels/mentions.py:835
         shows: _membership_context reads the linked person's membership with member_repo.get_active.
-      - ref: backend/app/services/channels/mentions.py:813
+      - ref: backend/app/services/channels/mentions.py:839
         shows: An active linked member runs under a context of their own role; is_app_admin is not set.
-      - ref: backend/app/services/channels/mentions.py:635
+      - ref: backend/app/services/channels/mentions.py:647
         shows: The run's context is the sender's own, else the binding's.
-      - ref: backend/app/services/agent_registry.py:5324
+      - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:425
+      - ref: backend/app/core/permissions.py:465
         shows: Member holds agents:run at SHARED, which does not reach another's private agent.
-      - ref: backend/app/services/agent_registry.py:1350
+      - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
   - id: M-CHN-029
     principal: P-CHANNEL-UNLINKED
@@ -701,21 +701,21 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/router.py:1729
+      - ref: backend/app/services/channels/router.py:1737
         shows: ChannelMessageRouter admits unlinked senders only outside a private chat (the room flag the case passes).
-      - ref: backend/app/services/channels/mentions.py:820
+      - ref: backend/app/services/channels/mentions.py:846
         shows: In a room an unlinked sender is not refused.
-      - ref: backend/app/services/channels/mentions.py:834
+      - ref: backend/app/services/channels/mentions.py:860
         shows: Otherwise the turn runs under publisher_context over the binding's created_by_user_id.
-      - ref: backend/app/services/channels/mentions.py:635
+      - ref: backend/app/services/channels/mentions.py:647
         shows: The run's context is the sender's own, else the binding's.
-      - ref: backend/app/services/authz/principals.py:132
+      - ref: backend/app/services/authz/principals.py:148
         shows: The active binder lends their role (builder).
-      - ref: backend/app/services/agent_registry.py:5324
+      - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:341
+      - ref: backend/app/core/permissions.py:371
         shows: Builder holds agents:run at ALL.
-      - ref: backend/app/services/authz/principals.py:306
+      - ref: backend/app/services/authz/principals.py:333
         shows: The context is flagged as a stand-in, so no personal memory is written (#788).
   - id: M-CHN-030
     principal: P-CHANNEL-UNLINKED
@@ -733,9 +733,9 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/router.py:1729
+      - ref: backend/app/services/channels/router.py:1737
         shows: ChannelMessageRouter admits unlinked senders only outside a private chat (the room flag the case passes).
-      - ref: backend/app/services/channels/mentions.py:821
+      - ref: backend/app/services/channels/mentions.py:847
         shows: Without a member behind the sender and with admit_unlinked false, the turn is refused (link first).
   - id: M-CHN-031
     principal: P-CHANNEL-UNLINKED
@@ -753,11 +753,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/mentions.py:467
+      - ref: backend/app/services/channels/mentions.py:471
         shows: answer decides the sender before anything is looked up.
-      - ref: backend/app/services/channels/mentions.py:821
+      - ref: backend/app/services/channels/mentions.py:847
         shows: Without a member behind the sender and with admit_unlinked false, the turn is refused (link first).
-      - ref: backend/app/services/channels/mentions.py:475
+      - ref: backend/app/services/channels/mentions.py:479
         shows: The handle is resolved only after, so the refusal says nothing about whether it exists.
   - id: M-CHN-032
     principal: P-CHANNEL-UNLINKED
@@ -775,17 +775,17 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/mentions.py:834
+      - ref: backend/app/services/channels/mentions.py:860
         shows: Otherwise the turn runs under publisher_context over the binding's created_by_user_id.
-      - ref: backend/app/services/authz/principals.py:126
+      - ref: backend/app/services/authz/principals.py:142
         shows: publisher_context starts from viewer and keeps it unless an active membership is found.
-      - ref: backend/app/services/authz/principals.py:128
+      - ref: backend/app/services/authz/principals.py:144
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
-      - ref: backend/app/services/agent_registry.py:5324
+      - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
-      - ref: backend/app/services/agent_registry.py:1350
+      - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
   - id: M-CHN-033
     principal: P-CHANNEL-IDENTITY
@@ -804,19 +804,19 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/mentions.py:809
+      - ref: backend/app/services/channels/mentions.py:835
         shows: _membership_context reads the linked person's membership with member_repo.get_active.
-      - ref: backend/app/services/channels/mentions.py:820
+      - ref: backend/app/services/channels/mentions.py:846
         shows: In a room a sender with no active membership is not refused.
-      - ref: backend/app/services/channels/mentions.py:834
+      - ref: backend/app/services/channels/mentions.py:860
         shows: Otherwise the turn runs under publisher_context over the binding's created_by_user_id.
-      - ref: backend/app/services/channels/mentions.py:635
+      - ref: backend/app/services/channels/mentions.py:647
         shows: The run's context is the sender's own, else the binding's.
-      - ref: backend/app/services/authz/principals.py:132
+      - ref: backend/app/services/authz/principals.py:148
         shows: The active binder lends their role (builder).
-      - ref: backend/app/services/agent_registry.py:5324
+      - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:341
+      - ref: backend/app/core/permissions.py:371
         shows: Builder holds agents:run at ALL.
   - id: M-CHN-034
     principal: P-CHANNEL-IDENTITY
@@ -834,9 +834,9 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/mentions.py:809
+      - ref: backend/app/services/channels/mentions.py:835
         shows: _membership_context reads the linked person's membership with member_repo.get_active.
-      - ref: backend/app/services/channels/mentions.py:821
+      - ref: backend/app/services/channels/mentions.py:847
         shows: Without a member behind the sender and with admit_unlinked false, the turn is refused (link first).
   - id: M-CHN-035
     principal: P-CHANNEL-IDENTITY-APP-ADMIN
@@ -856,15 +856,15 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/mentions.py:809
+      - ref: backend/app/services/channels/mentions.py:835
         shows: _membership_context reads the linked person's membership with member_repo.get_active.
-      - ref: backend/app/services/channels/mentions.py:813
+      - ref: backend/app/services/channels/mentions.py:839
         shows: An active linked member runs under a context of their own role; is_app_admin is not set.
-      - ref: backend/app/services/agent_registry.py:5324
+      - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
-      - ref: backend/app/services/agent_registry.py:1350
+      - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
       - ref: backend/app/services/authz/policies.py:15
         shows: The same person signed in to web chat holds every permission as an app admin.
@@ -886,7 +886,7 @@ entries:
         shows: unlink looks only through the caller's own linked accounts.
       - ref: backend/app/services/channel_link.py:347
         shows: An account that is not the caller's answers False.
-      - ref: backend/app/api/routes/v1/me_channel_link.py:79
+      - ref: backend/app/api/routes/v1/me_channel_link.py:80
         shows: The route turns False into NotFoundError.
   - id: M-CHN-037
     principal: P-BUILDER
@@ -904,11 +904,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/discord_role_mapping.py:133
+      - ref: backend/app/services/discord_role_mapping.py:141
         shows: "list_mappings reads the bot through _bot first."
-      - ref: backend/app/services/discord_role_mapping.py:63
+      - ref: backend/app/services/discord_role_mapping.py:71
         shows: "_bot refuses a caller without members:manage; a Builder holds no such permission."
-      - ref: backend/app/services/discord_role_mapping.py:64
+      - ref: backend/app/services/discord_role_mapping.py:72
         shows: "The refusal is an AuthorizationError, raised before the bot is read."
   - id: M-CHN-038
     principal: P-ADMIN
@@ -925,9 +925,9 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/discord_role_mapping.py:63
+      - ref: backend/app/services/discord_role_mapping.py:71
         shows: "An Admin holds members:manage, so the check passes."
-      - ref: backend/app/services/discord_role_mapping.py:133
+      - ref: backend/app/services/discord_role_mapping.py:141
         shows: "list_mappings then reads the bot and its mappings."
   - id: M-CHN-039
     principal: P-ADMIN
@@ -945,13 +945,13 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/discord_role_mapping.py:272
+      - ref: backend/app/services/discord_role_mapping.py:299
         shows: "delete applies _may_assign with removing=True to the mapping's role."
-      - ref: backend/app/services/discord_role_mapping.py:86
+      - ref: backend/app/services/discord_role_mapping.py:94
         shows: "An Admin holds roles:manage, so this check passes and the next one decides."
-      - ref: backend/app/services/discord_role_mapping.py:88
+      - ref: backend/app/services/discord_role_mapping.py:96
         shows: "admin is not in assignable_roles(admin): a role does not outrank its own level."
-      - ref: backend/app/core/permissions.py:513
+      - ref: backend/app/core/permissions.py:621
         shows: "assignable_roles keeps only roles the holder strictly exceeds."
   - id: M-CHN-040
     principal: P-ADMIN
@@ -968,11 +968,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/discord_role_mapping.py:272
+      - ref: backend/app/services/discord_role_mapping.py:299
         shows: "delete applies _may_assign to the mapping's role."
-      - ref: backend/app/services/discord_role_mapping.py:88
+      - ref: backend/app/services/discord_role_mapping.py:96
         shows: "member is in assignable_roles(admin), so the Admin may remove it."
-      - ref: backend/app/core/permissions.py:513
+      - ref: backend/app/core/permissions.py:621
         shows: "An Admin strictly outranks member."
   - id: M-CHN-041
     principal: P-OWNER
@@ -990,11 +990,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/discord_role_mapping.py:272
+      - ref: backend/app/services/discord_role_mapping.py:299
         shows: "delete applies _may_assign to the mapping's role."
-      - ref: backend/app/services/discord_role_mapping.py:88
+      - ref: backend/app/services/discord_role_mapping.py:96
         shows: "admin is in assignable_roles(owner); the Owner outranks it."
-      - ref: backend/app/core/permissions.py:513
+      - ref: backend/app/core/permissions.py:621
         shows: "An Owner strictly exceeds an Admin."
   - id: M-CHN-042
     principal: P-APP-ADMIN-MEMBER
@@ -1014,7 +1014,7 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/voice/session.py:169
+      - ref: backend/app/services/voice/session.py:170
         shows: "With no session token the flag is re-read off the account."
       - ref: backend/app/services/telephony/runtime.py:700
         shows: "The telephone call's VoiceCaller has no auth_token."
@@ -1034,11 +1034,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/voice/session.py:158
+      - ref: backend/app/services/voice/session.py:159
         shows: "A caller with an auth_token has the session re-read."
-      - ref: backend/app/services/voice/session.py:168
+      - ref: backend/app/services/voice/session.py:169
         shows: "is_app_admin is replaced by the user's current flag."
-      - ref: backend/app/services/voice/session.py:204
+      - ref: backend/app/services/voice/session.py:205
         shows: "Without the flag the Viewer holds no agents:run, so the heartbeat answers None and the call is cut."
   - id: M-CHN-044
     principal: P-APP-ADMIN-MEMBER
@@ -1088,7 +1088,7 @@ entries:
     evidence:
       - ref: backend/app/services/channels/observation.py:240
         shows: "_authority rebuilds the stored execution account with publisher_context."
-      - ref: backend/app/services/authz/principals.py:132
+      - ref: backend/app/services/authz/principals.py:148
         shows: "publisher_context takes the role from the membership and sets no is_app_admin."
       - ref: backend/app/services/channels/observation.py:244
         shows: "The rebuilt viewer holds no channels:manage, so the analysis is refused."
@@ -1147,11 +1147,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/mentions.py:809
+      - ref: backend/app/services/channels/mentions.py:835
         shows: "_membership_context reads the linked person's membership with member_repo.get_active."
-      - ref: backend/app/repositories/member.py:94
+      - ref: backend/app/repositories/member.py:98
         shows: "get_active joins the user and keeps only an active account."
-      - ref: backend/app/services/channels/mentions.py:820
+      - ref: backend/app/services/channels/mentions.py:846
         shows: "With no member behind the sender and admit_unlinked false, the turn is refused (link first)."
   - id: M-CHN-049
     principal: P-CHANNEL-IDENTITY
@@ -1169,11 +1169,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/prompts.py:869
+      - ref: backend/app/services/channels/prompts.py:878
         shows: "Without approvals:decide the press goes on to the run's-person rule."
-      - ref: backend/app/services/approvals.py:109
+      - ref: backend/app/services/approvals.py:111
         shows: "The presser is not the run's person."
-      - ref: backend/app/services/channels/prompts.py:856
+      - ref: backend/app/services/channels/prompts.py:865
         shows: "The press is answered with NOT_YOURS before ApprovalService.decide is called."
   - id: M-CHN-050
     principal: P-CHANNEL-IDENTITY
@@ -1190,11 +1190,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/prompts.py:869
+      - ref: backend/app/services/channels/prompts.py:878
         shows: "A Member holds no approvals:decide."
-      - ref: backend/app/services/approvals.py:123
+      - ref: backend/app/services/approvals.py:125
         shows: "runs_as_its_person is false for a call that is not a platform call that always asks."
-      - ref: backend/app/services/channels/prompts.py:856
+      - ref: backend/app/services/channels/prompts.py:865
         shows: "The run's own person is refused for an ordinary call."
   - id: M-CHN-051
     principal: P-CHANNEL-IDENTITY
@@ -1212,11 +1212,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/prompts.py:869
+      - ref: backend/app/services/channels/prompts.py:878
         shows: "A Member holds no approvals:decide, so the run's-person rule decides."
-      - ref: backend/app/services/approvals.py:155
+      - ref: backend/app/services/approvals.py:157
         shows: "may_decide admits the run's own person on a platform call that always asks."
-      - ref: backend/app/services/approvals.py:134
+      - ref: backend/app/services/approvals.py:136
         shows: "answers_for: the same person, not a publisher fallback, not impersonated."
   - id: M-CHN-052
     principal: P-CHANNEL-IDENTITY-OWNER
@@ -1234,9 +1234,9 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/channels/prompts.py:869
+      - ref: backend/app/services/channels/prompts.py:878
         shows: "An Owner holds approvals:decide, which passes at once."
-      - ref: backend/app/services/channels/prompts.py:855
+      - ref: backend/app/services/channels/prompts.py:864
         shows: "_may_decide is true, so the decision is written and the run resumed."
   - id: M-CHN-053
     principal: P-OPERATOR
@@ -1296,7 +1296,7 @@ entries:
     evidence:
       - ref: backend/app/services/channels/continuation.py:181
         shows: "A Member holds no approvals:decide; past_own_platform_call lets the run's person continue."
-      - ref: backend/app/services/approvals.py:185
+      - ref: backend/app/services/approvals.py:187
         shows: "past_own_platform_call: the run's person, and the park holds their platform call that always asks."
   - id: M-CHN-056
     principal: P-BUILDER
@@ -1484,7 +1484,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/notification_center.py:1524
+      - ref: backend/app/services/notification_center.py:1617
         shows: "A channel binding request notice is visible only to a holder of channels:manage."
   - id: M-CHN-065
     principal: P-ADMIN
@@ -1504,7 +1504,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/notification_center.py:1524
+      - ref: backend/app/services/notification_center.py:1617
         shows: "channels:manage shows the notice."
   - id: M-CHN-066
     principal: P-BUILDER
@@ -1611,13 +1611,13 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/channels/mentions.py:870
+      - ref: backend/app/services/channels/mentions.py:896
         shows: "as_agent hands the turn to agent_context instead of the binding creator."
-      - ref: backend/app/services/channels/mentions.py:871
+      - ref: backend/app/services/channels/mentions.py:897
         shows: "The context is built by agent_context: no subject, the anonymous role."
-      - ref: backend/app/services/authz/principals.py:405
+      - ref: backend/app/services/authz/principals.py:436
         shows: "The agent's reach is one use grant on itself plus the grants the caller names, none here."
-      - ref: backend/app/services/agent_registry.py:5724
+      - ref: backend/app/services/agent_registry.py:5859
         shows: "_runnable (behind get_runnable_spec) decides agents:run on the context, so the second agent is not found."
   - id: M-CHN-071
     principal: P-CHANNEL-IDENTITY
@@ -1637,11 +1637,11 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/channels/mentions.py:839
+      - ref: backend/app/services/channels/mentions.py:865
         shows: "A linked sender is looked up with get_active first."
-      - ref: backend/app/services/channels/mentions.py:842
+      - ref: backend/app/services/channels/mentions.py:868
         shows: "An active membership returns the sender's own context before the binding is considered."
-      - ref: backend/app/services/channels/mentions.py:870
+      - ref: backend/app/services/channels/mentions.py:896
         shows: "as_agent is only reached for a sender with no membership context."
   - id: M-CHN-072
     principal: P-CHANNEL-IDENTITY-DEPARTED
@@ -1661,13 +1661,13 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/channels/router.py:1923
+      - ref: backend/app/services/channels/router.py:1933
         shows: "_sender_is_active_member reads the membership with get_active."
       - ref: backend/app/services/channels/router.py:754
         shows: "The router decides as_agent from it: not an active member on a public line."
-      - ref: backend/app/services/channels/mentions.py:839
+      - ref: backend/app/services/channels/mentions.py:865
         shows: "The sender's own context is built only for an active membership."
-      - ref: backend/app/services/channels/mentions.py:871
+      - ref: backend/app/services/channels/mentions.py:897
         shows: "Without one the turn runs as the agent."
   - id: M-CHN-073
     principal: P-STRANGER-ON-PUBLIC-LINE
@@ -1686,7 +1686,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/channels/router.py:1983
+      - ref: backend/app/services/channels/router.py:1993
         shows: "A private chat on a bot that answers unlinked direct messages is a stranger line."
       - ref: backend/app/services/channels/public_line.py:89
         shows: "The platform must be one that answers strangers and the policy must say so."
@@ -1747,9 +1747,9 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_runner.py:5067
+      - ref: backend/app/services/agent_runner.py:5592
         shows: "A run with no member behind it with neither cap is refused."
-      - ref: backend/app/services/agent_runner.py:5071
+      - ref: backend/app/services/agent_runner.py:5596
         shows: "The refusal is NoSpendingLimitError."
   - id: M-CHN-077
     principal: P-STRANGER-ON-PUBLIC-LINE
@@ -1768,7 +1768,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_runner.py:5068
+      - ref: backend/app/services/agent_runner.py:5593
         shows: "The organization cap alone lifts the refusal."
   - id: M-CHN-078
     principal: P-CHANNEL-UNLINKED
@@ -1907,7 +1907,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/routes/v1/me_channel_link.py:35
+      - ref: backend/app/api/routes/v1/me_channel_link.py:36
         shows: "The code is revealed only when there is no impersonation."
       - ref: backend/app/schemas/channel_bot.py:704
         shows: "The code goes to the confirmer, and only when reveal_code is true."
@@ -1928,7 +1928,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/api/routes/v1/me_channel_link.py:35
+      - ref: backend/app/api/routes/v1/me_channel_link.py:36
         shows: "No impersonation, so the code is revealed."
       - ref: backend/app/schemas/channel_bot.py:704
         shows: "The confirmer gets the stored code."
@@ -1955,7 +1955,7 @@ entries:
         shows: "The owner of a chat outside a project can share it."
       - ref: backend/app/services/conversation_mentions.py:126
         shows: "Offering is only for those who cannot already open it."
-      - ref: backend/app/services/conversation.py:1256
+      - ref: backend/app/services/conversation.py:1404
         shows: "A person reads only if _may_read says so for them."
   - id: M-CHN-087
     principal: P-OPERATOR
@@ -1993,9 +1993,9 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/conversation.py:1262
+      - ref: backend/app/services/conversation.py:1410
         shows: "The caller needs projects:view on the project."
-      - ref: backend/app/services/conversation.py:1265
+      - ref: backend/app/services/conversation.py:1413
         shows: "Without it the project is reported as not found."
   - id: M-CHN-089
     principal: P-BUILDER
@@ -2014,7 +2014,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/conversation.py:1262
+      - ref: backend/app/services/conversation.py:1410
         shows: "The owner passes the project check."
   - id: M-CHN-090
     principal: P-MEMBER
@@ -2055,7 +2055,7 @@ entries:
     evidence:
       - ref: backend/app/services/chat_participants.py:61
         shows: "registry.get with agents:run refuses an agent the person cannot run."
-      - ref: backend/app/services/agent_registry.py:1481
+      - ref: backend/app/services/agent_registry.py:1501
         shows: "The refusal is reported as not found."
   - id: M-CHN-092
     principal: P-MEMBER
@@ -2196,9 +2196,9 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier-2
     disagreements: []
     evidence:
-      - ref: backend/app/services/channels/mentions.py:839
+      - ref: backend/app/services/channels/mentions.py:865
         shows: "The sender's own context is read with get_active, which joins User.is_active."
-      - ref: backend/app/services/channels/mentions.py:871
+      - ref: backend/app/services/channels/mentions.py:897
         shows: "Without a membership context the turn runs as the agent."
   - id: M-CHN-099
     principal: P-DEACTIVATED

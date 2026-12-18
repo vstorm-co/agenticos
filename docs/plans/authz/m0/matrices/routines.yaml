@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: fc3c148c99
+  commit: c1483f8d48
   scope: "Routines and triggers: fire as the creator, event-fired memory is read-only, a demoted or departed creator"
   prefix: RTN
 # Read README.md before adding a case.
@@ -21,9 +21,9 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:999
+      - ref: backend/app/services/agent_trigger.py:1007
         shows: "create first fetches the agent through get with agents:run, as the caller."
-      - ref: backend/app/core/permissions.py:425
+      - ref: backend/app/core/permissions.py:465
         shows: "Member holds agents:run at SHARED."
       - ref: backend/app/services/access.py:143
         shows: "Scope SHARED reaches the caller's own rows and org-visible rows only."
@@ -43,11 +43,11 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:999
+      - ref: backend/app/services/agent_trigger.py:1007
         shows: "create first fetches the agent through get with agents:run, as the caller."
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: "The Viewer role holds no agents:run."
-      - ref: backend/app/services/agent_registry.py:1350
+      - ref: backend/app/services/agent_registry.py:1369
         shows: "get raises NotFoundError (Agent not found) when resolve_access refuses the permission."
   - id: M-RTN-003
     principal: P-MEMBER
@@ -63,13 +63,13 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:999
+      - ref: backend/app/services/agent_trigger.py:1007
         shows: "create first fetches the agent through get with agents:run, as the caller."
-      - ref: backend/app/core/permissions.py:425
+      - ref: backend/app/core/permissions.py:465
         shows: "Member holds agents:run at SHARED."
       - ref: backend/app/services/access.py:143
         shows: "Scope SHARED reaches the caller's own rows and org-visible rows only."
-      - ref: backend/app/services/agent_registry.py:1350
+      - ref: backend/app/services/agent_registry.py:1369
         shows: "get raises NotFoundError (Agent not found) when resolve_access refuses the permission."
   - id: M-RTN-004
     principal: P-VIEWER
@@ -86,7 +86,7 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:999
+      - ref: backend/app/services/agent_trigger.py:1007
         shows: "create first fetches the agent through get with agents:run, as the caller."
       - ref: backend/app/services/access.py:92
         shows: "agents:run needs at least a use_only grant (read is excluded below)."
@@ -106,11 +106,11 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:1053
+      - ref: backend/app/services/agent_trigger.py:1061
         shows: "create refuses runs_as_creator unless _acts_as_themselves holds for the caller."
-      - ref: backend/app/services/agent_trigger.py:371
+      - ref: backend/app/services/agent_trigger.py:369
         shows: "_acts_as_themselves: the caller is the person, acts in person and is not impersonated."
-      - ref: backend/app/core/permissions.py:686
+      - ref: backend/app/core/permissions.py:796
         shows: "A session (no key) acts in person."
   - id: M-RTN-006
     principal: P-KEY-FULL
@@ -126,11 +126,11 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:169
+      - ref: backend/app/services/api_key.py:171
         shows: "The full-access preset holds every grantable permission but personal consent and personal MCP use."
-      - ref: backend/app/core/permissions.py:687
+      - ref: backend/app/core/permissions.py:797
         shows: "A person-issued key acts in person only when it holds personal:consent."
-      - ref: backend/app/services/agent_trigger.py:1054
+      - ref: backend/app/services/agent_trigger.py:1062
         shows: "create raises AuthorizationError: only the person, signed in as themselves, can let a trigger act as them."
   - id: M-RTN-007
     principal: P-KEY-FULL
@@ -146,13 +146,13 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:169
+      - ref: backend/app/services/api_key.py:171
         shows: "The full-access preset carries the issuer's ordinary permissions, agents:run included."
-      - ref: backend/app/services/authz/policies.py:61
+      - ref: backend/app/services/authz/policies.py:64
         shows: "A key's permissions are the issuer's role narrowed to the key's scopes."
-      - ref: backend/app/services/agent_trigger.py:999
+      - ref: backend/app/services/agent_trigger.py:1007
         shows: "create first fetches the agent through get with agents:run, as the caller."
-      - ref: backend/app/core/permissions.py:425
+      - ref: backend/app/core/permissions.py:465
         shows: "The issuer, a Member, holds agents:run at SHARED."
   - id: M-RTN-008
     principal: P-KEY-READONLY
@@ -170,13 +170,13 @@ entries:
     evidence:
       - ref: backend/app/services/api_key.py:68
         shows: "The read-only preset holds view permissions, not agents:run."
-      - ref: backend/app/services/authz/policies.py:61
+      - ref: backend/app/services/authz/policies.py:64
         shows: "A key's permissions are the issuer's role narrowed to the key's scopes."
       - ref: backend/app/services/access.py:209
         shows: "A grant cannot widen a key that was not issued for the permission."
-      - ref: backend/app/services/agent_trigger.py:999
+      - ref: backend/app/services/agent_trigger.py:1007
         shows: "create first fetches the agent through get with agents:run, as the caller."
-      - ref: backend/app/services/agent_registry.py:1350
+      - ref: backend/app/services/agent_registry.py:1369
         shows: "get raises NotFoundError (Agent not found) when resolve_access refuses the permission."
   - id: M-RTN-009
     principal: P-OTHER-ORG-OWNER
@@ -192,11 +192,11 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:999
+      - ref: backend/app/services/agent_trigger.py:1007
         shows: "create first fetches the agent through get with agents:run, as the caller."
-      - ref: backend/app/services/agent_registry.py:1340
+      - ref: backend/app/services/agent_registry.py:1359
         shows: "get reads the agent filtered by the caller's organization."
-      - ref: backend/app/services/agent_registry.py:1341
+      - ref: backend/app/services/agent_registry.py:1360
         shows: "Another tenant's agent is not found."
   - id: M-RTN-010
     principal: P-NON-MEMBER
@@ -212,7 +212,7 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:888
+      - ref: backend/app/api/deps.py:925
         shows: "get_active_organization answers 404 when the caller has no membership in the named organization."
   - id: M-RTN-011
     principal: P-APP-ADMIN-NON-MEMBER
@@ -228,7 +228,7 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:888
+      - ref: backend/app/api/deps.py:925
         shows: "get_active_organization answers 404 when the caller has no membership in the named organization, app admin or not."
   - id: M-RTN-012
     principal: P-DEACTIVATED
@@ -244,7 +244,7 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:701
+      - ref: backend/app/api/deps.py:739
         shows: "get_current_user refuses a deactivated account with AuthenticationError (401)."
   - id: M-RTN-013
     principal: P-APP-ADMIN-MEMBER
@@ -264,9 +264,9 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:999
+      - ref: backend/app/services/agent_trigger.py:1007
         shows: "create first fetches the agent through get with agents:run, as the caller."
-      - ref: backend/app/api/deps.py:1564
+      - ref: backend/app/api/deps.py:1627
         shows: "get_auth_context carries the user's is_app_admin flag."
       - ref: backend/app/services/authz/policies.py:15
         shows: "An app admin context holds every permission at ALL."
@@ -284,13 +284,13 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:1506
+      - ref: backend/app/services/agent_trigger.py:1514
         shows: "update fetches the routine through _owned."
-      - ref: backend/app/services/agent_trigger.py:4412
+      - ref: backend/app/services/agent_trigger.py:4423
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
-      - ref: backend/app/core/permissions.py:425
+      - ref: backend/app/core/permissions.py:465
         shows: "Member holds agents:run at SHARED."
-      - ref: backend/app/services/agent_trigger.py:4424
+      - ref: backend/app/services/agent_trigger.py:4435
         shows: "The creator manages their own routine without agents:edit."
   - id: M-RTN-015
     principal: P-MEMBER
@@ -306,13 +306,13 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4412
+      - ref: backend/app/services/agent_trigger.py:4423
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
-      - ref: backend/app/services/agent_trigger.py:4424
+      - ref: backend/app/services/agent_trigger.py:4435
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
-      - ref: backend/app/core/permissions.py:424
+      - ref: backend/app/core/permissions.py:464
         shows: "Member holds agents:edit at OWN, which does not reach P-OWNER's agent."
-      - ref: backend/app/services/agent_trigger.py:4427
+      - ref: backend/app/services/agent_trigger.py:4438
         shows: "_owned reports that refusal as NotFoundError (Trigger not found)."
   - id: M-RTN-016
     principal: P-ADMIN
@@ -329,11 +329,11 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4424
+      - ref: backend/app/services/agent_trigger.py:4435
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
-      - ref: backend/app/core/permissions.py:307
+      - ref: backend/app/core/permissions.py:337
         shows: "Admin holds agents:edit at ALL."
-      - ref: backend/app/services/agent_trigger.py:1800
+      - ref: backend/app/services/agent_trigger.py:1808
         shows: "Anyone but the creator changing what the routine does turns runs_as_creator off."
   - id: M-RTN-017
     principal: P-ADMIN
@@ -349,9 +349,9 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:1762
+      - ref: backend/app/services/agent_trigger.py:1770
         shows: "_guard_acting_as_creator asks _acts_as_themselves for the routine's creator."
-      - ref: backend/app/services/agent_trigger.py:1764
+      - ref: backend/app/services/agent_trigger.py:1772
         shows: "Turning runs_as_creator on by anyone else raises AuthorizationError."
   - id: M-RTN-018
     principal: P-ADMIN
@@ -369,7 +369,7 @@ entries:
     status: verified
     verified_by: agent:main-merge-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:1931
+      - ref: backend/app/services/agent_trigger.py:1939
         shows: "set_access hands the owned routine to RoutineAccessService.replace."
       - ref: backend/app/services/routine_access.py:569
         shows: "replace checks _human first, whatever the caller's role."
@@ -389,9 +389,9 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4424
+      - ref: backend/app/services/agent_trigger.py:4435
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
-      - ref: backend/app/core/permissions.py:339
+      - ref: backend/app/core/permissions.py:369
         shows: "Builder holds agents:edit at SHARED."
       - ref: backend/app/services/access.py:143
         shows: "Scope SHARED reaches the caller's own rows and org-visible rows only."
@@ -411,9 +411,9 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4412
+      - ref: backend/app/services/agent_trigger.py:4423
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
-      - ref: backend/app/services/agent_trigger.py:4424
+      - ref: backend/app/services/agent_trigger.py:4435
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
       - ref: backend/app/services/authz/policies.py:15
         shows: "An app admin context holds every permission at ALL."
@@ -431,13 +431,13 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4412
+      - ref: backend/app/services/agent_trigger.py:4423
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
       - ref: backend/app/services/api_key.py:68
         shows: "The read-only preset holds no agents:run."
-      - ref: backend/app/services/authz/policies.py:61
+      - ref: backend/app/services/authz/policies.py:64
         shows: "A key's permissions are the issuer's role narrowed to the key's scopes."
-      - ref: backend/app/services/agent_registry.py:1350
+      - ref: backend/app/services/agent_registry.py:1369
         shows: "get raises NotFoundError (Agent not found) when resolve_access refuses the permission."
   - id: M-RTN-022
     principal: P-MEMBER
@@ -453,13 +453,13 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4412
+      - ref: backend/app/services/agent_trigger.py:4423
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
-      - ref: backend/app/services/agent_trigger.py:563
+      - ref: backend/app/services/agent_trigger.py:561
         shows: "list_for_agent's docstring: agents:run is the floor _owned checks first, so a creator whose run grant was revoked gets 404."
       - ref: backend/app/services/access.py:143
         shows: "Scope SHARED reaches the caller's own rows and org-visible rows only."
-      - ref: backend/app/services/agent_registry.py:1350
+      - ref: backend/app/services/agent_registry.py:1369
         shows: "get raises NotFoundError (Agent not found) when resolve_access refuses the permission."
   - id: M-RTN-023
     principal: P-MEMBER
@@ -475,11 +475,11 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:1881
+      - ref: backend/app/services/agent_trigger.py:1889
         shows: "delete fetches the routine through _owned."
-      - ref: backend/app/services/agent_trigger.py:4412
+      - ref: backend/app/services/agent_trigger.py:4423
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
-      - ref: backend/app/services/agent_trigger.py:4424
+      - ref: backend/app/services/agent_trigger.py:4435
         shows: "The creator manages their own routine without agents:edit."
   - id: M-RTN-024
     principal: P-OPERATOR
@@ -495,13 +495,13 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:1881
+      - ref: backend/app/services/agent_trigger.py:1889
         shows: "delete fetches the routine through _owned."
-      - ref: backend/app/core/permissions.py:394
+      - ref: backend/app/core/permissions.py:433
         shows: "Operator holds agents:run at ALL but no agents:edit."
-      - ref: backend/app/services/agent_trigger.py:4424
+      - ref: backend/app/services/agent_trigger.py:4435
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
-      - ref: backend/app/services/agent_trigger.py:4427
+      - ref: backend/app/services/agent_trigger.py:4438
         shows: "_owned reports that refusal as NotFoundError (Trigger not found)."
   - id: M-RTN-025
     principal: P-OWNER
@@ -517,11 +517,11 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:1881
+      - ref: backend/app/services/agent_trigger.py:1889
         shows: "delete fetches the routine through _owned."
-      - ref: backend/app/services/agent_trigger.py:4424
+      - ref: backend/app/services/agent_trigger.py:4435
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
-      - ref: backend/app/core/permissions.py:273
+      - ref: backend/app/core/permissions.py:303
         shows: "Owner holds agents:edit at ALL."
   - id: M-RTN-026
     principal: P-OTHER-ORG-OWNER
@@ -537,11 +537,11 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:4412
+      - ref: backend/app/services/agent_trigger.py:4423
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
-      - ref: backend/app/services/agent_registry.py:1340
+      - ref: backend/app/services/agent_registry.py:1359
         shows: "get reads the agent filtered by the caller's organization."
-      - ref: backend/app/services/agent_registry.py:1341
+      - ref: backend/app/services/agent_registry.py:1360
         shows: "Another tenant's agent is not found."
   - id: M-RTN-027
     principal: P-MEMBER
@@ -557,13 +557,13 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:2179
+      - ref: backend/app/services/agent_trigger.py:2187
         shows: "run_now fetches the routine through _owned."
-      - ref: backend/app/services/agent_trigger.py:4424
+      - ref: backend/app/services/agent_trigger.py:4435
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
-      - ref: backend/app/core/permissions.py:424
+      - ref: backend/app/core/permissions.py:464
         shows: "Member holds agents:edit at OWN, which does not reach P-OWNER's agent."
-      - ref: backend/app/services/agent_trigger.py:4427
+      - ref: backend/app/services/agent_trigger.py:4438
         shows: "_owned reports that refusal as NotFoundError (Trigger not found)."
   - id: M-RTN-028
     principal: P-ROUTINE-CREATOR
@@ -581,17 +581,17 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:3365
+      - ref: backend/app/services/agent_trigger.py:3373
         shows: "A fire rebuilds its context with _creator_context before anything else is decided."
-      - ref: backend/app/services/agent_trigger.py:3988
+      - ref: backend/app/services/agent_trigger.py:3999
         shows: "_creator_context reads the creator's membership with member_repo.get_active at fire time."
-      - ref: backend/app/services/agent_trigger.py:4004
+      - ref: backend/app/services/agent_trigger.py:4015
         shows: "The fire's context is a stand-in (subject_is_publisher_fallback) unless the routine acts as its creator."
-      - ref: backend/app/services/agent_trigger.py:3407
+      - ref: backend/app/services/agent_trigger.py:3415
         shows: "The fire checks agents:run on the agent as the creator's context before it opens a run."
-      - ref: backend/app/core/permissions.py:425
+      - ref: backend/app/core/permissions.py:465
         shows: "The creator, a Member, holds agents:run at SHARED."
-      - ref: backend/app/services/agent_trigger.py:3576
+      - ref: backend/app/services/agent_trigger.py:3584
         shows: "The fire then hands the creator's context to AgentRunnerService.execute, where the test stops it."
   - id: M-RTN-029
     principal: P-ROUTINE-CREATOR
@@ -608,17 +608,17 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:3365
+      - ref: backend/app/services/agent_trigger.py:3373
         shows: "A fire rebuilds its context with _creator_context before anything else is decided."
-      - ref: backend/app/services/agent_trigger.py:4004
+      - ref: backend/app/services/agent_trigger.py:4015
         shows: "The fire's context is a stand-in (subject_is_publisher_fallback) unless the routine acts as its creator."
-      - ref: backend/app/services/agent_trigger.py:4005
+      - ref: backend/app/services/agent_trigger.py:4016
         shows: "fired_as_creator is the routine's trigger type (schedule or event) when it acts as its creator, else None."
-      - ref: backend/app/services/agent_trigger.py:3407
+      - ref: backend/app/services/agent_trigger.py:3415
         shows: "The fire checks agents:run on the agent as the creator's context before it opens a run."
-      - ref: backend/app/services/agent_trigger.py:3591
+      - ref: backend/app/services/agent_trigger.py:3599
         shows: "The run acts for the creator's own connections only when fired_as_creator is set."
-      - ref: backend/app/services/agent_trigger.py:3576
+      - ref: backend/app/services/agent_trigger.py:3584
         shows: "The fire then hands the creator's context to AgentRunnerService.execute, where the test stops it."
   - id: M-RTN-030
     principal: P-ROUTINE-CREATOR
@@ -636,15 +636,15 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:3365
+      - ref: backend/app/services/agent_trigger.py:3373
         shows: "A fire rebuilds its context with _creator_context before anything else is decided."
-      - ref: backend/app/services/agent_trigger.py:4005
+      - ref: backend/app/services/agent_trigger.py:4016
         shows: "fired_as_creator is the routine's trigger type (schedule or event) when it acts as its creator, else None."
-      - ref: backend/app/services/agent_trigger.py:3407
+      - ref: backend/app/services/agent_trigger.py:3415
         shows: "The fire checks agents:run on the agent as the creator's context before it opens a run."
-      - ref: backend/app/services/agent_trigger.py:3588
+      - ref: backend/app/services/agent_trigger.py:3596
         shows: "An event fire is a public-origin run: nobody behind the delivered text."
-      - ref: backend/app/services/agent_trigger.py:3576
+      - ref: backend/app/services/agent_trigger.py:3584
         shows: "The fire then hands the creator's context to AgentRunnerService.execute, where the test stops it."
   - id: M-RTN-031
     principal: P-ROUTINE-CREATOR
@@ -661,13 +661,13 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:5843
+      - ref: backend/app/services/agent_runner.py:6437
         shows: "The run derives its memory audience from the fire's context with derive_audience."
-      - ref: backend/app/services/agent_trigger.py:4005
+      - ref: backend/app/services/agent_trigger.py:4016
         shows: "fired_as_creator is the routine's trigger type (schedule or event) when it acts as its creator, else None."
       - ref: backend/app/agents/audience.py:171
         shows: "An event-fired audience does not write memory."
-      - ref: backend/app/agents/capabilities/memory_files/_toolset.py:115
+      - ref: backend/app/agents/capabilities/memory_files/_toolset.py:121
         shows: "A write in an audience that does not write memory is refused with the read-only sentence."
   - id: M-RTN-032
     principal: P-ROUTINE-CREATOR
@@ -684,9 +684,9 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:5843
+      - ref: backend/app/services/agent_runner.py:6437
         shows: "The run derives its memory audience from the fire's context with derive_audience."
-      - ref: backend/app/services/agent_trigger.py:4005
+      - ref: backend/app/services/agent_trigger.py:4016
         shows: "fired_as_creator is the routine's trigger type (schedule or event) when it acts as its creator, else None."
       - ref: backend/app/agents/audience.py:167
         shows: "A real subject (not a stand-in, not a key) is the audience's person."
@@ -706,15 +706,15 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:5843
+      - ref: backend/app/services/agent_runner.py:6437
         shows: "The run derives its memory audience from the fire's context with derive_audience."
-      - ref: backend/app/services/agent_trigger.py:4004
+      - ref: backend/app/services/agent_trigger.py:4015
         shows: "The fire's context is a stand-in (subject_is_publisher_fallback) unless the routine acts as its creator."
       - ref: backend/app/agents/audience.py:167
         shows: "A stand-in subject gives the audience no person."
       - ref: backend/app/agents/memory_scope.py:56
         shows: "An audience with no person and no room has no memory store."
-      - ref: backend/app/agents/capabilities/memory_files/_toolset.py:113
+      - ref: backend/app/agents/capabilities/memory_files/_toolset.py:119
         shows: "With no store, the tool answers that there is no memory here."
   - id: M-RTN-034
     principal: P-ROUTINE-CREATOR
@@ -733,9 +733,9 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:3480
+      - ref: backend/app/services/agent_trigger.py:3488
         shows: "The creator's agents:run check comes before the source review."
-      - ref: backend/app/services/agent_trigger.py:3489
+      - ref: backend/app/services/agent_trigger.py:3497
         shows: "A refusal disables the routine with creator_cannot_run_agent."
   - id: M-RTN-035
     principal: P-ROUTINE-CREATOR
@@ -752,15 +752,15 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:3365
+      - ref: backend/app/services/agent_trigger.py:3373
         shows: "A fire rebuilds its context with _creator_context before anything else is decided."
-      - ref: backend/app/services/agent_trigger.py:3988
+      - ref: backend/app/services/agent_trigger.py:3999
         shows: "_creator_context reads the creator's membership with member_repo.get_active at fire time."
-      - ref: backend/app/repositories/member.py:94
+      - ref: backend/app/repositories/member.py:98
         shows: "get_active joins only active user accounts."
-      - ref: backend/app/services/agent_trigger.py:3993
+      - ref: backend/app/services/agent_trigger.py:4004
         shows: "No active membership: _creator_context returns None."
-      - ref: backend/app/services/agent_trigger.py:3371
+      - ref: backend/app/services/agent_trigger.py:3379
         shows: "The fire disables the routine with reason creator_not_active."
   - id: M-RTN-036
     principal: P-ROUTINE-CREATOR
@@ -781,25 +781,25 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:3365
+      - ref: backend/app/services/agent_trigger.py:3373
         shows: "A fire rebuilds its context with _creator_context before anything else is decided."
-      - ref: backend/app/services/agent_trigger.py:3995
+      - ref: backend/app/services/agent_trigger.py:4006
         shows: "_creator_context builds the context with the member role only, no is_app_admin."
-      - ref: backend/app/core/permissions.py:458
+      - ref: backend/app/core/permissions.py:507
         shows: "The Viewer role holds no agents:run."
-      - ref: backend/app/services/agent_trigger.py:3376
+      - ref: backend/app/services/agent_trigger.py:3384
         shows: "Before the run check, the fire re-reads the routine's source review as the creator (require_current)."
       - ref: backend/app/services/routine_sources.py:1187
         shows: "require_current rebuilds the review with _review as the creator's context."
       - ref: backend/app/services/routine_sources.py:470
         shows: "_review fetches the runnable spec as the creator, which checks agents:run (get_runnable_spec -> _runnable -> get)."
-      - ref: backend/app/services/agent_registry.py:5205
+      - ref: backend/app/services/agent_registry.py:5340
         shows: "get_runnable_spec goes through _runnable, which fetches the agent with agents:run."
-      - ref: backend/app/services/agent_registry.py:1350
+      - ref: backend/app/services/agent_registry.py:1369
         shows: "get raises NotFoundError (Agent not found) when resolve_access refuses the permission."
-      - ref: backend/app/services/agent_trigger.py:3377
+      - ref: backend/app/services/agent_trigger.py:3385
         shows: "The fire catches AuthorizationError, NotFoundError and BadRequestError from the source review."
-      - ref: backend/app/services/agent_trigger.py:3387
+      - ref: backend/app/services/agent_trigger.py:3395
         shows: "It records a blocked attempt at stage source_review (reason source_review_required) and returns without disabling the routine."
   - id: M-RTN-037
     principal: P-DEMOTED-MIDRUN
@@ -818,9 +818,9 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:3480
+      - ref: backend/app/services/agent_trigger.py:3488
         shows: "The creator's agents:run check comes before the source review."
-      - ref: backend/app/services/agent_trigger.py:3489
+      - ref: backend/app/services/agent_trigger.py:3497
         shows: "A refusal disables the routine with creator_cannot_run_agent."
   - id: M-RTN-038
     principal: P-DEMOTED-MIDRUN
@@ -843,15 +843,15 @@ entries:
         note: "P-DEMOTED-MIDRUN is defined in principals.yaml as a builder demoted to viewer (setup: 'role changed to viewer after the run, routine or workflow starts'), but this setup demotes P-BUILDER to Member (test_authz_matrix_routines.py:590-592), on purpose, to show a role change that keeps agents:run still stops the run (routine_authority.py:554 compares roles, not permissions). The code result (authorization_error) is right; either widen P-DEMOTED-MIDRUN's setup to 'demoted to a lower role' or give this case its own principal."
         resolved: true
     evidence:
-      - ref: backend/app/services/agent_runner.py:4885
+      - ref: backend/app/services/agent_runner.py:5407
         shows: "The run captures a RoutineAuthority from the fire's context before its first tool."
-      - ref: backend/app/services/routine_authority.py:379
+      - ref: backend/app/services/routine_authority.py:391
         shows: "capture freezes the creator's current active membership role, refusing when it differs from the fire's."
-      - ref: backend/app/services/routine_authority.py:413
+      - ref: backend/app/services/routine_authority.py:433
         shows: "check_in, run before each routine tool, re-reads the routine, then the actor."
-      - ref: backend/app/services/routine_authority.py:554
+      - ref: backend/app/services/routine_authority.py:576
         shows: "_actor_in refuses when the active member's role differs from the captured one."
-      - ref: backend/app/services/routine_authority.py:109
+      - ref: backend/app/services/routine_authority.py:110
         shows: "The refusal is AuthorizationError (the routine stopped or its authorization changed)."
   - id: M-RTN-039
     principal: P-REMOVED-MIDRUN
@@ -868,15 +868,15 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/member.py:63
+      - ref: backend/app/services/member.py:70
         shows: "Ending a membership revokes the person's routine authority."
-      - ref: backend/app/repositories/agent_trigger.py:680
+      - ref: backend/app/repositories/agent_trigger.py:722
         shows: "revoke_member_authority pauses their routines and clears their source reviews and consents."
-      - ref: backend/app/services/agent_trigger.py:3120
+      - ref: backend/app/services/agent_trigger.py:3128
         shows: "fire_job reads the routine's current source review."
-      - ref: backend/app/services/agent_trigger.py:3123
-        shows: "A missing or different review than the queued one blocks the fire."
       - ref: backend/app/services/agent_trigger.py:3131
+        shows: "A missing or different review than the queued one blocks the fire."
+      - ref: backend/app/services/agent_trigger.py:3139
         shows: "It records a blocked attempt at source review; no context is built."
   - id: M-RTN-040
     principal: P-REMOVED-MIDRUN
@@ -893,15 +893,15 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_runner.py:4885
+      - ref: backend/app/services/agent_runner.py:5407
         shows: "The run captures a RoutineAuthority from the fire's context before its first tool."
-      - ref: backend/app/services/routine_authority.py:413
+      - ref: backend/app/services/routine_authority.py:433
         shows: "check_in, run before each routine tool, re-reads the routine, then the actor."
-      - ref: backend/app/repositories/agent_trigger.py:680
+      - ref: backend/app/repositories/agent_trigger.py:722
         shows: "The removal paused the routine."
-      - ref: backend/app/services/routine_authority.py:480
+      - ref: backend/app/services/routine_authority.py:502
         shows: "_require_trigger refuses a routine that is no longer active."
-      - ref: backend/app/services/routine_authority.py:109
+      - ref: backend/app/services/routine_authority.py:110
         shows: "The refusal is AuthorizationError (the routine stopped or its authorization changed)."
   - id: M-RTN-041
     principal: P-KEY-FULL
@@ -918,11 +918,11 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/schemas/agent_trigger.py:559
+      - ref: backend/app/schemas/agent_trigger.py:567
         shows: "TriggerCreate defaults runs_as_creator to true."
-      - ref: backend/app/core/permissions.py:687
+      - ref: backend/app/core/permissions.py:797
         shows: "A key without personal:consent does not act in person."
-      - ref: backend/app/services/agent_trigger.py:1054
+      - ref: backend/app/services/agent_trigger.py:1062
         shows: "create refuses the defaulted runs_as_creator with AuthorizationError."
   - id: M-RTN-042
     principal: P-MEMBER
@@ -943,7 +943,7 @@ entries:
         shows: "The routine's person is rebuilt with member_context, None without an active membership."
       - ref: "backend/app/services/routine_delivery.py:256"
         shows: "The task projection runs only for a context that holds tables:create at any scope."
-      - ref: "backend/app/core/permissions.py:434"
+      - ref: "backend/app/core/permissions.py:474"
         shows: "A Member holds tables:create at scope ALL, so the finding is also projected as a task (task_id in the finding payload)."
   - id: M-RTN-043
     principal: P-OPERATOR
@@ -964,7 +964,7 @@ entries:
         shows: "The routine's person is rebuilt with member_context, None without an active membership."
       - ref: "backend/app/services/routine_delivery.py:256"
         shows: "The task projection runs only for a context that holds tables:create at any scope."
-      - ref: "backend/app/core/permissions.py:391"
+      - ref: "backend/app/core/permissions.py:430"
         shows: "The Operator role's block (391-420) holds no tables:create, so the task projection is skipped without an error."
   - id: M-RTN-044
     principal: P-APP-ADMIN-MEMBER
@@ -986,7 +986,7 @@ entries:
         shows: "The routine's person is rebuilt with member_context, None without an active membership."
       - ref: "backend/app/services/routine_delivery.py:256"
         shows: "The task projection runs only for a context that holds tables:create at any scope."
-      - ref: "backend/app/services/access.py:343"
+      - ref: "backend/app/services/access.py:352"
         shows: "member_context reads the active membership and carries is_app_admin from the user row."
       - ref: "backend/app/services/authz/policies.py:15"
         shows: "An app admin holds every permission at scope ALL whatever the role, so a Viewer app admin gets the task a Viewer cannot."
@@ -1009,7 +1009,7 @@ entries:
         shows: "The routine's person is rebuilt with member_context, None without an active membership."
       - ref: "backend/app/services/routine_delivery.py:256"
         shows: "The task projection runs only for a context that holds tables:create at any scope."
-      - ref: "backend/app/services/access.py:345"
+      - ref: "backend/app/services/access.py:354"
         shows: "member_context returns None without an active membership, so no task is projected; the Inbox case is still written."
   - id: M-RTN-046
     principal: P-MEMBER
@@ -1025,11 +1025,11 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: "backend/app/services/virtual_tables/table_views.py:413"
+      - ref: "backend/app/services/virtual_tables/table_views.py:732"
         shows: "delete_view asks _changeable_view, which answers _manageable_view for an ordinary view."
-      - ref: "backend/app/services/virtual_tables/table_views.py:517"
+      - ref: "backend/app/services/virtual_tables/table_views.py:864"
         shows: "_manageable_view answers _view_not_found when _may_manage is false."
-      - ref: "backend/app/services/virtual_tables/table_views.py:131"
+      - ref: "backend/app/services/virtual_tables/table_views.py:156"
         shows: "The owner passes _may_manage."
   - id: M-RTN-047
     principal: P-BUILDER
@@ -1046,13 +1046,13 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: "backend/app/services/virtual_tables/table_views.py:413"
+      - ref: "backend/app/services/virtual_tables/table_views.py:732"
         shows: "delete_view asks _changeable_view, which answers _manageable_view for an ordinary view."
-      - ref: "backend/app/services/virtual_tables/table_views.py:517"
+      - ref: "backend/app/services/virtual_tables/table_views.py:864"
         shows: "_manageable_view answers _view_not_found when _may_manage is false."
-      - ref: "backend/app/services/virtual_tables/table_views.py:131"
+      - ref: "backend/app/services/virtual_tables/table_views.py:156"
         shows: "A Builder is not the owner and holds tables:edit at scope SHARED, not ALL, so _may_manage is false."
-      - ref: "backend/app/core/permissions.py:349"
+      - ref: "backend/app/core/permissions.py:379"
         shows: "The Builder's tables:edit scope is SHARED."
   - id: M-RTN-048
     principal: P-ADMIN
@@ -1068,13 +1068,13 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: "backend/app/services/virtual_tables/table_views.py:413"
+      - ref: "backend/app/services/virtual_tables/table_views.py:732"
         shows: "delete_view asks _changeable_view, which answers _manageable_view for an ordinary view."
-      - ref: "backend/app/services/virtual_tables/table_views.py:517"
+      - ref: "backend/app/services/virtual_tables/table_views.py:864"
         shows: "_manageable_view answers _view_not_found when _may_manage is false."
-      - ref: "backend/app/services/virtual_tables/table_views.py:131"
+      - ref: "backend/app/services/virtual_tables/table_views.py:156"
         shows: "An Admin holds tables:edit at scope ALL, so _may_manage is true without owning the view."
-      - ref: "backend/app/core/permissions.py:317"
+      - ref: "backend/app/core/permissions.py:347"
         shows: "The Admin's tables:edit scope is ALL."
   - id: M-RTN-049
     principal: P-APP-ADMIN-MEMBER
@@ -1090,13 +1090,13 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: "backend/app/services/virtual_tables/table_views.py:413"
+      - ref: "backend/app/services/virtual_tables/table_views.py:732"
         shows: "delete_view asks _changeable_view, which answers _manageable_view for an ordinary view."
-      - ref: "backend/app/services/virtual_tables/table_views.py:517"
+      - ref: "backend/app/services/virtual_tables/table_views.py:864"
         shows: "_manageable_view answers _view_not_found when _may_manage is false."
       - ref: "backend/app/services/authz/policies.py:15"
         shows: "An app admin holds tables:edit at scope ALL whatever the role, so _may_manage is true."
-      - ref: "backend/app/services/virtual_tables/table_views.py:412"
+      - ref: "backend/app/services/virtual_tables/table_views.py:731"
         shows: "delete_view needs only tables:view on the table, which a Viewer holds."
   - id: M-RTN-050
     principal: P-MEMBER
@@ -1112,11 +1112,11 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: "backend/app/services/virtual_tables/table_views.py:308"
+      - ref: "backend/app/services/virtual_tables/table_views.py:619"
         shows: "get_view asks _visible_view after loading the table."
-      - ref: "backend/app/services/virtual_tables/table_views.py:471"
+      - ref: "backend/app/services/virtual_tables/table_views.py:818"
         shows: "_visible_view answers _view_not_found when _visible_to is false."
-      - ref: "backend/app/services/virtual_tables/table_views.py:523"
+      - ref: "backend/app/services/virtual_tables/table_views.py:870"
         shows: "_visible_to reads only visibility and ownership; no role, scope or app admin flag."
   - id: M-RTN-051
     principal: P-ADMIN
@@ -1133,11 +1133,11 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: "backend/app/services/virtual_tables/table_views.py:308"
+      - ref: "backend/app/services/virtual_tables/table_views.py:619"
         shows: "get_view asks _visible_view after loading the table."
-      - ref: "backend/app/services/virtual_tables/table_views.py:471"
+      - ref: "backend/app/services/virtual_tables/table_views.py:818"
         shows: "_visible_view answers _view_not_found when _visible_to is false."
-      - ref: "backend/app/services/virtual_tables/table_views.py:523"
+      - ref: "backend/app/services/virtual_tables/table_views.py:870"
         shows: "_visible_to reads only visibility and ownership; no role, scope or app admin flag."
   - id: M-RTN-052
     principal: P-APP-ADMIN-MEMBER
@@ -1154,11 +1154,11 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: "backend/app/services/virtual_tables/table_views.py:308"
+      - ref: "backend/app/services/virtual_tables/table_views.py:619"
         shows: "get_view asks _visible_view after loading the table."
-      - ref: "backend/app/services/virtual_tables/table_views.py:471"
+      - ref: "backend/app/services/virtual_tables/table_views.py:818"
         shows: "_visible_view answers _view_not_found when _visible_to is false."
-      - ref: "backend/app/services/virtual_tables/table_views.py:523"
+      - ref: "backend/app/services/virtual_tables/table_views.py:870"
         shows: "_visible_to reads only visibility and ownership; no role, scope or app admin flag."
       - ref: "backend/app/services/authz/policies.py:15"
         shows: "The app admin flag gives every permission, which _visible_to never reads."
@@ -1177,11 +1177,11 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: "backend/app/services/virtual_tables/table_views.py:308"
+      - ref: "backend/app/services/virtual_tables/table_views.py:619"
         shows: "get_view asks _visible_view after loading the table."
-      - ref: "backend/app/services/virtual_tables/table_views.py:471"
+      - ref: "backend/app/services/virtual_tables/table_views.py:818"
         shows: "_visible_view answers _view_not_found when _visible_to is false."
-      - ref: "backend/app/services/virtual_tables/table_views.py:523"
+      - ref: "backend/app/services/virtual_tables/table_views.py:870"
         shows: "_visible_to reads only visibility and ownership; no role, scope or app admin flag."
   - id: M-RTN-054
     principal: P-ADMIN
@@ -1199,13 +1199,13 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: "backend/app/services/virtual_tables/table_views.py:413"
+      - ref: "backend/app/services/virtual_tables/table_views.py:732"
         shows: "delete_view asks _changeable_view, which answers _manageable_view for an ordinary view."
-      - ref: "backend/app/services/virtual_tables/table_views.py:517"
+      - ref: "backend/app/services/virtual_tables/table_views.py:864"
         shows: "_manageable_view answers _view_not_found when _may_manage is false."
-      - ref: "backend/app/services/virtual_tables/table_views.py:131"
+      - ref: "backend/app/services/virtual_tables/table_views.py:156"
         shows: "_may_manage lets an ALL-scope caller delete a view they cannot read."
-      - ref: "backend/app/services/virtual_tables/table_views.py:506"
+      - ref: "backend/app/services/virtual_tables/table_views.py:853"
         shows: "The docstring says management deliberately bypasses visibility for an ALL-scope caller."
   - id: M-RTN-055
     principal: P-ADMIN
@@ -1223,9 +1223,9 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: "backend/app/services/virtual_tables/table_views.py:343"
+      - ref: "backend/app/services/virtual_tables/table_views.py:654"
         shows: "update_view first passes _changeable_view, which _may_manage admits for an ALL-scope caller."
-      - ref: "backend/app/services/virtual_tables/table_views.py:344"
+      - ref: "backend/app/services/virtual_tables/table_views.py:655"
         shows: "It then refuses with _view_not_found because _visible_to is false for a private view of someone else."
   - id: M-RTN-056
     principal: P-ROUTINE-CREATOR
@@ -1243,15 +1243,15 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: "backend/app/services/routine_authority.py:413"
+      - ref: "backend/app/services/routine_authority.py:433"
         shows: "check_in re-reads the routine, then the actor."
-      - ref: "backend/app/services/routine_authority.py:480"
+      - ref: "backend/app/services/routine_authority.py:502"
         shows: "Deactivation does not pause the routine, so _require_trigger passes."
-      - ref: "backend/app/services/routine_authority.py:551"
+      - ref: "backend/app/services/routine_authority.py:573"
         shows: "_actor_in reads the membership with member_repo.get_active."
-      - ref: "backend/app/repositories/member.py:94"
+      - ref: "backend/app/repositories/member.py:98"
         shows: "get_active joins only active user accounts, so a deactivated account has no membership."
-      - ref: "backend/app/services/routine_authority.py:554"
+      - ref: "backend/app/services/routine_authority.py:576"
         shows: "_actor_in refuses when there is no active member (the test asserts the refusal came from here)."
   - id: M-RTN-057
     principal: P-APP-ADMIN-BUILDER
@@ -1301,7 +1301,7 @@ entries:
         shows: "allow_holds rebuilds the person from member.role with no is_app_admin."
       - ref: backend/app/services/routine_access.py:366
         shows: "Without approvals:decide on that context the allow is not honoured."
-      - ref: backend/app/services/routine_authority.py:633
+      - ref: backend/app/services/routine_authority.py:655
         shows: "action_policy answers ask (no consented_by) when allow_holds is false."
       - ref: backend/app/services/routine_access.py:352
         shows: "The review accepted the allow at the console on the app admin's own permissions."
@@ -1324,7 +1324,7 @@ entries:
         shows: "allow_blocked refuses a caller without approvals:decide."
       - ref: backend/app/services/routine_access.py:634
         shows: "replace raises AuthorizationError for an allow on an effectful tool when allow_blocked refuses."
-      - ref: backend/app/core/permissions.py:336
+      - ref: backend/app/core/permissions.py:366
         shows: "The Builder role holds no approvals:decide."
   - id: M-RTN-060
     principal: P-OPERATOR
@@ -1343,9 +1343,9 @@ entries:
     evidence:
       - ref: backend/app/services/routine_access.py:366
         shows: "The Operator role holds approvals:decide, so allow_holds is true."
-      - ref: backend/app/services/routine_authority.py:633
+      - ref: backend/app/services/routine_authority.py:655
         shows: "allow_holds true and the outcome consent fall through to the waiver."
-      - ref: backend/app/services/routine_authority.py:637
+      - ref: backend/app/services/routine_authority.py:659
         shows: "The decision carries consented_by: the call is waived."
   - id: M-RTN-061
     principal: P-KEY-CONSENT
@@ -1366,9 +1366,9 @@ entries:
     evidence:
       - ref: backend/app/services/routine_access.py:382
         shows: "The access review needs only acts_in_person."
-      - ref: backend/app/core/permissions.py:686
+      - ref: backend/app/core/permissions.py:796
         shows: "acts_in_person admits a key issued for personal:consent."
-      - ref: backend/app/services/agent_trigger.py:1925
+      - ref: backend/app/services/agent_trigger.py:1933
         shows: "access hands the owned routine to RoutineAccessService.review."
   - id: M-RTN-063
     principal: P-KEY-FULL
@@ -1388,9 +1388,9 @@ entries:
     evidence:
       - ref: backend/app/services/routine_access.py:382
         shows: "The access review needs acts_in_person."
-      - ref: backend/app/core/permissions.py:707
+      - ref: backend/app/core/permissions.py:817
         shows: "A key acts in person only when it holds personal:consent."
-      - ref: backend/app/services/api_key.py:169
+      - ref: backend/app/services/api_key.py:171
         shows: "The full_access preset holds every grantable permission but personal consent."
   - id: M-RTN-064
     principal: P-ROUTINE-CREATOR
@@ -1408,9 +1408,9 @@ entries:
     verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/routine_authority.py:477
+      - ref: backend/app/services/routine_authority.py:499
         shows: "The review's scope_hash no longer equals source_scope(trigger)."
-      - ref: backend/app/services/routine_authority.py:484
+      - ref: backend/app/services/routine_authority.py:506
         shows: "The mismatch raises RoutineSourcesRequired."
   - id: M-RTN-065
     principal: P-ROUTINE-CREATOR
@@ -1428,9 +1428,9 @@ entries:
     verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/routine_authority.py:477
+      - ref: backend/app/services/routine_authority.py:499
         shows: "The interval is no field of source_scope."
-      - ref: backend/app/services/routine_authority.py:481
+      - ref: backend/app/services/routine_authority.py:503
         shows: "Nor of routine_intent: the comparison still holds."
   - id: M-RTN-066
     principal: P-ROUTINE-CREATOR
@@ -1448,9 +1448,9 @@ entries:
     verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/routine_authority.py:481
+      - ref: backend/app/services/routine_authority.py:503
         shows: "The review's intent_hash no longer equals routine_intent(trigger)."
-      - ref: backend/app/services/routine_authority.py:484
+      - ref: backend/app/services/routine_authority.py:506
         shows: "The mismatch raises RoutineSourcesRequired."
   - id: M-RTN-067
     principal: P-ROUTINE-CREATOR
@@ -1468,7 +1468,7 @@ entries:
     verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/routine_authority.py:480
+      - ref: backend/app/services/routine_authority.py:502
         shows: "A review with no intent_hash skips the intent comparison."
   - id: M-RTN-068
     principal: P-ROUTINE-CREATOR
@@ -1486,9 +1486,9 @@ entries:
     verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/routine_authority.py:478
+      - ref: backend/app/services/routine_authority.py:500
         shows: "The review's consented_by must be the routine's creator."
-      - ref: backend/app/services/routine_authority.py:484
+      - ref: backend/app/services/routine_authority.py:506
         shows: "The mismatch raises RoutineSourcesRequired."
   - id: M-RTN-069
     principal: P-ROUTINE-CREATOR
@@ -1606,9 +1606,9 @@ entries:
     verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_trigger.py:1627
+      - ref: backend/app/services/agent_trigger.py:1635
         shows: "A source other than the current one starts the reset."
-      - ref: backend/app/services/agent_trigger.py:1629
+      - ref: backend/app/services/agent_trigger.py:1637
         shows: "The routine is paused."
-      - ref: backend/app/services/agent_trigger.py:1632
+      - ref: backend/app/services/agent_trigger.py:1640
         shows: "The saved review is replaced by a pending one that keeps off and ask only."
