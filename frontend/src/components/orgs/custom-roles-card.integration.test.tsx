@@ -62,7 +62,7 @@ const ME: MyPermissions = {
   ],
 };
 
-function mount(manages = true) {
+function mount(manages = true, currentRoleId?: string) {
   vi.mocked(apiClient.get).mockImplementation((url: string) =>
     url.startsWith("/me/permissions")
       ? Promise.resolve(ME)
@@ -74,7 +74,7 @@ function mount(manages = true) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  render(<CustomRolesCard catalog={catalog(manages)} />, { wrapper });
+  render(<CustomRolesCard catalog={catalog(manages)} currentRoleId={currentRoleId} />, { wrapper });
 }
 
 describe("the organization's custom roles", () => {
@@ -87,10 +87,47 @@ describe("the organization's custom roles", () => {
   });
 
   it("offers no controls to somebody who may not manage roles", () => {
-    mount(false);
+    mount(false, AUDITOR.custom_role_id);
+    expect(screen.getByText("You")).toBeVisible();
     expect(screen.queryByRole("button", { name: "New role" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Edit Auditor" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete Auditor" })).toBeNull();
+  });
+
+  it("rejects a whitespace-only name even when the form is submitted directly", async () => {
+    mount();
+    await userEvent.click(screen.getByRole("button", { name: "New role" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const name = dialog.getByLabelText<HTMLInputElement>("Name");
+    await userEvent.type(name, "  ");
+    expect(dialog.getByRole("button", { name: "Create role" })).toBeDisabled();
+    if (!name.form) throw new Error("Missing role form");
+    name.form.requestSubmit();
+    expect(apiClient.post).not.toHaveBeenCalled();
+    expect(name).toHaveValue("  ");
+  });
+
+  it("uses the API ID to preview a permission the console cannot name yet", async () => {
+    const next = catalog(true);
+    next.all_permissions.push("reports:export");
+    const me: MyPermissions = {
+      ...ME,
+      permissions: [...ME.permissions, { permission: "reports:export", scope: "all" }],
+    };
+    vi.mocked(apiClient.get).mockResolvedValue(me);
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <CustomRolesCard catalog={next} />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Edit Auditor" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const select = dialog.getByLabelText("Scope for reports:export");
+    await waitFor(() => expect(select).toBeEnabled());
+    await userEvent.click(select);
+    await userEvent.click(screen.getByRole("option", { name: "Allowed" }));
+    expect(dialog.getByRole("status")).toHaveTextContent("They gain: reports:export");
   });
 
   it("defines a role from what the caller holds, never wider and never role administration", async () => {
