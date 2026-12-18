@@ -6905,6 +6905,8 @@ class AgentRunnerService:
                 agent_workspace_id=workspace.row_id,
                 workspace=workspace.workspace,
                 created_by_id=run_person,
+                # The run may still select a project and move execution there.
+                execution=project_workspace,
             )
         hand_off: CallWorker | None = None
         may_see_hidden_calls = approval_mode is not ApprovalMode.ASK_ALL or (

@@ -9,8 +9,11 @@ dev server to answer must not hold a database connection.
 
 import json
 from datetime import timedelta
+from typing import Literal, Protocol
+from urllib.parse import quote
 from uuid import UUID
 
+import anyio
 from pydantic_ai.workspaces import Workspace
 from sqlalchemy.exc import IntegrityError
 
@@ -24,6 +27,15 @@ from app.services.sandbox_preview.service import READY_WAIT_SECONDS, SandboxPrev
 
 _MAX_PATH = 2048
 _MAX_TITLE = 200
+# Characters a URL path, query or fragment may carry as they are; anything else,
+# a non-ASCII character included, is percent-encoded so the address is ASCII.
+_URL_SAFE = "/?#[]@!$&'()*+,;=:%~"
+
+
+class ExecutionTarget(Protocol):
+    """Where the run's commands execute: its own container, or a project's."""
+
+    execution_target: Literal["agent", "project"]
 
 
 def clean_path(path: str) -> str | None:
@@ -38,7 +50,7 @@ def clean_path(path: str) -> str | None:
         or any(char.isspace() or ord(char) < 32 for char in path)
     ):
         return None
-    return path
+    return quote(path, safe=_URL_SAFE)
 
 
 def _message(preview: SandboxPreviewRead) -> str:
@@ -67,12 +79,20 @@ class RunSandboxPreview:
         agent_workspace_id: UUID,
         workspace: Workspace,
         created_by_id: UUID | None,
+        execution: ExecutionTarget | None = None,
     ) -> None:
         self.ctx = ctx
         self.conversation_id = conversation_id
         self.agent_workspace_id = agent_workspace_id
         self.workspace = workspace
         self.created_by_id = created_by_id
+        self.execution = execution
+        # sandboxd keeps one registration per session, so two calls the model
+        # makes in parallel would replace each other's registration between
+        # their `prepare` and `record`; one at a time keeps the row and sandboxd
+        # agreeing. A conversation takes one turn at a time, so one run's lock is
+        # enough.
+        self._one_at_a_time = anyio.Lock()
 
     async def open_preview(self, port: int, *, path: str, title: str | None) -> str:
         if not 1 <= port <= 65535:
@@ -81,6 +101,16 @@ class RunSandboxPreview:
         if cleaned is None:
             return "The path must be a path on the app itself, such as / or /dashboard."
         name = (title or "").strip()[:_MAX_TITLE] or f"App on port {port}"
+        if self.execution is not None and self.execution.execution_target == "project":
+            return (
+                "Commands run in the project's container now, and a preview shows only "
+                "this conversation's own container. Choose agent execution, start the "
+                "server there, then call open_preview."
+            )
+        async with self._one_at_a_time:
+            return await self._open(port, cleaned, name)
+
+    async def _open(self, port: int, cleaned: str, name: str) -> str:
         try:
             ref = self.workspace.ref
             async with get_db_context() as db:

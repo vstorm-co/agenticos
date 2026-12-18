@@ -10,6 +10,12 @@ A dev server's first load is hundreds of module requests, so a positive answer
 is reused for a few seconds per cookie; a WebSocket is rechecked on an interval
 and closed when the answer changes.
 
+A path with a `.` or `..` segment is refused before anything is relayed: the
+upstream address is the sandboxd preview route with the browser's path appended,
+and an HTTP client resolves dot segments, which would climb out of that route
+into the rest of sandboxd's API. The maintenance switch closes preview hosts
+too.
+
 Before forwarding, the proxy drops `Cookie`, `Authorization`, hop-by-hop and
 `X-Sandbox-*` headers. On the way back it drops cookies scoped beyond the
 preview's own host or named like its own, and refuses redirects to other sites.
@@ -22,7 +28,7 @@ from contextlib import suppress
 from datetime import UTC, datetime
 from time import monotonic
 from typing import Literal
-from urllib.parse import parse_qs, urlsplit, urlunsplit
+from urllib.parse import parse_qs, unquote, urlsplit, urlunsplit
 from uuid import UUID
 
 import anyio
@@ -33,6 +39,7 @@ from websockets.exceptions import ConnectionClosed, InvalidHandshake, InvalidURI
 
 from app.core.config import settings
 from app.core.exceptions import AppException
+from app.core.maintenance import in_maintenance
 from app.core.security import (
     SandboxPreviewClaim,
     create_sandbox_preview_token,
@@ -106,6 +113,24 @@ def _cookie(scope: Scope) -> str | None:
     return None
 
 
+def _climbs(scope: Scope) -> bool:
+    """Whether the path has a dot segment, as sent or once percent-decoded."""
+    raw = (scope.get("raw_path") or scope["path"].encode()).decode("latin-1")
+    decoded = unquote(raw).replace("\\", "/")
+    return any(segment in (".", "..") for segment in (*raw.split("/"), *decoded.split("/")))
+
+
+async def _closed_for_maintenance() -> bool:
+    try:
+        closed = await in_maintenance()
+    except Exception:
+        # As `MaintenanceModeMiddleware`: a switch that cannot be read does not
+        # close anything.
+        logger.exception("maintenance_check_failed")
+        return False
+    return closed
+
+
 def _console_origin() -> str:
     url = urlsplit(settings.FRONTEND_URL)
     return f"{url.scheme}://{url.netloc}"
@@ -144,6 +169,8 @@ async def _page(send: Send, status: int, message: str) -> None:
 
 def _location(value: str, own_origin: str) -> str | None:
     """A redirect kept on the preview's host, or `None` for one that leaves it."""
+    # Browsers read a backslash in a URL as a slash, so `/\evil.example` leaves.
+    value = value.replace("\\", "/")
     parts = urlsplit(value)
     if not parts.scheme and not parts.netloc:
         return value
@@ -154,8 +181,11 @@ def _location(value: str, own_origin: str) -> str | None:
 
 def _response_headers(response: httpx.Response, own_origin: str) -> list[tuple[bytes, bytes]] | str:
     headers: list[tuple[bytes, bytes]] = [_frame_ancestors()]
-    for key, value in response.headers.multi_items():
-        name = key.lower()
+    # The raw bytes: a decoded value may hold characters Latin-1 cannot encode
+    # again, and latin-1 round-trips any byte the app sent.
+    for raw_name, raw_value in response.headers.raw:
+        name = raw_name.decode("latin-1").lower()
+        value = raw_value.decode("latin-1")
         if name in _HOP_BY_HOP or name.startswith("x-sandbox-"):
             continue
         if name == "set-cookie" and (
@@ -165,7 +195,8 @@ def _response_headers(response: httpx.Response, own_origin: str) -> list[tuple[b
         if name == "location":
             kept = _location(value, own_origin)
             if kept is None:
-                return f"The app tried to send you to another site ({urlsplit(value).netloc})."
+                site = urlsplit(value.replace("\\", "/")).netloc
+                return f"The app tried to send you to another site ({site})."
             value = kept
         headers.append((name.encode("latin-1"), value.encode("latin-1")))
     return headers
@@ -182,12 +213,32 @@ class SandboxPreviewProxy:
         if scope["type"] in ("http", "websocket"):
             preview_id = preview_id_from_host(_header(scope, b"host") or "")
             if preview_id is not None:
+                if await _closed_for_maintenance():
+                    await self._refuse(
+                        scope, receive, send, 503, "This deployment is under maintenance."
+                    )
+                    return
+                if _climbs(scope):
+                    await self._refuse(
+                        scope, receive, send, 400, "This preview address is not allowed."
+                    )
+                    return
                 if scope["type"] == "http":
                     await self._http(scope, receive, send, preview_id)
                 else:
                     await self._websocket(scope, receive, send, preview_id)
                 return
         await self.app(scope, receive, send)
+
+    @staticmethod
+    async def _refuse(
+        scope: Scope, receive: Receive, send: Send, status: int, message: str
+    ) -> None:
+        if scope["type"] == "http":
+            await _page(send, status, message)
+            return
+        if (await receive())["type"] == "websocket.connect":
+            await send({"type": "websocket.close", "code": 1013 if status == 503 else 4400})
 
     async def _authorize(
         self, token: str, kind: Literal["entry", "session"], preview_id: UUID, *, fresh: bool

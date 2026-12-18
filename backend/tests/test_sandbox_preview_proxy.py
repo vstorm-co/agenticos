@@ -17,9 +17,11 @@ from uuid import UUID, uuid4
 import anyio
 import httpx
 import pytest
+from starlette.types import Message
 from websockets.asyncio.server import ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
+from app.core import maintenance
 from app.core.config import settings
 from app.core.exceptions import ConflictError
 from app.core.security import (
@@ -41,6 +43,7 @@ SITE = "https://preview.example.net"
 def preview_site(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "SANDBOX_PREVIEW_BASE_URL", SITE)
     monkeypatch.setattr(settings, "FRONTEND_URL", "https://app.example.com/")
+    monkeypatch.setattr(maintenance, "_verdict", AsyncMock(return_value=(False, None)))
 
 
 def _claim(preview_id: UUID) -> SandboxPreviewClaim:
@@ -204,7 +207,122 @@ class TestEntry:
         assert response.status_code == 403 and "This preview was closed." in response.text
 
 
+async def _asgi(
+    scope_type: Literal["http", "websocket"], preview_id: UUID, raw_path: bytes
+) -> list[dict[str, Any]]:
+    """One request with its path exactly as a client sent it; httpx would resolve dots."""
+    sent: list[dict[str, Any]] = []
+    messages = iter(
+        [{"type": "http.request", "body": b""}]
+        if scope_type == "http"
+        else [{"type": "websocket.connect"}]
+    )
+    scope = {
+        "type": scope_type,
+        "method": "GET",
+        "path": raw_path.decode("latin-1"),
+        "raw_path": raw_path,
+        "query_string": b"",
+        "headers": [
+            (b"host", f"{preview_id.hex}.preview.example.net".encode()),
+            (b"cookie", f"{COOKIE}={_token(preview_id)}".encode()),
+        ],
+    }
+
+    async def receive() -> Message:
+        return next(messages)
+
+    async def send(message: Message) -> None:
+        sent.append(dict(message))
+
+    await SandboxPreviewProxy(AsyncMock())(scope, receive, send)
+    return sent
+
+
+class TestGuards:
+    @pytest.mark.parametrize(
+        "raw_path",
+        [
+            b"/a/../../../../../sessions/other/exec",
+            b"/%2e%2e/%2E%2E/sessions/other/exec",
+            b"/..%2f..%2fsessions",
+            b"/a/..%5c..%5cx",
+            b"/./x",
+        ],
+    )
+    async def test_a_path_that_climbs_is_refused(
+        self, access: Access, sandboxd, raw_path: bytes
+    ) -> None:
+        # The relay appends the path to sandboxd's preview route, and httpx
+        # resolves `..`: a climbing path would reach the rest of sandboxd's API
+        # with the connection's token.
+        seen = sandboxd(lambda _: _answer(200))
+        sent = await _asgi("http", uuid4(), raw_path)
+        assert sent[0]["status"] == 400 and b"not allowed" in sent[1]["body"]
+        assert seen == [] and access.calls == 0
+
+    async def test_a_socket_that_climbs_is_refused(self, access: Access) -> None:
+        sent = await _asgi("websocket", uuid4(), b"/../../sessions/other/ws")
+        assert sent == [{"type": "websocket.close", "code": 4400}]
+        assert access.calls == 0
+
+    async def test_dots_inside_a_name_are_relayed(self, access: Access, sandboxd) -> None:
+        seen = sandboxd(lambda _: _answer(200))
+        sent = await _asgi("http", uuid4(), b"/node_modules/.vite/deps/app..js")
+        assert sent[0]["status"] == 200
+        assert seen[0].url.raw_path == (
+            b"/sessions/sess/previews/reg/http/node_modules/.vite/deps/app..js"
+        )
+
+    async def test_maintenance_closes_preview_hosts(self, access: Access, monkeypatch) -> None:
+        monkeypatch.setattr(maintenance, "_verdict", AsyncMock(return_value=(True, None)))
+        sent = await _asgi("http", uuid4(), b"/")
+        assert sent[0]["status"] == 503 and b"maintenance" in sent[1]["body"]
+        assert await _asgi("websocket", uuid4(), b"/") == [
+            {"type": "websocket.close", "code": 1013}
+        ]
+        assert access.calls == 0
+
+    async def test_an_unreadable_switch_closes_nothing(
+        self, access: Access, sandboxd, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(maintenance, "_verdict", AsyncMock(side_effect=RuntimeError("redis")))
+        sandboxd(lambda _: _answer(200))
+        assert (await _asgi("http", uuid4(), b"/"))[0]["status"] == 200
+
+    async def test_a_websocket_that_leaves_before_connecting_gets_nothing(
+        self, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(maintenance, "_verdict", AsyncMock(return_value=(True, None)))
+        sent: list[dict[str, Any]] = []
+
+        async def receive() -> Message:
+            return {"type": "websocket.disconnect"}
+
+        async def send(message: Message) -> None:
+            sent.append(dict(message))
+
+        scope = {
+            "type": "websocket",
+            "path": "/",
+            "raw_path": b"/",
+            "query_string": b"",
+            "headers": [(b"host", f"{uuid4().hex}.preview.example.net".encode())],
+        }
+        await SandboxPreviewProxy(AsyncMock())(scope, receive, send)
+        assert sent == []
+
+
 class TestRelay:
+    async def test_a_header_the_app_sent_in_utf8_is_passed_on_unchanged(
+        self, access: Access, sandboxd
+    ) -> None:
+        disposition = 'attachment; filename="文档.txt"'.encode()
+        sandboxd(lambda _: _answer(200, headers=[(b"content-disposition", disposition)]))
+        sent = await _asgi("http", uuid4(), b"/download")
+        assert sent[0]["status"] == 200
+        assert (b"content-disposition", disposition) in sent[0]["headers"]
+
     async def test_a_request_reaches_sandboxd_without_the_browsers_credentials(
         self, access: Access, sandboxd
     ) -> None:
@@ -317,8 +435,12 @@ class TestRelay:
             response = await browser.get("/", headers={"Cookie": f"{COOKIE}={_token(preview_id)}"})
         assert response.status_code == 302 and response.headers["location"] == kept
 
-    async def test_a_redirect_to_another_site_is_refused(self, access: Access, sandboxd) -> None:
-        sandboxd(lambda _: _answer(302, headers={"location": "https://evil.example/x"}))
+    @pytest.mark.parametrize("location", ["https://evil.example/x", "/\\evil.example/x"])
+    async def test_a_redirect_to_another_site_is_refused(
+        self, access: Access, sandboxd, location: str
+    ) -> None:
+        # A browser reads `/\\evil.example` as `//evil.example`.
+        sandboxd(lambda _: _answer(302, headers={"location": location}))
         preview_id = uuid4()
         async with _browser(preview_id) as browser:
             response = await browser.get("/", headers={"Cookie": f"{COOKIE}={_token(preview_id)}"})

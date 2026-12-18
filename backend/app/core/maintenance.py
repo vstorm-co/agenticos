@@ -151,6 +151,12 @@ async def _verdict() -> tuple[bool, str | None]:
     return closed, message
 
 
+async def in_maintenance() -> bool:
+    """Whether the switch closes the deployment now, for a surface outside this middleware."""
+    closed, _ = await _verdict()
+    return closed
+
+
 class MaintenanceModeMiddleware:
     """Refuse everything outside the allow-list while a window is open.
 

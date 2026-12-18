@@ -40,6 +40,7 @@ from app.schemas.sandbox_preview import (
 )
 from app.services.conversation import ConversationService
 from app.services.conversation_environment_policy import current_actor
+from app.services.impersonation import current_impersonation
 from app.services.mfa import deployment_requires_mfa, require_organization_session
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.services.sandbox_preview import remote
@@ -184,8 +185,8 @@ class SandboxPreviewService:
         sandboxd keeps one registration per session, so opening a preview replaces
         the last one; closing it here first keeps the rows saying the same.
 
-        The run's live session is written to the workspace row first when the row
-        does not have it yet: the proxy finds the container through the row, and a
+        The run's live session is written to the workspace row when the row does
+        not have it yet: the proxy finds the container through the row, and a
         run records the session it started only when it ends.
 
         Raises:
@@ -201,6 +202,32 @@ class SandboxPreviewService:
             conversation_id,
             live_session_id=live_session_id,
         )
+        connection = await SandboxConnectionService(self.db).resolve(
+            ctx, container.connection_id, ensure_default=False
+        )
+        if connection.kind != "docker":
+            raise PreviewsUnsupportedError(
+                message=(
+                    "Live previews need a sandboxd connection. This conversation's sandbox "
+                    f"runs on {connection.kind}, which cannot show one yet."
+                ),
+                details={"connection_id": str(connection.row.id)},
+            )
+        # sandboxd is called before anything is written: an UPDATE holds its row
+        # lock until this transaction commits, and a slow sandboxd must not hold
+        # the workspace row with it.
+        open_rows = await preview_repo.open_for_workspace(self.db, agent_workspace_id)
+        for row in open_rows:
+            await self._close_remote(connection, container.session_id, row)
+        now = datetime.now(UTC)
+        for row in open_rows:
+            await preview_repo.set_state(
+                self.db,
+                row,
+                state="closed",
+                reason="The agent opened another preview.",
+                closed_at=now,
+            )
         if container.session_id != container.recorded_session_id:
             published = await agent_workspace_repo.record_live_session(
                 self.db,
@@ -216,27 +243,6 @@ class SandboxPreviewService:
                     message="The sandbox container changed while the preview opened. Call open_preview again.",
                     details={"conversation_id": str(conversation_id)},
                 )
-        connection = await SandboxConnectionService(self.db).resolve(
-            ctx, container.connection_id, ensure_default=False
-        )
-        if connection.kind != "docker":
-            raise PreviewsUnsupportedError(
-                message=(
-                    "Live previews need a sandboxd connection. This conversation's sandbox "
-                    f"runs on {connection.kind}, which cannot show one yet."
-                ),
-                details={"connection_id": str(connection.row.id)},
-            )
-        now = datetime.now(UTC)
-        for row in await preview_repo.open_for_workspace(self.db, agent_workspace_id):
-            await self._close_remote(connection, container.session_id, row)
-            await preview_repo.set_state(
-                self.db,
-                row,
-                state="closed",
-                reason="The agent opened another preview.",
-                closed_at=now,
-            )
         return PreviewTarget(
             connection=connection,
             agent_workspace_id=agent_workspace_id,
@@ -296,10 +302,19 @@ class SandboxPreviewService:
         here, with its reason, rather than as a blank frame.
 
         Raises:
+            AuthorizationError: The request acts as another member (impersonation).
             NotFoundError: No such conversation or preview for this person.
             ConflictError: The preview is closed, expired, stopped or failed.
         """
         user_id = self._person(ctx)
+        impersonation = current_impersonation()
+        if impersonation is not None:
+            # The preview host checks an ordinary sign-in on every request, and an
+            # administrator acting as someone is not one.
+            raise AuthorizationError(
+                message="A live preview opens under your own sign-in, not while acting as another member.",
+                details={"preview_id": str(preview_id)},
+            )
         await self._conversation(ctx, conversation_id)
         row = await self._row(ctx, conversation_id, preview_id)
         state, reason = effective_state(row, datetime.now(UTC))
@@ -387,7 +402,10 @@ class SandboxPreviewService:
         """
         ctx = await current_actor(self.db, claim.organization_id, claim.user_id)
         if not claim.mfa_verified and await deployment_requires_mfa(self.db):
-            raise AuthenticationError(message="Two-step verification is required for access.")
+            raise AuthenticationError(
+                message="Two-step verification is required for access.",
+                details={"preview_id": str(claim.preview_id)},
+            )
         await require_organization_session(
             self.db, claim.organization_id, verified=claim.mfa_verified
         )
@@ -399,10 +417,15 @@ class SandboxPreviewService:
             self.db, claim.preview_id, organization_id=claim.organization_id
         )
         if row is None:
-            raise NotFoundError(message="This preview is gone.")
+            raise NotFoundError(
+                message="This preview is gone.", details={"preview_id": str(claim.preview_id)}
+            )
         state, reason = effective_state(row, datetime.now(UTC))
         if state in _ENDED:
-            raise ConflictError(message=reason or "This preview is closed.")
+            raise ConflictError(
+                message=reason or "This preview is closed.",
+                details={"preview_id": str(claim.preview_id), "state": state},
+            )
         await self._conversation(ctx, row.conversation_id)
         container = _usable_workspace(
             await agent_workspace_repo.get(
@@ -429,7 +452,10 @@ class SandboxPreviewService:
             or ctx.key_scopes is not None
             or ctx.subject_is_publisher_fallback
         ):
-            raise AuthorizationError(message="A live preview is opened by a signed-in person.")
+            raise AuthorizationError(
+                message="A live preview is opened by a signed-in person.",
+                details={"organization_id": str(ctx.organization_id)},
+            )
         return ctx.user_id
 
     async def _conversation(self, ctx: AuthContext, conversation_id: UUID) -> None:

@@ -12,6 +12,7 @@ from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
 
+import anyio
 import httpx
 import jwt
 import pytest
@@ -506,7 +507,30 @@ class TestPrepare:
                 agent_workspace_id=uuid4(),
                 live_session_id="sess-live",
             )
-        world.connections.resolve.assert_not_awaited()
+
+    async def test_sandboxd_is_called_before_any_row_is_written(self, world) -> None:
+        # An UPDATE holds its row lock until the transaction commits, so a slow
+        # sandboxd must not be waited on after the workspace row was written.
+        order: list[str] = []
+        conversation_id = uuid4()
+        workspace = _workspace(conversation_id, session_id="sess-old")
+        world.workspace.return_value = workspace
+        world.open_for_workspace.return_value = [_row()]
+        world.close.side_effect = lambda *_a, **_k: order.append("sandboxd")
+        world.set_state.side_effect = lambda _db, row, **changes: (
+            order.append("row"),
+            _apply(row, changes),
+        )[1]
+        world.record_live.side_effect = lambda *_a, **_k: order.append("workspace") or True
+
+        await SandboxPreviewService(MagicMock()).prepare(
+            _ctx(),
+            conversation_id=conversation_id,
+            agent_workspace_id=workspace.id,
+            live_session_id="sess-live",
+        )
+
+        assert order == ["sandboxd", "row", "workspace"]
 
     async def test_a_cloud_sandbox_cannot_preview_yet(self, world) -> None:
         conversation_id = uuid4()
@@ -603,6 +627,16 @@ class TestListAndRecord:
 
 
 class TestEntry:
+    async def test_an_impersonation_is_refused(self, world, monkeypatch) -> None:
+        # The proxy accepts only an ordinary sign-in, so the address would not open.
+        monkeypatch.setattr(service, "current_impersonation", lambda: object())
+        row = _row()
+        with pytest.raises(AuthorizationError, match="your own sign-in"):
+            await SandboxPreviewService(MagicMock()).entry(
+                _ctx(), row.conversation_id, row.id, session_id=uuid4(), mfa_verified=True
+            )
+        world.get.assert_not_awaited()
+
     async def test_a_running_preview_gets_a_one_minute_address(self, world) -> None:
         ctx = _ctx()
         row = _row()
@@ -779,7 +813,9 @@ def run(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     return state
 
 
-def _port(session_id: str | None = None) -> run_port.RunSandboxPreview:
+def _port(
+    session_id: str | None = None, execution: run_port.ExecutionTarget | None = None
+) -> run_port.RunSandboxPreview:
     ref = None if session_id is None else SimpleNamespace(id=session_id)
     return run_port.RunSandboxPreview(
         _ctx(),
@@ -787,6 +823,7 @@ def _port(session_id: str | None = None) -> run_port.RunSandboxPreview:
         agent_workspace_id=uuid4(),
         workspace=cast("Workspace", SimpleNamespace(ref=ref)),
         created_by_id=uuid4(),
+        execution=execution,
     )
 
 
@@ -801,6 +838,8 @@ class TestRunPort:
             ("", "/"),
             ("  dashboard ", "/dashboard"),
             ("/a?b=1#c", "/a?b=1#c"),
+            ("/a%20b?q=x%26y", "/a%20b?q=x%26y"),
+            ("/文档", "/%E6%96%87%E6%A1%A3"),
             ("//evil.example", None),
             ("/\\evil.example", None),
             ("/a b", None),
@@ -855,6 +894,43 @@ class TestRunPort:
     async def test_a_refusal_reaches_the_agent_as_a_sentence(self, run) -> None:
         run.register.side_effect = PreviewsUnsupportedError(message="Not on this service.")
         assert await _port().open_preview(5173, path="/", title=None) == "Not on this service."
+
+    async def test_project_execution_is_refused(self, run) -> None:
+        # The server would be running in the project's container, which this
+        # conversation's preview cannot reach.
+        project = SimpleNamespace(execution_target="project")
+        answer = await _port(execution=project).open_preview(5173, path="/", title=None)
+        assert "Choose agent execution" in answer
+        run.previews.prepare.assert_not_awaited()
+        run.previews.record.return_value = _read()
+        run.settle.return_value = RemotePreview(id="r", state="ready")
+        agent = SimpleNamespace(execution_target="agent")
+        assert "sandbox_preview" in await _port(execution=agent).open_preview(
+            5173, path="/", title=None
+        )
+
+    async def test_parallel_calls_open_one_at_a_time(self, run) -> None:
+        # sandboxd keeps one registration per session; overlapping calls would
+        # replace each other's registration between prepare and record.
+        inside = 0
+        overlapped = False
+
+        async def register(*_args: Any, **_kwargs: Any) -> RemotePreview:
+            nonlocal inside, overlapped
+            inside += 1
+            overlapped = overlapped or inside > 1
+            await anyio.sleep(0.01)
+            inside -= 1
+            return RemotePreview(id="r", state="ready")
+
+        run.register.side_effect = register
+        run.settle.return_value = RemotePreview(id="r", state="ready")
+        run.previews.record.return_value = _read()
+        port = _port()
+        async with anyio.create_task_group() as group:
+            group.start_soon(lambda: port.open_preview(5173, path="/", title=None))
+            group.start_soon(lambda: port.open_preview(3000, path="/", title=None))
+        assert run.register.await_count == 2 and not overlapped
 
     async def test_a_concurrent_open_is_retried_by_the_agent(self, run) -> None:
         run.settle.return_value = RemotePreview(id="r", state="ready")
