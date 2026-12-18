@@ -1257,7 +1257,9 @@
     "callsShown": "Visible dans le chat",
     "callsShownAll": "Tout",
     "callsShownArgs": "Nom et arguments, sans résultat",
-    "callsShownNone": "Rien"
+    "callsShownNone": "Rien",
+    "callsShownForTool": "Qui voit les appels de {tool}",
+    "callsShownNow": "Visible dans le chat : {shown}"
   },
   "auth": {
     "mfa": {
@@ -2543,6 +2545,10 @@
         "shareAndSend": "Partager et envoyer"
       },
       "more": "{count} de plus · tapez pour trouver"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {Le skill {name} n'est pas disponible : la version à laquelle cet agent est épinglé a été supprimée. L'agent répond sans lui.} fork_deleted {Le skill {name} n'est pas disponible : le fork que suit cet agent a été supprimé. L'agent répond sans lui.} other {Le skill {name} n'est pas disponible : il a été supprimé. L'agent répond sans lui.}}",
+      "unnamed": "{reason, select, version_deleted {Un skill de cet agent n'est pas disponible : sa version épinglée a été supprimée. L'agent répond sans lui.} fork_deleted {Un skill de cet agent n'est pas disponible : le fork qu'il suit a été supprimé. L'agent répond sans lui.} other {Un skill de cet agent n'est pas disponible : il a été supprimé. L'agent répond sans lui.}}"
     },
     "visuals": {
       "drawing": "Dessin…",
@@ -7219,6 +7225,10 @@
       "runTestDescription": "Un run de test du brouillon tel qu’il était au démarrage.",
       "runRealDescription": "Un run de la version publiée.",
       "cancelRun": "Annuler le run",
+      "activeRuns": "Runs actifs",
+      "noCancellableRunsOnPage": "Aucun run de cette page ne peut être annulé.",
+      "runAttemptsDraining": "Run annulé. Ces tentatives sont toujours en attente d’un résultat final.",
+      "runExternalWorkMayContinue": "Les tâches externes déjà démarrées peuvent continuer.",
       "runDuration": "Durée",
       "runCost": "Coût",
       "runBudget": "sur un budget de ${limit}",

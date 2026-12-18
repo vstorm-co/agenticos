@@ -1543,6 +1543,10 @@
       },
       "more": "Jeszcze {count} · wpisz, by znaleźć"
     },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {Skill {name} jest niedostępny: wersja, do której przypięto agenta, została usunięta. Agent odpowiada bez niego.} fork_deleted {Skill {name} jest niedostępny: fork, za którym podąża agent, został usunięty. Agent odpowiada bez niego.} other {Skill {name} jest niedostępny: został usunięty. Agent odpowiada bez niego.}}",
+      "unnamed": "{reason, select, version_deleted {Jeden ze skilli tego agenta jest niedostępny: przypięta wersja została usunięta. Agent odpowiada bez niego.} fork_deleted {Jeden ze skilli tego agenta jest niedostępny: fork, za którym podąża, został usunięty. Agent odpowiada bez niego.} other {Jeden ze skilli tego agenta jest niedostępny: został usunięty. Agent odpowiada bez niego.}}"
+    },
     "workspace": {
       "title": "Obszar roboczy",
       "visuals": "Wizualizacje",
@@ -5140,6 +5144,10 @@
       "runTestDescription": "Testowy run wersji roboczej takiej, jaka była w chwili startu.",
       "runRealDescription": "Run opublikowanej wersji.",
       "cancelRun": "Anuluj run",
+      "activeRuns": "Aktywne runy",
+      "noCancellableRunsOnPage": "Na tej stronie nie ma runów, które możesz anulować.",
+      "runAttemptsDraining": "Run anulowany. Te próby wykonania kroków nadal czekają na końcowy wynik.",
+      "runExternalWorkMayContinue": "Rozpoczęta już praca zewnętrzna może trwać dalej.",
       "runDuration": "Czas",
       "runCost": "Koszt",
       "runBudget": "z budżetu ${limit}",
@@ -12413,7 +12421,9 @@
     "callsShown": "Widoczne na czacie",
     "callsShownAll": "Wszystko",
     "callsShownArgs": "Nazwa i argumenty, bez wyniku",
-    "callsShownNone": "Nic"
+    "callsShownNone": "Nic",
+    "callsShownForTool": "Kto widzi wywołania: {tool}",
+    "callsShownNow": "Widoczne na czacie: {shown}"
   },
   "steps": {
     "skills-gallery": {

@@ -1265,7 +1265,9 @@
     "callsShown": "Visível no chat",
     "callsShownAll": "Tudo",
     "callsShownArgs": "Nome e argumentos, sem resultado",
-    "callsShownNone": "Nada"
+    "callsShownNone": "Nada",
+    "callsShownForTool": "Quem vê as chamadas de {tool}",
+    "callsShownNow": "Visível no chat: {shown}"
   },
   "auth": {
     "mfa": {
@@ -2595,6 +2597,10 @@
         "shareAndSend": "Partilhar e enviar"
       },
       "more": "Mais {count} · digite para encontrar"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {O skill {name} não está disponível: a versão fixada para este agent foi excluída. O agent responde sem ele.} fork_deleted {O skill {name} não está disponível: o fork que este agent segue foi excluído. O agent responde sem ele.} other {O skill {name} não está disponível: foi excluído. O agent responde sem ele.}}",
+      "unnamed": "{reason, select, version_deleted {Um skill deste agent não está disponível: a versão fixada foi excluída. O agent responde sem ele.} fork_deleted {Um skill deste agent não está disponível: o fork que ele segue foi excluído. O agent responde sem ele.} other {Um skill deste agent não está disponível: foi excluído. O agent responde sem ele.}}"
     },
     "visuals": {
       "drawing": "Desenhando…",
@@ -7447,6 +7453,10 @@
       "runTestDescription": "Uma execução de teste do rascunho como estava quando foi iniciada.",
       "runRealDescription": "Uma execução da versão publicada.",
       "cancelRun": "Cancelar execução",
+      "activeRuns": "Runs ativos",
+      "noCancellableRunsOnPage": "Não é possível cancelar nenhum run nesta página.",
+      "runAttemptsDraining": "Run cancelado. Estas tentativas de execução de etapas ainda aguardam um resultado final.",
+      "runExternalWorkMayContinue": "O trabalho externo que já começou pode continuar.",
       "runDuration": "Duração",
       "runCost": "Custo",
       "runBudget": "de orçamento de ${limit}",

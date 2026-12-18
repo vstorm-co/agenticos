@@ -1238,7 +1238,9 @@
     "callsShown": "Hiển thị trong chat",
     "callsShownAll": "Tất cả",
     "callsShownArgs": "Tên và đối số, không có kết quả",
-    "callsShownNone": "Không gì cả"
+    "callsShownNone": "Không gì cả",
+    "callsShownForTool": "Ai thấy các lệnh gọi {tool}",
+    "callsShownNow": "Hiển thị trong chat: {shown}"
   },
   "auth": {
     "agreeToTerms": "Khi tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.",
@@ -2567,6 +2569,10 @@
         "shareAndSend": "Chia sẻ và gửi"
       },
       "more": "Còn {count} · gõ để tìm"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {Skill {name} không khả dụng: phiên bản mà agent này được ghim đã bị xóa. Agent trả lời mà không có nó.} fork_deleted {Skill {name} không khả dụng: fork mà agent này theo dõi đã bị xóa. Agent trả lời mà không có nó.} other {Skill {name} không khả dụng: nó đã bị xóa. Agent trả lời mà không có nó.}}",
+      "unnamed": "{reason, select, version_deleted {Một skill của agent này không khả dụng: phiên bản được ghim đã bị xóa. Agent trả lời mà không có nó.} fork_deleted {Một skill của agent này không khả dụng: fork mà nó theo dõi đã bị xóa. Agent trả lời mà không có nó.} other {Một skill của agent này không khả dụng: nó đã bị xóa. Agent trả lời mà không có nó.}}"
     },
     "visuals": {
       "drawing": "Đang vẽ…",
@@ -7524,6 +7530,10 @@
       "runTestDescription": "Một run kiểm thử của bản nháp như lúc nó bắt đầu.",
       "runRealDescription": "Một run của phiên bản đã xuất bản.",
       "cancelRun": "Huỷ run",
+      "activeRuns": "Run đang hoạt động",
+      "noCancellableRunsOnPage": "Không thể hủy run nào trên trang này.",
+      "runAttemptsDraining": "Đã hủy run. Các lần thực hiện bước này vẫn đang chờ kết quả cuối cùng.",
+      "runExternalWorkMayContinue": "Công việc bên ngoài đã bắt đầu có thể tiếp tục.",
       "runDuration": "Thời lượng",
       "runCost": "Chi phí",
       "runBudget": "trên budget ${limit}",

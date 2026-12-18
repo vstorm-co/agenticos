@@ -918,7 +918,11 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
         }
         toast.success(t("conversationDeleted"));
       } catch (err) {
-        const message = getErrorMessage(err, tErrors, t("failedDeleteConversation"));
+        const fallback = t("failedDeleteConversation");
+        const message =
+          err instanceof ApiError && err.status === 404
+            ? fallback
+            : getErrorMessage(err, tErrors, fallback);
         setError(message);
         toast.error(message);
       }

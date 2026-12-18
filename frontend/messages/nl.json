@@ -1265,7 +1265,9 @@
     "callsShown": "Zichtbaar in chat",
     "callsShownAll": "Alles",
     "callsShownArgs": "Naam en argumenten, geen resultaat",
-    "callsShownNone": "Niets"
+    "callsShownNone": "Niets",
+    "callsShownForTool": "Wie de aanroepen van {tool} ziet",
+    "callsShownNow": "Zichtbaar in chat: {shown}"
   },
   "auth": {
     "mfa": {
@@ -2595,6 +2597,10 @@
         "shareAndSend": "Delen en versturen"
       },
       "more": "Nog {count} · typ om te zoeken"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {De skill {name} is niet beschikbaar: de versie waaraan deze agent is vastgezet, is verwijderd. De agent antwoordt zonder.} fork_deleted {De skill {name} is niet beschikbaar: de fork die deze agent volgt, is verwijderd. De agent antwoordt zonder.} other {De skill {name} is niet beschikbaar: hij is verwijderd. De agent antwoordt zonder.}}",
+      "unnamed": "{reason, select, version_deleted {Een skill van deze agent is niet beschikbaar: de vastgezette versie is verwijderd. De agent antwoordt zonder.} fork_deleted {Een skill van deze agent is niet beschikbaar: de gevolgde fork is verwijderd. De agent antwoordt zonder.} other {Een skill van deze agent is niet beschikbaar: hij is verwijderd. De agent antwoordt zonder.}}"
     },
     "visuals": {
       "drawing": "Tekenen…",
@@ -7447,6 +7453,10 @@
       "runTestDescription": "Een testrun van het concept zoals het was bij de start van de run.",
       "runRealDescription": "Een run van de gepubliceerde versie.",
       "cancelRun": "Run annuleren",
+      "activeRuns": "Actieve runs",
+      "noCancellableRunsOnPage": "Geen enkele run op deze pagina kan worden geannuleerd.",
+      "runAttemptsDraining": "Run geannuleerd. Voor deze stappogingen is nog geen definitief resultaat ontvangen.",
+      "runExternalWorkMayContinue": "Extern werk dat al is gestart, kan doorgaan.",
       "runDuration": "Duur",
       "runCost": "Kosten",
       "runBudget": "van ${limit} budget",

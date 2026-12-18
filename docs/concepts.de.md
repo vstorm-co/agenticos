@@ -1,5 +1,5 @@
 ---
-source_sha: "e4c2570c1374"
+source_sha: "ace8f4e91586"
 ---
 
 # Begriffe { #concepts }
@@ -661,6 +661,10 @@ nennt ein Verweis die Registrierung statt einer Version. Siehe
 Unterhalb des Inline-Spezialisten sitzt eine dritte Art: ein **dynamischer
 Spezialist**, zur Laufzeit vom Model erfunden unter
 [`allow_dynamic`](reference/capabilities.md#delegation).
+
+Der Auftrag, den das Modell für ihn schreibt, erreicht den Spezialisten als Bitte des
+Nutzers, unterhalb der eigenen Anweisungen der Plattform, nie als sein System-Prompt
+([Autorität von Anweisungen](security.md#instruction-authority)).
 
 Er ist ein Spezialist, der nicht einmal im Spec eines Elternteils steht, und er
 wird nirgends persistiert — einen aufzubewahren hieße, einen Agent zu
