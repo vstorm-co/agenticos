@@ -667,3 +667,79 @@ async def test_a_routine_stops_before_a_tool_when_its_unchanged_role_id_loses_a_
     )
     with _rows(user=_user(), active=narrowed), pytest.raises(AuthorizationError):
         await authority._actor_in(AsyncMock(), authority.root_agent_id)
+
+
+def test_an_explicit_impersonator_survives_projection_of_a_custom_membership() -> None:
+    admin, role_id = uuid4(), uuid4()
+    grants = ((Perm.PROJECTS_VIEW, Scope.OWN),)
+    ctx = _service().for_membership_role(
+        organization_id=_ORG,
+        user_id=_USER,
+        role=CUSTOM_ROLE,
+        custom_role_id=role_id,
+        role_perms=grants,
+    )
+    facts = PrincipalService.context_facts(ctx, impersonator_id=admin)
+    assert (facts.impersonator_id, facts.custom_role_id, facts.role_perms) == (
+        admin,
+        role_id,
+        grants,
+    )
+
+
+def test_anonymous_role_projections_grant_nothing() -> None:
+    visitor = AuthContext.anonymous(_ORG)
+    assert PrincipalService.effective_permissions(visitor) == {}
+    assert PrincipalService.scope_for(visitor, Perm.PROJECTS_VIEW) is Scope.NONE
+
+
+async def test_absent_members_never_receive_tool_authority() -> None:
+    with _rows(active=None) as reads:
+        assert await _service().for_tool_member(organization_id=_ORG, user_id=_USER) is None
+        reads["user"].assert_not_awaited()
+
+
+@pytest.mark.parametrize(("org", "user"), [(None, str(_USER)), (_ORG, None), (_ORG, "invalid")])
+async def test_deferred_tools_refuse_missing_or_malformed_identity(
+    org: UUID | None, user: str | None
+) -> None:
+    with _rows() as reads:
+        assert await _service().for_deferred_agent_tool(org, user) is None
+        reads["get_active"].assert_not_awaited()
+
+
+async def test_deferred_tools_rebuild_the_current_role_without_admin_bypass() -> None:
+    with _rows(user=_user(app_admin=True), active=_member("viewer")):
+        ctx = await _service().for_deferred_agent_tool(_ORG, str(_USER))
+    assert ctx is not None and ctx.execution == "job" and ctx.user_id == _USER
+    assert not PrincipalService.holds(ctx, Perm.ORG_SETTINGS)
+
+
+async def test_dispatch_refuses_facts_from_another_organization() -> None:
+    service = _service()
+    with _rows(user=_user(), active=_member()):
+        facts = await service.workflow_dispatch_facts(_run())
+    run = _run()
+    run.organization_id = uuid4()
+    with (
+        patch.object(service, "workflow_dispatch_facts", AsyncMock(return_value=facts)),
+        pytest.raises(PrincipalRevokedError),
+    ):
+        await service.for_workflow_dispatch(run)
+
+
+@pytest.mark.parametrize("user", [None, _user(active=False)])
+async def test_a_link_does_not_restore_a_lost_account(user: SimpleNamespace | None) -> None:
+    with _rows(user=user, active=_member()):
+        assert await _service().linked_sender_facts(organization_id=_ORG, user_id=_USER) is None
+
+
+async def test_a_linked_sender_carries_custom_grants_without_interactive_bypass() -> None:
+    grants = ((Perm.AGENTS_RUN, Scope.SHARED),)
+    member = SimpleNamespace(role=CUSTOM_ROLE, custom_role_id=uuid4(), role_perms=grants)
+    with _rows(user=_user(app_admin=True), active=member):
+        facts = await _service().linked_sender_facts(organization_id=_ORG, user_id=_USER)
+    assert facts is not None
+    assert (facts.custom_role_id, facts.role_perms) == (member.custom_role_id, grants)
+    assert facts.credential is Credential.NONE
+    assert not app_admin_bypass(facts)

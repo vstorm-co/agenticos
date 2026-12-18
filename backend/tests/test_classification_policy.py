@@ -1,7 +1,7 @@
 """The direct classifier's two decisions, independent of the queue and model."""
 
 from dataclasses import replace
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
@@ -94,3 +94,29 @@ async def test_a_target_must_be_the_named_row_in_the_subjects_organization() -> 
         assert (
             await engine.authorize(job, Action.CLASSIFY_GAPS, target)
         ).reason is Reason.KB_NOT_FOUND
+
+
+async def test_classification_rechecks_edit_access_even_after_session_admission() -> None:
+    user, admitted = _session()
+    principal = PrincipalService.request_facts(
+        user=user,
+        admitted=replace(admitted, role="owner"),
+        deployment_admin_granted=False,
+        impersonator_id=None,
+    )
+    kb = KnowledgeBase(id=uuid4(), organization_id=admitted.organization_id)
+    engine = AuthorizationService(MagicMock())
+    request = await engine.authorize(
+        principal, Action.REQUEST_GAP_CLASSIFICATION, KnowledgeBaseTarget(kb.id, None)
+    )
+    assert request.allowed
+    job = replace(principal, execution=Execution.JOB, credential=Credential.NONE)
+    target = KnowledgeBaseTarget(kb.id, kb)
+    with patch.object(engine, "allows_kb", AsyncMock(side_effect=[True, False])) as access:
+        assert (await engine.authorize(job, Action.CLASSIFY_GAPS, target)).allowed
+        assert (
+            await engine.authorize(job, Action.CLASSIFY_GAPS, target)
+        ).reason is Reason.KB_NOT_FOUND
+    ctx = access.await_args.args[0]
+    assert ctx.credential is Credential.NONE and ctx.execution == "job"
+    assert access.await_args.kwargs == {"edit": True}
