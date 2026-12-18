@@ -6903,6 +6903,7 @@ class AgentRunnerService:
                 ctx,
                 conversation_id=conversation_id,
                 agent_workspace_id=workspace.row_id,
+                workspace=workspace.workspace,
                 created_by_id=run_person,
             )
         hand_off: CallWorker | None = None

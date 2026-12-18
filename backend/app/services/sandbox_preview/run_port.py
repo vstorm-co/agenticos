@@ -11,6 +11,7 @@ import json
 from datetime import timedelta
 from uuid import UUID
 
+from pydantic_ai.workspaces import Workspace
 from sqlalchemy.exc import IntegrityError
 
 from app.core.config import settings
@@ -64,11 +65,13 @@ class RunSandboxPreview:
         *,
         conversation_id: UUID,
         agent_workspace_id: UUID,
+        workspace: Workspace,
         created_by_id: UUID | None,
     ) -> None:
         self.ctx = ctx
         self.conversation_id = conversation_id
         self.agent_workspace_id = agent_workspace_id
+        self.workspace = workspace
         self.created_by_id = created_by_id
 
     async def open_preview(self, port: int, *, path: str, title: str | None) -> str:
@@ -79,11 +82,13 @@ class RunSandboxPreview:
             return "The path must be a path on the app itself, such as / or /dashboard."
         name = (title or "").strip()[:_MAX_TITLE] or f"App on port {port}"
         try:
+            ref = self.workspace.ref
             async with get_db_context() as db:
                 target = await SandboxPreviewService(db).prepare(
                     self.ctx,
                     conversation_id=self.conversation_id,
                     agent_workspace_id=self.agent_workspace_id,
+                    live_session_id=None if ref is None else ref.id,
                 )
             registered = await remote.register(
                 target.connection, session_id=target.session_id, port=port

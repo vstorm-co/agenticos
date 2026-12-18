@@ -109,10 +109,18 @@ class _Container:
 
     connection_id: UUID
     session_id: str
+    recorded_session_id: str | None
+    scope_key: str
 
 
-def _usable_workspace(workspace: AgentWorkspace | None, conversation_id: UUID) -> _Container:
-    """The conversation's own sandboxd container, or a refusal the agent can act on."""
+def _usable_workspace(
+    workspace: AgentWorkspace | None, conversation_id: UUID, *, live_session_id: str | None = None
+) -> _Container:
+    """The conversation's own sandboxd container, or a refusal the agent can act on.
+
+    `live_session_id` is the session the run holds open, which wins over the
+    row's: the row only learns a new session when the run that opened it ends.
+    """
     if (
         workspace is None
         or workspace.scope != "conversation"
@@ -128,12 +136,18 @@ def _usable_workspace(workspace: AgentWorkspace | None, conversation_id: UUID) -
             ),
             details={"conversation_id": str(conversation_id)},
         )
-    if workspace.session_id is None:
+    session_id = live_session_id or workspace.session_id
+    if session_id is None:
         raise BadRequestError(
             message="The sandbox container has not started yet. Start the server with execute first.",
             details={"conversation_id": str(conversation_id)},
         )
-    return _Container(connection_id=workspace.connection_id, session_id=workspace.session_id)
+    return _Container(
+        connection_id=workspace.connection_id,
+        session_id=session_id,
+        recorded_session_id=workspace.session_id,
+        scope_key=workspace.scope_key,
+    )
 
 
 async def settle(target: PreviewTarget, registered: RemotePreview) -> RemotePreview:
@@ -158,16 +172,26 @@ class SandboxPreviewService:
         self.db = db
 
     async def prepare(
-        self, ctx: AuthContext, *, conversation_id: UUID, agent_workspace_id: UUID
+        self,
+        ctx: AuthContext,
+        *,
+        conversation_id: UUID,
+        agent_workspace_id: UUID,
+        live_session_id: str | None,
     ) -> PreviewTarget:
         """Check the run's workspace can preview, and close the preview it has open.
 
         sandboxd keeps one registration per session, so opening a preview replaces
         the last one; closing it here first keeps the rows saying the same.
 
+        The run's live session is written to the workspace row first when the row
+        does not have it yet: the proxy finds the container through the row, and a
+        run records the session it started only when it ends.
+
         Raises:
             BadRequestError: The workspace is not this conversation's own container,
                 or its container has not started.
+            ConflictError: The row changed to another session while this ran.
             PreviewsUnsupportedError: The container is not on a sandboxd connection.
         """
         container = _usable_workspace(
@@ -175,7 +199,23 @@ class SandboxPreviewService:
                 self.db, agent_workspace_id, organization_id=ctx.organization_id
             ),
             conversation_id,
+            live_session_id=live_session_id,
         )
+        if container.session_id != container.recorded_session_id:
+            published = await agent_workspace_repo.record_live_session(
+                self.db,
+                workspace_id=agent_workspace_id,
+                organization_id=ctx.organization_id,
+                scope_key=container.scope_key,
+                connection_id=container.connection_id,
+                initial_session_id=container.recorded_session_id,
+                session_id=container.session_id,
+            )
+            if not published:
+                raise ConflictError(
+                    message="The sandbox container changed while the preview opened. Call open_preview again.",
+                    details={"conversation_id": str(conversation_id)},
+                )
         connection = await SandboxConnectionService(self.db).resolve(
             ctx, container.connection_id, ensure_default=False
         )

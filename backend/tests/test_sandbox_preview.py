@@ -8,7 +8,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
 
@@ -16,6 +16,7 @@ import httpx
 import jwt
 import pytest
 from pydantic import ValidationError as SettingsError
+from pydantic_ai.workspaces import Workspace
 from sqlalchemy.exc import IntegrityError
 
 from app.agents.capabilities.sandbox import SANDBOX_PREVIEW_RESOURCE, SandboxConfig
@@ -102,6 +103,7 @@ def _workspace(conversation_id: UUID, **changes: Any) -> Any:
         "conversation_id": conversation_id,
         "connection_id": uuid4(),
         "session_id": "sess-1",
+        "scope_key": "conversation-scope",
     }
     values.update(changes)
     return SimpleNamespace(**values)
@@ -367,6 +369,7 @@ def world(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         conversations=conversations,
         sessions=sessions,
         workspace=AsyncMock(),
+        record_live=AsyncMock(return_value=True),
         get=AsyncMock(),
         open_for_workspace=AsyncMock(return_value=[]),
         list_for_conversation=AsyncMock(return_value=[]),
@@ -383,6 +386,7 @@ def world(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(service, "ConversationService", lambda _db: conversations)
     monkeypatch.setattr(service, "SessionService", lambda _db: sessions)
     monkeypatch.setattr(service.agent_workspace_repo, "get", state.workspace)
+    monkeypatch.setattr(service.agent_workspace_repo, "record_live_session", state.record_live)
     for name in ("get", "open_for_workspace", "list_for_conversation", "create", "set_state"):
         monkeypatch.setattr(service.preview_repo, name, getattr(state, name))
     for name in ("register", "inspect", "close"):
@@ -424,10 +428,14 @@ class TestPrepare:
         world.close.side_effect = ExternalServiceError(message="down")
 
         target = await SandboxPreviewService(MagicMock()).prepare(
-            ctx, conversation_id=conversation_id, agent_workspace_id=workspace.id
+            ctx,
+            conversation_id=conversation_id,
+            agent_workspace_id=workspace.id,
+            live_session_id="sess-1",
         )
 
         assert target.session_id == "sess-1" and target.agent_workspace_id == workspace.id
+        world.record_live.assert_not_awaited()
         world.connections.resolve.assert_awaited_once_with(
             ctx, workspace.connection_id, ensure_default=False
         )
@@ -450,7 +458,10 @@ class TestPrepare:
         world.workspace.return_value = _workspace(**{"conversation_id": conversation_id, **changes})
         with pytest.raises(BadRequestError, match="this run has none"):
             await SandboxPreviewService(MagicMock()).prepare(
-                _ctx(), conversation_id=conversation_id, agent_workspace_id=uuid4()
+                _ctx(),
+                conversation_id=conversation_id,
+                agent_workspace_id=uuid4(),
+                live_session_id=None,
             )
 
     async def test_a_container_not_started_is_named(self, world) -> None:
@@ -458,8 +469,44 @@ class TestPrepare:
         world.workspace.return_value = _workspace(conversation_id, session_id=None)
         with pytest.raises(BadRequestError, match="Start the server with execute"):
             await SandboxPreviewService(MagicMock()).prepare(
-                _ctx(), conversation_id=conversation_id, agent_workspace_id=uuid4()
+                _ctx(),
+                conversation_id=conversation_id,
+                agent_workspace_id=uuid4(),
+                live_session_id=None,
             )
+
+    async def test_the_session_a_run_started_is_written_to_the_row(self, world) -> None:
+        ctx = _ctx()
+        conversation_id = uuid4()
+        workspace = _workspace(conversation_id, session_id=None)
+        world.workspace.return_value = workspace
+
+        target = await SandboxPreviewService(MagicMock()).prepare(
+            ctx,
+            conversation_id=conversation_id,
+            agent_workspace_id=workspace.id,
+            live_session_id="sess-live",
+        )
+
+        assert target.session_id == "sess-live"
+        published = world.record_live.await_args.kwargs
+        assert published["workspace_id"] == workspace.id
+        assert published["initial_session_id"] is None
+        assert published["session_id"] == "sess-live"
+        assert published["scope_key"] == "conversation-scope"
+
+    async def test_a_row_that_moved_to_another_session_is_retried(self, world) -> None:
+        conversation_id = uuid4()
+        world.workspace.return_value = _workspace(conversation_id, session_id="sess-old")
+        world.record_live.return_value = False
+        with pytest.raises(ConflictError, match="Call open_preview again"):
+            await SandboxPreviewService(MagicMock()).prepare(
+                _ctx(),
+                conversation_id=conversation_id,
+                agent_workspace_id=uuid4(),
+                live_session_id="sess-live",
+            )
+        world.connections.resolve.assert_not_awaited()
 
     async def test_a_cloud_sandbox_cannot_preview_yet(self, world) -> None:
         conversation_id = uuid4()
@@ -467,7 +514,10 @@ class TestPrepare:
         world.connections.resolve.return_value = _connection(kind="daytona")
         with pytest.raises(PreviewsUnsupportedError, match="runs on daytona"):
             await SandboxPreviewService(MagicMock()).prepare(
-                _ctx(), conversation_id=conversation_id, agent_workspace_id=uuid4()
+                _ctx(),
+                conversation_id=conversation_id,
+                agent_workspace_id=uuid4(),
+                live_session_id=None,
             )
 
 
@@ -729,9 +779,14 @@ def run(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     return state
 
 
-def _port() -> run_port.RunSandboxPreview:
+def _port(session_id: str | None = None) -> run_port.RunSandboxPreview:
+    ref = None if session_id is None else SimpleNamespace(id=session_id)
     return run_port.RunSandboxPreview(
-        _ctx(), conversation_id=uuid4(), agent_workspace_id=uuid4(), created_by_id=uuid4()
+        _ctx(),
+        conversation_id=uuid4(),
+        agent_workspace_id=uuid4(),
+        workspace=cast("Workspace", SimpleNamespace(ref=ref)),
+        created_by_id=uuid4(),
     )
 
 
@@ -788,6 +843,14 @@ class TestRunPort:
     ) -> None:
         assert said in await _port().open_preview(port, path=path, title=None)
         run.previews.prepare.assert_not_awaited()
+
+    async def test_the_run_hands_over_the_session_it_holds(self, run) -> None:
+        run.settle.return_value = RemotePreview(id="r", state="ready")
+        run.previews.record.return_value = _read()
+        await _port("sess-live").open_preview(5173, path="/", title=None)
+        assert run.previews.prepare.await_args.kwargs["live_session_id"] == "sess-live"
+        await _port().open_preview(5173, path="/", title=None)
+        assert run.previews.prepare.await_args.kwargs["live_session_id"] is None
 
     async def test_a_refusal_reaches_the_agent_as_a_sentence(self, run) -> None:
         run.register.side_effect = PreviewsUnsupportedError(message="Not on this service.")
