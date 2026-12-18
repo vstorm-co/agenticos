@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import asyncpg
-from pgtask import Client, EnqueueRequest, TaskHandle
+from pgtask import Client, EnqueueRequest, TaskHandle, TaskResult
 from probe import QUEUE, TASK, prepare
 from pydantic_ai.tools import DeferredToolResults
 from pydantic_ai_harness.pgtask import resolve_external_event
@@ -168,17 +168,26 @@ async def _wait_for(check: Callable[[], Awaitable[bool]], timeout: float = 30.0)
     raise TimeoutError("condition not met")
 
 
+async def _parked(handle: TaskHandle[Any]) -> TaskResult[Any]:
+    """Wait until the task is parked on its signal, not merely past the handler that asks."""
+    parked: TaskResult[Any] | None = None
+
+    async def waiting() -> bool:
+        nonlocal parked
+        parked = await handle.inspect()
+        return parked is not None and parked.state == "waiting"
+
+    await _wait_for(waiting)
+    assert parked is not None
+    return parked
+
+
 async def _approval(client: Client, workers: Workers, dsn: str) -> dict[str, Any]:
     run_key, handle = await _enqueue(client, dsn, "approval")
     workers.started = 0
     worker = workers.start()
 
-    async def asked() -> bool:
-        rows = await _rows(dsn, "SELECT 1 FROM probe_approval_asks WHERE run_key = $1", run_key)
-        return bool(rows)
-
-    await _wait_for(asked)
-    waiting = await handle.inspect()
+    waiting = await _parked(handle)
     worker.kill()
     worker.wait()
     fresh = workers.start()
@@ -191,7 +200,7 @@ async def _approval(client: Client, workers: Workers, dsn: str) -> dict[str, Any
     outcome, recovery = await _settle(handle, workers, fresh)
     workers.stop_all()
     return {
-        "state_while_waiting": None if waiting is None else waiting.state,
+        "state_while_waiting": waiting.state,
         **outcome,
         **recovery,
         **await _counts(dsn, run_key, handle.id),
@@ -228,12 +237,7 @@ async def _cancel_waiting(client: Client, workers: Workers, dsn: str) -> dict[st
     workers.started = 0
     workers.start()
 
-    async def asked() -> bool:
-        return bool(
-            await _rows(dsn, "SELECT 1 FROM probe_approval_asks WHERE run_key = $1", run_key)
-        )
-
-    await _wait_for(asked)
+    await _parked(handle)
     cancelled = await handle.cancel()
     await asyncio.sleep(2)
     after = await handle.inspect()

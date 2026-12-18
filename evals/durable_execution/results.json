@@ -1,5 +1,5 @@
 {
-  "worker_import_and_build_s": 1.89,
+  "worker_import_and_build_s": 1.56,
   "1_uninterrupted": {
     "state": "succeeded",
     "result": {
@@ -47,7 +47,7 @@
     },
     "error": null,
     "worker_deaths": 1,
-    "settled_after_death_s": 5.55,
+    "settled_after_death_s": 5.17,
     "checkpoint_rows": 5,
     "checkpoint_bytes": 3168,
     "attempt_rows": 2,
@@ -77,7 +77,7 @@
     },
     "error": null,
     "worker_deaths": 1,
-    "settled_after_death_s": 5.34,
+    "settled_after_death_s": 6.79,
     "checkpoint_rows": 3,
     "checkpoint_bytes": 2068,
     "attempt_rows": 2,
@@ -105,9 +105,9 @@
     },
     "error": null,
     "worker_deaths": 1,
-    "settled_after_death_s": 5.14,
+    "settled_after_death_s": 6.8,
     "checkpoint_rows": 3,
-    "checkpoint_bytes": 2067,
+    "checkpoint_bytes": 2068,
     "attempt_rows": 2,
     "model_requests_sent": {
       "request 1": 1,
@@ -136,7 +136,7 @@
     "worker_deaths": 1,
     "settled_after_death_s": null,
     "checkpoint_rows": 6,
-    "checkpoint_bytes": 2262,
+    "checkpoint_bytes": 2263,
     "attempt_rows": 2,
     "model_requests_sent": {
       "request 1": 1,
@@ -163,7 +163,7 @@
     },
     "error": null,
     "worker_deaths": 1,
-    "settled_after_death_s": 5.13,
+    "settled_after_death_s": 6.82,
     "checkpoint_rows": 5,
     "checkpoint_bytes": 3168,
     "attempt_rows": 2,
