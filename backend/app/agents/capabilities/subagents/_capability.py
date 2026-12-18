@@ -417,9 +417,16 @@ class _LazyAgent:
     generic rather than a fixed pair of methods.
     """
 
-    def __init__(self, delegate: ResolvedSubagent, journal: DelegationJournal) -> None:
+    def __init__(
+        self,
+        delegate: ResolvedSubagent,
+        journal: DelegationJournal,
+        *,
+        resumes_itself: bool = False,
+    ) -> None:
         self._delegate = delegate
         self._journal = journal
+        self._resumes_itself = resumes_itself
         self._agent: PydanticAgent[Any, Any] | None = None
 
     # `Any` because this forwards whatever the library asks for, on an object
@@ -435,6 +442,10 @@ class _LazyAgent:
         resumed = self._journal.resuming()
         if resumed is None:
             return args, self._own_run(kwargs)
+        if self._resumes_itself:
+            # The engine already hands over the stopped history and the verdicts on
+            # it; only what the delegate had counted is this platform's to carry.
+            return args, self._own_run(self._carrying(kwargs, resumed))
         return (None,), self._own_run(self._continuing(kwargs, resumed))
 
     async def run(self, *args: Any, **kwargs: Any) -> Any:
@@ -476,26 +487,34 @@ class _LazyAgent:
         not, so a substitution on one path only would work in Slack and lose the
         approval in web chat.
         """
-        arguments = {
-            **kwargs,
-            "message_history": resumed.messages,
-            "deferred_tool_results": resumed.results,
-        }
+        return _LazyAgent._carrying(
+            {
+                **kwargs,
+                "message_history": resumed.messages,
+                "deferred_tool_results": resumed.results,
+            },
+            resumed,
+        )
+
+    @staticmethod
+    def _carrying(arguments: dict[str, Any], resumed: ResumedDelegation) -> dict[str, Any]:
+        """The run arguments with what the delegate had counted before it stopped."""
         carried = resumed.run_counts
         if carried is None:
             return arguments
+        arguments = dict(arguments)
         # The delegate goes on from its own counts. A usage the caller already
         # holds - the retry loop's tally - is raised, never replaced.
-        limits = kwargs.get("usage_limits")
+        limits = arguments.get("usage_limits")
         limit = None if limits is None else limits.request_limit
         tool_limit = None if limits is None else limits.tool_calls_limit
         arguments["usage"] = merge_usage(
-            kwargs.get("usage"),
+            arguments.get("usage"),
             carried_usage(carried, request_limit=limit, tool_calls_limit=tool_limit),
         )
-        arguments["deps"] = replace(kwargs["deps"], carried_counts=carried)
+        arguments["deps"] = replace(arguments["deps"], carried_counts=carried)
         if forces_final_answer(carried, request_limit=limit, tool_calls_limit=tool_limit):
-            arguments["capabilities"] = [*(kwargs.get("capabilities") or ()), WrapUpAtLimits()]
+            arguments["capabilities"] = [*(arguments.get("capabilities") or ()), WrapUpAtLimits()]
         return arguments
 
     def _built(self) -> PydanticAgent[Any, Any]:
@@ -1145,14 +1164,19 @@ def _limits_for(runtime: SubagentRuntime) -> UsageLimitsFactory:
     """
 
     def limits(_ctx: RunContext[AgentDeps], config: SubAgentConfig) -> UsageLimits:
-        delegate = runtime.named(config["name"])
-        if delegate is None or delegate.max_steps is None:
-            # A delegate whose spec said nothing, a specialist the model invented
-            # (which no runtime resolved and whose spec nobody wrote a step limit
-            # into), or a name that resolves to nothing at all and is refused a
-            # moment later. All three get the platform default, which is the same
-            # ceiling a top-level run gets.
-            return UsageLimits(request_limit=DEFAULT_MAX_STEPS)
-        return UsageLimits(request_limit=delegate.max_steps)
+        return delegation_limits(runtime.named(config["name"]))
 
     return limits
+
+
+def delegation_limits(delegate: ResolvedSubagent | None) -> UsageLimits:
+    """The request ceiling one delegation to `delegate` runs under.
+
+    A delegate whose spec said nothing, a specialist the model invented (which no
+    runtime resolved and whose spec nobody wrote a step limit into), or a name that
+    resolves to nothing at all and is refused a moment later all get the platform
+    default, which is the same ceiling a top-level run gets.
+    """
+    if delegate is None or delegate.max_steps is None:
+        return UsageLimits(request_limit=DEFAULT_MAX_STEPS)
+    return UsageLimits(request_limit=delegate.max_steps)

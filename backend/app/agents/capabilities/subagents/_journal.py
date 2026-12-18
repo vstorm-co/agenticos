@@ -63,7 +63,7 @@ from typing import Any, Literal
 from uuid import UUID, uuid4
 
 from pydantic_ai.agent import EventStreamHandler
-from pydantic_ai.exceptions import UsageLimitExceeded
+from pydantic_ai.exceptions import ApprovalRequired, CallDeferred, UsageLimitExceeded
 from pydantic_ai.messages import AgentStreamEvent, ModelMessagesTypeAdapter
 from pydantic_ai.tools import RunContext
 from subagents_pydantic_ai import (
@@ -623,7 +623,9 @@ class DelegationJournal:
             agent_version_id=delegate.agent_version_id if delegate is not None else None,
         )
 
-    def park(self, delegation: Delegation) -> None:
+    def park(
+        self, delegation: Delegation, signal: ApprovalRequired | CallDeferred | None = None
+    ) -> None:
         """Keep a suspended delegate's place, so the resume continues it.
 
         Called where the suspension propagates out of the delegation - the parent's
@@ -668,6 +670,9 @@ class DelegationJournal:
         than a sum (:meth:`_span_start`), because the honest span of a delegation
         that stopped and started again is its first begin to its last end, not the
         length of any one segment.
+
+        `signal` is the suspension on its way out. On the Harness engine its metadata
+        names the child state Pydantic AI Harness stored, which the resume hands back.
         """
         task_id = delegation.task_id
         if task_id is None or delegation.tool_call_id is None:
@@ -703,6 +708,11 @@ class DelegationJournal:
                     None
                     if handle is None or handle.usage is None
                     else self.runtime.stash.live.snapshot(handle.run_id, handle.usage)
+                ),
+                forwarded=(
+                    signal.metadata
+                    if self.runtime.engine == "harness" and isinstance(signal, ApprovalRequired)
+                    else None
                 ),
             )
         )
@@ -815,6 +825,10 @@ class DelegationJournal:
         offer.
         """
         return delegation.specialist or self._dynamic_definitions.get(delegation.name)
+
+    def current(self) -> Delegation | None:
+        """The delegation whose tool call is executing in this task, if any."""
+        return _CURRENT.get()
 
     def resuming(self) -> ResumedDelegation | None:
         """The place this delegation is being continued from, if it is being continued.
@@ -1082,11 +1096,20 @@ class DelegationJournal:
         intercept. Unlabelled frames are worse than none: a surface cannot tell
         whose panel they belong to.
         """
+        return self.labelled_stream(ctx.deps.subagent_events, task_id)
+
+    def labelled_stream(
+        self, sink: SubagentEventSink | None, task_id: str
+    ) -> EventStreamHandler[AgentDeps] | None:
+        """The current delegation's event-stream handler, naming it `task_id` from here on.
+
+        `stream_for` without the library's arguments, for an engine that hands the
+        delegation's deps rather than its run context; see `stream_for`.
+        """
         delegation = _CURRENT.get()
         if delegation is None:
             return None
         delegation.task_id = task_id
-        sink = ctx.deps.subagent_events
         if sink is None:
             return None
         # The delegation's public id, not the library's `task_id`: on a continuation

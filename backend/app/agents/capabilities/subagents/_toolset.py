@@ -233,14 +233,14 @@ class DelegatingToolset(WrapperToolset[AgentDeps]):
                 return await self.wrapped.call_tool(
                     name, {**tool_args, "mode": delegation.mode}, ctx, tool
                 )
-        except ApprovalRequired, CallDeferred:
+        except (ApprovalRequired, CallDeferred) as signal:
             # A delegate that stopped for a person, on its way to parking the
             # parent's own call. Stashed and re-raised unchanged: the signal is how
             # Pydantic AI suspends a run, and swallowing it would report unfinished
             # work as an answer. Only these two - a delegation that failed is
             # settled by the `finally` below, and a `SkipTool*` signal never
             # reaches a delegate's own tools.
-            self.journal.park(delegation)
+            self.journal.park(delegation, signal)
             raise
         finally:
             # In a `finally` because a delegation that failed is still a

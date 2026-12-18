@@ -51,6 +51,7 @@ agent already resolved, and a recorder that writes one row.
 """
 
 import asyncio
+import base64
 import hashlib
 import json
 import logging
@@ -225,7 +226,12 @@ from app.agents.capabilities.skills import (
     served_skills,
     tool_identities,
 )
-from app.agents.capabilities.subagents import ActingDelegate, SubagentsConfig, acting_delegate
+from app.agents.capabilities.subagents import (
+    TASK_TOOL,
+    ActingDelegate,
+    SubagentsConfig,
+    acting_delegate,
+)
 from app.agents.capabilities.tool_output_limits import SPILL_LOG_RESOURCE
 from app.agents.code_checkpoint import CodeCheckpoint
 from app.agents.computer_on_use import ComputerAccessCallback, RequestComputerOnUse
@@ -1140,6 +1146,14 @@ class DelegationFrame(BaseModel):
             "limits. Null when its usage was not known, and for a frame written before this existed"
         ),
     )
+    forwarded: dict[str, Any] | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "On the Harness engine, the approval metadata the delegation stopped with: "
+            "which stored child state continues it and which calls it waits on"
+        ),
+    )
     delegations: list[DelegationFrame] = Field(
         default_factory=list, description="Delegations this delegate had itself parked on"
     )
@@ -1489,6 +1503,24 @@ class PausedRunState(BaseModel):
             "name. A file reaches `generate_video` as a starting image only if the run "
             "made it, and a resume builds fresh deps - so without this a clip approved "
             "after parking could not start from the picture drawn before it"
+        ),
+    )
+    delegation_engine: DelegationEngine = Field(
+        default="library",
+        exclude_if=lambda value: value == "library",
+        description=(
+            "The engine the run's delegations ran on, which its continuation keeps. "
+            "Absent means subagents-pydantic-ai, which every run parked before the "
+            "Harness pilot used"
+        ),
+    )
+    harness_delegations: dict[str, str] = Field(
+        default_factory=dict,
+        exclude_if=lambda value: not value,
+        description=(
+            "On the Harness engine, each stopped delegate's stored state by state id, "
+            "base64-encoded. Holds the delegate's conversation and pending calls, never "
+            "the run's credentials"
         ),
     )
 
@@ -1950,6 +1982,7 @@ def _delegation_frames(
                 billed_cost_is_partial=entry.spent.billed_has_unpriced_models,
                 started_at=entry.started_at,
                 run_counts=entry.run_counts,
+                forwarded=entry.forwarded,
                 delegations=frames(by_parent.get(entry.task_id, [])),
                 dynamic_specialists=specialists(entry.tool_call_id),
             )
@@ -2157,6 +2190,34 @@ def _native_approval_tools(state: PausedRunState) -> dict[str | None, frozenset[
     return native_tools
 
 
+def _forwarded_results(frame: DelegationFrame, verdicts: DeferredToolResults) -> dict[str, Any]:
+    """The approval metadata that continues a Harness delegation with its delegate's verdicts.
+
+    Built with Pydantic AI Harness's own `delegated_results`, from the requests the
+    `task` call stopped with and the verdicts keyed as Harness flattens them.
+    """
+    from pydantic_ai_harness.sub_agents import delegated_results
+
+    call = ToolCallPart(TASK_TOOL, {}, tool_call_id=frame.tool_call_id)
+    routed = delegated_results(
+        DeferredToolRequests(
+            approvals=[call], metadata={frame.tool_call_id: frame.forwarded or {}}
+        ),
+        DeferredToolResults(
+            approvals={
+                f"{frame.tool_call_id}:{tool_call_id}": verdict
+                for tool_call_id, verdict in verdicts.approvals.items()
+            },
+            calls={
+                f"{frame.tool_call_id}:{tool_call_id}": result
+                for tool_call_id, result in verdicts.calls.items()
+            },
+        ),
+        tool_names=(TASK_TOOL,),
+    )
+    return routed.metadata[frame.tool_call_id]
+
+
 def _resume_plan(state: PausedRunState, decided_args: Mapping[str, dict[str, Any]]) -> _ResumePlan:
     """Split a parked run's verdicts across the agents that were waiting on them.
 
@@ -2218,6 +2279,18 @@ def _resume_plan(state: PausedRunState, decided_args: Mapping[str, dict[str, Any
             )
             started[frame.tool_call_id] = frame.started_at
             continuing[frame.tool_call_id] = frame.parent_task_id
+            if frame.forwarded is not None:
+                # A Harness delegation continues from the child state Harness stored,
+                # so its delegate's verdicts travel on the `task` call's approval.
+                verdicts = level(frame.delegations, by_delegation.get(frame.task_id, []))
+                results.metadata[frame.tool_call_id] = _forwarded_results(frame, verdicts)
+                resuming[frame.tool_call_id] = ResumedDelegation(
+                    task_id=frame.task_id,
+                    messages=[],
+                    results=verdicts,
+                    run_counts=frame.run_counts,
+                )
+                continue
             if not frame.messages:
                 # The delegate's place was not kept, so there is nothing to
                 # continue. The `task` call is still answered above - a parked call
@@ -5404,6 +5477,8 @@ class AgentRunnerService:
         decision_model: bool = False,
         specialists: Mapping[str | None, Sequence[RegisteredSpecialist]] | None = None,
         discovered_delegates: dict[str, list[SubagentRef]] | None = None,
+        delegation_engine: DelegationEngine | None = None,
+        harness_states: Mapping[str, bytes] | None = None,
         mirage_authorities: dict[str, str] | None = None,
         model_profile_id: UUID | None = None,
         version_id: UUID | None = None,
@@ -6754,6 +6829,8 @@ class AgentRunnerService:
             restoring_mirage=mirage_authorities is not None,
             discovered={} if discovered_delegates is None else discovered_delegates,
             resuming=resuming,
+            engine=delegation_engine,
+            harness_states={} if harness_states is None else dict(harness_states),
             spent=already_spent,
             started=already_started,
             to_register={} if specialists is None else {k: list(v) for k, v in specialists.items()},
@@ -7470,13 +7547,14 @@ class AgentRunnerService:
             named=models_a_run_reaches(spec),
             personal_spec=spec if spec.model_credential_mode == "personal" else None,
         )
+        stash.engine = _delegation_engine(config, subagents, dynamic, pinned=stash.engine)
         return _register_runtime(
             delegation,
             subagents,
             depth_remaining=depth_remaining,
             depth=0,
             dynamic=dynamic,
-            engine=_delegation_engine(config, subagents, dynamic, pinned=stash.engine),
+            engine=stash.engine,
         )
 
     async def _dynamic_specialists(
@@ -9275,6 +9353,11 @@ class AgentRunnerService:
                 },
                 "delegations": _delegation_frames(prepared.stash.parked, prepared.stash.registered),
                 "discovered_delegates": prepared.stash.discovered,
+                "delegation_engine": prepared.stash.engine or "library",
+                "harness_delegations": {
+                    state_id: base64.b64encode(state).decode()
+                    for state_id, state in prepared.stash.harness_states.items()
+                },
                 **(
                     {"mirage_authorities": prepared.stash.mirage_authorities}
                     if prepared.stash.mirage_authorities
@@ -10173,6 +10256,11 @@ class AgentRunnerService:
             decided=decided,
             resuming=plan.delegations,
             discovered_delegates=state.discovered_delegates,
+            delegation_engine=state.delegation_engine,
+            harness_states={
+                state_id: base64.b64decode(stored)
+                for state_id, stored in state.harness_delegations.items()
+            },
             mirage_authorities=state.mirage_authorities,
             already_spent=plan.spent,
             already_started=plan.started,

@@ -39,11 +39,13 @@ from app.agents.capabilities.subagents._capability import (
     build_delegation,
 )
 from app.agents.capabilities.subagents._journal import ActingDelegate, acting_delegate
+from app.agents.capabilities.subagents._toolset import TASK_TOOL
 from app.agents.spec import DelegationMode, SpecialistSpec
 from app.agents.subagent_runtime import SUBAGENT_RUNTIME_RESOURCE, SubagentRuntime
 
 __all__ = [
     "DELEGATION_TOOLS",
+    "TASK_TOOL",
     "ActingDelegate",
     "Delegation",
     "SubagentsConfig",
@@ -223,6 +225,17 @@ def _build(ctx: CapabilityBuildContext) -> Delegation | None:
     ):
         return None
     config = ctx.config if isinstance(ctx.config, SubagentsConfig) else SubagentsConfig()
+    if runtime.engine == "harness":
+        # Imported here so a deployment that never runs the pilot never loads it.
+        from app.agents.capabilities.subagents._harness import build_harness_delegation
+
+        return build_harness_delegation(
+            runtime=runtime,
+            mode=config.mode,
+            max_fanout=config.max_fanout,
+            depth=runtime.depth,
+            delegate_without_asking=config.delegate_without_asking,
+        )
     return build_delegation(
         runtime=runtime,
         mode=config.mode,
