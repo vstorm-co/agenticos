@@ -1,5 +1,5 @@
 ---
-source_sha: "ee20b459e399"
+source_sha: "eda54d436031"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -595,7 +595,9 @@ Los [archivos de contexto](../context.md) contienen instrucciones permanentes.
 Los agentes guardan sus notas de trabajo en el espacio personal o del chat.
 Quien tenga `context:edit` en toda la organización puede publicar desde los
 ajustes una copia revisada de una nota o un claim propio para un grupo o para
-la organización.
+la organización. Los detalles de una nota o de un claim avisan a la persona a quien
+pertenecen del texto que coincide con un patrón de ataque conocido, antes de que lo
+publique; consulta [avisos de patrones](../security.md#pattern-warnings).
 
 ### Objetos de negocio e historial { #memory-business-objects }
 

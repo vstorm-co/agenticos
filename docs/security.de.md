@@ -1,5 +1,5 @@
 ---
-source_sha: "764ec18a4227"
+source_sha: "ff3a2cff890e"
 ---
 
 # Sicherheit { #security }
@@ -405,7 +405,8 @@ Grenzen:
 
 Die Anweisungsebene begrenzt, was der Text eines Skills oder einer Context-Datei tun
 kann. Sie zeigt einer Person aber nicht, was dieser Text sagt. Deshalb gleicht die
-Plattform Skills und Context-Dateien auch mit bekannten Angriffsmustern ab, mit dem
+Plattform Skills, Context-Dateien, das eigene Memory einer Person und Projektdateien
+auch mit bekannten Angriffsmustern ab, mit dem
 `ArtifactScanner` aus `pydantic-ai-harness`:
 
 - Text, der das Modell anweist, seine Anweisungen zu ignorieren
@@ -415,9 +416,11 @@ Plattform Skills und Context-Dateien auch mit bekannten Angriffsmustern ab, mit 
 - unsichtbare Unicode-Zeichen
 
 Die Funde sieht nur, wer die Quelle ändern darf: in der Importvorschau, auf der Seite
-eines Skills und im Editor einer Context-Datei ihre Bearbeiter, und bei einer
-wartenden Änderung, wer sie anwenden darf. Jeder Fund nennt das Feld oder die Datei,
-die Art des Musters und den gefundenen Text, höchstens 80 Zeichen.
+eines Skills und im Editor einer Context-Datei ihre Bearbeiter, bei einer wartenden
+Änderung, wer sie anwenden darf, in den Details eines Claims oder einer Notiz die
+Person, der er gehört und die ihn von dort veröffentlicht, und im Dateieditor eines
+Projekts jedes Mitglied, das die Datei bearbeiten darf. Jeder Fund nennt das Feld oder
+die Datei, die Art des Musters und den gefundenen Text, höchstens 80 Zeichen.
 
 Ein Fund ist eine Warnung, nie eine Ablehnung. Nichts wird blockiert, der Text wird
 unverändert gespeichert und an das Modell gesendet, und kein Fund wird gespeichert.
@@ -427,8 +430,8 @@ einer der Grenzen sagt die Warnung, dass sie nicht alles gelesen oder aufgeführ
 Ein Treffer ist kein Urteil. In den mitgelieferten Skills, der Galerie und dieser
 Dokumentation treffen die Muster auch API-Anleitungen, die einen Schlüssel aus einer
 Umgebungsvariablen senden, und Text, der einen Angriff zitiert, um ihn zu erklären.
-Kein Fund heißt nicht, dass der Text sicher ist. Memory und Projektdateien werden nicht
-gescannt.
+Kein Fund heißt nicht, dass der Text sicher ist. Geteiltes Memory und eine Projektdatei,
+die nur zum Lesen geöffnet wird, werden nicht gescannt.
 
 ## Kontrollmatrix { #controls-matrix }
 

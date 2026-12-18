@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "48a5440b0ad2"
+source_sha: "368dcc08d263"
 ---
 
 # Proyectos { #projects }
@@ -254,7 +254,9 @@ el sitio.
   sobre la lista lleva de vuelta hacia arriba.
 - **Editar archivo** abre archivos de texto UTF-8 completos de hasta 1 MiB.
   Guarda los cambios o confirma que quieres descartarlos antes de cerrar. Si el
-  archivo cambió desde que lo abriste, se rechaza el guardado; vuelve a abrirlo.
+  archivo cambió desde que lo abriste, se rechaza el guardado; vuelve a abrirlo. El
+  editor avisa del texto que coincide con un patrón de ataque conocido y no bloquea
+  nada; consulta [avisos de patrones](security.md#pattern-warnings).
 
 El directorio `.agenticos` y las carpetas propias de la plataforma no se pueden
 escribir desde aquí; una ruta fuera del proyecto se rechaza antes de escribir

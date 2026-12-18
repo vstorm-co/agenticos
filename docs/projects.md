@@ -239,7 +239,9 @@ that opens Markdown, PDFs, images, spreadsheets and code in place.
   listing to go back up.
 - **Edit file** opens a complete UTF-8 text file up to 1 MiB. Save your changes or
   confirm discarding them before closing. Saving refuses a revision that changed
-  since the editor opened; reopen the file to review the newer version.
+  since the editor opened; reopen the file to review the newer version. The editor
+  warns of text that matches a known attack pattern and blocks nothing; see
+  [pattern warnings](security.md#pattern-warnings).
 
 The `.agenticos` directory and the platform's own folders are not writable from
 here; a path outside the project is refused before anything is written.

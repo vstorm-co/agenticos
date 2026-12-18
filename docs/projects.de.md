@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "48a5440b0ad2"
+source_sha: "368dcc08d263"
 ---
 
 # Projekte { #projects }
@@ -254,7 +254,9 @@ neben einer Ansicht, die Markdown, PDFs, Bilder, Tabellen und Code direkt öffne
   lesen; der Pfad über der Liste führt wieder nach oben.
 - **Datei bearbeiten** öffnet vollständige UTF-8-Textdateien bis 1 MiB. Speichere
   Änderungen oder bestätige das Verwerfen vor dem Schließen. Wurde die Datei
-  seit dem Öffnen geändert, wird das Speichern abgelehnt; öffne sie erneut.
+  seit dem Öffnen geändert, wird das Speichern abgelehnt; öffne sie erneut. Der
+  Editor warnt vor Text, der einem bekannten Angriffsmuster entspricht, und blockiert
+  nichts; siehe [Musterwarnungen](security.md#pattern-warnings).
 
 Das Verzeichnis `.agenticos` und die eigenen Ordner der Plattform sind hier nicht
 beschreibbar; ein Pfad außerhalb des Projekts wird abgelehnt, bevor etwas
