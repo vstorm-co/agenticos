@@ -1,7 +1,7 @@
 meta:
   kind: findings
   schema_version: 1
-  commit: bdadb4e7b7
+  commit: 41ddada0a6
   scope: "One suspicious behaviour, to be filed as a GitHub issue and fixed in a separate PR"
 # Read README.md before adding an entry.
 entries:
@@ -724,7 +724,7 @@ entries:
           and nothing in _authority clears it.
         resolved: true
     evidence:
-      - ref: "backend/app/services/agent_exposure.py:513"
+      - ref: "backend/app/services/agent_exposure.py:521"
         shows: "The configuration stores observation, and nothing in _authority clears it."
       - ref: "backend/app/api/deps.py:969"
         shows: "A non-member is refused before validate_configuration runs, app admin or not."
@@ -934,15 +934,15 @@ entries:
           _refuse_the_assistant.
         resolved: true
     evidence:
-      - ref: "backend/app/services/agent_registry.py:1647"
+      - ref: "backend/app/services/agent_registry.py:1661"
         shows: "may_publish offers publishing on the assistant to an agents:publish holder."
       - ref: "backend/app/services/agent_registry.py:1510"
         shows: "get refuses a non-read permission on the assistant without org:settings."
       - ref: "backend/app/services/agent_registry.py:1554"
         shows: "get refuses changing the assistant without org:settings."
-      - ref: "backend/app/services/agent_registry.py:1641"
+      - ref: "backend/app/services/agent_registry.py:1655"
         shows: "may_edit does not look at the assistant row."
-      - ref: "backend/app/services/agent_registry.py:1899"
+      - ref: "backend/app/services/agent_registry.py:1913"
         shows: "The listing's changeable set filters only by kind."
   - id: F-239
     summary: >-
@@ -1391,7 +1391,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/services/agent_embed.py:200"
+      - ref: "backend/app/services/agent_embed.py:203"
         shows: "create decides agents:publish on the caller's request context."
       - ref: "backend/app/core/permissions.py:803"
         shows: "An app admin's context holds every permission at ALL."
@@ -1416,12 +1416,12 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/services/agent_embed.py:180"
-        shows: "The embed listing docstring says agents:view is enough."
-      - ref: "backend/app/services/agent_exposure.py:237"
-        shows: "The exposure listing docstring says agents:view is enough."
-      - ref: "backend/app/services/agent_registry.py:1483"
-        shows: "The default permission of AgentRegistryService.get is agents:configuration."
+      - ref: "backend/app/services/agent_embed.py:182"
+        shows: "The revised widget listing uses publication_access and omits keys and context for discovery readers."
+      - ref: "backend/app/services/agent_exposure.py:240"
+        shows: "The revised channel listing uses publication_access and omits bot identity and configuration for discovery readers."
+      - ref: "backend/app/services/agent_registry.py:1561"
+        shows: "The fix keeps agents:configuration for full settings and allows summaries with agents:view."
       - ref: "backend/app/core/permissions.py:464"
         shows: "Member holds agents:configuration at OWN only."
   - id: F-951
@@ -1519,11 +1519,11 @@ entries:
         note: 'Verified fixed. Old agent_exposure.py:442 (ec18eab3cf) wrote details={"exposure_id": ..., "changes": changes} with UUIDs from observation_user_id / observation_generation; new agent_exposure.py:551 wraps it in jsonable_encoder(changes). Matrix case M-CHN-044 still pins the failing path and needs flipping by the matrix owner.'
         resolved: true
     evidence:
-      - ref: "backend/app/services/agent_exposure.py:514"
+      - ref: "backend/app/services/agent_exposure.py:522"
         shows: "The caller's UUID is stored in the changes dict."
-      - ref: "backend/app/services/agent_exposure.py:515"
+      - ref: "backend/app/services/agent_exposure.py:523"
         shows: "A uuid4 generation is stored in the same dict."
-      - ref: "backend/app/services/agent_exposure.py:551"
+      - ref: "backend/app/services/agent_exposure.py:559"
         shows: "The audit details now carry jsonable_encoder(changes), so the UUIDs serialize."
   - id: F-961
     summary: >-

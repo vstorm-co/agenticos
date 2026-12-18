@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: bdadb4e7b7
+  commit: 41ddada0a6
   scope: "Routines and triggers: fire as the creator, event-fired memory is read-only, a demoted or departed creator"
   prefix: RTN
 # Read README.md before adding a case.
@@ -793,7 +793,7 @@ entries:
         shows: "require_current rebuilds the review with _review as the creator's context."
       - ref: backend/app/services/routine_sources.py:470
         shows: "_review fetches the runnable spec as the creator, which checks agents:run (get_runnable_spec -> _runnable -> get)."
-      - ref: backend/app/services/agent_registry.py:5336
+      - ref: backend/app/services/agent_registry.py:5350
         shows: "get_runnable_spec goes through _runnable, which fetches the agent with agents:run."
       - ref: backend/app/services/agent_registry.py:1369
         shows: "get raises NotFoundError (Agent not found) when resolve_access refuses the permission."

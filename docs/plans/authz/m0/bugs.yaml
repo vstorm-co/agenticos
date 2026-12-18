@@ -1,7 +1,7 @@
 meta:
   kind: bugs
   schema_version: 1
-  commit: bdadb4e7b7
+  commit: 41ddada0a6
   scope: "One past authorization bug, found with the history searches H-01 to H-04"
 # Read README.md before adding an entry.
 entries:
@@ -731,7 +731,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:3542"
+      - ref: "backend/app/services/agent_registry.py:3556"
         shows: "Publish now resolves each bound skill with the publisher's SKILLS_VIEW access."
   - id: B-040
     ref: "#186"
@@ -1058,7 +1058,7 @@ entries:
         note: "backend/tests/test_publish_sign_ins.py::TestTheAgentsOwnModel::test_a_sign_in_the_publisher_cannot_see_is_refused_on_the_field. The module docstring at backend/tests/test_publish_sign_ins.py:1 reads 'Publishing on a ChatGPT sign-in the publisher cannot use is refused (#2546)'; backend/tests/integration/test_publish_sign_in_access.py:1 is the real-rows counterpart."
         resolved: true
     evidence:
-      - ref: "backend/app/services/agent_registry.py:3189"
+      - ref: "backend/app/services/agent_registry.py:3203"
         shows: "Publish now applies the same secrets:view predicate that the runtime guard uses."
   - id: B-056
     ref: "#3290"
@@ -1077,10 +1077,10 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: preventable_by
-        note: "none. The withdrawal rule itself was right (issue #3290: 'The withdrawal itself is right ... It is too broad'); the defect was which triggers publish selected, every unpinned trigger instead of those whose environment moved. The fix narrows the selection to environment_ids, backend/app/services/agent_registry.py:4745-4227. A named consent policy (M5) decides whether a person may consent, not which rows a publish touches."
+        note: "none. The withdrawal rule itself was right (issue #3290: 'The withdrawal itself is right ... It is too broad'); the defect was which triggers publish selected, every unpinned trigger instead of those whose environment moved. The fix narrows the selection to environment_ids, backend/app/services/agent_registry.py:4759-4227. A named consent policy (M5) decides whether a person may consent, not which rows a publish touches."
         resolved: true
     evidence:
-      - ref: "backend/app/services/agent_registry.py:4747"
+      - ref: "backend/app/services/agent_registry.py:4761"
         shows: "Creator consent is now withdrawn only where the environment moved."
   - id: B-057
     ref: "#367"
@@ -1410,7 +1410,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:3477"
+      - ref: "backend/app/services/agent_registry.py:3491"
         shows: "Publish resolves each bound collection with resolve_access and reports a refused one as not found."
   - id: B-075
     ref: "#1"
@@ -1559,7 +1559,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:1613"
+      - ref: "backend/app/services/agent_registry.py:1627"
         shows: "Agent reads now return can_publish resolved per caller."
   - id: B-084
     ref: "#2284"

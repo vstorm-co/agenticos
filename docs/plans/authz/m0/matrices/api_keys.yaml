@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: bdadb4e7b7
+  commit: 41ddada0a6
   scope: "API keys: key scopes intersected with the current role, issuing keys, internal run keys"
   prefix: KEY
 # Read README.md before adding a case.
@@ -445,7 +445,7 @@ entries:
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
       - ref: backend/app/core/permissions.py:508
         shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
-      - ref: backend/app/services/agent_registry.py:4679
+      - ref: backend/app/services/agent_registry.py:4693
         shows: set_metadata fetches the agent through get with agents:edit.
       - ref: backend/app/services/access.py:205
         shows: resolve_access allows when the role scope alone reaches the row.
@@ -647,7 +647,7 @@ entries:
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
       - ref: backend/app/core/permissions.py:508
         shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
-      - ref: backend/app/services/agent_registry.py:4679
+      - ref: backend/app/services/agent_registry.py:4693
         shows: set_metadata fetches the agent through get with agents:edit.
       - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).

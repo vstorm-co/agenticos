@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: bdadb4e7b7
+  commit: 41ddada0a6
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -91,51 +91,51 @@ entries:
         shows: "Presence lookup limits the requested IDs to agents visible under agents:view and explicit grants."
   - search: S-11
     file: backend/app/services/agent_registry.py
-    line: 1694
+    line: 1708
     disposition: rule
     rule_id: R-054
     filled_by: agent:agents-filler
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:1694"
+      - ref: "backend/app/services/agent_registry.py:1708"
         shows: "For scopes below ALL the agent listing pairs agents:view scope with the caller's grant IDs."
   - search: S-11
     file: backend/app/services/agent_registry.py
-    line: 1742
+    line: 1756
     disposition: rule
     rule_id: R-054
     filled_by: agent:agents-filler
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:1742"
+      - ref: "backend/app/services/agent_registry.py:1756"
         shows: "Delegation candidates are filtered by agents:run scope and grants before the per-agent run check."
   - search: S-11
     file: backend/app/services/agent_registry.py
-    line: 1788
+    line: 1802
     disposition: rule
     rule_id: R-274
     filled_by: agent:agents-filler
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:1773"
+      - ref: "backend/app/services/agent_registry.py:1787"
         shows: "archive_owner, the scope read, is what the repository's archived-listing clause (R-056) consumes, for the labels listing."
   - search: S-11
     file: backend/app/services/agent_registry.py
-    line: 1851
+    line: 1865
     disposition: rule
     rule_id: R-080
     filled_by: agent:agents-filler
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:1836"
+      - ref: "backend/app/services/agent_registry.py:1850"
         shows: "The same archive_owner scope read feeds R-056 for the agent listing."
   - search: S-11
     file: backend/app/services/agent_registry.py
-    line: 5491
+    line: 5505
     disposition: rule
     rule_id: R-239
     filled_by: agent:agents-filler
@@ -2404,7 +2404,7 @@ entries:
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:538
+      - ref: backend/app/services/agent_embed.py:541
         shows: Failure to lock the page for the original publisher stops the upload.
   - search: S-13
     file: backend/app/repositories/conversation.py

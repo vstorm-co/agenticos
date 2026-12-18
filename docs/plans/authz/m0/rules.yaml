@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: bdadb4e7b7
+  commit: 41ddada0a6
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -1524,11 +1524,11 @@ entries:
     evidence:
       - ref: "backend/app/services/channels/observation.py:84"
         shows: "No user, any API key, or no channels:manage raises AuthorizationError."
-      - ref: "backend/app/services/agent_exposure.py:512"
+      - ref: "backend/app/services/agent_exposure.py:520"
         shows: "AgentExposureService.update calls this check when observation is sent."
-      - ref: "backend/app/services/agent_exposure.py:514"
+      - ref: "backend/app/services/agent_exposure.py:522"
         shows: "The caller is stored as the observation's execution account."
-      - ref: "backend/app/services/agent_exposure.py:487"
+      - ref: "backend/app/services/agent_exposure.py:495"
         shows: "The exposure route itself requires only agents:publish on the agent."
       - ref: "backend/app/services/authz/policies.py:23"
         shows: "An app admin context holds every permission at scope ALL."
@@ -2233,7 +2233,7 @@ entries:
         field: evidence
         note: >-
           Cite backend/app/repositories/skill.py:232 and dataset.py:149 for the
-          two listings, backend/app/services/agent_registry.py:1742 for agents:run
+          two listings, backend/app/services/agent_registry.py:1756 for agents:run
           on delegates, backend/app/services/scoring.py:1122 and
           backend/app/repositories/case_score.py:312 for dataset scope on scores,
           and backend/app/repositories/workflow_log_entry.py:252 and
@@ -2244,7 +2244,7 @@ entries:
         shows: "The skills query applies the caller's view scope and grants."
       - ref: "backend/app/repositories/dataset.py:149"
         shows: "The dataset list applies visibility independently of extra edit or run filters."
-      - ref: "backend/app/services/agent_registry.py:1742"
+      - ref: "backend/app/services/agent_registry.py:1756"
         shows: "Delegation candidates require agents:run scope."
       - ref: "backend/app/services/scoring.py:1122"
         shows: "Scoring receives the caller's datasets:view scope and granted IDs."
@@ -2338,9 +2338,9 @@ entries:
     evidence:
       - ref: "backend/app/repositories/agent.py:300"
         shows: "An archived row passes only as the caller's own (archive_owner) or in archive_shared_ids."
-      - ref: "backend/app/services/agent_registry.py:1773"
+      - ref: "backend/app/services/agent_registry.py:1787"
         shows: "archive_owner is agents:configuration at OWN or wider."
-      - ref: "backend/app/services/agent_registry.py:1758"
+      - ref: "backend/app/services/agent_registry.py:1772"
         shows: "archive_shared_ids comes from visible_resource_ids for agents:configuration; None at ALL drops the archived filter."
   - id: R-057
     name: "artifact._editable"
@@ -3207,15 +3207,15 @@ entries:
         shows: "_refuse_system_agent_change raises AuthorizationError for any kind other than agent."
       - ref: "backend/app/services/agent_registry.py:527"
         shows: "_may_change_system_agent returns false for a system agent without org:settings, used by may_edit/may_publish."
-      - ref: "backend/app/services/agent_registry.py:1641"
+      - ref: "backend/app/services/agent_registry.py:1655"
         shows: "may_edit checks only _may_change_system_agent and resolve_access, not the assistant row."
-      - ref: "backend/app/services/agent_registry.py:1899"
+      - ref: "backend/app/services/agent_registry.py:1913"
         shows: "The listing's editable/publishable sets filter system agents but not the assistant."
   - id: R-080
     name: AgentRegistryService.clone
     location:
       file: backend/app/services/agent_registry.py
-      line: 2438
+      line: 2452
       symbol: AgentRegistryService.clone
       anchor: "async def clone(self, ctx: AuthContext, agent_id: UUID, *, name: str | None = None) -> Agent:"
     area: agents
@@ -3236,17 +3236,17 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:2436"
+      - ref: "backend/app/services/agent_registry.py:2450"
         shows: "The source is read through get, which resolves access on the row."
-      - ref: "backend/app/services/agent_registry.py:2437"
+      - ref: "backend/app/services/agent_registry.py:2451"
         shows: "ctx.has(AGENTS_EDIT) is a role-level check that ignores grants."
-      - ref: "backend/app/services/agent_registry.py:2429"
+      - ref: "backend/app/services/agent_registry.py:2443"
         shows: "The docstring says a grant on the source never means the holder may add agents."
   - id: R-081
     name: AgentRegistryService.ceiling
     location:
       file: backend/app/services/agent_registry.py
-      line: 5472
+      line: 5486
       symbol: AgentRegistryService.ceiling
       anchor: "async def ceiling(self, ctx: AuthContext) -> AgentCeiling:"
     area: agents
@@ -3267,15 +3267,15 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:5469"
+      - ref: "backend/app/services/agent_registry.py:5483"
         shows: "sees_every_agent is agents:view at Scope.ALL."
-      - ref: "backend/app/services/agent_registry.py:5471"
+      - ref: "backend/app/services/agent_registry.py:5485"
         shows: "held is None unless sees_every_agent."
   - id: R-082
     name: AgentRegistryService.withdraw_creator_consent
     location:
       file: backend/app/services/agent_registry.py
-      line: 4750
+      line: 4764
       symbol: AgentRegistryService.withdraw_creator_consent
       anchor: "async def withdraw_creator_consent("
     area: agents
@@ -3311,16 +3311,16 @@ entries:
         resolved: true
       - by: agent:coordinator
         field: monotonic
-        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_registry.py:4755."
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/agent_registry.py:4769."
         resolved: true
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:4755"
+      - ref: "backend/app/services/agent_registry.py:4769"
         shows: "in_person needs acts_in_person and no impersonator."
-      - ref: "backend/app/services/agent_registry.py:4759"
+      - ref: "backend/app/services/agent_registry.py:4773"
         shows: "kept_for is the publisher's user_id only when in person, otherwise None."
-      - ref: "backend/app/services/agent_registry.py:4739"
+      - ref: "backend/app/services/agent_registry.py:4753"
         shows: "The docstring ties the rule to agent_trigger._acts_as_themselves."
   - id: R-083
     name: _catalog_delegate_access
@@ -7610,7 +7610,7 @@ entries:
     name: AgentRegistryService._publishable_callers (assistant)
     location:
       file: backend/app/services/agent_registry.py
-      line: 4512
+      line: 4526
       symbol: AgentRegistryService._publishable_callers
       anchor: 'async def _publishable_callers(self, ctx: AuthContext, callers: Sequence[Agent]) -> set[UUID]:'
     area: agents
@@ -7632,9 +7632,9 @@ entries:
     status: verified
     verified_by: agent:repin-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4504
+      - ref: backend/app/services/agent_registry.py:4518
         shows: The assistant is discarded without org:settings.
-      - ref: backend/app/services/agent_registry.py:4499
+      - ref: backend/app/services/agent_registry.py:4513
         shows: Other callers are kept by accessible_ids on agents:publish and _may_change_system_agent.
   - id: R-240
     name: DropboxAuthorizationService.complete (secrets:create rechecked)
@@ -7971,7 +7971,7 @@ entries:
     name: binding a bot that answers unlinked people needs channels:manage or becomes a request
     location:
       file: backend/app/services/agent_exposure.py
-      line: 322
+      line: 330
       symbol: AgentExposureService.create
       anchor: 'async def create('
     area: agents
@@ -7993,11 +7993,11 @@ entries:
     status: verified
     verified_by: agent:repin-verifier
     evidence:
-      - ref: backend/app/services/agent_exposure.py:400
+      - ref: backend/app/services/agent_exposure.py:408
         shows: create defers to a request without channels:manage.
-      - ref: backend/app/services/agent_exposure.py:531
+      - ref: backend/app/services/agent_exposure.py:539
         shows: update defers a served binding the same way.
-      - ref: backend/app/services/agent_exposure.py:592
+      - ref: backend/app/services/agent_exposure.py:600
         shows: _refuse_unbounded_line refuses a mixed change from a caller without channels:manage.
 
   - id: R-251
@@ -9564,7 +9564,7 @@ entries:
         shows: "A subject and either no publisher fallback or a routine id."
       - ref: backend/app/core/permissions.py:801
         shows: "The docstring names the routine author as a member whose authority is checked again at every tool."
-      - ref: backend/app/services/agent_registry.py:1717
+      - ref: backend/app/services/agent_registry.py:1731
         shows: "accessible_delegates is the main consumer."
   - id: R-272
     name: "_catalog_delegate_access (identified member gate)"
@@ -9640,7 +9640,7 @@ entries:
     name: "AgentRegistryService.accessible_delegates"
     location:
       file: backend/app/services/agent_registry.py
-      line: 1732
+      line: 1746
       symbol: AgentRegistryService.accessible_delegates
       anchor: "if not ctx.runs_for_member:"
     area: agents
@@ -9665,11 +9665,11 @@ entries:
     verified_by: agent:runs-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_registry.py:1717
+      - ref: backend/app/services/agent_registry.py:1731
         shows: "A context that does not run for a member gets an empty list."
-      - ref: backend/app/services/agent_registry.py:1719
+      - ref: backend/app/services/agent_registry.py:1733
         shows: "The visible ids come from visible_resource_ids at agents:run."
-      - ref: backend/app/services/agent_registry.py:1737
+      - ref: backend/app/services/agent_registry.py:1751
         shows: "Each candidate must also pass may_run for the caller."
   - id: R-275
     name: "live_turn.may_stop / request_stop"
@@ -10292,7 +10292,7 @@ entries:
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:530
+      - ref: backend/app/services/agent_embed.py:533
         shows: The page owner supplies the identity used to resolve the attachment reader.
       - ref: backend/app/repositories/chat_file.py:327
         shows: The lock query matches the page by ID in the original organization.
@@ -10302,7 +10302,7 @@ entries:
         shows: The page must still be active.
       - ref: backend/app/repositories/chat_file.py:334
         shows: A failed lock lookup returns None before counting pending files.
-      - ref: backend/app/services/agent_embed.py:538
+      - ref: backend/app/services/agent_embed.py:541
         shows: A missing result raises EmbedDenied before storage.
       - ref: backend/app/api/routes/v1/embed.py:345
         shows: The upload route maps EmbedDenied to HTTP 404.

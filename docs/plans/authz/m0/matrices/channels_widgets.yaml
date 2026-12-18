@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: bdadb4e7b7
+  commit: 41ddada0a6
   scope: 'Widgets, public links and channels: publisher authority, a departed publisher becomes viewer, memory routing (#788)'
   prefix: CHN
   not_pinned:
@@ -24,7 +24,7 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:200
+      - ref: backend/app/services/agent_embed.py:203
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
       - ref: backend/app/services/agent_registry.py:1367
         shows: get decides agents:publish and agents:run with resolve_access on the row.
@@ -32,7 +32,7 @@ entries:
         shows: Builder holds agents:publish at SHARED.
       - ref: backend/app/services/access.py:143
         shows: Scope SHARED reaches the caller's own rows.
-      - ref: backend/app/services/agent_embed.py:216
+      - ref: backend/app/services/agent_embed.py:219
         shows: The widget records the caller as owner_user_id, the publisher its turns later run as.
   - id: M-CHN-002
     principal: P-BUILDER
@@ -49,7 +49,7 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:200
+      - ref: backend/app/services/agent_embed.py:203
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
       - ref: backend/app/core/permissions.py:370
         shows: Builder holds agents:publish at SHARED.
@@ -75,7 +75,7 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:200
+      - ref: backend/app/services/agent_embed.py:203
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
       - ref: backend/app/core/permissions.py:370
         shows: Builder holds agents:publish at SHARED.
@@ -96,7 +96,7 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:200
+      - ref: backend/app/services/agent_embed.py:203
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
       - ref: backend/app/core/permissions.py:462
         shows: The member block holds no agents:publish, so its scope is NONE even on the member's own agent.
@@ -119,7 +119,7 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:200
+      - ref: backend/app/services/agent_embed.py:203
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
       - ref: backend/app/services/access.py:94
         shows: agents:publish needs an edit grant.
@@ -142,7 +142,7 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:200
+      - ref: backend/app/services/agent_embed.py:203
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
       - ref: backend/app/services/agent_registry.py:1359
         shows: get reads the agent only inside the caller's organization.
@@ -164,9 +164,9 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:1152
+      - ref: backend/app/services/agent_embed.py:1155
         shows: _owned reads the widget by id inside the caller's organization only, not by publisher.
-      - ref: backend/app/services/agent_embed.py:248
+      - ref: backend/app/services/agent_embed.py:251
         shows: update then needs agents:publish on the widget's agent.
       - ref: backend/app/core/permissions.py:338
         shows: Admin holds agents:publish at ALL.
@@ -185,7 +185,7 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:332
+      - ref: backend/app/services/agent_embed.py:335
         shows: delete needs agents:publish on the widget's agent.
       - ref: backend/app/core/permissions.py:462
         shows: The member block holds no agents:publish.
@@ -204,13 +204,15 @@ entries:
     finding_ids:
       - F-924
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-009]
-    note: F-924 fixed in M5 - list_for_agent passes agents:view, matching the docstring.
+    note: F-924 fixed in M5 - agents:view lists publication summaries. Details require configuration access.
     filled_by: agent:channels_widgets-matrix-filler
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:177
-        shows: get is called with perm=agents:view.
+      - ref: backend/app/services/agent_embed.py:186
+        shows: EmbedSummary contains only the widget kind and active status for discovery readers.
+      - ref: backend/app/services/agent_registry.py:1561
+        shows: publication_access checks configuration first and allows discovery of non-archived agents with agents:view.
   - id: M-CHN-010
     principal: P-KEY-READONLY
     resource: private published agent owned by P-OWNER; edit grant to P-MEMBER (the key's issuer)
@@ -254,11 +256,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:200
+      - ref: backend/app/services/agent_embed.py:203
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
       - ref: backend/app/services/authz/policies.py:23
         shows: An app admin's context holds every permission at ALL, whatever their role (viewer here).
-      - ref: backend/app/services/agent_embed.py:216
+      - ref: backend/app/services/agent_embed.py:219
         shows: The widget records the app admin as owner_user_id.
   - id: M-CHN-012
     principal: P-PUBLISHER
@@ -284,7 +286,7 @@ entries:
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
       - ref: backend/app/services/authz/principals.py:160
         shows: An active publisher lends their own role (builder).
-      - ref: backend/app/services/agent_registry.py:5455
+      - ref: backend/app/services/agent_registry.py:5469
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:371
         shows: Builder holds agents:run at ALL.
@@ -314,7 +316,7 @@ entries:
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
       - ref: backend/app/services/authz/principals.py:160
         shows: An active publisher lends their own role (builder).
-      - ref: backend/app/services/agent_registry.py:5455
+      - ref: backend/app/services/agent_registry.py:5469
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:371
         shows: Builder holds agents:run at ALL.
@@ -341,7 +343,7 @@ entries:
         shows: publisher_context starts from viewer and keeps it unless an active membership is found.
       - ref: backend/app/services/authz/principals.py:156
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
-      - ref: backend/app/services/agent_registry.py:5455
+      - ref: backend/app/services/agent_registry.py:5469
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:508
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
@@ -370,7 +372,7 @@ entries:
         shows: publisher_context starts from viewer and keeps it unless an active membership is found.
       - ref: backend/app/services/authz/principals.py:156
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
-      - ref: backend/app/services/agent_registry.py:5455
+      - ref: backend/app/services/agent_registry.py:5469
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:508
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
@@ -420,7 +422,7 @@ entries:
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
       - ref: backend/app/services/authz/principals.py:154
         shows: publisher_context starts from viewer and keeps it unless an active membership is found.
-      - ref: backend/app/services/agent_registry.py:5455
+      - ref: backend/app/services/agent_registry.py:5469
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/services/member.py:48
         shows: end_membership deletes the leaver's group memberships in the organization.
@@ -455,7 +457,7 @@ entries:
         shows: The publisher lends their membership role, viewer.
       - ref: backend/app/services/authz/principals.py:161
         shows: publisher_context builds the context without is_app_admin.
-      - ref: backend/app/services/agent_registry.py:5455
+      - ref: backend/app/services/agent_registry.py:5469
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:508
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
@@ -476,13 +478,13 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_exposure.py:318
+      - ref: backend/app/services/agent_exposure.py:326
         shows: create needs agents:publish on the agent.
       - ref: backend/app/core/permissions.py:370
         shows: Builder holds agents:publish at SHARED.
       - ref: backend/app/services/agent_exposure.py:17
         shows: Binding deliberately needs no channels:manage on the bot.
-      - ref: backend/app/services/agent_exposure.py:364
+      - ref: backend/app/services/agent_exposure.py:372
         shows: The binding records the caller as created_by_user_id, whose role unlinked senders run under.
   - id: M-CHN-020
     principal: P-MEMBER
@@ -499,7 +501,7 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_exposure.py:318
+      - ref: backend/app/services/agent_exposure.py:326
         shows: create needs agents:publish on the agent.
       - ref: backend/app/core/permissions.py:462
         shows: The member block holds no agents:publish.
@@ -520,9 +522,9 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_exposure.py:321
+      - ref: backend/app/services/agent_exposure.py:329
         shows: The bot is read inside the caller's organization only.
-      - ref: backend/app/services/agent_exposure.py:325
+      - ref: backend/app/services/agent_exposure.py:333
         shows: A bot of another organization is reported as not found.
   - id: M-CHN-022
     principal: P-BUILDER
@@ -538,11 +540,11 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_exposure.py:487
+      - ref: backend/app/services/agent_exposure.py:495
         shows: _owned needs agents:publish on the agent in the path, which the builder has on their own.
-      - ref: backend/app/services/agent_exposure.py:491
+      - ref: backend/app/services/agent_exposure.py:499
         shows: A binding that belongs to another agent is refused.
-      - ref: backend/app/services/agent_exposure.py:492
+      - ref: backend/app/services/agent_exposure.py:500
         shows: It is reported as not found.
   - id: M-CHN-023
     principal: P-MEMBER
@@ -556,13 +558,15 @@ entries:
     finding_ids:
       - F-924
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-023]
-    note: F-924 fixed in M5 - list_for_agent passes agents:view, matching the docstring.
+    note: F-924 fixed in M5 - agents:view lists publication summaries. Details require configuration access.
     filled_by: agent:channels_widgets-matrix-filler
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_exposure.py:235
-        shows: get is called with perm=agents:view.
+      - ref: backend/app/services/agent_exposure.py:244
+        shows: ExposureSummary contains only the channel surface and active status for discovery readers.
+      - ref: backend/app/services/agent_registry.py:1561
+        shows: publication_access checks configuration first and allows discovery of non-archived agents with agents:view.
   - id: M-CHN-024
     principal: P-BUILDER
     resource: a Slack bot in org A
@@ -647,7 +651,7 @@ entries:
         shows: An active linked member runs under a context of their own role; is_app_admin is not set.
       - ref: backend/app/services/channels/mentions.py:647
         shows: The run's context is the sender's own, else the binding's.
-      - ref: backend/app/services/agent_registry.py:5455
+      - ref: backend/app/services/agent_registry.py:5469
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:466
         shows: Member holds agents:run at SHARED, which reaches org-visible agents.
@@ -675,7 +679,7 @@ entries:
         shows: An active linked member runs under a context of their own role; is_app_admin is not set.
       - ref: backend/app/services/channels/mentions.py:647
         shows: The run's context is the sender's own, else the binding's.
-      - ref: backend/app/services/agent_registry.py:5455
+      - ref: backend/app/services/agent_registry.py:5469
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:466
         shows: Member holds agents:run at SHARED, which does not reach another's private agent.
@@ -711,7 +715,7 @@ entries:
         shows: The run's context is the sender's own, else the binding's.
       - ref: backend/app/services/authz/principals.py:160
         shows: The active binder lends their role (builder).
-      - ref: backend/app/services/agent_registry.py:5455
+      - ref: backend/app/services/agent_registry.py:5469
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:371
         shows: Builder holds agents:run at ALL.
@@ -781,7 +785,7 @@ entries:
         shows: publisher_context starts from viewer and keeps it unless an active membership is found.
       - ref: backend/app/services/authz/principals.py:156
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
-      - ref: backend/app/services/agent_registry.py:5455
+      - ref: backend/app/services/agent_registry.py:5469
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:508
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
@@ -814,7 +818,7 @@ entries:
         shows: The run's context is the sender's own, else the binding's.
       - ref: backend/app/services/authz/principals.py:160
         shows: The active binder lends their role (builder).
-      - ref: backend/app/services/agent_registry.py:5455
+      - ref: backend/app/services/agent_registry.py:5469
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:371
         shows: Builder holds agents:run at ALL.
@@ -860,7 +864,7 @@ entries:
         shows: _membership_context reads the linked person's membership with member_repo.get_active.
       - ref: backend/app/services/channels/mentions.py:839
         shows: An active linked member runs under a context of their own role; is_app_admin is not set.
-      - ref: backend/app/services/agent_registry.py:5455
+      - ref: backend/app/services/agent_registry.py:5469
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:508
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
@@ -1063,9 +1067,9 @@ entries:
         shows: "validate_configuration asks ctx.has(CHANNELS_MANAGE) on the request context."
       - ref: backend/app/services/authz/policies.py:23
         shows: "An app admin's context holds every permission, whatever the role (viewer here)."
-      - ref: backend/app/services/agent_exposure.py:414
+      - ref: backend/app/services/agent_exposure.py:422
         shows: "AgentExposureService.update calls validate_configuration, then stores the result."
-      - ref: backend/app/services/agent_exposure.py:416
+      - ref: backend/app/services/agent_exposure.py:424
         shows: "The binding stores the app admin as the execution account (observation_user_id)."
   - id: M-CHN-045
     principal: P-APP-ADMIN-MEMBER
@@ -1092,7 +1096,7 @@ entries:
         shows: "publisher_context takes the role from the membership and sets no is_app_admin."
       - ref: backend/app/services/channels/observation.py:244
         shows: "The rebuilt viewer holds no channels:manage, so the analysis is refused."
-      - ref: backend/app/services/agent_exposure.py:415
+      - ref: backend/app/services/agent_exposure.py:423
         shows: "The binding still shows participation as enabled."
   - id: M-CHN-046
     principal: P-BUILDER
@@ -1129,7 +1133,7 @@ entries:
     evidence:
       - ref: backend/app/services/channels/observation.py:84
         shows: "An Admin holds channels:manage, so the check passes."
-      - ref: backend/app/services/agent_exposure.py:416
+      - ref: backend/app/services/agent_exposure.py:424
         shows: "The Admin would be stored as the execution account."
   - id: M-CHN-048
     principal: P-DEACTIVATED
@@ -1316,9 +1320,9 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_exposure.py:400
+      - ref: backend/app/services/agent_exposure.py:408
         shows: "Without channels:manage the bind is deferred to a request."
-      - ref: backend/app/services/agent_exposure.py:387
+      - ref: backend/app/services/agent_exposure.py:395
         shows: "The bot answers unlinked direct messages, so the public-line branch applies."
   - id: M-CHN-057
     principal: P-ADMIN
@@ -1338,9 +1342,9 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_exposure.py:400
+      - ref: backend/app/services/agent_exposure.py:408
         shows: "A caller with channels:manage skips the deferral and the binding is made."
-      - ref: backend/app/services/agent_exposure.py:411
+      - ref: backend/app/services/agent_exposure.py:419
         shows: "The exposure row is created."
   - id: M-CHN-058
     principal: P-BUILDER
@@ -1360,9 +1364,9 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_exposure.py:531
+      - ref: backend/app/services/agent_exposure.py:539
         shows: "update defers a resuming change to a request without channels:manage."
-      - ref: backend/app/services/agent_exposure.py:578
+      - ref: backend/app/services/agent_exposure.py:586
         shows: "_refuse_unbounded_line judges a resume on a bot that answers unlinked direct messages and leaves it to a manager."
   - id: M-CHN-059
     principal: P-ADMIN
@@ -1382,7 +1386,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_exposure.py:531
+      - ref: backend/app/services/agent_exposure.py:539
         shows: "A caller with channels:manage skips the deferral and the binding is updated."
   - id: M-CHN-060
     principal: P-BUILDER
@@ -1524,9 +1528,9 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_exposure.py:592
+      - ref: backend/app/services/agent_exposure.py:600
         shows: "Without channels:manage a change that both moves the environment and resumes is refused as two requests."
-      - ref: backend/app/services/agent_exposure.py:594
+      - ref: backend/app/services/agent_exposure.py:602
         shows: "The refusal is a BadRequestError naming the environment_id field."
   - id: M-CHN-067
     principal: P-ADMIN
@@ -1546,7 +1550,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_exposure.py:592
+      - ref: backend/app/services/agent_exposure.py:600
         shows: "channels:manage skips the combined-change refusal and the update is applied."
   - id: M-CHN-068
     principal: P-APP-ADMIN-MEMBER
@@ -1569,11 +1573,11 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_exposure.py:512
+      - ref: backend/app/services/agent_exposure.py:520
         shows: "update calls validate_configuration on the request context, where the app-admin flag grants channels:manage."
-      - ref: backend/app/services/agent_exposure.py:514
+      - ref: backend/app/services/agent_exposure.py:522
         shows: "The stored execution account is the caller (observation_user_id)."
-      - ref: backend/app/services/agent_exposure.py:551
+      - ref: backend/app/services/agent_exposure.py:559
         shows: "The audit details pass the changes through jsonable_encoder, so the update completes with UUIDs in them (F-331); without it this case errors."
   - id: M-CHN-069
     principal: P-BUILDER
@@ -1592,7 +1596,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/agent_exposure.py:512
+      - ref: backend/app/services/agent_exposure.py:520
         shows: "update refuses through validate_configuration before anything is stored."
   - id: M-CHN-070
     principal: P-STRANGER-ON-PUBLIC-LINE
@@ -1617,7 +1621,7 @@ entries:
         shows: "The context is built by agent_context: no subject, the anonymous role."
       - ref: backend/app/services/authz/principals.py:460
         shows: "The agent's reach is one use grant on itself plus the grants the caller names, none here."
-      - ref: backend/app/services/agent_registry.py:5855
+      - ref: backend/app/services/agent_registry.py:5869
         shows: "_runnable (behind get_runnable_spec) decides agents:run on the context, so the second agent is not found."
   - id: M-CHN-071
     principal: P-CHANNEL-IDENTITY
