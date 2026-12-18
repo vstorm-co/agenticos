@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: 63a1da11f9
+  commit: 3aa0ca3319
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -370,7 +370,7 @@ entries:
     name: McpConnectionService.oauth_callback (account consent)
     location:
       file: backend/app/services/mcp_connection.py
-      line: 3480
+      line: 3507
       symbol: McpConnectionService.oauth_callback
       anchor: async def oauth_callback(
     area: sandbox
@@ -399,7 +399,7 @@ entries:
     disagreements:
       - by: agent:sandbox-verifier
         field: target_milestone
-        note: M5. The rule decides who may complete a consent (the initiator relation at backend/app/services/mcp_connection.py:3510 plus a fresh mcp:manage at :2329); it reads no owner_user_id, visibility or grant of the connection row (no resolve_access/accessible_ids in this branch), and the README lists consent under M5.
+        note: M5. The rule decides who may complete a consent (the initiator relation at backend/app/services/mcp_connection.py:3537 plus a fresh mcp:manage at :2329); it reads no owner_user_id, visibility or grant of the connection row (no resolve_access/accessible_ids in this branch), and the README lists consent under M5.
         resolved: true
       - by: agent:sandbox-verifier
         field: on_refusal
@@ -407,7 +407,7 @@ entries:
         resolved: true
       - by: agent:sandbox-verifier
         field: inputs
-        note: '[other_relation, credential_type, role_perm, app_admin]. The authority is rebuilt with decider_context at backend/app/services/mcp_connection.py:3531, which accepts a non-member app admin (backend/app/services/authz/principals.py:428) and gives that context mcp:manage (backend/app/core/permissions.py:802), so an app admin initiator passes :2329 without membership.'
+        note: '[other_relation, credential_type, role_perm, app_admin]. The authority is rebuilt with decider_context at backend/app/services/mcp_connection.py:3559, which accepts a non-member app admin (backend/app/services/authz/principals.py:428) and gives that context mcp:manage (backend/app/core/permissions.py:802), so an app admin initiator passes :2329 without membership.'
         resolved: true
       - by: agent:repin-inventory
         field: location
@@ -420,15 +420,15 @@ entries:
     evidence:
       - ref: backend/app/services/authz/principals.py:554
         shows: for_continuation accepts an app admin who is not a member.
-      - ref: backend/app/services/mcp_connection.py:3537
+      - ref: backend/app/services/mcp_connection.py:3565
         shows: The acting user must equal the consent's initiator, after the browser nonce digest matched.
-      - ref: backend/app/services/mcp_connection.py:3543
+      - ref: backend/app/services/mcp_connection.py:3571
         shows: For an org-scoped account the initiator's authority is rebuilt now with for_continuation.
-      - ref: backend/app/services/mcp_connection.py:3549
+      - ref: backend/app/services/mcp_connection.py:3577
         shows: Losing mcp:manage refuses with an OAuthError.
       - ref: backend/app/api/routes/v1/me_mcp_connections.py:152
         shows: The route turns OAuthError into ok=false in the result body.
-      - ref: backend/app/services/mcp_connection.py:3552
+      - ref: backend/app/services/mcp_connection.py:3578
         shows: A reconnect also needs mcp:manage on the existing connection through resolve_access.
   - id: R-009
     name: mcp_listing._connected
@@ -463,7 +463,7 @@ entries:
     evidence:
       - ref: "backend/app/services/mcp_listing.py:178"
         shows: "Organization connections are listed only with mcp:manage, or for the organization_only gallery pass."
-      - ref: "backend/app/services/mcp_connection.py:3794"
+      - ref: "backend/app/services/mcp_connection.py:3813"
         shows: "list_for_org keeps narrowed connections only where accessible_ids grants mcp:manage, so scope and grants decide each row."
       - ref: "backend/app/services/mcp_listing.py:183"
         shows: "Personal accounts need a user and a key that allows agents:run."
@@ -8906,9 +8906,9 @@ entries:
     name: McpConnectionService._reconnect_account (organization reconnect)
     location:
       file: backend/app/services/mcp_connection.py
-      line: 2331
+      line: 2339
       symbol: McpConnectionService._reconnect_account
-      anchor: if for_organization and not await resolve_access(
+      anchor: 'if for_organization and not await self._may_manage_connection(ctx, account):'
     area: sandbox
     kind: resolve_access_branch
     resource: mcp_connection
@@ -8930,15 +8930,15 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2331
+      - ref: backend/app/services/mcp_connection.py:2339
         shows: Organization reconnects check mcp:manage on the row.
-      - ref: backend/app/services/mcp_connection.py:2334
+      - ref: backend/app/services/mcp_connection.py:2340
         shows: The refusal is NotFoundError.
   - id: R-297
     name: McpConnectionService account connect flows (impersonation and membership)
     location:
       file: backend/app/services/mcp_connection.py
-      line: 2369
+      line: 2375
       symbol: McpConnectionService.account_start
       anchor: refuse_binding_while_impersonating("Connecting an account")
     area: sandbox
@@ -8970,24 +8970,24 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2369
+      - ref: backend/app/services/mcp_connection.py:2375
         shows: account_start refuses an impersonated request.
-      - ref: backend/app/services/mcp_connection.py:2502
+      - ref: backend/app/services/mcp_connection.py:2508
         shows: account_start re-reads the membership.
-      - ref: backend/app/services/mcp_connection.py:2598
+      - ref: backend/app/services/mcp_connection.py:2612
         shows: >-
           connect_application_account refuses an impersonated request (it does not re-read the membership).
-      - ref: backend/app/services/mcp_connection.py:2778
+      - ref: backend/app/services/mcp_connection.py:2792
         shows: connect_imap_account refuses it.
-      - ref: backend/app/services/mcp_connection.py:2783
+      - ref: backend/app/services/mcp_connection.py:2797
         shows: connect_imap_account re-reads the membership.
-      - ref: backend/app/services/mcp_connection.py:2897
+      - ref: backend/app/services/mcp_connection.py:2911
         shows: connect_odoo_account refuses it.
-      - ref: backend/app/services/mcp_connection.py:2902
+      - ref: backend/app/services/mcp_connection.py:2916
         shows: connect_odoo_account re-reads the membership.
-      - ref: backend/app/services/mcp_connection.py:3017
+      - ref: backend/app/services/mcp_connection.py:3031
         shows: connect_slack_token refuses it.
-      - ref: backend/app/services/mcp_connection.py:3023
+      - ref: backend/app/services/mcp_connection.py:3037
         shows: connect_slack_token re-reads the membership.
   - id: R-298
     name: DropboxAuthorizationService (start, hold, save, discard)
@@ -10674,17 +10674,17 @@ entries:
     status: verified
     verified_by: agent:sandbox-verifier
     evidence:
-      - ref: backend/app/services/mcp_connection.py:3882
+      - ref: backend/app/services/mcp_connection.py:3897
         shows: The template service requires shared MCP access before editing the gallery.
       - ref: backend/app/services/mcp_connection.py:1055
         shows: The common guard checks the effective scope before performing the operation.
-      - ref: backend/app/services/mcp_connection.py:1807
+      - ref: backend/app/services/mcp_connection.py:1815
         shows: Starting GitHub portal consent requires the same guard.
-      - ref: backend/app/services/mcp_connection.py:2090
+      - ref: backend/app/services/mcp_connection.py:2098
         shows: Starting consent for a polled portal requires the same guard.
-      - ref: backend/app/services/mcp_connection.py:2226
+      - ref: backend/app/services/mcp_connection.py:2234
         shows: The GitHub App grant requires the same guard.
-      - ref: backend/app/services/mcp_connection.py:4267
+      - ref: backend/app/services/mcp_connection.py:4282
         shows: A shared polling interval requires the same guard.
       - ref: backend/app/services/routine_sources.py:262
         shows: The shared target check applies to SharePoint sites.

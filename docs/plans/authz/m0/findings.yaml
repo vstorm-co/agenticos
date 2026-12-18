@@ -1,7 +1,7 @@
 meta:
   kind: findings
   schema_version: 1
-  commit: 63a1da11f9
+  commit: 3aa0ca3319
   scope: "One suspicious behaviour, to be filed as a GitHub issue and fixed in a separate PR"
 # Read README.md before adding an entry.
 entries:
@@ -1604,11 +1604,11 @@ entries:
     verified_by: agent:findings-verifier-d
     disagreements: []
     evidence:
-      - ref: "backend/app/services/mcp_connection.py:2598"
+      - ref: "backend/app/services/mcp_connection.py:2612"
         shows: "connect_application_account refuses impersonation and then goes straight to the credential lookup."
-      - ref: "backend/app/services/mcp_connection.py:2783"
+      - ref: "backend/app/services/mcp_connection.py:2797"
         shows: "connect_imap_account re-reads the active membership first."
-      - ref: "backend/app/services/mcp_connection.py:2502"
+      - ref: "backend/app/services/mcp_connection.py:2508"
         shows: "account_start re-reads it too."
   - id: F-981
     summary: >-

@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 63a1da11f9
+  commit: 3aa0ca3319
   scope: 'Native integration accounts and account-consent flows: binding authority, run author rebuild, reviewed accounts, watch source approval, account connect membership and impersonation checks, Dropbox authorization'
   prefix: INT
   not_pinned:
@@ -574,7 +574,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2783
+      - ref: backend/app/services/mcp_connection.py:2797
         shows: The current membership is re-read before the provider is contacted.
   - id: M-INT-031
     principal: P-MEMBER
@@ -592,7 +592,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2783
+      - ref: backend/app/services/mcp_connection.py:2797
         shows: No active membership refuses even with a stale context.
   - id: M-INT-032
     principal: P-IMPERSONATED
@@ -610,7 +610,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2778
+      - ref: backend/app/services/mcp_connection.py:2792
         shows: refuse_binding_while_impersonating runs first.
   - id: M-INT-033
     principal: P-MEMBER
@@ -628,7 +628,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2902
+      - ref: backend/app/services/mcp_connection.py:2916
         shows: The current membership is re-read before the provider is contacted.
   - id: M-INT-034
     principal: P-MEMBER
@@ -646,7 +646,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2902
+      - ref: backend/app/services/mcp_connection.py:2916
         shows: No active membership refuses even with a stale context.
   - id: M-INT-035
     principal: P-IMPERSONATED
@@ -664,7 +664,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2897
+      - ref: backend/app/services/mcp_connection.py:2911
         shows: refuse_binding_while_impersonating runs first.
   - id: M-INT-036
     principal: P-MEMBER
@@ -682,7 +682,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:3023
+      - ref: backend/app/services/mcp_connection.py:3037
         shows: The current membership is re-read before the provider is contacted.
   - id: M-INT-037
     principal: P-MEMBER
@@ -700,7 +700,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:3023
+      - ref: backend/app/services/mcp_connection.py:3037
         shows: No active membership refuses even with a stale context.
   - id: M-INT-038
     principal: P-IMPERSONATED
@@ -718,7 +718,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:3017
+      - ref: backend/app/services/mcp_connection.py:3031
         shows: refuse_binding_while_impersonating runs first.
   - id: M-INT-039
     principal: P-IMPERSONATED
@@ -736,7 +736,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2369
+      - ref: backend/app/services/mcp_connection.py:2375
         shows: account_start refuses an impersonated request before anything else.
   - id: M-INT-040
     principal: P-IMPERSONATED
@@ -754,7 +754,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2598
+      - ref: backend/app/services/mcp_connection.py:2612
         shows: connect_application_account refuses an impersonated request first.
   - id: M-INT-041
     principal: P-ADMIN
@@ -771,7 +771,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2331
+      - ref: backend/app/services/mcp_connection.py:2339
         shows: An organization reconnect needs mcp:manage on the existing row.
       - ref: backend/app/core/permissions.py:325
         shows: Admin reaches every row.
@@ -791,7 +791,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2334
+      - ref: backend/app/services/mcp_connection.py:2340
         shows: A caller without access to the row reads it as not found.
       - ref: backend/app/core/permissions.py:399
         shows: Builder's mcp:manage reaches only own and org-visible rows.
@@ -991,7 +991,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier-2
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2502
+      - ref: backend/app/services/mcp_connection.py:2508
         shows: The current membership is re-read before the consent is staged.
   - id: M-INT-054
     principal: P-MEMBER
@@ -1009,7 +1009,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier-2
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2502
+      - ref: backend/app/services/mcp_connection.py:2508
         shows: No active membership refuses even with a stale context.
   - id: M-INT-055
     principal: P-OWNER
@@ -1148,9 +1148,9 @@ entries:
     verified_by: agent:integrations-matrix-verifier-2
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2584
+      - ref: backend/app/services/mcp_connection.py:2598
         shows: get_active membership check before the credential lookup.
-      - ref: backend/app/services/mcp_connection.py:2781
+      - ref: backend/app/services/mcp_connection.py:2795
         shows: sibling flows use the same membership refuse.
   - id: M-INT-062
     principal: P-MEMBER
@@ -1194,5 +1194,5 @@ entries:
         shows: The Builder role grants mcp:manage at SHARED.
       - ref: backend/app/services/mcp_connection.py:1051
         shows: SHARED satisfies the minimum scope and allows the template lookup.
-      - ref: backend/app/services/mcp_connection.py:3903
+      - ref: backend/app/services/mcp_connection.py:3918
         shows: Withdrawing a missing template raises NotFoundError.
