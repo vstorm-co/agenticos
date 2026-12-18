@@ -1,7 +1,7 @@
 meta:
   kind: findings
   schema_version: 1
-  commit: 2378910ba2
+  commit: f52f18273a
   scope: "One suspicious behaviour, to be filed as a GitHub issue and fixed in a separate PR"
 # Read README.md before adding an entry.
 entries:
@@ -49,7 +49,7 @@ entries:
     evidence:
       - ref: "backend/app/api/deps.py:705"
         shows: "A key on a route that is neither public nor an assistant route is refused before the service runs."
-      - ref: "backend/app/services/memory/facade.py:1555"
+      - ref: "backend/app/services/memory/facade.py:1553"
         shows: "ctx.user_id == user_id passes without any key-scope check."
       - ref: "backend/app/api/routes/v1/memory.py:569"
         shows: "The route takes Auth, which returns a key caller's context as is, and has no require(...)."
@@ -86,7 +86,7 @@ entries:
         shows: "A key-started run is admitted with via_api_key, which leaves the audience person empty."
       - ref: "backend/app/agents/memory_scope.py:119"
         shows: "With no audience person and no room, no claim scope is readable."
-      - ref: "backend/app/services/memory/_runtime.py:348"
+      - ref: "backend/app/services/memory/_runtime.py:350"
         shows: "The deciding context comes from acting_member(run_person), not from the run's own (key-narrowed) context."
       - ref: "backend/app/services/authz/principals.py:163"
         shows: "acting_member delegates to member_context."
@@ -459,7 +459,7 @@ entries:
           into work with no person acting, without saying that it is also called on
           live request paths, e.g. ApprovalService._may_remember for a person
           deciding an approval (backend/app/services/approvals.py:675) and artifact
-          readers (backend/app/services/artifact.py:1516). "Stop carrying the flag
+          readers (backend/app/services/artifact.py:1528). "Stop carrying the flag
           on these paths" at CS-003 itself would also drop it from those live
           callers, against the first maintainer rule; the summary should say the
           fix is per deferred caller (as it does for CS-021 "on its worker path"
@@ -771,15 +771,15 @@ entries:
           is latent, like F-201; summary reworded and the evidence replaced.
         resolved: true
     evidence:
-      - ref: "backend/app/services/notification_center.py:1678"
+      - ref: "backend/app/services/notification_center.py:1679"
         shows: "The deleted-collection fallback reads role names."
-      - ref: "backend/app/services/notification_center.py:1591"
+      - ref: "backend/app/services/notification_center.py:1592"
         shows: "The DEGRADE gate uses ctx.has, which applies key scopes."
-      - ref: "backend/app/services/notification_center.py:1603"
+      - ref: "backend/app/services/notification_center.py:1604"
         shows: "Visibility is is_app_admin or ctx.role in _ESCALATION_ROLES."
-      - ref: "backend/app/services/notification_center.py:74"
+      - ref: "backend/app/services/notification_center.py:75"
         shows: "_ESCALATION_ROLES is the literal owner and admin role names."
-      - ref: "backend/app/services/notification_center.py:1607"
+      - ref: "backend/app/services/notification_center.py:1608"
         shows: "The RUNS_VIEW gate uses ctx.has, which applies key scopes."
       - ref: "backend/app/core/permissions.py:806"
         shows: "Key scopes narrow ctx.has, not ctx.role."
@@ -984,7 +984,7 @@ entries:
         shows: "served requires reads_every_workflow for a log-reading page."
       - ref: "backend/app/services/artifact_consent.py:261"
         shows: "served_many gives the latest version on reads_every_table alone."
-      - ref: "backend/app/services/artifact.py:2774"
+      - ref: "backend/app/services/artifact.py:2792"
         shows: "The console listing uses served_many for each page's current version."
   - id: F-240
     summary: >-
@@ -1024,17 +1024,17 @@ entries:
           data through open_for_run (:1406). Both added.
         resolved: true
     evidence:
-      - ref: "backend/app/services/artifact.py:2139"
+      - ref: "backend/app/services/artifact.py:2157"
         shows: "owner_user_id == user_id returned True before any membership read; it now follows the read at line 2048."
-      - ref: "backend/app/services/artifact.py:2128"
+      - ref: "backend/app/services/artifact.py:2146"
         shows: "The docstring promises a departed or deactivated member's run keeps no reach."
-      - ref: "backend/app/services/artifact.py:1545"
+      - ref: "backend/app/services/artifact.py:1557"
         shows: "Followers are filtered by _may, so a departed owner still passes."
-      - ref: "backend/app/services/artifact.py:1520"
+      - ref: "backend/app/services/artifact.py:1532"
         shows: "_served_to served the page's owner the latest version with data=True before any membership read; the membership is now read first, at line 1444."
-      - ref: "backend/app/services/artifact.py:2021"
+      - ref: "backend/app/services/artifact.py:2039"
         shows: "A comment beside request_share_with's membership read called the owner shortcut in _may deliberate, member or not; the membership is now read first, before any page is shown."
-      - ref: "backend/tests/test_artifact_pages.py:371"
+      - ref: "backend/tests/test_artifact_pages.py:395"
         shows: "The departed-member test uses a stranger, not the owner."
   - id: F-616
     summary: >-
@@ -1604,11 +1604,11 @@ entries:
     verified_by: agent:findings-verifier-d
     disagreements: []
     evidence:
-      - ref: "backend/app/services/mcp_connection.py:2573"
+      - ref: "backend/app/services/mcp_connection.py:2598"
         shows: "connect_application_account refuses impersonation and then goes straight to the credential lookup."
-      - ref: "backend/app/services/mcp_connection.py:2758"
+      - ref: "backend/app/services/mcp_connection.py:2783"
         shows: "connect_imap_account re-reads the active membership first."
-      - ref: "backend/app/services/mcp_connection.py:2477"
+      - ref: "backend/app/services/mcp_connection.py:2502"
         shows: "account_start re-reads it too."
   - id: F-981
     summary: >-

@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 2378910ba2
+  commit: f52f18273a
   scope: 'Widgets, public links and channels: publisher authority, a departed publisher becomes viewer, memory routing (#788)'
   prefix: CHN
   not_pinned:
@@ -1488,7 +1488,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/notification_center.py:1617
+      - ref: backend/app/services/notification_center.py:1618
         shows: "A channel binding request notice is visible only to a holder of channels:manage."
   - id: M-CHN-065
     principal: P-ADMIN
@@ -1508,7 +1508,7 @@ entries:
     verified_by: agent:channels_widgets-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/notification_center.py:1617
+      - ref: backend/app/services/notification_center.py:1618
         shows: "channels:manage shows the notice."
   - id: M-CHN-066
     principal: P-BUILDER

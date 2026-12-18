@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: 2378910ba2
+  commit: f52f18273a
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -9,7 +9,7 @@ entries:
     name: MemoryService.for_person
     location:
       file: backend/app/services/memory/facade.py
-      line: 1166
+      line: 1164
       symbol: MemoryService.for_person
       anchor: "async def for_person("
     area: proactive
@@ -32,7 +32,7 @@ entries:
     status: verified
     verified_by: agent:proactive-verifier
     evidence:
-      - ref: "backend/app/services/memory/facade.py:1189"
+      - ref: "backend/app/services/memory/facade.py:1187"
         shows: "Only ctx.is_app_admin is read; every other caller gets AuthorizationError."
       - ref: "backend/app/api/routes/v1/memory.py:544"
         shows: "GET /memory/person/{user_id} has no require(...) gate, so this service check is the whole rule."
@@ -42,7 +42,7 @@ entries:
     name: MemoryService.forget_person
     location:
       file: backend/app/services/memory/facade.py
-      line: 1547
+      line: 1545
       symbol: MemoryService.forget_person
       anchor: "async def forget_person(self, ctx: AuthContext, user_id: UUID) -> MemoryErasureResult:"
     area: proactive
@@ -67,7 +67,7 @@ entries:
     status: verified
     verified_by: agent:proactive-verifier
     evidence:
-      - ref: "backend/app/services/memory/facade.py:1555"
+      - ref: "backend/app/services/memory/facade.py:1553"
         shows: "Self (ctx.user_id == user_id) passes unconditionally; otherwise ctx.has(MEMBERS_MANAGE) is required."
       - ref: "backend/app/services/authz/policies.py:43"
         shows: "has() is true at any scope, and permissions are filtered by key_scopes (line 751), so the other-person branch respects the key's scopes."
@@ -79,7 +79,7 @@ entries:
     name: _may_write_wide
     location:
       file: backend/app/services/memory/_runtime.py
-      line: 327
+      line: 329
       symbol: _may_write_wide
       anchor: "async def _may_write_wide("
     area: proactive
@@ -111,13 +111,13 @@ entries:
     status: verified
     verified_by: agent:proactive-verifier
     evidence:
-      - ref: "backend/app/services/memory/_runtime.py:348"
+      - ref: "backend/app/services/memory/_runtime.py:350"
         shows: "The deciding context is acting_member(run_person): a fresh active-member read, None refuses."
       - ref: "backend/app/services/authz/principals.py:130"
         shows: "acting_member reads member_repo.get_active and builds a context with no key_scopes and no app-admin stand-in for non-members."
-      - ref: "backend/app/services/memory/_runtime.py:353"
+      - ref: "backend/app/services/memory/_runtime.py:355"
         shows: "The organization scope needs context:edit at Scope.ALL, not merely held."
-      - ref: "backend/app/services/memory/_runtime.py:359"
+      - ref: "backend/app/services/memory/_runtime.py:361"
         shows: "The project scope is decided by resolve_access for projects:edit, so a project grant can widen it."
       - ref: "backend/app/agents/capabilities/memory_files/_toolset.py:667"
         shows: "share_memory turns ShareRefused into a tool message, so the caller sees a tool error."
@@ -128,13 +128,13 @@ entries:
         field: monotonic
         note: >-
           My value: true. No added authority gives less access here. The refusal when
-          acting_member returns None (backend/app/services/memory/_runtime.py:350) applies
+          acting_member returns None (backend/app/services/memory/_runtime.py:352) applies
           to every non-member alike, app admin or not, so it is a precondition, not a
           case where more authority refuses; for an active member, app admin only adds
           (backend/app/services/authz/principals.py:139 sets is_app_admin=user.is_app_admin, and
           backend/app/core/permissions.py:802 then holds every permission at Scope.ALL),
           and a project grant only widens through resolve_access
-          (backend/app/services/memory/_runtime.py:359). With true, forbid_condition
+          (backend/app/services/memory/_runtime.py:361). With true, forbid_condition
           would be dropped.
         resolved: true
       - by: agent:proactive-verifier
@@ -370,7 +370,7 @@ entries:
     name: McpConnectionService.oauth_callback (account consent)
     location:
       file: backend/app/services/mcp_connection.py
-      line: 3440
+      line: 3480
       symbol: McpConnectionService.oauth_callback
       anchor: async def oauth_callback(
     area: sandbox
@@ -388,7 +388,7 @@ entries:
     forbid_condition: The signed-in caller is not the user who started the account consent, or the request lacks that browser's nonce; no role or app admin flag completes someone else's consent.
     on_refusal: returns_false
     target_milestone: M5
-    description: Completing an OAuth consent for a connected account needs the initiating user in the initiating browser (nonce digest); for an organization-scoped account that user must also still hold mcp:manage (any scope) in the organization, re-read through decider_context; a reconnect of an existing connection must also still reach it with mcp:manage through resolve_access. The refusal is an OAuthError, which the callback route returns as ok=false rather than an HTTP error.
+    description: Completing an OAuth consent for a connected account needs the initiating user in the initiating browser (nonce digest); for an organization-scoped account that user must also still hold mcp:manage (any scope) in the organization, re-read through for_continuation; a reconnect of an existing connection must also still reach it with mcp:manage through resolve_access. The refusal is an OAuthError, which the callback route returns as ok=false rather than an HTTP error.
     finding_ids: []
     existing_tests:
       - backend/tests/test_connected_accounts.py::test_account_consent_requires_the_starting_browser_and_identity
@@ -399,7 +399,7 @@ entries:
     disagreements:
       - by: agent:sandbox-verifier
         field: target_milestone
-        note: M5. The rule decides who may complete a consent (the initiator relation at backend/app/services/mcp_connection.py:3470 plus a fresh mcp:manage at :2329); it reads no owner_user_id, visibility or grant of the connection row (no resolve_access/accessible_ids in this branch), and the README lists consent under M5.
+        note: M5. The rule decides who may complete a consent (the initiator relation at backend/app/services/mcp_connection.py:3510 plus a fresh mcp:manage at :2329); it reads no owner_user_id, visibility or grant of the connection row (no resolve_access/accessible_ids in this branch), and the README lists consent under M5.
         resolved: true
       - by: agent:sandbox-verifier
         field: on_refusal
@@ -407,7 +407,7 @@ entries:
         resolved: true
       - by: agent:sandbox-verifier
         field: inputs
-        note: '[other_relation, credential_type, role_perm, app_admin]. The authority is rebuilt with decider_context at backend/app/services/mcp_connection.py:3483, which accepts a non-member app admin (backend/app/services/authz/principals.py:428) and gives that context mcp:manage (backend/app/core/permissions.py:802), so an app admin initiator passes :2329 without membership.'
+        note: '[other_relation, credential_type, role_perm, app_admin]. The authority is rebuilt with decider_context at backend/app/services/mcp_connection.py:3531, which accepts a non-member app admin (backend/app/services/authz/principals.py:428) and gives that context mcp:manage (backend/app/core/permissions.py:802), so an app admin initiator passes :2329 without membership.'
         resolved: true
       - by: agent:repin-inventory
         field: location
@@ -418,17 +418,17 @@ entries:
         note: 'Added grant and resource_state: the reconnect branch calls resolve_access on the connection (mcp_connection.py:3325), and MCP_CONNECTION rows can be narrowed to groups (access.py:85-87), so a grant and the row state are read.'
         resolved: true
     evidence:
-      - ref: backend/app/services/authz/principals.py:429
-        shows: decider_context accepts an app admin who is not a member.
-      - ref: backend/app/services/mcp_connection.py:3470
+      - ref: backend/app/services/authz/principals.py:554
+        shows: for_continuation accepts an app admin who is not a member.
+      - ref: backend/app/services/mcp_connection.py:3537
         shows: The acting user must equal the consent's initiator, after the browser nonce digest matched.
-      - ref: backend/app/services/mcp_connection.py:3483
-        shows: For an org-scoped account the initiator's authority is rebuilt now with decider_context.
-      - ref: backend/app/services/mcp_connection.py:3501
+      - ref: backend/app/services/mcp_connection.py:3543
+        shows: For an org-scoped account the initiator's authority is rebuilt now with for_continuation.
+      - ref: backend/app/services/mcp_connection.py:3549
         shows: Losing mcp:manage refuses with an OAuthError.
       - ref: backend/app/api/routes/v1/me_mcp_connections.py:152
         shows: The route turns OAuthError into ok=false in the result body.
-      - ref: backend/app/services/mcp_connection.py:3492
+      - ref: backend/app/services/mcp_connection.py:3552
         shows: A reconnect also needs mcp:manage on the existing connection through resolve_access.
   - id: R-009
     name: mcp_listing._connected
@@ -463,7 +463,7 @@ entries:
     evidence:
       - ref: "backend/app/services/mcp_listing.py:178"
         shows: "Organization connections are listed only with mcp:manage, or for the organization_only gallery pass."
-      - ref: "backend/app/services/mcp_connection.py:3746"
+      - ref: "backend/app/services/mcp_connection.py:3794"
         shows: "list_for_org keeps narrowed connections only where accessible_ids grants mcp:manage, so scope and grants decide each row."
       - ref: "backend/app/services/mcp_listing.py:183"
         shows: "Personal accounts need a user and a key that allows agents:run."
@@ -717,7 +717,7 @@ entries:
     status: verified
     verified_by: agent:workflows-verifier
     evidence:
-      - ref: backend/app/services/mcp_connection.py:1044
+      - ref: backend/app/services/mcp_connection.py:1051
         shows: The shared target requires effective mcp:manage scope of at least SHARED.
       - ref: "backend/app/services/workflow_exposure.py:624"
         shows: "The default mailbox needs no extra permission. Other mailboxes require the shared scope check."
@@ -947,7 +947,7 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: backend/app/services/mcp_connection.py:1044
+      - ref: backend/app/services/mcp_connection.py:1051
         shows: The shared target requires effective mcp:manage scope of at least SHARED.
       - ref: backend/app/services/routine_sources.py:1191
         shows: Admission rechecks the full target against the current principal.
@@ -1616,7 +1616,7 @@ entries:
     name: "NotificationCenterService inbox (app admin spans organizations)"
     location:
       file: backend/app/services/notification_center.py
-      line: 1000
+      line: 1001
       symbol: NotificationCenterService.list_inbox
       anchor: "is_app_admin=ctx.is_app_admin,"
     area: channels_voice
@@ -1639,19 +1639,19 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_center.py:986"
+      - ref: "backend/app/services/notification_center.py:987"
         shows: "list_inbox passes ctx.is_app_admin to the repository."
       - ref: "backend/app/repositories/notification.py:193"
         shows: "Without is_app_admin the rows are limited to the active organization or none."
       - ref: "backend/app/repositories/notification.py:179"
         shows: "The docstring says the flag drops the organization filter so an app admin sees rows sent to them in other organizations."
-      - ref: "backend/app/services/notification_center.py:1212"
+      - ref: "backend/app/services/notification_center.py:1213"
         shows: "A single-row read uses the same flag and then gate_for."
   - id: R-038
     name: "NotificationCenterService.gate_for (DEGRADE)"
     location:
       file: backend/app/services/notification_center.py
-      line: 1549
+      line: 1550
       symbol: NotificationCenterService.gate_for
       anchor: "async def gate_for("
     area: channels_voice
@@ -1674,17 +1674,17 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_center.py:1591"
+      - ref: "backend/app/services/notification_center.py:1592"
         shows: "approvals:decide or answers_own_call keeps the full notice."
-      - ref: "backend/app/services/notification_center.py:1598"
+      - ref: "backend/app/services/notification_center.py:1599"
         shows: "Otherwise the summary is overridden and the context URL stripped."
-      - ref: "backend/app/services/notification_center.py:1506"
+      - ref: "backend/app/services/notification_center.py:1507"
         shows: "answers_own_call requires the reader to be the approvable person."
   - id: R-039
     name: "NotificationCenterService.gate_for (ORG_ADMIN_OR_APP_ADMIN)"
     location:
       file: backend/app/services/notification_center.py
-      line: 1549
+      line: 1550
       symbol: NotificationCenterService.gate_for
       anchor: "async def gate_for("
     area: channels_voice
@@ -1707,19 +1707,19 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_center.py:1602"
-        shows: "A deployment-wide row is visible only to an app admin."
       - ref: "backend/app/services/notification_center.py:1603"
+        shows: "A deployment-wide row is visible only to an app admin."
+      - ref: "backend/app/services/notification_center.py:1604"
         shows: "An org-scoped row is visible to an app admin or a role in _ESCALATION_ROLES."
-      - ref: "backend/app/services/notification_center.py:74"
+      - ref: "backend/app/services/notification_center.py:75"
         shows: "_ESCALATION_ROLES is the literal owner and admin role names."
-      - ref: "backend/app/services/notification_center.py:1607"
+      - ref: "backend/app/services/notification_center.py:1608"
         shows: "The RUNS_VIEW gate beside it uses ctx.has, which applies key scopes."
   - id: R-040
     name: "NotificationCenterService.gate_for (APP_ADMIN)"
     location:
       file: backend/app/services/notification_center.py
-      line: 1549
+      line: 1550
       symbol: NotificationCenterService.gate_for
       anchor: "async def gate_for("
     area: channels_voice
@@ -1740,13 +1740,13 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_center.py:1605"
+      - ref: "backend/app/services/notification_center.py:1606"
         shows: "Visibility is ctx.is_app_admin alone."
   - id: R-041
     name: "NotificationCenterService.gate_for (RUNS_VIEW)"
     location:
       file: backend/app/services/notification_center.py
-      line: 1549
+      line: 1550
       symbol: NotificationCenterService.gate_for
       anchor: "async def gate_for("
     area: channels_voice
@@ -1767,13 +1767,13 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_center.py:1607"
+      - ref: "backend/app/services/notification_center.py:1608"
         shows: "Visibility is ctx.has(Perm.RUNS_VIEW)."
   - id: R-042
     name: "NotificationCenterService._collections_visible"
     location:
       file: backend/app/services/notification_center.py
-      line: 1655
+      line: 1656
       symbol: NotificationCenterService._collections_visible
       anchor: "def _collections_visible("
     area: channels_voice
@@ -1798,17 +1798,17 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_center.py:1629"
+      - ref: "backend/app/services/notification_center.py:1630"
         shows: "An app admin sees every ingestion notice addressed to them."
-      - ref: "backend/app/services/notification_center.py:1678"
+      - ref: "backend/app/services/notification_center.py:1679"
         shows: "For a deleted collection only an app admin or an owner/admin role name passes."
-      - ref: "backend/app/services/notification_center.py:1697"
+      - ref: "backend/app/services/notification_center.py:1698"
         shows: "A live collection uses readable_kb's cached answer."
   - id: R-043
     name: "NotificationCenterService._workflow_visible"
     location:
       file: backend/app/services/notification_center.py
-      line: 1735
+      line: 1736
       symbol: NotificationCenterService._workflow_visible
       anchor: "def _workflow_visible(ctx: AuthContext, notification: Notification, cache: _GateCache) -> bool:"
     area: channels_voice
@@ -1828,9 +1828,9 @@ entries:
     status: verified
     verified_by: agent:channels_voice-verifier
     evidence:
-      - ref: "backend/app/services/notification_center.py:1720"
+      - ref: "backend/app/services/notification_center.py:1721"
         shows: "An app admin passes without a workflow check."
-      - ref: "backend/app/services/notification_center.py:1726"
+      - ref: "backend/app/services/notification_center.py:1727"
         shows: "Otherwise the cached workflow visibility decides."
   - id: R-044
     name: "NotificationDeliveryService._current_role"
@@ -2378,7 +2378,7 @@ entries:
         shows: "Scope ALL reaches every row."
       - ref: "backend/app/repositories/artifact.py:228"
         shows: "list_visible passes _editable as the listing's archived_reach."
-      - ref: "backend/app/services/artifact.py:2763"
+      - ref: "backend/app/services/artifact.py:2781"
         shows: "edit_scope is the caller's artifacts:edit scope."
   - id: R-058
     name: "artifact_repo.list_for_agent (a run's reader)"
@@ -2413,7 +2413,7 @@ entries:
         shows: "A room lists organization-wide pages only, even at ALL scope."
       - ref: "backend/app/repositories/artifact.py:297"
         shows: "Outside rooms visible_to_caller uses the reader’s scope and explicit grants."
-      - ref: "backend/app/services/artifact.py:1815"
+      - ref: "backend/app/services/artifact.py:1827"
         shows: "PrincipalService resolves current membership before the service looks up scope and grants outside a room."
   - id: R-059
     name: "conversation_repo._own_routine_log"
@@ -4957,20 +4957,25 @@ entries:
     target_milestone: M4
     description: >-
       Accepting a suggestion that creates a skill, or creating a proposed skill
-      directly, needs skills:create held by the role; the batch read marks such
-      suggestions with a create_skill_permission gate for a caller without it.
+      directly, needs skills:create. After undo the skill already exists, so binding
+      that unchanged skill again requires read access to it instead.
     finding_ids: []
-    existing_tests: []
+    existing_tests:
+      - backend/tests/integration/test_authoring_new_skills.py::test_reaccept_after_undo_binds_only_an_unchanged_readable_skill
     filled_by: agent:scope-integration
     status: verified
     verified_by: agent:agents-verifier
     evidence:
       - ref: "backend/app/services/authoring.py:1269"
-        shows: "Accepting a create-skill hunk without skills:create raises AuthorizationError."
-      - ref: "backend/app/services/authoring.py:1368"
+        shows: "Creating a skill from a suggestion without skills:create raises AuthorizationError."
+      - ref: "backend/app/services/authoring.py:1369"
         shows: "create_proposed_skill applies the same check."
       - ref: "backend/app/services/authoring.py:1059"
-        shows: "The batch read gates create-skill hunks for a caller without skills:create."
+        shows: "The batch read marks new suggestions as blocked when the caller lacks skills:create."
+      - ref: "backend/app/services/authoring.py:1064"
+        shows: "An undone suggestion keeps its existing skill and needs no new creation."
+      - ref: "backend/app/services/authoring.py:1281"
+        shows: "The service reads the retained skill with skills:view before comparing its content."
   - id: R-099
     name: EvidenceService.for_improvement
     location:
@@ -6833,7 +6838,7 @@ entries:
       - ref: "backend/app/services/skill_improvement.py:1570"
         shows: "discard refuses when _may_discard is False."
   - id: R-224
-    name: skill test set needs datasets:edit
+    name: skill test set needs dataset creation and editing
     location:
       file: backend/app/services/skill_check.py
       line: 2681
@@ -6848,19 +6853,20 @@ entries:
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
-      Creating a skill's test questions creates a dataset, so it needs datasets:edit
-      in addition to skills:edit on the skill; the route carries only the ASSISTANT
-      dependency.
+      Creating a skill's test questions requires skills:edit on the skill, datasets:create
+      for the new set and datasets:edit to configure scoring, even for an empty set.
     finding_ids: []
-    existing_tests: []
+    existing_tests:
+      - backend/tests/test_skill_check_criteria_access.py::test_scoring_authority_is_checked_before_creating_a_skill_test_set
+      - backend/tests/integration/test_skill_check_edges.py::test_a_caller_who_may_not_create_datasets_gets_no_test_questions
     filled_by: agent:knowledge-filler
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
       - ref: "backend/app/services/skill_check.py:2694"
         shows: "The skill must be editable first."
-      - ref: "backend/app/services/skill_check.py:2695"
-        shows: "datasets:edit is required."
+      - ref: "backend/app/services/skill_check.py:2696"
+        shows: "Both datasets:create and datasets:edit are required."
       - ref: "backend/app/api/routes/v1/skill_checks.py:180"
         shows: "POST /skills/{id}/test-set carries no require(...)."
   - id: R-332
@@ -7217,7 +7223,7 @@ entries:
     name: artifact auto-consent toggle
     location:
       file: backend/app/services/artifact.py
-      line: 3679
+      line: 3697
       symbol: ArtifactService.set_auto_consent
       anchor: "async def set_auto_consent("
     area: knowledge
@@ -7239,17 +7245,17 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:3697"
+      - ref: "backend/app/services/artifact.py:3715"
         shows: "Turning on needs owner and as_themselves."
-      - ref: "backend/app/services/artifact.py:3702"
+      - ref: "backend/app/services/artifact.py:3720"
         shows: "Turning off needs owner or artifacts:edit at scope ALL."
-      - ref: "backend/app/services/artifact.py:2673"
+      - ref: "backend/app/services/artifact.py:2691"
         shows: "The consent read reports may_disable_auto_consent with the same test."
   - id: R-229
     name: artifact _may (a run's reach)
     location:
       file: backend/app/services/artifact.py
-      line: 2139
+      line: 2157
       symbol: _may
       anchor: "if artifact.owner_user_id == user_id:"
     area: knowledge
@@ -7275,13 +7281,13 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:2135"
+      - ref: "backend/app/services/artifact.py:2153"
         shows: "Every person, owner included, is re-read with member_context first."
-      - ref: "backend/app/services/artifact.py:2138"
+      - ref: "backend/app/services/artifact.py:2156"
         shows: "No active membership: no reach, the owner's own pages included."
-      - ref: "backend/app/services/artifact.py:2139"
+      - ref: "backend/app/services/artifact.py:2157"
         shows: "The owner passes only after the membership read."
-      - ref: "backend/app/services/artifact.py:1867"
+      - ref: "backend/app/services/artifact.py:1879"
         shows: "The run's listing sets may_edit by the same owner rule, for an active editor, or an edit reach."
   - id: R-230
     name: knowledge gaps need runs:view at scope ALL
@@ -7384,7 +7390,7 @@ entries:
     name: McpConnectionService.create (token binding while impersonating)
     location:
       file: backend/app/services/mcp_connection.py
-      line: 1160
+      line: 1167
       symbol: McpConnectionService.create
       anchor: "refuse_binding_while_impersonating(\"Adding an integration token\")"
     area: sandbox
@@ -7408,16 +7414,16 @@ entries:
     status: verified
     verified_by: agent:rules-verifier-r233
     evidence:
-      - ref: "backend/app/services/mcp_connection.py:1159"
+      - ref: "backend/app/services/mcp_connection.py:1166"
         shows: "Only a request that supplies a token reaches the refusal."
-      - ref: "backend/app/services/mcp_connection.py:1160"
+      - ref: "backend/app/services/mcp_connection.py:1167"
         shows: "create calls refuse_binding_while_impersonating before sealing the token."
       - ref: "backend/app/services/impersonation.py:116"
         shows: "The helper raises AuthorizationError whenever an impersonation is current."
     disagreements:
       - by: agent:rules-verifier-r233
         field: existing_tests
-        note: "[] -> [backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_with_a_token_is_refused_under_an_impersonation, backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_without_a_token_is_allowed_under_an_impersonation]. Both call McpConnectionService.create under _impersonating() (#1492): with auth_token it raises AuthorizationError and repo.create is not called; without a token repo.create is called once. All other judgment fields agree with backend/app/services/mcp_connection.py:1159-1147 and backend/app/services/impersonation.py:116-117 (AuthorizationError, 403 to the POST /api/v1/me/mcp-connections caller via backend/app/core/exceptions.py:119); no other R- entry covers this line."
+        note: "[] -> [backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_with_a_token_is_refused_under_an_impersonation, backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_without_a_token_is_allowed_under_an_impersonation]. Both call McpConnectionService.create under _impersonating() (#1492): with auth_token it raises AuthorizationError and repo.create is not called; without a token repo.create is called once. All other judgment fields agree with backend/app/services/mcp_connection.py:1166-1147 and backend/app/services/impersonation.py:116-117 (AuthorizationError, 403 to the POST /api/v1/me/mcp-connections caller via backend/app/core/exceptions.py:119); no other R- entry covers this line."
         resolved: true
   - id: R-234
     name: _authenticate_api_key (route surface gate for API keys)
@@ -7716,7 +7722,7 @@ entries:
     name: NotificationCenterService.gate_for (channels:manage gate)
     location:
       file: backend/app/services/notification_center.py
-      line: 1549
+      line: 1550
       symbol: NotificationCenterService.gate_for
       anchor: async def gate_for(
     area: channels_voice
@@ -7737,9 +7743,9 @@ entries:
     status: verified
     verified_by: agent:repin-verifier
     evidence:
-      - ref: backend/app/services/notification_center.py:1616
-        shows: The CHANNELS_MANAGE content gate.
       - ref: backend/app/services/notification_center.py:1617
+        shows: The CHANNELS_MANAGE content gate.
+      - ref: backend/app/services/notification_center.py:1618
         shows: The visibility is the permission check.
   - id: R-243
     name: may_read_text (skill search text)
@@ -8900,7 +8906,7 @@ entries:
     name: McpConnectionService._reconnect_account (organization reconnect)
     location:
       file: backend/app/services/mcp_connection.py
-      line: 2306
+      line: 2331
       symbol: McpConnectionService._reconnect_account
       anchor: if for_organization and not await resolve_access(
     area: sandbox
@@ -8924,15 +8930,15 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2306
+      - ref: backend/app/services/mcp_connection.py:2331
         shows: Organization reconnects check mcp:manage on the row.
-      - ref: backend/app/services/mcp_connection.py:2309
+      - ref: backend/app/services/mcp_connection.py:2334
         shows: The refusal is NotFoundError.
   - id: R-297
     name: McpConnectionService account connect flows (impersonation and membership)
     location:
       file: backend/app/services/mcp_connection.py
-      line: 2344
+      line: 2369
       symbol: McpConnectionService.account_start
       anchor: refuse_binding_while_impersonating("Connecting an account")
     area: sandbox
@@ -8964,24 +8970,24 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2344
+      - ref: backend/app/services/mcp_connection.py:2369
         shows: account_start refuses an impersonated request.
-      - ref: backend/app/services/mcp_connection.py:2477
+      - ref: backend/app/services/mcp_connection.py:2502
         shows: account_start re-reads the membership.
-      - ref: backend/app/services/mcp_connection.py:2573
+      - ref: backend/app/services/mcp_connection.py:2598
         shows: >-
           connect_application_account refuses an impersonated request (it does not re-read the membership).
-      - ref: backend/app/services/mcp_connection.py:2753
+      - ref: backend/app/services/mcp_connection.py:2778
         shows: connect_imap_account refuses it.
-      - ref: backend/app/services/mcp_connection.py:2758
+      - ref: backend/app/services/mcp_connection.py:2783
         shows: connect_imap_account re-reads the membership.
-      - ref: backend/app/services/mcp_connection.py:2872
+      - ref: backend/app/services/mcp_connection.py:2897
         shows: connect_odoo_account refuses it.
-      - ref: backend/app/services/mcp_connection.py:2877
+      - ref: backend/app/services/mcp_connection.py:2902
         shows: connect_odoo_account re-reads the membership.
-      - ref: backend/app/services/mcp_connection.py:2992
+      - ref: backend/app/services/mcp_connection.py:3017
         shows: connect_slack_token refuses it.
-      - ref: backend/app/services/mcp_connection.py:2998
+      - ref: backend/app/services/mcp_connection.py:3023
         shows: connect_slack_token re-reads the membership.
   - id: R-298
     name: DropboxAuthorizationService (start, hold, save, discard)
@@ -10373,7 +10379,7 @@ entries:
     name: MemoryService._object_edit_keys
     location:
       file: backend/app/services/memory/facade.py
-      line: 345
+      line: 343
       symbol: MemoryService._object_edit_keys
       anchor: "if current_impersonator() is not None or ("
     area: proactive
@@ -10389,7 +10395,7 @@ entries:
     target_milestone: M5
     description: >-
       Members can merge objects or undo merges within their own personal library.
-      The organization library also requires context:view and context:edit ALL
+      The organization library also requires context:view at SHARED or above, context:edit ALL
       and covers the organization and the member's groups.
     finding_ids: []
     existing_tests:
@@ -10398,31 +10404,31 @@ entries:
     status: verified
     verified_by: agent:proactive-verifier
     evidence:
-      - ref: backend/app/services/memory/facade.py:344
+      - ref: backend/app/services/memory/facade.py:342
         shows: Object edits start with the keys the caller may read.
-      - ref: backend/app/services/memory/facade.py:234
+      - ref: backend/app/services/memory/facade.py:235
         shows: Library access excludes publisher fallbacks and contexts carrying key scopes.
-      - ref: backend/app/services/memory/facade.py:237
-        shows: Personal access returns only the caller's own key.
       - ref: backend/app/services/memory/facade.py:238
-        shows: Shared library access requires context:view.
-      - ref: backend/app/services/memory/facade.py:245
+        shows: Personal access returns only the caller's own key.
+      - ref: backend/app/services/memory_access.py:13
+        shows: Shared library access requires context:view at SHARED or above.
+      - ref: backend/app/services/memory_access.py:27
         shows: Only the caller's group memberships add keys to the organization key.
-      - ref: backend/app/services/memory/facade.py:345
+      - ref: backend/app/services/memory/facade.py:343
         shows: Impersonation blocks edits regardless of the library.
-      - ref: backend/app/services/memory/facade.py:347
+      - ref: backend/app/services/memory/facade.py:345
         shows: Editing organization objects requires context:edit ALL.
-      - ref: backend/app/services/memory/facade.py:349
+      - ref: backend/app/services/memory/facade.py:347
         shows: An edit refusal raises AuthorizationError.
-      - ref: backend/app/services/memory/facade.py:382
+      - ref: backend/app/services/memory/facade.py:380
         shows: Merging requires the editable keys.
-      - ref: backend/app/services/memory/facade.py:419
+      - ref: backend/app/services/memory/facade.py:417
         shows: Undoing a merge requires the same keys.
   - id: R-423
     name: MemoryService._require_memory_owner
     location:
       file: backend/app/services/memory/facade.py
-      line: 446
+      line: 444
       symbol: MemoryService._require_memory_owner
       anchor: "or current_impersonator() is not None"
     area: proactive
@@ -10449,29 +10455,29 @@ entries:
     status: verified
     verified_by: agent:proactive-verifier
     evidence:
-      - ref: backend/app/services/memory/facade.py:442
+      - ref: backend/app/services/memory/facade.py:440
         shows: The role itself must be OWNER.
-      - ref: backend/app/services/memory/facade.py:443
+      - ref: backend/app/services/memory/facade.py:441
         shows: The caller must pass the in-person policy.
       - ref: backend/app/services/personal_policy.py:36
         shows: A missing user, publisher fallback, creator firing or routine fails that policy.
-      - ref: backend/app/services/memory/facade.py:444
+      - ref: backend/app/services/memory/facade.py:442
         shows: Any key scopes block the operation even if the in-person policy passed.
-      - ref: backend/app/services/memory/facade.py:446
+      - ref: backend/app/services/memory/facade.py:444
         shows: Active impersonation also raises AuthorizationError.
-      - ref: backend/app/services/memory/facade.py:502
+      - ref: backend/app/services/memory/facade.py:500
         shows: Queuing an object backfill uses this guard.
-      - ref: backend/app/services/memory/facade.py:579
+      - ref: backend/app/services/memory/facade.py:577
         shows: Changing the authoritative source uses this guard.
-      - ref: backend/app/services/memory/facade.py:638
+      - ref: backend/app/services/memory/facade.py:636
         shows: Updating the Inbox rule uses this guard.
-      - ref: backend/app/services/memory/facade.py:699
+      - ref: backend/app/services/memory/facade.py:697
         shows: Reading Inbox decision counts also uses this guard.
   - id: R-424
     name: MemoryService._require_shared_edit
     location:
       file: backend/app/services/memory/facade.py
-      line: 726
+      line: 724
       symbol: MemoryService._require_shared_edit
       anchor: "if PrincipalService.scope_for(ctx, Perm.CONTEXT_EDIT) != Scope.ALL:"
     area: proactive
@@ -10493,25 +10499,25 @@ entries:
     status: verified
     verified_by: agent:proactive-verifier
     evidence:
-      - ref: backend/app/services/memory/facade.py:726
+      - ref: backend/app/services/memory/facade.py:724
         shows: This helper checks only the effective context:edit scope against ALL.
-      - ref: backend/app/services/memory/facade.py:727
+      - ref: backend/app/services/memory/facade.py:725
         shows: Every narrower scope raises AuthorizationError.
-      - ref: backend/app/services/memory/facade.py:714
+      - ref: backend/app/services/memory/facade.py:712
         shows: Publishing to the organization or a group checks this scope after personal library access.
-      - ref: backend/app/services/memory/facade.py:738
+      - ref: backend/app/services/memory/facade.py:736
         shows: Shared claim creation selects a publication target.
-      - ref: backend/app/services/memory/facade.py:843
+      - ref: backend/app/services/memory/facade.py:841
         shows: Shared note creation selects a publication target.
-      - ref: backend/app/services/memory/facade.py:867
+      - ref: backend/app/services/memory/facade.py:865
         shows: Editing a shared note checks this scope before resolving library keys.
-      - ref: backend/app/services/memory/facade.py:1077
+      - ref: backend/app/services/memory/facade.py:1075
         shows: Correcting an organization claim checks the same scope.
   - id: R-425
     name: MemoryService.resolve_shared_conflict
     location:
       file: backend/app/services/memory/facade.py
-      line: 942
+      line: 940
       symbol: MemoryService.resolve_shared_conflict
       anchor: "if PrincipalService.scope_for(ctx, Perm.CONTEXT_EDIT) != Scope.ALL:"
     area: proactive
@@ -10527,7 +10533,7 @@ entries:
     target_milestone: M5
     description: >-
       Resolving a dispute requires context:edit ALL and access to the shared
-      library through context:view. The service hides claims outside the caller's
+      library through context:view at SHARED or above. The service hides claims outside the caller's
       organization or groups with a 404 and rechecks visibility under the lock.
     finding_ids: []
     existing_tests:
@@ -10536,19 +10542,19 @@ entries:
     status: verified
     verified_by: agent:proactive-verifier
     evidence:
-      - ref: backend/app/services/memory/facade.py:942
+      - ref: backend/app/services/memory/facade.py:940
         shows: Effective context:edit below ALL raises AuthorizationError before the claim lookup.
-      - ref: backend/app/services/memory/facade.py:948
+      - ref: backend/app/services/memory/facade.py:946
         shows: The service reloads the shared claim after locking its scope.
-      - ref: backend/app/services/memory/facade.py:908
+      - ref: backend/app/services/memory/facade.py:906
         shows: The lookup requires the organization library's readable keys.
-      - ref: backend/app/services/memory/facade.py:234
+      - ref: backend/app/services/memory/facade.py:235
         shows: The library excludes publisher fallbacks and contexts with key scopes.
-      - ref: backend/app/services/memory/facade.py:238
-        shows: The caller must hold context:view.
-      - ref: backend/app/services/memory/facade.py:245
+      - ref: backend/app/services/memory_access.py:13
+        shows: The caller must hold context:view at SHARED or above.
+      - ref: backend/app/services/memory_access.py:27
         shows: Group keys derive from the caller's memberships.
-      - ref: backend/app/services/memory/facade.py:913
+      - ref: backend/app/services/memory/facade.py:911
         shows: Missing claims and claims outside those keys raise NotFoundError.
   - id: R-426
     name: memory.workflow.require_editor
@@ -10643,7 +10649,7 @@ entries:
     name: can_manage_shared_mcp
     location:
       file: backend/app/services/mcp_connection.py
-      line: 1044
+      line: 1051
       symbol: can_manage_shared_mcp
       anchor: "return PrincipalService.scope_for(ctx, Perm.MCP_MANAGE) >= Scope.SHARED"
     area: sandbox
@@ -10668,17 +10674,17 @@ entries:
     status: verified
     verified_by: agent:sandbox-verifier
     evidence:
-      - ref: backend/app/services/mcp_connection.py:3834
+      - ref: backend/app/services/mcp_connection.py:3882
         shows: The template service requires shared MCP access before editing the gallery.
-      - ref: backend/app/services/mcp_connection.py:1048
+      - ref: backend/app/services/mcp_connection.py:1055
         shows: The common guard checks the effective scope before performing the operation.
-      - ref: backend/app/services/mcp_connection.py:1785
+      - ref: backend/app/services/mcp_connection.py:1807
         shows: Starting GitHub portal consent requires the same guard.
-      - ref: backend/app/services/mcp_connection.py:2066
+      - ref: backend/app/services/mcp_connection.py:2090
         shows: Starting consent for a polled portal requires the same guard.
-      - ref: backend/app/services/mcp_connection.py:2201
+      - ref: backend/app/services/mcp_connection.py:2226
         shows: The GitHub App grant requires the same guard.
-      - ref: backend/app/services/mcp_connection.py:4219
+      - ref: backend/app/services/mcp_connection.py:4267
         shows: A shared polling interval requires the same guard.
       - ref: backend/app/services/routine_sources.py:262
         shows: The shared target check applies to SharePoint sites.
@@ -10690,11 +10696,55 @@ entries:
         shows: The PUT route passes a definition and an optional revision for creation or editing.
       - ref: backend/app/api/routes/v1/org_mcp_connections.py:79
         shows: The DELETE route calls the same method without a definition to withdraw the template.
-      - ref: backend/app/services/mcp_connection.py:1044
+      - ref: backend/app/services/mcp_connection.py:1051
         shows: The service compares only the caller's effective mcp:manage scope with SHARED.
-      - ref: backend/app/services/mcp_connection.py:1049
+      - ref: backend/app/services/mcp_connection.py:1056
         shows: Any lower scope raises AuthorizationError before the template lookup.
       - ref: backend/app/db/models/organization.py:303
         shows: The organization stores the templates together in its mcp_field_templates column.
       - ref: backend/tests/test_mcp_connections.py:3540
         shows: The test covers all three operations with OWN and checks that a Builder reaches the lookup.
+  - id: R-429
+    name: can_read_shared_memory
+    location:
+      file: backend/app/services/memory_access.py
+      line: 13
+      symbol: can_read_shared_memory
+      anchor: "return PrincipalService.scope_for(ctx, Perm.CONTEXT_VIEW) >= Scope.SHARED"
+    area: proactive
+    kind: scope_check
+    resource: shared_memory
+    action: read
+    inputs: [scope]
+    monotonic: true
+    on_refusal: returns_false
+    target_milestone: M5
+    description: >-
+      Reading organization or group memory requires context:view at SHARED or above.
+      Personal memory is independent of this check, and group access separately requires current membership.
+    finding_ids: []
+    existing_tests:
+      - backend/tests/test_memory_service.py::test_shared_library_and_inbox_require_shared_view_and_current_membership
+      - backend/tests/test_memory_service.py::test_recall_replaces_stale_groups_and_respects_the_current_view_scope
+    filled_by: agent:proactive-filler
+    status: verified
+    verified_by: agent:proactive-verifier
+    evidence:
+      - ref: backend/app/services/memory_access.py:13
+        shows: The helper returns false when the effective context:view scope is below SHARED.
+      - ref: backend/app/core/permissions.py:261
+        shows: SHARED ranks above NONE and OWN and below TEAM and ALL.
+      - ref: backend/app/services/memory_access.py:21
+        shows: A failed check yields no shared memory keys.
+      - ref: backend/app/services/memory_access.py:27
+        shows: Only current memberships add group keys to the organization key.
+      - ref: backend/app/services/memory/facade.py:238
+        shows: The personal library returns the member's key before the shared scope check.
+      - ref: backend/app/services/memory/facade.py:241
+        shows: The shared library raises AuthorizationError when no keys are available.
+      - ref: backend/app/services/memory/_runtime.py:236
+        shows: Recall uses the current member's shared keys to filter the requested scopes.
+      - ref: backend/app/services/memory_inbox_policy.py:174
+        shows: Inbox delivery uses the recipient's shared memory keys.
+      - ref: backend/app/services/notification_center.py:1391
+        shows: The notification center checks the same predicate before loading shared memory content.

@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: 2378910ba2
+  commit: f52f18273a
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -194,18 +194,18 @@ entries:
         shows: "Below runs:view ALL every agent's private approval fields stay hidden."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 1825
+    line: 1837
     disposition: rule
     rule_id: R-058
     filled_by: agent:knowledge-filler
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:1825"
+      - ref: "backend/app/services/artifact.py:1837"
         shows: "Outside a room the agent's page list uses the current reader's artifacts:view scope."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 2674
+    line: 2692
     disposition: rule
     rule_id: R-228
     note:
@@ -213,22 +213,22 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:2673"
+      - ref: "backend/app/services/artifact.py:2691"
         shows: "The read model reports who may turn auto-consent off."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 2710
+    line: 2728
     disposition: rule
     rule_id: R-054
     filled_by: agent:knowledge-filler
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:2710"
+      - ref: "backend/app/services/artifact.py:2728"
         shows: "The artifact listing pairs artifacts:view scope with explicitly shared page IDs."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 2764
+    line: 2782
     disposition: rule
     rule_id: R-057
     note: >-
@@ -242,7 +242,7 @@ entries:
         shows: "list_visible turns edit_scope into the archived reach."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 3704
+    line: 3722
     disposition: rule
     rule_id: R-228
     note:
@@ -250,7 +250,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:3702"
+      - ref: "backend/app/services/artifact.py:3720"
         shows: "Turning off needs owner or artifacts:edit ALL."
   - search: S-11
     file: backend/app/services/artifact_consent.py
@@ -525,18 +525,18 @@ entries:
         shows: "The router requires runs:view at any scope; ALL is added here."
   - search: S-11
     file: backend/app/services/mcp_connection.py
-    line: 1044
+    line: 1051
     disposition: rule
     rule_id: R-428
     filled_by: agent:sandbox-filler
     status: verified
     verified_by: agent:sandbox-verifier
     evidence:
-      - ref: backend/app/services/mcp_connection.py:1044
+      - ref: backend/app/services/mcp_connection.py:1051
         shows: The service requires at least SHARED scope even when the caller holds mcp:manage at OWN.
   - search: S-11
     file: backend/app/services/memory/_runtime.py
-    line: 353
+    line: 355
     disposition: rule
     rule_id: R-003
     note:
@@ -544,40 +544,40 @@ entries:
     status: verified
     verified_by: agent:proactive-verifier
     evidence:
-      - ref: "backend/app/services/memory/_runtime.py:353"
+      - ref: "backend/app/services/memory/_runtime.py:355"
         shows: "The scope read decides whether an organization-wide claim may be written."
   - search: S-11
     file: backend/app/services/memory/facade.py
-    line: 347
+    line: 345
     disposition: rule
     rule_id: R-422
     filled_by: agent:proactive-filler
     status: verified
     verified_by: agent:proactive-verifier
     evidence:
-      - ref: backend/app/services/memory/facade.py:347
+      - ref: backend/app/services/memory/facade.py:345
         shows: Organization object edits require context:edit ALL.
   - search: S-11
     file: backend/app/services/memory/facade.py
-    line: 726
+    line: 724
     disposition: rule
     rule_id: R-424
     filled_by: agent:proactive-filler
     status: verified
     verified_by: agent:proactive-verifier
     evidence:
-      - ref: backend/app/services/memory/facade.py:726
+      - ref: backend/app/services/memory/facade.py:724
         shows: Shared note and claim writes require context:edit ALL.
   - search: S-11
     file: backend/app/services/memory/facade.py
-    line: 942
+    line: 940
     disposition: rule
     rule_id: R-425
     filled_by: agent:proactive-filler
     status: verified
     verified_by: agent:proactive-verifier
     evidence:
-      - ref: backend/app/services/memory/facade.py:943
+      - ref: backend/app/services/memory/facade.py:941
         shows: Conflict resolution refuses a caller below organization-wide edit scope.
   - search: S-11
     file: backend/app/services/memory/workflow.py
@@ -590,6 +590,17 @@ entries:
     evidence:
       - ref: backend/app/services/memory/workflow.py:104
         shows: A workflow memory editor must hold context:edit ALL.
+  - search: S-11
+    file: backend/app/services/memory_access.py
+    line: 13
+    disposition: rule
+    rule_id: R-429
+    filled_by: agent:proactive-filler
+    status: verified
+    verified_by: agent:proactive-verifier
+    evidence:
+      - ref: backend/app/services/memory_access.py:13
+        shows: Reading shared memory requires at least SHARED scope on context:view.
   - search: S-11
     file: backend/app/services/organization_secret.py
     line: 196
@@ -1971,7 +1982,7 @@ entries:
     note: Post-centralization hit; no dedicated R-### at this line.
   - search: S-12
     file: backend/app/services/notification_center.py
-    line: 1000
+    line: 1001
     disposition: rule
     rule_id: R-037
     note:
@@ -1983,7 +1994,7 @@ entries:
         shows: "The flag removes the organization filter for an app admin."
   - search: S-12
     file: backend/app/services/notification_center.py
-    line: 1045
+    line: 1046
     disposition: rule
     rule_id: R-037
     note:
@@ -1995,7 +2006,7 @@ entries:
         shows: "The flag removes the organization filter for an app admin."
   - search: S-12
     file: backend/app/services/notification_center.py
-    line: 1068
+    line: 1069
     disposition: rule
     rule_id: R-037
     note:
@@ -2007,7 +2018,7 @@ entries:
         shows: "The flag removes the organization filter for an app admin."
   - search: S-12
     file: backend/app/services/notification_center.py
-    line: 1090
+    line: 1091
     disposition: rule
     rule_id: R-037
     note:
@@ -2019,7 +2030,7 @@ entries:
         shows: "The flag removes the organization filter for an app admin."
   - search: S-12
     file: backend/app/services/notification_center.py
-    line: 1189
+    line: 1190
     disposition: rule
     rule_id: R-037
     note:
@@ -2031,7 +2042,7 @@ entries:
         shows: "The flag removes the organization filter for an app admin."
   - search: S-12
     file: backend/app/services/notification_center.py
-    line: 1226
+    line: 1227
     disposition: rule
     rule_id: R-242
     filled_by: agent:channels_voice-filler
@@ -2611,7 +2622,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-13
     file: backend/app/services/artifact.py
-    line: 1285
+    line: 1297
     disposition: not_a_check
     note: >-
       _owner picks the context whose access reads a bound page's data - the caller's
@@ -2622,11 +2633,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:1289"
+      - ref: "backend/app/services/artifact.py:1301"
         shows: "A non-caller owner is rebuilt with member_context, which refuses a departed owner."
   - search: S-13
     file: backend/app/services/artifact.py
-    line: 1867
+    line: 1879
     disposition: rule
     rule_id: R-229
     note:
@@ -2634,11 +2645,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:1867"
+      - ref: "backend/app/services/artifact.py:1879"
         shows: "may_edit in a run's listing uses the owner rule, for an active editor, or an edit reach."
   - search: S-13
     file: backend/app/services/artifact.py
-    line: 2139
+    line: 2157
     disposition: rule
     rule_id: R-229
     note:
@@ -2646,7 +2657,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:2139"
+      - ref: "backend/app/services/artifact.py:2157"
         shows: "The owner passes only after the active membership is read."
   - search: S-13
     file: backend/app/services/artifact_consent.py
@@ -3030,25 +3041,25 @@ entries:
         shows: An edit made during impersonation queues no lesson.
   - search: S-14
     file: backend/app/services/memory/facade.py
-    line: 345
+    line: 343
     disposition: rule
     rule_id: R-422
     filled_by: agent:proactive-filler
     status: verified
     verified_by: agent:proactive-verifier
     evidence:
-      - ref: backend/app/services/memory/facade.py:345
+      - ref: backend/app/services/memory/facade.py:343
         shows: Impersonation blocks both personal and organization object edits.
   - search: S-14
     file: backend/app/services/memory/facade.py
-    line: 446
+    line: 444
     disposition: rule
     rule_id: R-423
     filled_by: agent:proactive-filler
     status: verified
     verified_by: agent:proactive-verifier
     evidence:
-      - ref: backend/app/services/memory/facade.py:446
+      - ref: backend/app/services/memory/facade.py:444
         shows: An impersonated owner cannot administer organization memory.
   - search: S-14
     file: backend/app/services/notification_routes.py
