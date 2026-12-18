@@ -42,7 +42,7 @@ class ArtifactScanRead(BaseSchema):
     complete: bool = Field(
         default=True,
         description=(
-            "False when the source was longer than the scan reads, or held more findings "
-            "than are returned"
+            "False when the source was longer than the scan reads, or the scan stopped at "
+            "its findings cap before reading all of it"
         ),
     )

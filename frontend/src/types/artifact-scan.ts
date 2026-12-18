@@ -18,6 +18,6 @@ export interface ArtifactFinding {
  */
 export interface ArtifactScan {
   findings: ArtifactFinding[];
-  /** False when the source was longer than the scan reads, or the findings were capped. */
+  /** False when the source was longer than the scan reads, or the scan stopped at its findings cap. */
   complete: boolean;
 }
