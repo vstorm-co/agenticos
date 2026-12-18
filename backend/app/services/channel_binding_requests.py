@@ -31,7 +31,7 @@ from app.core.exceptions import (
     NotFoundError,
     RateLimitError,
 )
-from app.core.permissions import ROLE_PERMS, AuthContext, Perm
+from app.core.permissions import AuthContext, Perm
 from app.db.models.channel_binding_request import (
     BindingRequestKind,
     BindingRequestStatus,
@@ -55,16 +55,11 @@ from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
 from app.services.notifications import NotificationService
 
-CHANNELS_MANAGE_ROLES: tuple[str, ...] = tuple(
-    role for role, perms in ROLE_PERMS.items() if perms.get(Perm.CHANNELS_MANAGE) is not None
-)
-"""The roles that manage channels: who decides a request, and is told of it."""
-
 
 async def deciders(db: AsyncSession, organization_id: UUID) -> list[UUID]:
     """Who decides the organization's binding requests, and is told of them."""
-    return await member_repo.list_member_ids_by_role(
-        db, organization_id=organization_id, roles=list(CHANNELS_MANAGE_ROLES)
+    return await member_repo.list_member_ids_holding(
+        db, organization_id=organization_id, perm=Perm.CHANNELS_MANAGE
     )
 
 
