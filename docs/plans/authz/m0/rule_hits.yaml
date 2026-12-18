@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: 3fb64f0f3c
+  commit: f9069499c9
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -448,7 +448,7 @@ entries:
         shows: "The view scope is handed to list_sources, which derives the listing arms from it (R-054)."
   - search: S-11
     file: backend/app/services/external_agent.py
-    line: 78
+    line: 77
     disposition: rule
     rule_id: R-408
     note:
@@ -456,7 +456,7 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/external_agent.py:77"
+      - ref: "backend/app/services/external_agent.py:78"
         shows: "agents:edit at ALL lets a caller change someone else's registration."
   - search: S-11
     file: backend/app/services/group_sharing.py

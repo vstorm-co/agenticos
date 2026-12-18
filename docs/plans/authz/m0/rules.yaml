@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: 3fb64f0f3c
+  commit: f9069499c9
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -4602,20 +4602,28 @@ entries:
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
-      A remote A2A agent registration may be refreshed or removed by whoever
-      registered it, or by a caller whose agents:edit reaches ALL; the routes also
-      require agents:edit at any scope. The listing's can_manage uses the same test.
+      Refreshing or removing a remote A2A agent requires agents:edit. The
+      registrant may change their own registration at any nonempty scope.
+      Other callers need ALL. Registration, listing and refresh use this same
+      decision for can_manage.
     finding_ids: []
     existing_tests:
       - backend/tests/test_external_agents.py::TestRegistering::test_a_member_changes_only_their_own_registration
       - backend/tests/test_external_agents.py::TestRegistering::test_the_list_says_which_registrations_the_caller_may_change
+      - backend/tests/test_external_agents.py::TestRegistering::test_registering_does_not_grant_management_without_agent_edit
     filled_by: agent:other-filler
     status: verified
     verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/external_agent.py:76"
-        shows: "The registrant (created_by_user_id == subject_id) or agents:edit at ALL may change it."
-      - ref: "backend/app/services/external_agent.py:244"
+        shows: "The registrant needs agents:edit. Changing another registration requires ALL."
+      - ref: "backend/app/services/external_agent.py:92"
+        shows: "The list computes can_manage on each returned registration."
+      - ref: "backend/app/services/external_agent.py:157"
+        shows: "Registration returns the edit decision independently of creation."
+      - ref: "backend/app/services/external_agent.py:211"
+        shows: "Refresh returns the same decision on the updated registration."
+      - ref: "backend/app/services/external_agent.py:246"
         shows: "_changeable raises AuthorizationError when _may_change is false."
       - ref: "backend/app/api/routes/v1/external_agents.py:44"
         shows: "Refresh requires agents:edit at the route, which does not decide ownership."
