@@ -29,8 +29,14 @@ from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.directory_mapping import DirectoryGroupMapping
 from app.db.models.organization import Invitation, Organization, OrganizationMember
 from app.db.models.user import User
-from app.repositories import custom_role_repo, member_repo
+from app.repositories import (
+    custom_role_repo,
+    deployment_settings_repo,
+    member_repo,
+    organization_repo,
+)
 from app.schemas.custom_role import CustomRoleCreate, CustomRoleUpdate
+from app.schemas.deployment_settings import DeploymentSettingsUpdate
 from app.services.authz import PrincipalService
 from app.services.custom_role import (
     CustomRoleService,
@@ -40,6 +46,7 @@ from app.services.custom_role import (
     may_assign,
     resolve_choice,
 )
+from app.services.deployment_settings import DeploymentSettingsService
 from app.services.invitation import InvitationService
 from app.services.member import MemberService
 
@@ -296,6 +303,38 @@ class TestHoldingARole:
 
 
 class TestDeletingARole:
+    async def test_a_custom_default_tracks_the_role_until_the_organization_is_deleted(self, db):
+        org, owner = await _org(db)
+        ctx = _ctx(org, owner, "owner")
+        role = await _auditor(db, org, owner)
+        second = await CustomRoleService(db).create(
+            ctx, CustomRoleCreate(name="Reader", permissions={"agents:view": "all"})
+        )
+        service = DeploymentSettingsService(db)
+        await service.update(
+            actor_user_id=owner.id,
+            data=DeploymentSettingsUpdate(
+                default_organization_id=org.id,
+                default_organization_role=CUSTOM_ROLE,
+                default_organization_custom_role_id=role.id,
+            ),
+        )
+        with pytest.raises(InUseError):
+            await CustomRoleService(db).delete(ctx, role.id)
+        await service.update(
+            actor_user_id=owner.id,
+            data=DeploymentSettingsUpdate(default_organization_custom_role_id=second.id),
+        )
+        placement = await service.new_account_placement()
+        assert placement.role == CUSTOM_ROLE
+        assert placement.custom_role_id == second.id
+        await organization_repo.delete(db, org)
+        row = await deployment_settings_repo.get(db)
+        assert row is not None
+        assert row.default_organization_id is None
+        assert row.default_organization_role == "member"
+        assert row.default_organization_custom_role_id is None
+
     async def test_a_held_role_cannot_be_deleted(self, db):
         org, owner = await _org(db)
         role = await _auditor(db, org, owner)

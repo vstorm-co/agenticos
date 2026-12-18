@@ -268,7 +268,8 @@ class DeploymentSettingsService:
         } & update_data.keys()
         if not touched:
             return
-        row = await deployment_settings_repo.get(self.db)
+        # A concurrent PATCH can move the default organization while a role is chosen.
+        row = await deployment_settings_repo.get(self.db, for_update=True)
         organization_id = update_data.get(
             "default_organization_id", row.default_organization_id if row else None
         )
@@ -284,7 +285,8 @@ class DeploymentSettingsService:
                 update_data["default_organization_custom_role_id"] = None
             return
         moved = (
-            "default_organization_id" in update_data
+            row is not None
+            and organization_id != row.default_organization_id
             and "default_organization_custom_role_id" not in update_data
         )
         if moved or organization_id is None or custom_role_id is None:
@@ -304,6 +306,9 @@ class DeploymentSettingsService:
                 "default_organization_custom_role_id",
                 "Choose one of the default organization's custom roles.",
             )
+        # PostgreSQL checks the proposed INSERT before ON CONFLICT updates the row.
+        # Even a partial change must supply both halves of the custom-role constraint.
+        update_data["default_organization_role"] = CUSTOM_ROLE
         update_data["default_organization_custom_role_id"] = custom.id
 
     async def new_account_placement(self) -> NewAccountPlacement:
