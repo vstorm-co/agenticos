@@ -292,6 +292,18 @@ class TestKeepingATurn:
             await live_turn.publish(turn, kind, {})
         assert store.lists.get(turn.key("trace"), []) == []
 
+    async def test_the_skills_a_turn_could_not_load_are_not_kept_for_other_readers(
+        self, store: _Store
+    ) -> None:
+        """The names were checked against the person who asked, not whoever follows."""
+        turn = await _begin()
+
+        await live_turn.publish(
+            turn, "skills_unavailable", {"skills": [{"name": "refunds", "reason": "deleted"}]}
+        )
+
+        assert store.lists.get(turn.key("trace"), []) == []
+
     async def test_a_parked_question_is_not_broadcast_to_other_conversation_readers(
         self, store: _Store
     ) -> None:

@@ -96,7 +96,12 @@ from app.services.agent_chat import (
     requested_time_zone,
 )
 from app.services.agent_registry import AgentRegistryService
-from app.services.agent_runner import AgentRunnerService, LiveRunSurface, PersonalServiceGap
+from app.services.agent_runner import (
+    AgentRunnerService,
+    LiveRunSurface,
+    PersonalServiceGap,
+    UnavailableSkillNotice,
+)
 from app.services.approvals import may_approve, may_decide, run_redacts_question_secrets
 from app.services.attachments import load_turn_attachments
 from app.services.chat_cost_visibility import ChatCostVisibilityService, cost_bearing_chat_frame
@@ -1641,6 +1646,7 @@ class AgentSession:
                     browser_events=self._browser_event,
                     on_sandbox_wait=self._sandbox_wait_event,
                     on_personal_gaps=self._personal_gaps_event,
+                    on_unavailable_skills=self._unavailable_skills_event,
                     request_connection=self._request_connection,
                     request_computer_access=self._request_computer_access,
                     # The chat may run a published agent on another of the
@@ -2228,6 +2234,16 @@ class AgentSession:
         """
         frame = {"services": [gap.model_dump(mode="json") for gap in gaps]}
         await self._emit("personal_services_unavailable", frame)
+
+    async def _unavailable_skills_event(self, skills: list[UnavailableSkillNotice]) -> None:
+        """Say which of the agent's bound skills this turn could not load.
+
+        Before the model answers, beside the sentence it was briefed to say. Not
+        persisted, like the personal gaps: a skill restored or an agent
+        republished makes a reopened transcript's copy wrong.
+        """
+        frame = {"skills": [skill.model_dump(mode="json") for skill in skills]}
+        await self._emit("skills_unavailable", frame)
 
     async def _remember_context(self, turn: ChatTurn, *, through_message_id: str) -> None:
         """Record what this turn learned about the thread's own context.

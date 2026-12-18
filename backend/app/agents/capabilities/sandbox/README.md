@@ -5,6 +5,10 @@ real shell. The tools come from
 [`pydantic-ai-backend`](https://github.com/vstorm-co/pydantic-ai-backend); what
 lives here is which backend an agent gets, who shares it, and what it refuses.
 
+For an uploaded PDF with a readable `.pdf.txt` companion, `read_file` returns
+the requested lines of extracted text. If the companion is unavailable, the
+console uses its native PDF reader.
+
 ## Why this is not `code_execution` with more features
 
 `code_execution` is a Python evaluator with no network, no filesystem and a

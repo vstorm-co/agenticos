@@ -1238,7 +1238,9 @@
     "callsShown": "Hiển thị trong chat",
     "callsShownAll": "Tất cả",
     "callsShownArgs": "Tên và đối số, không có kết quả",
-    "callsShownNone": "Không gì cả"
+    "callsShownNone": "Không gì cả",
+    "callsShownForTool": "Ai thấy các lệnh gọi {tool}",
+    "callsShownNow": "Hiển thị trong chat: {shown}"
   },
   "auth": {
     "agreeToTerms": "Khi tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.",
@@ -2567,6 +2569,10 @@
         "shareAndSend": "Chia sẻ và gửi"
       },
       "more": "Còn {count} · gõ để tìm"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {Skill {name} không khả dụng: phiên bản mà agent này được ghim đã bị xóa. Agent trả lời mà không có nó.} fork_deleted {Skill {name} không khả dụng: fork mà agent này theo dõi đã bị xóa. Agent trả lời mà không có nó.} other {Skill {name} không khả dụng: nó đã bị xóa. Agent trả lời mà không có nó.}}",
+      "unnamed": "{reason, select, version_deleted {Một skill của agent này không khả dụng: phiên bản được ghim đã bị xóa. Agent trả lời mà không có nó.} fork_deleted {Một skill của agent này không khả dụng: fork mà nó theo dõi đã bị xóa. Agent trả lời mà không có nó.} other {Một skill của agent này không khả dụng: nó đã bị xóa. Agent trả lời mà không có nó.}}"
     },
     "visuals": {
       "drawing": "Đang vẽ…",
@@ -7524,6 +7530,10 @@
       "runTestDescription": "Một run kiểm thử của bản nháp như lúc nó bắt đầu.",
       "runRealDescription": "Một run của phiên bản đã xuất bản.",
       "cancelRun": "Huỷ run",
+      "activeRuns": "Run đang hoạt động",
+      "noCancellableRunsOnPage": "Không thể hủy run nào trên trang này.",
+      "runAttemptsDraining": "Đã hủy run. Các lần thực hiện bước này vẫn đang chờ kết quả cuối cùng.",
+      "runExternalWorkMayContinue": "Công việc bên ngoài đã bắt đầu có thể tiếp tục.",
       "runDuration": "Thời lượng",
       "runCost": "Chi phí",
       "runBudget": "trên budget ${limit}",
@@ -22888,11 +22898,11 @@
       },
       "teams_message_send": {
         "name": "Gửi tin nhắn",
-        "description": "Đăng tin nhắn vào một kênh Teams, hoặc một luồng trong đó, bằng một trong các bot của bạn và nhận lại id của tin nhắn."
+        "description": "Đăng văn bản hoặc thẻ thích ứng vào kênh hoặc luồng Teams bằng bot và nhận ID tin nhắn."
       },
       "teams_message_update": {
         "name": "Cập nhật tin nhắn",
-        "description": "Thay thế nội dung của một tin nhắn mà một trong các bot Teams của bạn đã đăng."
+        "description": "Dùng ID để thay tin nhắn của bot Teams bằng văn bản hoặc thẻ thích ứng."
       },
       "telegram_members_list": {
         "name": "Liệt kê quản trị viên",
@@ -25443,6 +25453,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Tiêu đề thẻ"
+          },
+          "card_completed": {
+            "title": "Hiển thị là đã hoàn tất"
+          },
+          "card_status": {
+            "title": "Trạng thái"
+          },
+          "card_subtitle": {
+            "title": "Phụ đề"
+          },
+          "card_logo_url": {
+            "title": "URL biểu trưng"
+          },
+          "card_link_label": {
+            "title": "Nội dung nút liên kết"
+          },
+          "card_link_url": {
+            "title": "URL liên kết"
+          },
+          "card_details": {
+            "title": "Chi tiết có thể mở rộng"
+          },
+          "card_details_label": {
+            "title": "Nội dung nút chi tiết"
+          },
+          "card_label_1": {
+            "title": "Nhãn 1"
+          },
+          "card_value_1": {
+            "title": "Giá trị 1"
+          },
+          "card_label_2": {
+            "title": "Nhãn 2"
+          },
+          "card_value_2": {
+            "title": "Giá trị 2"
+          },
+          "card_label_3": {
+            "title": "Nhãn 3"
+          },
+          "card_value_3": {
+            "title": "Giá trị 3"
+          },
           "conversation_id": {
             "title": "Kênh Teams",
             "description": "Id của kênh như GET /channels/teams-conversations liệt kê"
@@ -25480,6 +25535,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Tiêu đề thẻ"
+          },
+          "card_completed": {
+            "title": "Hiển thị là đã hoàn tất"
+          },
+          "card_status": {
+            "title": "Trạng thái"
+          },
+          "card_subtitle": {
+            "title": "Phụ đề"
+          },
+          "card_logo_url": {
+            "title": "URL biểu trưng"
+          },
+          "card_link_label": {
+            "title": "Nội dung nút liên kết"
+          },
+          "card_link_url": {
+            "title": "URL liên kết"
+          },
+          "card_details": {
+            "title": "Chi tiết có thể mở rộng"
+          },
+          "card_details_label": {
+            "title": "Nội dung nút chi tiết"
+          },
+          "card_label_1": {
+            "title": "Nhãn 1"
+          },
+          "card_value_1": {
+            "title": "Giá trị 1"
+          },
+          "card_label_2": {
+            "title": "Nhãn 2"
+          },
+          "card_value_2": {
+            "title": "Giá trị 2"
+          },
+          "card_label_3": {
+            "title": "Nhãn 3"
+          },
+          "card_value_3": {
+            "title": "Giá trị 3"
+          },
           "conversation_id": {
             "title": "Kênh Teams",
             "description": "Id của kênh như GET /channels/teams-conversations liệt kê"

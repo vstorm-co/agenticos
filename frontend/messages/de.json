@@ -1264,7 +1264,9 @@
     "callsShown": "Im Chat sichtbar",
     "callsShownAll": "Alles",
     "callsShownArgs": "Name und Argumente, kein Ergebnis",
-    "callsShownNone": "Nichts"
+    "callsShownNone": "Nichts",
+    "callsShownForTool": "Wer die Aufrufe sieht: {tool}",
+    "callsShownNow": "Im Chat sichtbar: {shown}"
   },
   "auth": {
     "mfa": {
@@ -2591,6 +2593,10 @@
         "shareAndSend": "Teilen und senden"
       },
       "more": "{count} weitere · zum Finden tippen"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {Der Skill {name} ist nicht verfügbar: Die Version, an die dieser Agent gebunden ist, wurde gelöscht. Der Agent antwortet ohne ihn.} fork_deleted {Der Skill {name} ist nicht verfügbar: Der Fork, dem dieser Agent folgt, wurde gelöscht. Der Agent antwortet ohne ihn.} other {Der Skill {name} ist nicht verfügbar: Er wurde gelöscht. Der Agent antwortet ohne ihn.}}",
+      "unnamed": "{reason, select, version_deleted {Ein Skill dieses Agenten ist nicht verfügbar: Die angeheftete Version wurde gelöscht. Der Agent antwortet ohne ihn.} fork_deleted {Ein Skill dieses Agenten ist nicht verfügbar: Der Fork, dem er folgt, wurde gelöscht. Der Agent antwortet ohne ihn.} other {Ein Skill dieses Agenten ist nicht verfügbar: Er wurde gelöscht. Der Agent antwortet ohne ihn.}}"
     },
     "workspace": {
       "title": "Arbeitsbereich",
@@ -9800,6 +9806,10 @@
       "runTestDescription": "Ein Test-Run des Entwurfs, so wie er beim Start war.",
       "runRealDescription": "Ein Run der veröffentlichten Version.",
       "cancelRun": "Run abbrechen",
+      "activeRuns": "Aktive Runs",
+      "noCancellableRunsOnPage": "Auf dieser Seite können keine Runs abgebrochen werden.",
+      "runAttemptsDraining": "Run abgebrochen. Für diese Schrittversuche steht das endgültige Ergebnis noch aus.",
+      "runExternalWorkMayContinue": "Bereits gestartete externe Arbeit kann weiterlaufen.",
       "runDuration": "Dauer",
       "runCost": "Kosten",
       "runBudget": "von ${limit} Budget",
@@ -22290,11 +22300,11 @@
       },
       "teams_message_send": {
         "name": "Nachricht senden",
-        "description": "Eine Nachricht als einer Ihrer Bots in einem Teams-Kanal oder einem Thread darin posten und ihre ID zurückerhalten."
+        "description": "Als Bot Text oder eine adaptive Karte in einem Teams-Kanal oder Thread veröffentlichen und die Nachrichten-ID erhalten."
       },
       "teams_message_update": {
         "name": "Nachricht aktualisieren",
-        "description": "Den Text einer Nachricht ersetzen, die einer Ihrer Teams-Bots gepostet hat."
+        "description": "Eine Teams-Botnachricht anhand ihrer ID durch Text oder eine adaptive Karte ersetzen."
       },
       "telegram_members_list": {
         "name": "Administratoren auflisten",
@@ -24864,6 +24874,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Kartentitel"
+          },
+          "card_completed": {
+            "title": "Als erledigt anzeigen"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Untertitel"
+          },
+          "card_logo_url": {
+            "title": "Logo-URL"
+          },
+          "card_link_label": {
+            "title": "Text der Linkschaltfläche"
+          },
+          "card_link_url": {
+            "title": "Link-URL"
+          },
+          "card_details": {
+            "title": "Ausklappbare Details"
+          },
+          "card_details_label": {
+            "title": "Text der Detailschaltfläche"
+          },
+          "card_label_1": {
+            "title": "Beschriftung 1"
+          },
+          "card_value_1": {
+            "title": "Wert 1"
+          },
+          "card_label_2": {
+            "title": "Beschriftung 2"
+          },
+          "card_value_2": {
+            "title": "Wert 2"
+          },
+          "card_label_3": {
+            "title": "Beschriftung 3"
+          },
+          "card_value_3": {
+            "title": "Wert 3"
+          },
           "conversation_id": {
             "title": "Teams-Kanal",
             "description": "Die ID des Kanals, wie GET /channels/teams-conversations sie auflistet"
@@ -24901,6 +24956,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Kartentitel"
+          },
+          "card_completed": {
+            "title": "Als erledigt anzeigen"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Untertitel"
+          },
+          "card_logo_url": {
+            "title": "Logo-URL"
+          },
+          "card_link_label": {
+            "title": "Text der Linkschaltfläche"
+          },
+          "card_link_url": {
+            "title": "Link-URL"
+          },
+          "card_details": {
+            "title": "Ausklappbare Details"
+          },
+          "card_details_label": {
+            "title": "Text der Detailschaltfläche"
+          },
+          "card_label_1": {
+            "title": "Beschriftung 1"
+          },
+          "card_value_1": {
+            "title": "Wert 1"
+          },
+          "card_label_2": {
+            "title": "Beschriftung 2"
+          },
+          "card_value_2": {
+            "title": "Wert 2"
+          },
+          "card_label_3": {
+            "title": "Beschriftung 3"
+          },
+          "card_value_3": {
+            "title": "Wert 3"
+          },
           "conversation_id": {
             "title": "Teams-Kanal",
             "description": "Die ID des Kanals, wie GET /channels/teams-conversations sie auflistet"

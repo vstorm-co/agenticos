@@ -1245,12 +1245,15 @@ class WorkflowExecutionService:
         all - their own, organization-visible ones and those shared with them,
         exactly what `GET /workflows` lists - so a role scoped to what it can
         see does not see every other workflow's run history just because it
-        asked for the unfiltered list.
+        asked for the unfiltered list. For a live row, `can_cancel` follows the
+        cancel endpoint: a workflow editor or the execution principal with
+        permission to run the workflow. Ended rows report false.
         """
         visible_to_user_id: UUID | None = None
         shared: list[UUID] | None = None
+        workflow: Workflow | None = None
         if workflow_id is not None:
-            await self._authorize(ctx, workflow_id, Perm.WORKFLOWS_VIEW)
+            workflow = await self._authorize(ctx, workflow_id, Perm.WORKFLOWS_VIEW)
         else:
             shared = await visible_resource_ids(
                 self.db, ctx, resource_type=WORKFLOW, perm=Perm.WORKFLOWS_VIEW
@@ -1270,9 +1273,54 @@ class WorkflowExecutionService:
             limit=limit,
         )
         causes = await self._causing_runs(ctx, items)
+        cancellable = await self._cancellable_run_ids(ctx, items, workflow)
         return WorkflowRunList(
-            items=[_read(item, causing_run=causes.get(item.id)) for item in items], total=total
+            items=[
+                _read(item, can_cancel=item.id in cancellable, causing_run=causes.get(item.id))
+                for item in items
+            ],
+            total=total,
         )
+
+    async def _cancellable_run_ids(
+        self, ctx: AuthContext, items: Sequence[WorkflowRun], workflow: Workflow | None
+    ) -> set[UUID]:
+        """Apply `_may_cancel`'s rule using one set of access decisions for the page."""
+        live = [run for run in items if not WorkflowRunStatus(run.status).is_terminal]
+        if not live:
+            return set()
+        if workflow is not None:
+            workflows = [workflow]
+        else:
+            workflows = await workflow_repo.get_by_ids(
+                self.db,
+                list({run.workflow_id for run in live}),
+                organization_id=ctx.organization_id,
+            )
+            visible = await accessible_ids(
+                self.db, ctx, workflows, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
+            )
+            workflows = [row for row in workflows if row.id in visible]
+
+        editable = await accessible_ids(
+            self.db, ctx, workflows, Perm.WORKFLOWS_EDIT, resource_type=WORKFLOW
+        )
+        started = {
+            run.workflow_id for run in live if run.execution_principal_user_id == ctx.user_id
+        }
+        runnable = await accessible_ids(
+            self.db,
+            ctx,
+            (row for row in workflows if row.id in started and row.id not in editable),
+            Perm.WORKFLOWS_RUN,
+            resource_type=WORKFLOW,
+        )
+        return {
+            run.id
+            for run in live
+            if run.workflow_id in editable
+            or (run.workflow_id in runnable and run.execution_principal_user_id == ctx.user_id)
+        }
 
     async def _task_reader(self, ctx: AuthContext) -> TaskWorkReader:
         """Which App tasks' runs `ctx` reads, as `can_read_workflow_task` decides one run."""

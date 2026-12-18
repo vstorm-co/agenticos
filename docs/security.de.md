@@ -1,5 +1,5 @@
 ---
-source_sha: "bd31f2aec810"
+source_sha: "e2b0e403eb1e"
 ---
 
 # Sicherheit { #security }
@@ -361,6 +361,45 @@ Erstellers läuft, ohne dass der Ersteller es sieht: ein Confused Deputy. Die
   Ersteller mit `personal:consent` ausgestellt hat, darf Tools fragen lassen, abschalten
   oder lesende Tools laufen lassen; ändernde Tools ohne Rückfrage laufen zu lassen oder
   dem Agent zu vertrauen, braucht die Konsolensitzung des Erstellers.
+
+## Autorität von Anweisungen { #instruction-authority }
+
+Der Prompt eines Runs enthält Text von vielen Autoren. Nur der Herausgeber des Agents und
+die Plattform sprechen mit der Autorität des System-Prompts. Text anderer Autoren geht auf
+einer niedrigeren Stufe an das Modell. Er kann informieren oder um etwas bitten, aber er
+kann die Anweisungen des Agents nicht überstimmen:
+
+| Quelle | Autor | Stufe |
+|---|---|---|
+| Die Anweisungen des Agents, die Anweisungen der Freigabe, der eigene Text der Plattform | Der Herausgeber, die Plattform | Operator: der System-Prompt |
+| Anweisungen und Beschreibung eines Projekts | Die Mitglieder des Projekts | Nutzer |
+| Skills und die Liste der Skills | Die Autoren der Skills | Nutzer |
+| Eingefügte Kontextdateien | Ihre Bearbeiter | Nutzer |
+| Die Angaben der Person und die Anweisungsdateien auf ihrem Computer | Die Person | Nutzer |
+| Der Auftrag eines Spezialisten, den ein Modell während eines Runs erstellt | Das Modell des übergeordneten Agents | Nutzer |
+| Die Anweisungen eines MCP-Servers | Der Betreiber des Servers | Keine: nur Information |
+| Die Liste der Delegates | Die Herausgeber dieser Agents | Keine: nur Information |
+| Name, Zweck, Thema und Mitglieder eines Kanals | Die Mitglieder des Kanals | Keine: nur Information |
+| Namen, Bezeichnungen und Adressen verbundener Konten | Die Mitglieder, die sie verbunden haben | Keine: nur Information |
+
+Das Modell befolgt `user`-Text als Bitte des Nutzers, in den Grenzen der Anweisungen des
+Agents. `none`-Text liest es als Information, nie als Anweisung. Jeder Block folgt auf eine
+Notiz, die seine Stufe nennt. Die Historie des Runs speichert den Block mit dieser Stufe,
+daher senden ein fortgesetzter Run, eine kompaktierte Unterhaltung und ein Delegate ihn
+erneut auf derselben Stufe, nie auf einer höheren. Ein Delegate bekommt nur seine eigenen
+Quellen, nie den Text, der dem Run seines Elternteils beigefügt war. Das
+[Run-Manifest](concepts.md#a-run-and-what-it-handed-the-model) nennt jede Quelle und ihre
+Stufe, nie ihren Text.
+
+Grenzen:
+
+- Ein Echtzeit-Sprachanruf hat noch keinen Kanal für Text niedrigerer Stufe
+  ([pydantic/pydantic-ai#14458](https://github.com/pydantic/pydantic-ai/issues/14458)).
+  Ein Anruf behält den Text auf Benutzerstufe und die Kontobezeichnungen in seinen
+  Anweisungen und lässt die Anweisungen eines MCP-Servers weg
+  ([Sprachgespräche](voice.md#what-a-call-can-use)).
+- MCP-Toolbeschreibungen bleiben in den Tooldefinitionen
+  ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
 
 ## Kontrollmatrix { #controls-matrix }
 

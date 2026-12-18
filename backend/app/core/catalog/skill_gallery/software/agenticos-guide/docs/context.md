@@ -41,8 +41,10 @@ Each attached context file has a mode in the agent’s **Context** capability se
 
 === "`inject` — always there"
 
-    The body is spliced into the agent's instructions verbatim. The model
-    always knows it, without deciding to look and without a tool call.
+    The body goes to the model on every turn, without a tool call. It goes at
+    `user` authority, below the agent's own instructions: the agent follows it
+    where it does not conflict with them
+    ([instruction authority](https://vstorm-co.github.io/agenticos/security/#instruction-authority)).
 
     Use it for things the agent must never get wrong: what your products are
     called, who to escalate to, how to refer to the company.

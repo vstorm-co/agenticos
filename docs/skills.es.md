@@ -1,5 +1,5 @@
 ---
-source_sha: "2782e98a54d7"
+source_sha: "b772a737767c"
 ---
 
 # Skills { #skills }
@@ -148,6 +148,11 @@ modelo con su nombre y su descripción y abierta cuando hace falta:
 | `read_skill` | El cuerpo completo de un skill, traído a la conversación |
 | `read_skill_resource` | Un archivo al lado de un skill |
 
+La lista de skills y el cuerpo de cada skill llegan al modelo en el nivel `user`. El
+agent sigue un skill como la petición del usuario, pero un skill no puede anular las
+instrucciones propias del agent
+([autoridad de las instrucciones](security.md#instruction-authority)).
+
 `read_skill` presenta el cargador diferido nativo del framework con nombres de
 skills. Las políticas de aprobación conservan la clave estable `load_capability`,
 por lo que los specs publicados y las aprobaciones pendientes siguen funcionando.
@@ -275,11 +280,14 @@ tocó y uno que quiso borrar dejan la misma ausencia.
 Tres turnos de una conversación refinando el mismo skill dejan **una** propuesta,
 no tres. A un revisor al que se le hace la misma pregunta tres veces se le ha
 dado más trabajo, no más información.
+
 Las propuestas del workspace respetan los mismos límites que los skills
 almacenados: nombre de 1 a 64 caracteres y descripción de hasta 500. Una
 propuesta fuera de estos límites se omite con una advertencia; sus archivos
-originales permanecen intactos. Un savepoint aísla la escritura para que una
-propuesta rechazada no impida guardar el estado y el coste del turno.
+originales permanecen intactos. Un archivo que el workspace lista pero no deja
+leer se omite con una advertencia, y los cambios de los demás skills vuelven
+igualmente. Un savepoint aísla la escritura para que una propuesta rechazada no
+impida guardar el estado y el coste del turno.
 
 Un cambio registra la versión del skill para la que se escribió: en un run, la
 versión que ese run recibió, y un turno posterior que reescribe el cambio
@@ -1137,8 +1145,16 @@ La alternativa es peor de dos maneras concretas:
 
 Los skills no tienen un interruptor de activación propio: un agente puede usar
 los skills que tiene vinculados. Elimina el vínculo y publica el agente para
-dejar de usar ese skill. Un skill borrado después de publicar se omite con un
-aviso en lugar de interrumpir el run.
+dejar de usar ese skill.
+
+Un skill vinculado que se borra después de publicar, o cuya versión fijada o
+fork seguido se borra, no interrumpe el run. El agente responde sin él, y sus
+instrucciones dicen qué skill falta y por qué, para que se lo diga a la persona
+en lugar de improvisar el procedimiento. En el chat, un aviso dice lo mismo.
+Nombra el skill solo a quien puede verlo; los demás leen que un skill del agente
+no está disponible, y por qué. Los runs por API, widget y canales reciben las
+instrucciones y una entrada de log `bound_skill_unavailable`. Publica el agente de
+nuevo para quitar el vínculo, o vincula otra versión.
 
 ## Recapitulación { #recap }
 

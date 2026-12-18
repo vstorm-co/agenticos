@@ -1,11 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { PencilLine, Search, ShieldCheck, ShieldOff } from "lucide-react";
+import { Eye, EyeOff, PencilLine, Search, ShieldCheck, ShieldOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
   Checkbox,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
   IconButton,
   Input,
   Select,
@@ -20,10 +26,32 @@ import {
 } from "@/components/ui";
 import type { McpToolInfo } from "@/lib/mcp-connections-api";
 import { narrowedSelection } from "@/lib/mcp-servers";
-import type { McpApproval, McpToolApproval } from "@/types/agents";
+import type {
+  McpApproval,
+  McpToolApproval,
+  McpToolVisibility,
+  ToolUIVisibility,
+} from "@/types/agents";
 
 /** Past this many tools the list gets a search box. */
 const SEARCHABLE = 8;
+
+/** What people see of a tool's calls, as the capability tools' own select says it. */
+const VISIBILITY_WORDS: Record<ToolUIVisibility, string> = {
+  public: "callsShownAll",
+  redacted: "callsShownArgs",
+  private: "callsShownNone",
+};
+
+/** The tools' visibilities with one changed, `public` written as no entry at all. */
+export function withVisibility(
+  shown: McpToolVisibility,
+  tool: string,
+  visibility: ToolUIVisibility,
+): McpToolVisibility {
+  const { [tool]: _previous, ...rest } = shown;
+  return visibility === "public" ? rest : { ...rest, [tool]: visibility };
+}
 
 /**
  * A tool's name as a person reads it: `notion-create-pages` is "Create pages".
@@ -162,6 +190,7 @@ export function McpToolChecklist({
   approval,
   toolApproval,
   onApproval,
+  visibility,
   prefix,
   disabled,
 }: {
@@ -173,6 +202,8 @@ export function McpToolChecklist({
   toolApproval: McpToolApproval;
   /** One callback for both: choosing for a group changes the two together. */
   onApproval: (approval: McpApproval, toolApproval: McpToolApproval) => void;
+  /** Who sees each tool's calls, on a binding that holds the choice. */
+  visibility?: { hidden: McpToolVisibility; onChange: (next: McpToolVisibility) => void };
   /** The server's catalog key, which its tool names usually start with. */
   prefix: string | null;
   disabled?: boolean;
@@ -219,6 +250,13 @@ export function McpToolChecklist({
         : { ...others, [tool.name]: ask ? "required" : "never" },
     );
   };
+  const seen =
+    visibility &&
+    ((tool: McpToolInfo): ToolUIVisibility => visibility.hidden[tool.name] ?? "public");
+  const setToolSeen =
+    visibility &&
+    ((tool: McpToolInfo, next: ToolUIVisibility) =>
+      visibility.onChange(withVisibility(visibility.hidden, tool.name, next)));
 
   return (
     <div className="space-y-4">
@@ -247,6 +285,8 @@ export function McpToolChecklist({
           }
           asks={asks}
           onToolAsk={setToolAsks}
+          seen={seen}
+          onToolSeen={setToolSeen}
           onToggle={toggle}
           prefix={prefix}
           disabled={disabled}
@@ -265,6 +305,8 @@ export function McpToolChecklist({
         }
         asks={asks}
         onToolAsk={setToolAsks}
+        seen={seen}
+        onToolSeen={setToolSeen}
         onToggle={toggle}
         prefix={prefix}
         disabled={disabled}
@@ -293,6 +335,8 @@ export function ToolGroup({
   onAsk,
   asks,
   onToolAsk,
+  seen,
+  onToolSeen,
   onToggle,
   prefix,
   changes,
@@ -307,6 +351,9 @@ export function ToolGroup({
   onAsk: (ask: boolean) => void;
   asks: (tool: McpToolInfo) => boolean;
   onToolAsk: (tool: McpToolInfo, ask: boolean) => void;
+  /** What people see of each tool's calls; left out, the group offers no choice. */
+  seen?: (tool: McpToolInfo) => ToolUIVisibility;
+  onToolSeen?: (tool: McpToolInfo, visibility: ToolUIVisibility) => void;
   onToggle: (names: string[], on: boolean) => void;
   prefix: string | null;
   changes?: (tool: McpToolInfo) => boolean;
@@ -367,6 +414,8 @@ export function ToolGroup({
             asks={asks(tool)}
             onToggle={(on) => onToggle([tool.name], on)}
             onAsk={(ask) => onToolAsk(tool, ask)}
+            seen={seen?.(tool)}
+            onSeen={onToolSeen && ((next) => onToolSeen(tool, next))}
             prefix={prefix}
             changes={changes?.(tool) ?? false}
             fixed={fixed?.(tool) ?? null}
@@ -378,13 +427,15 @@ export function ToolGroup({
   );
 }
 
-/** One tool: whether the agent may call it, and whether it asks first. */
+/** One tool: whether the agent may call it, whether it asks first, and who sees its calls. */
 function ToolRow({
   tool,
   chosen,
   asks,
   onToggle,
   onAsk,
+  seen,
+  onSeen,
   prefix,
   changes,
   fixed,
@@ -395,6 +446,8 @@ function ToolRow({
   asks: boolean;
   onToggle: (on: boolean) => void;
   onAsk: (ask: boolean) => void;
+  seen?: ToolUIVisibility;
+  onSeen?: (visibility: ToolUIVisibility) => void;
   prefix: string | null;
   changes: boolean;
   fixed: string | null;
@@ -442,6 +495,53 @@ function ToolRow({
       >
         {asks ? <ShieldCheck /> : <ShieldOff />}
       </IconButton>
+      {seen !== undefined && onSeen && (
+        <ToolVisibility tool={tool.name} seen={seen} onSeen={onSeen} disabled={disabled} />
+      )}
     </li>
+  );
+}
+
+/** Who sees one tool's calls: everything, the call without its result, or nothing. */
+function ToolVisibility({
+  tool,
+  seen,
+  onSeen,
+  disabled,
+}: {
+  tool: string;
+  seen: ToolUIVisibility;
+  onSeen: (visibility: ToolUIVisibility) => void;
+  disabled?: boolean;
+}) {
+  const t = useTranslations("agents");
+  const words = VISIBILITY_WORDS[seen];
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild disabled={disabled}>
+        <IconButton
+          aria-label={t("callsShownForTool", { tool })}
+          title={t("callsShownNow", { shown: t(words) })}
+          className={seen === "public" ? "text-muted-foreground/60" : "text-foreground"}
+        >
+          {seen === "public" ? <Eye /> : <EyeOff />}
+        </IconButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
+          {t("callsShown")}
+        </DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={seen}
+          onValueChange={(value) => onSeen(value as ToolUIVisibility)}
+        >
+          {Object.entries(VISIBILITY_WORDS).map(([value, label]) => (
+            <DropdownMenuRadioItem key={value} value={value} indicator="check">
+              {t(label)}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

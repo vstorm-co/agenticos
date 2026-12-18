@@ -28,7 +28,13 @@ import { ROUTES } from "@/lib/constants";
 import { bindingKey, connectionState, MCP_STATE_LABEL } from "@/lib/mcp-servers";
 import type { OrgMcpConnectionRecord } from "@/lib/org-mcp-connections-api";
 import { cn } from "@/lib/utils";
-import type { McpApproval, McpServerRef, McpToolApproval } from "@/types/agents";
+import type {
+  McpApproval,
+  McpServerRef,
+  McpToolApproval,
+  McpToolVisibility,
+  OrgMcpServerRef,
+} from "@/types/agents";
 
 /** A binding through somebody's account - every kind but the platform's own server. */
 export type AccountRef = Exclude<McpServerRef, { account: "platform" }>;
@@ -48,6 +54,13 @@ function withApproval(
   return own.length === 0
     ? { ...rest, approval }
     : { ...rest, approval, tool_approval: Object.fromEntries(own) };
+}
+
+/** The binding with these tools hidden, sorted and left out where none is, as the API answers. */
+function withVisibilities(ref: OrgMcpServerRef, shown: McpToolVisibility): OrgMcpServerRef {
+  const { tool_ui_visibility: _replaced, ...rest } = ref;
+  const hidden = Object.entries(shown).sort(([a], [b]) => (a < b ? -1 : 1));
+  return hidden.length === 0 ? rest : { ...rest, tool_ui_visibility: Object.fromEntries(hidden) };
 }
 
 interface McpBindingDialogProps {
@@ -157,6 +170,8 @@ export function McpBindingDialog({
     allowed_tools: from?.allowed_tools ?? null,
     approval: from?.approval ?? "writes",
     ...(from?.tool_approval && { tool_approval: from.tool_approval }),
+    ...(from?.account === "organization" &&
+      from.tool_ui_visibility && { tool_ui_visibility: from.tool_ui_visibility }),
   });
   const personalRef = (from?: AccountRef): AccountRef | null =>
     catalogKey === null
@@ -200,6 +215,15 @@ export function McpBindingDialog({
   const allowed = toolsBinding?.allowed_tools ?? null;
   const approval = toolsBinding?.approval ?? "writes";
   const toolApproval = toolsBinding?.tool_approval ?? {};
+  // Hiding a personal account's calls would hide them from the person they act for.
+  const visibility =
+    toolsBinding?.account === "organization"
+      ? {
+          hidden: toolsBinding.tool_ui_visibility ?? {},
+          onChange: (next: McpToolVisibility) =>
+            replace(bindings.indexOf(toolsBinding), withVisibilities(toolsBinding, next)),
+        }
+      : undefined;
   const setTools = (next: string[] | null) => {
     if (toolsBinding && next !== toolsBinding.allowed_tools)
       replace(bindings.indexOf(toolsBinding), { ...toolsBinding, allowed_tools: next });
@@ -480,6 +504,7 @@ export function McpBindingDialog({
                   approval={approval}
                   toolApproval={toolApproval}
                   onApproval={setApproval}
+                  visibility={visibility}
                   prefix={catalogKey}
                   // What the server offers is worth reading before it is
                   // switched on; choosing among it waits until it is.

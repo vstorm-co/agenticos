@@ -1265,7 +1265,9 @@
     "callsShown": "Shown in chat",
     "callsShownAll": "Everything",
     "callsShownArgs": "Name and arguments, no result",
-    "callsShownNone": "Nothing"
+    "callsShownNone": "Nothing",
+    "callsShownForTool": "Who sees the calls of {tool}",
+    "callsShownNow": "Shown in chat: {shown}"
   },
   "auth": {
     "mfa": {
@@ -2595,6 +2597,10 @@
         "shareAndSend": "Share and send"
       },
       "more": "{count} more · type to find"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {The skill {name} is unavailable: the version this agent is pinned to was deleted. The agent answers without it.} fork_deleted {The skill {name} is unavailable: the fork this agent follows was deleted. The agent answers without it.} other {The skill {name} is unavailable: it was deleted. The agent answers without it.}}",
+      "unnamed": "{reason, select, version_deleted {A skill this agent uses is unavailable: the version it is pinned to was deleted. The agent answers without it.} fork_deleted {A skill this agent uses is unavailable: the fork it follows was deleted. The agent answers without it.} other {A skill this agent uses is unavailable: it was deleted. The agent answers without it.}}"
     },
     "workspace": {
       "title": "Workspace",
@@ -7563,6 +7569,10 @@
       "runTestDescription": "A test run of the draft as it was when it started.",
       "runRealDescription": "A run of the published version.",
       "cancelRun": "Cancel run",
+      "activeRuns": "Active runs",
+      "noCancellableRunsOnPage": "No runs on this page can be cancelled.",
+      "runAttemptsDraining": "Run cancelled. These step attempts are still awaiting a final result.",
+      "runExternalWorkMayContinue": "Already-started external work may continue.",
       "runDuration": "Duration",
       "runCost": "Cost",
       "runBudget": "of ${limit} budget",
@@ -22972,11 +22982,11 @@
       },
       "teams_message_send": {
         "name": "Send a message",
-        "description": "Post a message to a Teams channel, or a thread in it, as one of your bots, and get its id back."
+        "description": "Post text or an Adaptive Card to a Teams channel or thread as a bot, and get its id back."
       },
       "teams_message_update": {
         "name": "Update a message",
-        "description": "Replace the text of a message one of your Teams bots posted."
+        "description": "Replace a Teams bot message with text or an Adaptive Card using its ID."
       },
       "telegram_members_list": {
         "name": "List administrators",
@@ -25546,6 +25556,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Card title"
+          },
+          "card_completed": {
+            "title": "Show as completed"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Subtitle"
+          },
+          "card_logo_url": {
+            "title": "Logo URL"
+          },
+          "card_link_label": {
+            "title": "Link label"
+          },
+          "card_link_url": {
+            "title": "Link URL"
+          },
+          "card_details": {
+            "title": "Details"
+          },
+          "card_details_label": {
+            "title": "Details button label"
+          },
+          "card_label_1": {
+            "title": "Label 1"
+          },
+          "card_value_1": {
+            "title": "Value 1"
+          },
+          "card_label_2": {
+            "title": "Label 2"
+          },
+          "card_value_2": {
+            "title": "Value 2"
+          },
+          "card_label_3": {
+            "title": "Label 3"
+          },
+          "card_value_3": {
+            "title": "Value 3"
+          },
           "conversation_id": {
             "title": "Teams channel",
             "description": "The channel's id as GET /channels/teams-conversations lists it"
@@ -25583,6 +25638,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Card title"
+          },
+          "card_completed": {
+            "title": "Show as completed"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Subtitle"
+          },
+          "card_logo_url": {
+            "title": "Logo URL"
+          },
+          "card_link_label": {
+            "title": "Link label"
+          },
+          "card_link_url": {
+            "title": "Link URL"
+          },
+          "card_details": {
+            "title": "Details"
+          },
+          "card_details_label": {
+            "title": "Details button label"
+          },
+          "card_label_1": {
+            "title": "Label 1"
+          },
+          "card_value_1": {
+            "title": "Value 1"
+          },
+          "card_label_2": {
+            "title": "Label 2"
+          },
+          "card_value_2": {
+            "title": "Value 2"
+          },
+          "card_label_3": {
+            "title": "Label 3"
+          },
+          "card_value_3": {
+            "title": "Value 3"
+          },
           "conversation_id": {
             "title": "Teams channel",
             "description": "The channel's id as GET /channels/teams-conversations lists it"

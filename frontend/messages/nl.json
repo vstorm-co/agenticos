@@ -1265,7 +1265,9 @@
     "callsShown": "Zichtbaar in chat",
     "callsShownAll": "Alles",
     "callsShownArgs": "Naam en argumenten, geen resultaat",
-    "callsShownNone": "Niets"
+    "callsShownNone": "Niets",
+    "callsShownForTool": "Wie de aanroepen van {tool} ziet",
+    "callsShownNow": "Zichtbaar in chat: {shown}"
   },
   "auth": {
     "mfa": {
@@ -2595,6 +2597,10 @@
         "shareAndSend": "Delen en versturen"
       },
       "more": "Nog {count} · typ om te zoeken"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {De skill {name} is niet beschikbaar: de versie waaraan deze agent is vastgezet, is verwijderd. De agent antwoordt zonder.} fork_deleted {De skill {name} is niet beschikbaar: de fork die deze agent volgt, is verwijderd. De agent antwoordt zonder.} other {De skill {name} is niet beschikbaar: hij is verwijderd. De agent antwoordt zonder.}}",
+      "unnamed": "{reason, select, version_deleted {Een skill van deze agent is niet beschikbaar: de vastgezette versie is verwijderd. De agent antwoordt zonder.} fork_deleted {Een skill van deze agent is niet beschikbaar: de gevolgde fork is verwijderd. De agent antwoordt zonder.} other {Een skill van deze agent is niet beschikbaar: hij is verwijderd. De agent antwoordt zonder.}}"
     },
     "visuals": {
       "drawing": "Tekenen…",
@@ -7447,6 +7453,10 @@
       "runTestDescription": "Een testrun van het concept zoals het was bij de start van de run.",
       "runRealDescription": "Een run van de gepubliceerde versie.",
       "cancelRun": "Run annuleren",
+      "activeRuns": "Actieve runs",
+      "noCancellableRunsOnPage": "Geen enkele run op deze pagina kan worden geannuleerd.",
+      "runAttemptsDraining": "Run geannuleerd. Voor deze stappogingen is nog geen definitief resultaat ontvangen.",
+      "runExternalWorkMayContinue": "Extern werk dat al is gestart, kan doorgaan.",
       "runDuration": "Duur",
       "runCost": "Kosten",
       "runBudget": "van ${limit} budget",
@@ -22852,11 +22862,11 @@
       },
       "teams_message_send": {
         "name": "Een bericht versturen",
-        "description": "Plaats een bericht in een Teams-kanaal, of in een thread daarin, als een van je bots en krijg het id ervan terug."
+        "description": "Plaats als bot tekst of een adaptieve kaart in een Teams-kanaal of gesprek en ontvang de bericht-ID."
       },
       "teams_message_update": {
         "name": "Een bericht bijwerken",
-        "description": "Vervang de tekst van een bericht dat een van je Teams-bots plaatste."
+        "description": "Vervang een Teams-botbericht via de bericht-ID door tekst of een adaptieve kaart."
       },
       "telegram_members_list": {
         "name": "Beheerders weergeven",
@@ -25407,6 +25417,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Kaarttitel"
+          },
+          "card_completed": {
+            "title": "Toon als afgehandeld"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Ondertitel"
+          },
+          "card_logo_url": {
+            "title": "Logo-URL"
+          },
+          "card_link_label": {
+            "title": "Tekst van de linkknop"
+          },
+          "card_link_url": {
+            "title": "Link-URL"
+          },
+          "card_details": {
+            "title": "Uitklapbare toelichting"
+          },
+          "card_details_label": {
+            "title": "Knoptekst voor toelichting"
+          },
+          "card_label_1": {
+            "title": "Label 1"
+          },
+          "card_value_1": {
+            "title": "Waarde 1"
+          },
+          "card_label_2": {
+            "title": "Label 2"
+          },
+          "card_value_2": {
+            "title": "Waarde 2"
+          },
+          "card_label_3": {
+            "title": "Label 3"
+          },
+          "card_value_3": {
+            "title": "Waarde 3"
+          },
           "conversation_id": {
             "title": "Teams-kanaal",
             "description": "Het id van het kanaal zoals GET /channels/teams-conversations het toont"
@@ -25444,6 +25499,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Kaarttitel"
+          },
+          "card_completed": {
+            "title": "Toon als afgehandeld"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Ondertitel"
+          },
+          "card_logo_url": {
+            "title": "Logo-URL"
+          },
+          "card_link_label": {
+            "title": "Tekst van de linkknop"
+          },
+          "card_link_url": {
+            "title": "Link-URL"
+          },
+          "card_details": {
+            "title": "Uitklapbare toelichting"
+          },
+          "card_details_label": {
+            "title": "Knoptekst voor toelichting"
+          },
+          "card_label_1": {
+            "title": "Label 1"
+          },
+          "card_value_1": {
+            "title": "Waarde 1"
+          },
+          "card_label_2": {
+            "title": "Label 2"
+          },
+          "card_value_2": {
+            "title": "Waarde 2"
+          },
+          "card_label_3": {
+            "title": "Label 3"
+          },
+          "card_value_3": {
+            "title": "Waarde 3"
+          },
           "conversation_id": {
             "title": "Teams-kanaal",
             "description": "Het id van het kanaal zoals GET /channels/teams-conversations het toont"
