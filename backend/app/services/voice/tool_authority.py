@@ -25,7 +25,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities import get as get_capability
 from app.agents.capabilities.approval import approval_required_tools
-from app.agents.mcp import PLATFORM_MCP_PREFIX, McpSourceIdentity, McpToolOrigin, tool_origin
+from app.agents.mcp import (
+    PLATFORM_MCP_PREFIX,
+    PLATFORM_TOOL,
+    McpSourceIdentity,
+    McpToolOrigin,
+    fitted_tool_name,
+    tool_origin,
+)
 from app.agents.mcp import tool_prefix as prefix_of
 from app.agents.spec import (
     AgentSpec,
@@ -122,6 +129,13 @@ def _allows(allowed: list[str] | frozenset[str] | None, tool: str) -> bool:
     return allowed is None or tool in allowed
 
 
+def _platform_allows(allowed: list[str] | None, exposed: str) -> bool:
+    """Whether the platform binding's allow-list still names the tool the model calls `exposed`."""
+    return allowed is None or exposed in {
+        fitted_tool_name(f"{PLATFORM_MCP_PREFIX}_{tool}") for tool in allowed
+    }
+
+
 def _state(connection: McpConnection) -> _ConnectionState:
     return _ConnectionState(
         url=connection.url,
@@ -215,7 +229,13 @@ class CallToolAuthority:
         else:
             async with self._sessions() as db:
                 standing = await self._standing(db, await self._reauthorize(db))
-            decided = self._judge(standing, tool_def.name, tool_def.capability_id, origin)
+            decided = self._judge(
+                standing,
+                tool_def.name,
+                tool_def.capability_id,
+                origin,
+                platform=(tool_def.metadata or {}).get(PLATFORM_TOOL) is True,
+            )
         if decided != "allowed":
             logger.info(
                 "voice_tool_narrowed",
@@ -313,7 +333,6 @@ class CallToolAuthority:
                 or account.purpose != "mcp"
                 or account.scope != "user"
                 or not account.is_enabled
-                or ctx.user_id is None
                 or account.user_id != ctx.user_id
                 or account.catalog_key is None
                 or account.catalog_key not in personal
@@ -340,6 +359,8 @@ class CallToolAuthority:
         name: str,
         capability_id: str | None,
         source: McpToolOrigin | None,
+        *,
+        platform: bool = False,
     ) -> ToolVerdict:
         if standing is None:
             return "withdrawn"
@@ -356,10 +377,9 @@ class CallToolAuthority:
             return _gated(self._bindings[origin], standing.bindings[origin])
         if source is not None and source.connection_id in self._accounts:
             return self._judge_personal(standing, source)
-        if self._platform is not None and name.startswith(f"{PLATFORM_MCP_PREFIX}_"):
+        if platform and self._platform is not None:
             now = standing.platform
-            tool = name.removeprefix(f"{PLATFORM_MCP_PREFIX}_")
-            if now is None or not _allows(now.allowed_tools, tool):
+            if now is None or not _platform_allows(now.allowed_tools, name):
                 return "withdrawn"
             return _gated(self._platform, now)
         return "allowed"

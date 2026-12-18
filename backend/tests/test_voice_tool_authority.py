@@ -11,7 +11,13 @@ from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.tools import ToolDefinition
 
 from app.agents.capabilities import load_builtins
-from app.agents.mcp import MCP_ORIGIN, McpSourceIdentity, McpToolOrigin
+from app.agents.mcp import (
+    MCP_ORIGIN,
+    PLATFORM_TOOL,
+    McpSourceIdentity,
+    McpToolOrigin,
+    fitted_tool_name,
+)
 from app.agents.spec import (
     AgentSpec,
     CapabilityBindingSpec,
@@ -198,9 +204,11 @@ def _notion(call_id: str = "n1", *, tool: str = "search") -> tuple[ToolCallPart,
 
 
 def _platform_tool(call_id: str = "p1", *, tool: str = "list_projects"):
+    """A tool of the platform's own server, named as the model sees it."""
+    name = fitted_tool_name(f"agenticos_{tool}")
     return (
-        ToolCallPart(tool_name=f"agenticos_{tool}", tool_call_id=call_id),
-        ToolDefinition(name=f"agenticos_{tool}"),
+        ToolCallPart(tool_name=name, tool_call_id=call_id),
+        ToolDefinition(name=name, metadata={PLATFORM_TOOL: True}),
     )
 
 
@@ -475,11 +483,26 @@ async def test_a_platform_tool_narrowed_out_or_newly_gated_is_withdrawn_or_asks(
     assert await authority.verdict(*_platform_tool("c")) == "ask"
 
 
-async def test_a_platform_named_tool_without_a_platform_binding_is_left_alone(monkeypatch):
+async def test_a_tool_is_not_taken_for_the_platforms_by_its_name(monkeypatch):
     world = _World(monkeypatch, spec=_spec())
-    authority = await _authority(world, connected=_spec())
+    authority = await _authority(world, connected=_spec(server=_platform()))
+    named_alike = ToolDefinition(name="agenticos_list_projects")
 
-    assert await authority.verdict(*_platform_tool()) == "allowed"
+    assert await authority.verdict(ToolCallPart(tool_name=named_alike.name), named_alike) == (
+        "allowed"
+    )
+
+
+async def test_a_platform_tool_whose_name_was_shortened_keeps_its_allow_list(monkeypatch):
+    long = "export_every_conversation_transcript_of_the_organization_as_archive"
+    world = _World(monkeypatch, spec=_spec(server=_platform(allowed_tools=[long])))
+    authority = await _authority(world, connected=_spec(server=_platform()))
+    call, tool_def = _platform_tool(tool=long)
+    assert tool_def.name != f"agenticos_{long}"
+
+    assert await authority.verdict(call, tool_def) == "allowed"
+    world.spec = _spec(server=_platform(allowed_tools=["list_agents"]))
+    assert await authority.verdict(*_platform_tool("p2", tool=long)) == "withdrawn"
 
 
 async def test_withdrawn_personal_and_platform_servers_are_named_by_prefix(monkeypatch):
