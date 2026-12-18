@@ -54,6 +54,10 @@ Two things are versioned separately from this file and worth knowing about:
   below a fixed platform frame, instead of as its system prompt. The run
   manifest records these sources and their levels, and keeps no channel
   details. (#4153)
+- When you connect a personal MCP account from the Agent Builder or chat,
+  the form now submits every requested credential field and the version of
+  the server definition you reviewed. This fixes rejected connections to
+  servers that require several credentials. (#4194)
 - A voice call no longer sends an MCP server's instructions to the realtime
   model, because a realtime session has no channel for information-only text
   yet. The server's tools stay available in the call. Project instructions,
