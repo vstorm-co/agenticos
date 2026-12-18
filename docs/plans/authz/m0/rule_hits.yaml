@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: 878e35b668
+  commit: 47bb2323d6
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -622,14 +622,14 @@ entries:
     note: Post-centralization hit; no dedicated R-### at this line.
   - search: S-11
     file: backend/app/services/project.py
-    line: 244
+    line: 245
     disposition: rule
     rule_id: R-054
     filled_by: agent:knowledge-filler
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/project.py:244"
+      - ref: "backend/app/services/project.py:245"
         shows: "The project listing applies projects:view scope before counting and paging."
   - search: S-11
     file: backend/app/services/rag/filters.py
@@ -747,14 +747,14 @@ entries:
         shows: "Gallery installation markers count only skills visible under skills:view and grants."
   - search: S-11
     file: backend/app/services/task_access.py
-    line: 105
+    line: 118
     disposition: rule
     rule_id: R-019
     filled_by: agent:routines-filler
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/services/task_access.py:101"
+      - ref: "backend/app/services/task_access.py:118"
         shows: "tables:edit at scope ALL lets the caller manage any board it may edit."
   - search: S-11
     file: backend/app/services/virtual_tables/calendar.py
@@ -2752,7 +2752,7 @@ entries:
         shows: "The resource name enters the context only when named is true."
   - search: S-13
     file: backend/app/services/task_access.py
-    line: 121
+    line: 134
     disposition: rule
     rule_id: R-020
     note:
@@ -2760,7 +2760,7 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/services/task_access.py:115"
+      - ref: "backend/app/services/task_access.py:134"
         shows: "A project board is managed only by the project's owner."
   - search: S-13
     file: backend/app/services/virtual_tables/home.py
@@ -3170,14 +3170,14 @@ entries:
     note: Post-centralization hit; no dedicated R-### at this line.
   - search: S-14
     file: backend/app/services/project_tracking.py
-    line: 89
+    line: 90
     disposition: rule
     rule_id: R-216
     filled_by: agent:knowledge-filler
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/project_tracking.py:88"
+      - ref: "backend/app/services/project_tracking.py:90"
         shows: "An impersonated request may not set up tracking."
   - search: S-14
     file: backend/app/services/promotion_gate.py

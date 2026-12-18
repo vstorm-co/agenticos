@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 878e35b668
+  commit: 47bb2323d6
   scope: 'App tasks (#3712): who may read, continue, create, delete and list a task of a Project or a personal one, keys and impersonation, and the delivery of a run''s files as a member who may have left'
   prefix: ATK
   not_pinned: []
@@ -214,7 +214,7 @@ entries:
     evidence:
       - ref: backend/app/services/app_task.py:203
         shows: With act, ProjectService.get is asked for projects:use instead of projects:view.
-      - ref: backend/app/services/project.py:211
+      - ref: backend/app/services/project.py:216
         shows: get raises AuthorizationError for a caller who may view but not use the Project.
       - ref: backend/app/services/app_task.py:215
         shows: as_themselves must hold.
@@ -239,7 +239,7 @@ entries:
     evidence:
       - ref: backend/app/services/app_task.py:203
         shows: With act, ProjectService.get is asked for projects:use instead of projects:view.
-      - ref: backend/app/services/project.py:211
+      - ref: backend/app/services/project.py:216
         shows: get raises AuthorizationError for a caller who may view but not use the Project.
   - id: M-ATK-012
     principal: P-MEMBER
@@ -265,7 +265,7 @@ entries:
         shows: A Project task asks ProjectService.get for projects:view, and its NotFoundError becomes the task's own.
       - ref: backend/app/services/app_task.py:203
         shows: With act, ProjectService.get is asked for projects:use instead of projects:view.
-      - ref: backend/app/services/project.py:211
+      - ref: backend/app/services/project.py:216
         shows: get raises AuthorizationError for a caller who may view but not use the Project.
   - id: M-ATK-013
     principal: P-KEY-FULL

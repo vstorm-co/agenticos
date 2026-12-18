@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: 878e35b668
+  commit: 47bb2323d6
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -838,16 +838,16 @@ entries:
     evidence:
       - ref: "backend/app/services/authz/policies.py:23"
         shows: "An app admin holds every permission at ALL."
-      - ref: "backend/app/services/task_access.py:16"
+      - ref: "backend/app/services/task_access.py:17"
         shows: "Subject-less contexts and publisher fallbacks are refused before any scope is considered."
-      - ref: "backend/app/services/task_access.py:18"
+      - ref: "backend/app/services/task_access.py:19"
         shows: "A key not issued for tables:view/edit is refused even where a grant would pass."
       - ref: "backend/app/services/task_access.py:21"
         shows: "A private board passes only when its scope_id is the caller, so an owner or app admin cannot reach a colleague's."
       - ref: "backend/app/services/task_access.py:30"
         shows: "A group board needs a group_member row for the caller; role and app admin are not consulted."
-      - ref: "backend/app/services/task_access.py:68"
-        shows: "_may_edit_table passes on tables:edit at any scope, otherwise on an edit grant on the board's table."
+      - ref: "backend/app/services/task_access.py:84"
+        shows: "may_edit_board_table accepts tables:edit at any scope or an edit grant on the existing board."
       - ref: "backend/app/services/tasks.py:193"
         shows: "TaskService.ensure_board turns a refusal into NotFoundError."
     disagreements:
@@ -866,7 +866,7 @@ entries:
     name: task_access.board_manages
     location:
       file: backend/app/services/task_access.py
-      line: 94
+      line: 107
       symbol: board_manages
       anchor: "async def board_manages(db: AsyncSession, ctx: AuthContext, board: TaskBoard) -> bool:"
     area: routines
@@ -898,13 +898,13 @@ entries:
     evidence:
       - ref: "backend/app/services/authz/policies.py:23"
         shows: "An app admin holds every permission at ALL."
-      - ref: "backend/app/services/task_access.py:99"
-        shows: "Board edit access through board_allows/scope_allows is required first."
-      - ref: "backend/app/services/task_access.py:101"
-        shows: "tables:edit at scope ALL, or a private board (already the caller's own), passes."
-      - ref: "backend/app/services/task_access.py:105"
-        shows: "A group board needs the caller to be the group's lead."
       - ref: "backend/app/services/task_access.py:115"
+        shows: "Board edit access through board_allows/scope_allows is required first."
+      - ref: "backend/app/services/task_access.py:118"
+        shows: "tables:edit at scope ALL, or a private board (already the caller's own), passes."
+      - ref: "backend/app/services/task_access.py:124"
+        shows: "A group board needs the caller to be the group's lead."
+      - ref: "backend/app/services/task_access.py:134"
         shows: "A project board needs project.owner_user_id == ctx.user_id; grants on the project are not read."
     disagreements:
       - by: agent:routines-verifier
@@ -2293,7 +2293,7 @@ entries:
         shows: "The source listing derives the arms from the scope: own for OWN/SHARED/TEAM, org-visible for SHARED/TEAM."
       - ref: "backend/app/services/access.py:145"
         shows: "_scope_allows at SHARED is owner or ORG visibility, which the SQL copies mirror."
-      - ref: "backend/app/services/project.py:244"
+      - ref: "backend/app/services/project.py:245"
         shows: "The service passes the effective projects:view scope to the repository."
       - ref: "backend/app/api/routes/v1/projects.py:120"
         shows: "The list route requires projects:view, so a caller without the view permission never reaches the predicate."
@@ -6081,7 +6081,7 @@ entries:
     name: project tracking console only
     location:
       file: backend/app/services/project_tracking.py
-      line: 89
+      line: 90
       symbol: ProjectTrackingService._console
       anchor: "or current_impersonator() is not None"
     area: knowledge
@@ -6103,47 +6103,56 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/project_tracking.py:82"
+      - ref: "backend/app/services/project_tracking.py:83"
         shows: "Each non-console credential refuses."
-      - ref: "backend/app/services/project_tracking.py:88"
+      - ref: "backend/app/services/project_tracking.py:90"
         shows: "An impersonated request refuses."
-      - ref: "backend/app/services/project_tracking.py:168"
+      - ref: "backend/app/services/project_tracking.py:176"
         shows: "create calls _console first."
   - id: R-216
     name: project tracking create permissions
     location:
       file: backend/app/services/project_tracking.py
-      line: 96
+      line: 97
       symbol: ProjectTrackingService._can_create
       anchor: "def _can_create(ctx: AuthContext) -> None:"
     area: knowledge
     kind: perm_check
     resource: project_tracking
     action: create
-    inputs: [role_perm, scope]
+    inputs: [role_perm, scope, grant]
     monotonic: true
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
-      Setting up a project tracker publishes an agent and creates a table, so it needs
-      agents:edit and tables:create in addition to projects:use on the project; the
-      tracking routes carry no require(...).
+      A tracker needs projects:use on the project, agents:create and tables:create.
+      Review and publication both check the right to edit tasks. An existing board
+      can supply it through an edit grant. A new board requires tables:edit.
+      The base agent must be editable and publishing the tracker checks agents:publish.
     finding_ids: []
     existing_tests:
       - backend/tests/test_project_tracking.py::test_collection_creation_permissions_are_required
+      - backend/tests/test_project_tracking.py::test_tracker_review_needs_edit_on_the_project_board
+      - backend/tests/integration/test_project_tracking.py::test_board_edit_grant_controls_tracker_detail_review_and_publication
     filled_by: agent:knowledge-filler
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/project_tracking.py:96"
-        shows: "Both agents:edit and tables:create are required."
+      - ref: "backend/app/services/project_tracking.py:97"
+        shows: "The service checks agents:create and tables:create."
+      - ref: "backend/app/services/project_tracking.py:109"
+        shows: "Review checks the same table edit authority as board setup before reading the base agent."
+      - ref: "backend/app/services/project_tracking.py:191"
+        shows: "Publishing a new tracker repeats that check even with a valid source review token."
+      - ref: "backend/app/services/project.py:261"
+        shows: "Project detail exposes the board edit decision to the console."
       - ref: "backend/app/api/routes/v1/projects.py:378"
         shows: "POST /projects/{id}/tracking has no require(...)."
   - id: R-217
     name: project sandbox connection choice
     location:
       file: backend/app/services/project.py
-      line: 339
+      line: 345
       symbol: ProjectService.create
       anchor: "async def create(self, ctx: AuthContext, data: ProjectCreate) -> Project:"
     area: knowledge
@@ -6165,7 +6174,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/project.py:358"
+      - ref: "backend/app/services/project.py:365"
         shows: "Naming a sandbox connection on create needs connections:view."
       - ref: "backend/app/services/project_workspace_transfer.py:139"
         shows: "Requesting a move to a sandbox needs connections:view."
@@ -8480,7 +8489,7 @@ entries:
     evidence:
       - ref: backend/app/services/app_task.py:203
         shows: With act, ProjectService.get is asked for projects:use instead of projects:view.
-      - ref: backend/app/services/project.py:211
+      - ref: backend/app/services/project.py:216
         shows: get raises AuthorizationError for a caller who may view but not use the Project.
   - id: R-281
     name: AppTaskService._acting_member
