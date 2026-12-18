@@ -6,17 +6,17 @@ import pytest
 from pydantic_ai.models.google import GoogleModel
 from pydantic_ai.models.google_interactions import GoogleInteractionsModel
 
-from app.agents.model_resolver import PROVIDERS, ResolvedCredential, build_model
+from app.agents.model_resolver import PROVIDERS, ModelApi, ResolvedCredential, build_model
 from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import ApiKeySecret
 from app.services.model_profile import _check_shape
 
 
-def _google(api: str | None) -> ResolvedCredential:
+def _google(api: ModelApi | None) -> ResolvedCredential:
     return ResolvedCredential(
         provider="google",
         secret=ApiKeySecret(api_key="test-google-key"),
-        api=api,  # type: ignore[arg-type]
+        api=api,
     )
 
 
@@ -49,7 +49,9 @@ class TestTheModelItBuilds:
         assert model.client._api_client.api_key == "test-google-key"
 
     @pytest.mark.parametrize("api", ["chat", None])
-    def test_a_profile_that_did_not_choose_it_keeps_google_model(self, api: str | None) -> None:
+    def test_a_profile_that_did_not_choose_it_keeps_google_model(
+        self, api: ModelApi | None
+    ) -> None:
         assert type(build_model(_google(api), "gemini-3-flash")) is GoogleModel
 
     def test_it_reports_the_same_provider_and_endpoint_as_google_model(self) -> None:
