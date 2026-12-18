@@ -37,12 +37,6 @@ def _no_trail(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(f"{MODULE}.record_audit", AsyncMock())
 
 
-def _member(role: str = OrgRole.OWNER.value):
-    member = MagicMock()
-    member.role = role
-    return member
-
-
 def _link(**overrides):
     invite = MagicMock()
     invite.id = uuid.uuid4()
@@ -70,14 +64,14 @@ class TestMinting:
     @pytest.mark.anyio
     async def test_an_owner_can_mint_one(self):
         created = _link()
+        ctx = _ctx()
         with (
-            patch(f"{MODULE}.member_repo.get", new=AsyncMock(return_value=_member())),
             patch(
                 f"{MODULE}.invitation_repo.create", new=AsyncMock(return_value=created)
             ) as create,
         ):
             await InvitationService(MagicMock()).create_link(
-                uuid.uuid4(), OrgRole.MEMBER.value, _ctx(), max_uses=10
+                ctx.organization_id, OrgRole.MEMBER.value, ctx, max_uses=10
             )
 
         # No address: that is what makes the row a link rather than an invitation.
@@ -86,46 +80,36 @@ class TestMinting:
 
     @pytest.mark.anyio
     async def test_a_member_cannot_mint_one(self):
-        with (
-            patch(
-                f"{MODULE}.member_repo.get",
-                new=AsyncMock(return_value=_member(OrgRole.MEMBER.value)),
-            ),
-            pytest.raises(AuthorizationError),
-        ):
+        ctx = _ctx(role=OrgRole.MEMBER.value)
+        with pytest.raises(AuthorizationError):
             await InvitationService(MagicMock()).create_link(
-                uuid.uuid4(), OrgRole.MEMBER.value, _ctx(role=OrgRole.MEMBER.value)
+                ctx.organization_id, OrgRole.MEMBER.value, ctx
             )
 
     @pytest.mark.anyio
     async def test_an_admin_cannot_mint_a_link_above_their_own_ceiling(self):
         """Otherwise the link is a way around the ceiling rather than a shortcut
         to it: an Admin who may only invite Members could mint an Owner link."""
-        with (
-            patch(
-                f"{MODULE}.member_repo.get",
-                new=AsyncMock(return_value=_member(OrgRole.ADMIN.value)),
-            ),
-            pytest.raises(AuthorizationError),
-        ):
+        ctx = _ctx(role=OrgRole.ADMIN.value)
+        with pytest.raises(AuthorizationError):
             await InvitationService(MagicMock()).create_link(
-                uuid.uuid4(), OrgRole.OWNER.value, _ctx(role=OrgRole.ADMIN.value)
+                ctx.organization_id, OrgRole.OWNER.value, ctx
             )
 
     @pytest.mark.anyio
     async def test_the_domain_is_stored_without_its_at_sign(self):
         """Somebody will type "@acme.com", and a stored "@acme.com" would never
         match an address ending in "@acme.com"."""
+        ctx = _ctx()
         with (
-            patch(f"{MODULE}.member_repo.get", new=AsyncMock(return_value=_member())),
             patch(
                 f"{MODULE}.invitation_repo.create", new=AsyncMock(return_value=_link())
             ) as create,
         ):
             await InvitationService(MagicMock()).create_link(
-                uuid.uuid4(),
+                ctx.organization_id,
                 OrgRole.MEMBER.value,
-                _ctx(),
+                ctx,
                 email_domain="@Acme.COM",
             )
 

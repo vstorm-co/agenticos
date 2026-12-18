@@ -193,7 +193,12 @@ async def test_organization_settings_store_and_clear_the_group_together() -> Non
         patch.object(
             service,
             "get_for_user",
-            AsyncMock(return_value=(org, SimpleNamespace(role="owner", role_perms=None))),
+            AsyncMock(
+                return_value=(
+                    org,
+                    SimpleNamespace(role="owner", role_perms=None, custom_role_id=None),
+                )
+            ),
         ),
         patch(f"{MODULE}.provider_keys.key_problem", AsyncMock(return_value=None)),
     ):
@@ -219,7 +224,12 @@ async def test_a_key_without_organization_settings_authority_cannot_change_the_v
         patch.object(
             service,
             "get_for_user",
-            AsyncMock(return_value=(org, SimpleNamespace(role="owner", role_perms=None))),
+            AsyncMock(
+                return_value=(
+                    org,
+                    SimpleNamespace(role="owner", role_perms=None, custom_role_id=None),
+                )
+            ),
         ),
         pytest.raises(AuthorizationError),
     ):

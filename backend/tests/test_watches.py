@@ -358,7 +358,7 @@ class TestPersonalConsent:
 
     async def test_impersonation_cannot_set_up_or_rearm_a_watch(self) -> None:
         with (
-            patch(f"{SERVICE}.current_impersonator", return_value=uuid.uuid4()),
+            patch("app.services.personal_policy.current_impersonator", return_value=uuid.uuid4()),
             patch(f"{SERVICE}.organization_repo.get_by_id", new=AsyncMock()) as lookup,
         ):
             service = WatchService(MagicMock())

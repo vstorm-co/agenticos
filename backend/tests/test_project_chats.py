@@ -68,7 +68,7 @@ class _Access:
                 AsyncMock(return_value=False),
             ),
             patch(
-                f"{MODULE}.member_repo.get_active",
+                "app.services.authz.principals.member_repo.get_active",
                 AsyncMock(
                     return_value=SimpleNamespace(role=OrgRoleName.MEMBER, role_perms=None)
                     if member

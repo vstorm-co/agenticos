@@ -200,7 +200,7 @@ async def test_an_impersonated_publish_keeps_nobodys_consent(db, monkeypatch):
     agent, _ = await _agent(db, publisher)
     await _following(db, publisher, agent)
     own = await _routine(db, publisher, agent, None)
-    monkeypatch.setattr("app.services.agent_registry.current_impersonator", uuid.uuid4)
+    monkeypatch.setattr("app.services.personal_policy.current_impersonator", uuid.uuid4)
 
     await _published(db, publisher, agent)
 

@@ -850,6 +850,7 @@ def _user(**overrides):
     values = {
         "id": USER,
         "is_active": True,
+        "is_app_admin": False,
         "locale": "pl",
         "time_zone": "Europe/Warsaw",
         "job_title": None,
@@ -1627,7 +1628,11 @@ class TestRolePacks:
         create = AsyncMock()
         with (
             patch(
-                f"{PACK}.member_repo.get_active",
+                "app.services.authz.principals.user_repo.get_by_id",
+                new=AsyncMock(return_value=_user()),
+            ),
+            patch(
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=MagicMock(role="member")),
             ),
             patch.object(ProactiveThinker, "starter_agent", new=AsyncMock(return_value=_agent())),
@@ -1649,7 +1654,11 @@ class TestRolePacks:
     async def test_nothing_is_installed_for_an_unknown_pack_a_leaver_or_no_starter(self, missing):
         with (
             patch(
-                f"{PACK}.member_repo.get_active",
+                "app.services.authz.principals.user_repo.get_by_id",
+                new=AsyncMock(return_value=_user()),
+            ),
+            patch(
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(
                     return_value=None if missing == "member" else MagicMock(role="member")
                 ),

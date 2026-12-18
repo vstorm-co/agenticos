@@ -21,7 +21,7 @@ from app.db.models.api_key import ApiKey
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 
-pytestmark = pytest.mark.anyio
+pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
 def _migration() -> ModuleType:

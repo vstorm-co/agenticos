@@ -1073,7 +1073,7 @@ class TestConversationServiceListConversations:
         project = uuid4()
 
         with (
-            patch("app.services.conversation.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.conversation.project_repo") as projects,
         ):
             members.get_active = AsyncMock()

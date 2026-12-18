@@ -2,6 +2,8 @@
 
 from uuid import uuid4
 
+import pytest
+
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.services.notification_content_policy import (
     DegradePresentation,
@@ -15,6 +17,8 @@ from app.services.notification_content_policy import (
     org_escalation_visible,
     runs_view_visible,
 )
+
+pytestmark = pytest.mark.security
 
 _ORG = uuid4()
 _USER = uuid4()

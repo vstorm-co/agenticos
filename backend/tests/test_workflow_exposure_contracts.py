@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.workflow_run import WorkflowRunStatus
+from app.repositories import member_repo
 from app.services.workflow_execution import delivery
 from app.workflows.nodes._triggers import ScheduleTriggerConfig
 
@@ -123,7 +124,7 @@ async def test_background_authority_refuses_a_user_lost_after_membership_read(mo
 
     module = importlib.import_module("app.services.workflow_exposure")
     monkeypatch.setattr(
-        module.member_repo,
+        member_repo,
         "get_active",
         AsyncMock(return_value=SimpleNamespace(role="viewer", role_perms=None)),
     )
