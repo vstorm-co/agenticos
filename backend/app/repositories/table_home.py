@@ -7,6 +7,7 @@ not cost.
 """
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, NamedTuple
 from uuid import UUID
@@ -146,19 +147,27 @@ async def last_changes(
 
 
 class Belonging(NamedTuple):
-    """What a table belongs to: a task board's scope, a project it is linked to, or its owner."""
+    """The scope of a table that backs a task board."""
 
     kind: str
     id: UUID | None
     name: str | None
-    #: Set for a project link only, so the caller can withhold a project it may not see.
-    project_visibility: str | None = None
-    project_owner_id: UUID | None = None
+
+
+@dataclass(slots=True)
+class ProjectLink:
+    """The project fields needed to check access before displaying the link."""
+
+    id: UUID
+    organization_id: UUID
+    name: str
+    visibility: str
+    owner_user_id: UUID | None
 
 
 async def belongings(
     db: AsyncSession, *, organization_id: UUID, table_ids: Sequence[UUID]
-) -> tuple[dict[UUID, Belonging], dict[UUID, list[Belonging]]]:
+) -> tuple[dict[UUID, Belonging], dict[UUID, list[ProjectLink]]]:
     """Each table's task-board scope, and the projects each is linked to, in two queries.
 
     A board names its agent, project or group; a private board names nobody, it
@@ -196,10 +205,10 @@ async def belongings(
         .where(Project.organization_id == organization_id, VirtualTable.id.in_(table_ids))
         .order_by(VirtualTable.id, Project.name)
     )
-    by_project: dict[UUID, list[Belonging]] = {}
+    by_project: dict[UUID, list[ProjectLink]] = {}
     for table_id, project_id, name, visibility, owner in links.all():
         by_project.setdefault(table_id, []).append(
-            Belonging("project", project_id, name, visibility, owner)
+            ProjectLink(project_id, organization_id, name, visibility, owner)
         )
     return by_board, by_project
 
