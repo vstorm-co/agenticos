@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Choose Cheaper Inference in a model profile and list chat models with
+  a vault key. Set the profile's token prices to use a dollar budget.
+
 ## [1.127.0] - 2026-12-18
 
 ### Security
