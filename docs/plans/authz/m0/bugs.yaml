@@ -1,7 +1,7 @@
 meta:
   kind: bugs
   schema_version: 1
-  commit: 41ddada0a6
+  commit: 96a421e07b
   scope: "One past authorization bug, found with the history searches H-01 to H-04"
 # Read README.md before adding an entry.
 entries:
@@ -346,7 +346,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/mcp_connection.py:4024"
+      - ref: "backend/app/services/mcp_connection.py:4029"
         shows: "The org token path now records and refuses under an impersonation (#1521)."
   - id: B-019
     ref: "#3590"
@@ -1539,7 +1539,7 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: regression_test
-        note: "backend/tests/test_mcp_connections.py::TestOrganizationConnections::test_an_organizations_token_does_not_follow_its_connection_to_another_host. Issue #3539 names this test under Verification; it is at backend/tests/test_mcp_connections.py:5471."
+        note: "backend/tests/test_mcp_connections.py::TestOrganizationConnections::test_an_organizations_token_does_not_follow_its_connection_to_another_host. Issue #3539 names this test under Verification; it is at backend/tests/test_mcp_connections.py:5500."
         resolved: true
     evidence:
       - ref: "backend/app/services/mcp_connection.py:174"

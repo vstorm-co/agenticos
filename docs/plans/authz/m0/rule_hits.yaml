@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: 41ddada0a6
+  commit: 96a421e07b
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -523,6 +523,17 @@ entries:
     evidence:
       - ref: "backend/app/api/routes/v1/knowledge_gaps.py:35"
         shows: "The router requires runs:view at any scope; ALL is added here."
+  - search: S-11
+    file: backend/app/services/mcp_connection.py
+    line: 3818
+    disposition: rule
+    rule_id: R-428
+    filled_by: agent:sandbox-filler
+    status: verified
+    verified_by: agent:sandbox-verifier
+    evidence:
+      - ref: backend/app/services/mcp_connection.py:3818
+        shows: The service requires at least SHARED scope even when the caller holds mcp:manage at OWN.
   - search: S-11
     file: backend/app/services/memory/_runtime.py
     line: 353

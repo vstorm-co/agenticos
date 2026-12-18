@@ -1,7 +1,7 @@
 meta:
   kind: searches
   schema_version: 1
-  commit: 41ddada0a6
+  commit: 96a421e07b
   scope: "The searches that define a complete inventory, and the map from a path to its area"
 
 # `pattern` is a Python regular expression, matched against one line at a time.
@@ -29,7 +29,7 @@ searches:
     paths: ["backend/app/**/*.py"]
     purpose: completeness
     inventory: rule_hits
-    count_at_commit: 79
+    count_at_commit: 80
   - id: S-12
     description: "Deployment app admin checks"
     pattern: 'is_app_admin'

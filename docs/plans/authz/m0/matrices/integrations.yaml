@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 41ddada0a6
+  commit: 96a421e07b
   scope: 'Native integration accounts and account-consent flows: binding authority, run author rebuild, reviewed accounts, watch source approval, account connect membership and impersonation checks, Dropbox authorization'
   prefix: INT
   not_pinned:
@@ -1152,3 +1152,47 @@ entries:
         shows: get_active membership check before the credential lookup.
       - ref: backend/app/services/mcp_connection.py:2740
         shows: sibling flows use the same membership refuse.
+  - id: M-INT-062
+    principal: P-MEMBER
+    resource: org A's gallery with no personal server template named desk
+    action: withdraw the desk template
+    entry_point: McpConnectionService.publish_template
+    expected: authorization_error
+    source:
+      - R-428
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-062]
+    filled_by: agent:integrations-filler
+    status: verified
+    verified_by: agent:integrations-verifier
+    evidence:
+      - ref: backend/tests/integration/test_authz_matrix_integrations.py:1089
+        shows: The setup uses P-MEMBER's session to withdraw desk without creating it first.
+      - ref: backend/app/core/permissions.py:462
+        shows: The Member role lacks mcp:manage.
+      - ref: backend/app/services/authz/policies.py:63
+        shows: An absent role permission gives this session scope NONE.
+      - ref: backend/app/services/mcp_connection.py:3819
+        shows: The service raises AuthorizationError before checking whether desk exists.
+  - id: M-INT-063
+    principal: P-BUILDER
+    resource: org A's gallery with no personal server template named desk
+    action: withdraw the desk template
+    entry_point: McpConnectionService.publish_template
+    expected: not_found
+    source:
+      - R-428
+    pinned_as: current
+    test: backend/tests/integration/test_authz_matrix_integrations.py::test_integrations_matrix[M-INT-063]
+    filled_by: agent:integrations-filler
+    status: verified
+    verified_by: agent:integrations-verifier
+    evidence:
+      - ref: backend/tests/integration/test_authz_matrix_integrations.py:1097
+        shows: The setup uses P-BUILDER's session for the same withdrawal as M-INT-062.
+      - ref: backend/app/core/permissions.py:399
+        shows: The Builder role grants mcp:manage at SHARED.
+      - ref: backend/app/services/mcp_connection.py:3818
+        shows: SHARED satisfies the minimum scope and allows the template lookup.
+      - ref: backend/app/services/mcp_connection.py:3843
+        shows: Withdrawing a missing template raises NotFoundError.

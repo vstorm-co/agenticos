@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: 41ddada0a6
+  commit: 96a421e07b
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -4754,7 +4754,7 @@ entries:
         note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/onboarding.py:296."
         resolved: true
   - id: R-093
-    name: AgentTestSetService datasets:edit floor
+    name: AgentTestSetService test set selection
     location:
       file: backend/app/services/agent_test_set.py
       line: 134
@@ -4764,27 +4764,32 @@ entries:
     kind: perm_check
     resource: dataset
     action: create_test_set
-    inputs: [role_perm]
+    inputs: [role_perm, scope, grant, credential_type, ownership]
     monotonic: true
     on_refusal: authorization_error
     target_milestone: M4
     description: >-
-      Building or pricing an agent's test set needs datasets:edit held by the role
-      (a dataset grant does not count, because it creates a dataset), then view
-      access to the agent through AgentRegistryService.get. The routes are
-      per-agent and have no require(...) gate.
+      Building or pricing an agent's test set reuses a dataset the caller may edit,
+      including through a grant. If none is editable, the caller needs both
+      datasets:create and datasets:edit to populate the new private dataset. Both
+      paths also require agent configuration access.
     finding_ids: []
-    existing_tests: []
+    existing_tests:
+      - backend/tests/integration/test_agent_test_set.py::test_estimate_and_build_reuse_an_editable_set_without_create_permission
     filled_by: agent:agents-filler
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_test_set.py:158"
-        shows: "bootstrap_for_agent refuses a role without datasets:edit."
-      - ref: "backend/app/services/agent_test_set.py:252"
+      - ref: "backend/app/services/agent_test_set.py:159"
+        shows: "bootstrap_for_agent selects the target before reading the agent configuration."
+      - ref: "backend/app/services/agent_test_set.py:251"
         shows: "estimate_bootstrap applies the same check."
+      - ref: "backend/app/services/agent_test_set.py:269"
+        shows: "An editable dataset can be reused."
+      - ref: "backend/app/services/agent_test_set.py:274"
+        shows: "Creating a new test set requires both creation and edit permissions."
       - ref: "backend/app/api/routes/v1/agent_test_sets.py:3"
-        shows: "The module docstring says there is no role gate on these routes and the service refuses."
+        shows: "The service decides access for both routes."
   - id: R-094
     name: AssistantService.signals
     location:
@@ -6931,7 +6936,7 @@ entries:
       file: backend/app/services/portability/transfers.py
       line: 127
       symbol: PortableTransferService._require
-      anchor: "def _require(cls, ctx: AuthContext, *, project_export: bool = False) -> None:"
+      anchor: "def _require(cls, ctx: AuthContext, *, exporting: bool) -> None:"
     area: other
     kind: perm_check
     resource: portability_operation
@@ -6941,8 +6946,8 @@ entries:
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
-      Transfers require a member with agents:create, workflows:create or projects:create.
-      Project exports check access to the project itself and allow explicit grants.
+      Importing requires a member with agents:create, workflows:create or projects:create.
+      Exports check resource access instead, including explicit grants.
     finding_ids: []
     existing_tests: []
     filled_by: agent:other-filler
@@ -6950,7 +6955,7 @@ entries:
     verified_by: agent:other-verifier
     evidence:
       - ref: "backend/app/services/portability/transfers.py:132"
-        shows: "A caller without a subject or any create permission gets AuthorizationError."
+        shows: "An import without a subject or any of the three creation permissions raises AuthorizationError."
       - ref: "backend/app/api/routes/v1/portability.py:36"
         shows: "The upload route requires one of the three creation permissions."
   - id: R-335
@@ -10626,3 +10631,43 @@ entries:
         shows: Impersonation or failed eligibility returns false before enqueue.
       - ref: backend/app/api/routes/v1/conversations.py:846
         shows: The response exposes the result as lesson_queued.
+  - id: R-428
+    name: McpConnectionService.publish_template
+    location:
+      file: backend/app/services/mcp_connection.py
+      line: 3818
+      symbol: McpConnectionService.publish_template
+      anchor: "if PrincipalService.scope_for(ctx, Perm.MCP_MANAGE) < Scope.SHARED:"
+    area: sandbox
+    kind: scope_check
+    resource: mcp_template
+    action: manage
+    inputs: [scope]
+    monotonic: true
+    on_refusal: authorization_error
+    target_milestone: M5
+    description: >-
+      Creating, editing or withdrawing a personal server template in the
+      organization's gallery requires at least SHARED scope on mcp:manage.
+      A grant on an individual connection cannot satisfy this check.
+    finding_ids: []
+    existing_tests:
+      - backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_templates_require_access_to_organization_visible_connections
+      - backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_publish_personal_server_bind_and_revoke
+      - backend/tests/integration/test_mcp_connection_audience.py::test_personal_template_publish_and_withdraw_are_audited
+    filled_by: agent:sandbox-filler
+    status: verified
+    verified_by: agent:sandbox-verifier
+    evidence:
+      - ref: backend/app/api/routes/v1/org_mcp_connections.py:63
+        shows: The PUT route passes a definition and an optional revision for creation or editing.
+      - ref: backend/app/api/routes/v1/org_mcp_connections.py:79
+        shows: The DELETE route calls the same method without a definition to withdraw the template.
+      - ref: backend/app/services/mcp_connection.py:3818
+        shows: The service compares only the caller's effective mcp:manage scope with SHARED.
+      - ref: backend/app/services/mcp_connection.py:3819
+        shows: Any lower scope raises AuthorizationError before the template lookup.
+      - ref: backend/app/db/models/organization.py:303
+        shows: The organization stores the templates together in its mcp_field_templates column.
+      - ref: backend/tests/test_mcp_connections.py:3520
+        shows: The test covers all three operations with OWN and checks that a Builder reaches the lookup.

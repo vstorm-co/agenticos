@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 41ddada0a6
+  commit: 96a421e07b
   scope: "Agents: view, configuration, edit, publish and run; use_only, read, use and edit grants; agents:run against read grants"
   prefix: AGT
 # Read README.md before adding a case.
@@ -1202,8 +1202,8 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_test_set.py:252
-        shows: estimate_bootstrap refuses a role without datasets:edit before it reads the agent.
+      - ref: backend/app/services/agent_test_set.py:251
+        shows: No editable test set exists. The estimate refuses a caller without creation and edit access.
       - ref: backend/app/core/permissions.py:508
         shows: Viewer's role holds datasets:view only.
   - id: M-AGT-055
@@ -1220,12 +1220,12 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
+      - ref: backend/app/services/agent_test_set.py:251
+        shows: The estimate checks for an editable dataset or permission to create and populate one.
       - ref: backend/app/services/agent_test_set.py:252
-        shows: Member holds datasets:edit at OWN, so the floor passes.
-      - ref: backend/app/services/agent_test_set.py:256
-        shows: The agent is then read through AgentRegistryService.get with the configuration permission, which its owner holds.
+        shows: The owner can read the agent configuration.
       - ref: backend/app/core/permissions.py:462
-        shows: Member's role holds datasets:edit.
+        shows: Member holds datasets:create and datasets:edit.
   - id: M-AGT-056
     principal: P-VIEWER
     resource: org-visible published agent owned by P-OWNER
@@ -1240,8 +1240,8 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_test_set.py:158
-        shows: bootstrap_for_agent refuses a role without datasets:edit before any dataset or job is made.
+      - ref: backend/app/services/agent_test_set.py:159
+        shows: A Viewer without an editable target cannot create and populate a new test set.
       - ref: backend/app/api/routes/v1/agent_test_sets.py:3
         shows: The route has no role gate; the service refuses.
   - id: M-AGT-057
