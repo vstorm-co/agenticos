@@ -9363,7 +9363,9 @@
     "callsShown": "Sohbette görünür",
     "callsShownAll": "Her şey",
     "callsShownArgs": "Ad ve argümanlar, sonuç yok",
-    "callsShownNone": "Hiçbir şey"
+    "callsShownNone": "Hiçbir şey",
+    "callsShownForTool": "{tool} çağrılarını kimler görür",
+    "callsShownNow": "Sohbette görünür: {shown}"
   },
   "dashboard": {
     "edit": {

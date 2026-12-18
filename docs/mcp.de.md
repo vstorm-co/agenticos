@@ -1,5 +1,5 @@
 ---
-source_sha: "99048c10a82b"
+source_sha: "26a3a36d30e8"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -294,6 +294,35 @@ Diese Regeln gelten auch für Kanäle und Routinenaktionen. Sie gewähren weder 
 verknüpfte Identität noch eine Verbindung, Ressourcenzugriff oder weitere OAuth-Scopes.
 Nur der vertrauenswürdige Plattformkatalog im selben Prozess liefert Ausnahmen;
 ein externer Server erhält sie nicht durch gleichlautende Metadaten.
+
+### Wer die Aufrufe eines Tools sieht { #who-sees-a-tools-calls }
+
+Ein Tool eines Servers kann zurückgeben, was der Agent braucht und die Menschen,
+die ihn nutzen, nicht lesen sollen. Sein Binding verbirgt solche Aufrufe so, wie
+[**Im Chat sichtbar**](governance.md#hidden-tool-calls) es bei einem Tool einer
+Capability tut. Im Builder wählt das Auge neben dem Schild des Tools **Alles**,
+**Name und Argumente, kein Ergebnis** oder **Nichts**. Die Spec hält die Wahl in
+`tool_ui_visibility` des Bindings, unter dem Namen, den der Server dem Tool gibt,
+und speichert nur die verborgenen Tools:
+
+```yaml
+mcp_servers:
+  - account: organization
+    connection_id: 7b1e…
+    tool_ui_visibility:
+      get_balance: redacted
+      lookup_customer: private
+```
+
+Ein Tool, das die Zuordnung nicht nennt, ist öffentlich. Wer die Konfiguration des
+Agents sehen darf, sieht weiterhin jeden Aufruf. Die Einstellung gehört dem
+Binding, nicht dem Server: Was ein Server in seine eigene Tool-Definition
+schreibt, wird ersetzt, sodass ein Server weder seine eigenen Aufrufe verbergen
+noch die von einem Autor verborgenen zeigen kann. Nur ein
+Binding der Organisation trägt sie. Ein persönliches Binding und der eigene
+Server der Plattform nicht, weil ihre Aufrufe mit dem Konto der fragenden Person
+handeln, die sehen sollte, was in ihrem Namen getan wurde. Ein
+Verbesserungsvorschlag ändert sie nie.
 
 ### Durch wessen Konto ein Binding spricht { #whose-account-a-binding-speaks-through }
 
@@ -733,6 +762,12 @@ Auf einer Verbindung mit eingeschaltetem `mcp_apps`:
 - Die Seite wird bei jeder Anzeige vom Server gelesen, über eine signierte Adresse,
   die fünf Minuten gilt, mit dem Credential der Verbindung. Von der Seite selbst
   wird hier nichts gespeichert.
+
+- Eine Seite ist das Ergebnis ihres Aufrufs. Verbirgt der Autor des Agents den
+  Aufruf, als `redacted` oder `private`, erhält nur eine Person, die die
+  Konfiguration des Agents sehen darf, die Seite, ihre Tool-Aufrufe und ihre
+  Ressourcen; allen anderen wird gesagt, dass sie nicht mehr da ist. Siehe
+  [Wer die Aufrufe eines Tools sieht](#who-sees-a-tools-calls).
 
 - Eine Seite gehört zur genauen gespeicherten Nachricht und zum Tool-Aufruf.
   Verwendet ein Provider dieselbe Aufruf-ID in einem späteren Turn erneut,

@@ -19,6 +19,15 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Hide an MCP server tool's calls from people who may not configure its agent,
+  as already possible for built-in tools. The eye beside each tool in the
+  server's settings, or `tool_ui_visibility` on an organization MCP binding,
+  keyed by the server's tool name, chooses who sees the calls. A server cannot
+  change the setting, and the MCP Apps page of a hidden call opens only for
+  the agent's configurers. (#4159)
+
 ### Changed
 
 - Text the agent's publisher did not write can no longer override the agent's

@@ -1265,7 +1265,9 @@
     "callsShown": "Visível no chat",
     "callsShownAll": "Tudo",
     "callsShownArgs": "Nome e argumentos, sem resultado",
-    "callsShownNone": "Nada"
+    "callsShownNone": "Nada",
+    "callsShownForTool": "Quem vê as chamadas de {tool}",
+    "callsShownNow": "Visível no chat: {shown}"
   },
   "auth": {
     "mfa": {

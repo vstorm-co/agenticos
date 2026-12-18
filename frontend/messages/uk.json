@@ -1238,7 +1238,9 @@
     "callsShown": "Видно в чаті",
     "callsShownAll": "Усе",
     "callsShownArgs": "Назва й аргументи, без результату",
-    "callsShownNone": "Нічого"
+    "callsShownNone": "Нічого",
+    "callsShownForTool": "Хто бачить виклики {tool}",
+    "callsShownNow": "Видно в чаті: {shown}"
   },
   "auth": {
     "mfa": {
