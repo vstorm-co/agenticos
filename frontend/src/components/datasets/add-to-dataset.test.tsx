@@ -87,6 +87,30 @@ describe("Add to dataset", () => {
     expect(screen.queryByRole("button", { name: "Add to dataset" })).toBeNull();
   });
 
+  it("requires edit access for the first case even when the role can create datasets", () => {
+    state.granted = [Perm.datasetsView, Perm.datasetsCreate];
+    state.datasets = [];
+    render(<AddToDatasetButton messageId="m1" ratedDown />);
+    expect(screen.queryByRole("button", { name: "Add to dataset" })).toBeNull();
+    expect(state.lastQuery).toEqual({ limit: 1, editable: true, enabled: true });
+  });
+
+  it("does not offer to create an empty dataset if an edit grant disappears", () => {
+    state.granted = [Perm.datasetsView, Perm.datasetsCreate];
+    state.datasets = [];
+    render(
+      <AddToDatasetDialog
+        open
+        onOpenChange={vi.fn()}
+        messageId="m1"
+        answerAs="reference_answer"
+        askAnswerAs={false}
+      />,
+    );
+    expect(screen.queryByRole("textbox", { name: "New dataset" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
+  });
+
   it("is offered to somebody an edit grant lets add to one dataset", async () => {
     state.granted = [Perm.datasetsView];
     state.add.mockResolvedValue({});
