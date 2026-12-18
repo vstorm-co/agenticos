@@ -23,6 +23,7 @@ from app.core.skill_files import (
     encode_skill_file,
     validate_skill_metadata,
 )
+from app.db.models.skill_version import SkillVersionSource
 from app.schemas.skill import SkillCreate
 from app.schemas.skill_package import SkillPackageApplied, SkillPackageFile, SkillPackagePreview
 from app.services.authz import PrincipalService
@@ -241,6 +242,7 @@ class SkillPackageService:
             category=metadata.category,
             manifest_metadata=metadata.manifest_metadata,
             initial_files=[SkillUpload(file.name, file.raw) for file in package.resources],
+            source=SkillVersionSource.CREATED,
         )
         if skill.latest_version_id is None:
             raise RuntimeError("An imported skill must have its complete first version")
