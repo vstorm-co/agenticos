@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Literal
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
@@ -370,13 +371,16 @@ async def test_restored_upload_exposes_declared_size_before_any_bytes_arrive(
     assert (await service.get(ctx, row.id)).upload_size_bytes is None
 
 
-async def test_project_export_scopes_transfer_to_a_granted_viewer(
-    mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+@pytest.mark.security
+@pytest.mark.parametrize("kind", ["agent", "workflow", "project"])
+async def test_export_requires_resource_access_but_no_creation_permission(
+    mock_db_session: AsyncMock,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    kind: Literal["agent", "workflow", "project"],
 ) -> None:
     ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
-    request = BundleExportStart(
-        root_id=uuid4(), request_id=uuid4(), root_kind="project", resources={}
-    )
+    request = BundleExportStart(root_id=uuid4(), request_id=uuid4(), root_kind=kind, resources={})
     row = _row(ctx)
     row.direction = "export"
     row.request = request.model_dump(mode="json")
@@ -403,5 +407,10 @@ async def test_project_export_scopes_transfer_to_a_granted_viewer(
     assert (await service.start_export(ctx, request)).id == row.id
     assert (await service.context(row)).user_id == ctx.user_id
     assert (await service.get(ctx, row.id)).id == row.id
-    with pytest.raises(AuthorizationError):
-        await service.start_export(ctx, request.model_copy(update={"root_kind": "agent"}))
+    with pytest.raises(AuthorizationError, match="Importing"):
+        await service.start_upload(
+            ctx, BundleUploadStart(request_id=uuid4(), filename="bundle.zip", size_bytes=1)
+        )
+    row.direction = "import"
+    with pytest.raises(AuthorizationError, match="Importing"):
+        await service.context(row)
