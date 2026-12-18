@@ -54,7 +54,7 @@ What has no recovery is **an agent run that is running on a worker when the work
 one:
 
 - `RUN_AGENT`, an asynchronous `POST /agents/{id}/run` (`backend/app/worker/jobs.py:1007-1014`);
-- `FIRE_TRIGGER`, a trigger fire (`backend/app/worker/jobs.py:901-908`).
+- `FIRE_TRIGGER`, a trigger fire (`backend/app/worker/jobs.py:897-904`).
 
 Both allow one attempt, and the reason is stated beside them: a second attempt would pay again for the model
 calls and repeat the tools' side effects (`backend/app/worker/jobs.py:949-951`, `:859-862`). The run stays
@@ -193,8 +193,11 @@ A deploy would have to drain in-flight runs, or keep the old handler version unt
 - AgenticOS spends an attempt when a job is claimed, so a job that kills its worker can't loop
   (`backend/app/repositories/background_job.py:165-172`, `backend/app/worker/jobs.py:8-12`).
 - pgtask retries the whole task. Its `attempt` counts claims: each crash in the experiment added one, and so
-  did the resume after the approval wait. Only failed attempts count against `max_attempts` (5 by default).
-  Retrying a run is safe only because its finished steps replay.
+  did the resume after the approval wait. A run that failed or lost its lease counts against `max_attempts`
+  (5 by default); a resume after a wait doesn't.
+- So a run that keeps killing its worker, as one that runs out of memory does, is retried up to 5 times, and
+  each retry sends again the model request it died inside. Retrying a run is safe only because its finished
+  steps replay.
 - An error a retry can't fix, such as `UsageLimitExceeded`, is saved and raised again on every attempt; pgtask
   can't skip the remaining attempts.
 
