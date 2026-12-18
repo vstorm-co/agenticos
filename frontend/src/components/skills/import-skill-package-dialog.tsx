@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui";
+import { ArtifactFindings } from "@/components/shared/artifact-findings";
 import { UploadButton, formatSize } from "./skill-files";
 import { useTenantGuard, useTenantId } from "@/hooks/use-organizations";
 import { getErrorMessage } from "@/lib/api-error";
@@ -136,6 +137,7 @@ function PackageDialog({ open, onOpenChange, onImported }: Props) {
               ))}
             </ul>
             <p className="text-muted-foreground text-xs">{t("private")}</p>
+            <ArtifactFindings scan={preview.scan} />
           </div>
         )}
         <DialogFooter>

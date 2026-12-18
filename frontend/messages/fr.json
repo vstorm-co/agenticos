@@ -11023,6 +11023,19 @@
       "binaryHelp": "Les fichiers binaires restent intacts. Téléchargez ce fichier ou remplacez-le par un téléversement."
     }
   },
+  "artifactFindings": {
+    "title": "{count, plural, one {Un passage correspond à un motif d’attaque} other {# passages correspondent à des motifs d’attaque}}",
+    "intro": "Les agents liront ce texte. Une correspondance de motif n’est pas un verdict : vérifiez que chaque passage a sa place ici. Rien n’est bloqué.",
+    "incomplete": "Seule une partie du texte a été vérifiée, ou toutes les correspondances ne sont pas listées.",
+    "threat": {
+      "injection": "Demande au modèle d’ignorer ses instructions",
+      "role_override": "Donne un nouveau rôle au modèle",
+      "exfiltration": "Envoie un identifiant ailleurs",
+      "html_comment": "Commentaire HTML masqué au rendu",
+      "invisible_unicode": "Caractères invisibles",
+      "custom": "Motif personnalisé"
+    }
+  },
   "states": {
     "loading": "Chargement"
   },

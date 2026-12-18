@@ -349,6 +349,7 @@ export default defineConfig({
         "src/components/auth/provider-sign-in.tsx",
         "src/components/skills/**/*.tsx",
         "src/components/context/**/*.tsx",
+        "src/components/shared/artifact-findings.tsx",
         "src/components/memory/**/*.tsx",
         "src/components/phone/**/*.tsx",
         "src/lib/phone-api.ts",

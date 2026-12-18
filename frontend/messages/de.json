@@ -11399,6 +11399,19 @@
     },
     "savingReachesEveryAgent": "Das Speichern erreicht jeden an diesen Skill gebundenen Agent beim nächsten Run. Es gibt keinen Entwurf und keinen Veröffentlichungsschritt."
   },
+  "artifactFindings": {
+    "title": "{count, plural, one {Eine Passage entspricht einem Angriffsmuster} other {# Passagen entsprechen Angriffsmustern}}",
+    "intro": "Agents werden diesen Text lesen. Ein Musterfund ist kein Urteil: Prüfen Sie, ob jede Passage hierher gehört. Nichts wird blockiert.",
+    "incomplete": "Nur ein Teil des Textes wurde geprüft, oder nicht jeder Fund ist aufgeführt.",
+    "threat": {
+      "injection": "Fordert das Modell auf, seine Anweisungen zu ignorieren",
+      "role_override": "Gibt dem Modell eine neue Rolle",
+      "exfiltration": "Sendet Zugangsdaten nach außen",
+      "html_comment": "HTML-Kommentar, beim Rendern verborgen",
+      "invisible_unicode": "Unsichtbare Zeichen",
+      "custom": "Eigenes Muster"
+    }
+  },
   "states": {
     "loading": "Wird geladen"
   },

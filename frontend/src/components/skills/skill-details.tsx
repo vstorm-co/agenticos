@@ -30,6 +30,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { useSkill } from "@/hooks";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useSkillAgents, useSkillForks, useSkillVersions } from "@/hooks/use-skill-versions";
+import { ArtifactFindings } from "@/components/shared/artifact-findings";
 import { useUrlState } from "@/hooks/use-url-state";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
@@ -135,6 +136,7 @@ export function SkillDetails({ id }: { id: string }) {
         onDelete={skill.can_edit ? () => setDeleting(true) : null}
       />
       {decides && <CheckRunning skillId={id} forkId={fork?.id ?? null} onEdit={editChecked} />}
+      {fork === null && <ArtifactFindings scan={skill.scan} />}
       <Tabs
         value={tab}
         onValueChange={(next) => setTabParam(next === "agents" ? null : next)}

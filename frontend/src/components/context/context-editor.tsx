@@ -13,6 +13,7 @@ import { ResourceActions } from "@/components/sharing/resource-actions";
 import { ShareResourceButton } from "@/components/sharing/share-resource-button";
 import { ImproveContextButton } from "@/components/authoring/improve-skill-button";
 import { displayName } from "@/components/context/file-name";
+import { ArtifactFindings } from "@/components/shared/artifact-findings";
 import type { ContextEdit } from "@/hooks/use-context";
 import type { ContextFile } from "@/types/providers";
 import { useTranslations } from "next-intl";
@@ -114,6 +115,8 @@ export function ContextEditor({
           />
         </div>
       </div>
+
+      <ArtifactFindings scan={file.scan} className="shrink-0" />
 
       <FileEditor
         initialMode="source"

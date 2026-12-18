@@ -1025,6 +1025,19 @@
       "binaryHelp": "İkili dosyalar aynen korunur. Dosyayı indirin veya yükleyerek değiştirin."
     }
   },
+  "artifactFindings": {
+    "title": "{count, plural, one {Bir bölüm bir saldırı kalıbıyla eşleşiyor} other {# bölüm saldırı kalıplarıyla eşleşiyor}}",
+    "intro": "Agent'lar bu metni okuyacak. Kalıp eşleşmesi bir hüküm değildir: her bölümün burada olması gerektiğini kontrol edin. Hiçbir şey engellenmez.",
+    "incomplete": "Metnin yalnızca bir kısmı kontrol edildi ya da tüm eşleşmeler listelenmedi.",
+    "threat": {
+      "injection": "Modele talimatlarını yok saymasını söylüyor",
+      "role_override": "Modele yeni bir rol veriyor",
+      "exfiltration": "Bir kimlik bilgisini dışarı gönderiyor",
+      "html_comment": "İşlendiğinde gizlenen HTML yorumu",
+      "invisible_unicode": "Görünmez karakterler",
+      "custom": "Özel kalıp"
+    }
+  },
   "workflows": {
     "pickerWebhookCredentials": "Webhook kimlik bilgileri",
     "conditionOps": {

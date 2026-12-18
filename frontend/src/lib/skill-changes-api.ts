@@ -7,6 +7,7 @@
  */
 
 import type { ReachedAgent } from "@/types/authoring";
+import type { ArtifactScan } from "@/types/artifact-scan";
 import { apiClient } from "./api-client";
 
 export type ProposalStatus = "pending" | "applied" | "discarded";
@@ -25,6 +26,8 @@ export interface SkillChangeRecord {
   resources: Record<string, string>;
   /** The proposed text quotes a credential: shown redacted, and Apply and Check refuse it. */
   contains_credential?: boolean;
+  /** Attack-pattern findings in a pending change, for its reviewer; null once decided. */
+  scan?: ArtifactScan | null;
   status: ProposalStatus;
   decided_by_user_id: string | null;
   decided_at: string | null;

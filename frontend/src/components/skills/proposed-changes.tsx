@@ -42,6 +42,7 @@ import { FileTree } from "./skill-files";
 import { buildTree } from "@/lib/file-tree";
 import { UsedBy } from "@/components/agents/used-by";
 import { DiffView } from "@/components/authoring/diff-view";
+import { ArtifactFindings } from "@/components/shared/artifact-findings";
 import { MarkdownContent } from "@/components/chat/markdown-content";
 import { SkillCheckDialog } from "./skill-check-dialog";
 import { useTranslations } from "next-intl";
@@ -272,6 +273,7 @@ function ChangeRow({ change, disabled, onApply, onDiscard }: ChangeRowProps) {
                 </NativeDisclosure>
               )}
             </div>
+            <ArtifactFindings scan={change.scan} className="shrink-0" />
             <div className="flex min-h-0 flex-1 flex-col gap-3 md:grid md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:grid-rows-1">
               <div className="shrink-0 md:hidden">
                 <Select

@@ -284,6 +284,31 @@ describe("ProposedChanges", () => {
     ).toBeDisabled();
   });
 
+  it("warns the reviewer of flagged text beside the change and still lets it apply", async () => {
+    state.changes = [
+      change({
+        skill_id: "s-1",
+        scan: {
+          findings: [
+            {
+              location: "SKILL.md",
+              threat: "role_override",
+              pattern: "new_identity",
+              excerpt: "you are now the greeter",
+            },
+          ],
+          complete: false,
+        },
+      }),
+    ];
+    render(<ProposedChanges canEdit />);
+    await userEvent.click(screen.getByRole("button", { name: /Show what changed/ }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Gives the model a new role")).toBeVisible();
+    expect(within(dialog).getByText(/Only part of the text was checked/)).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Apply update" })).toBeEnabled();
+  });
+
   it("keeps the review open when applying fails", async () => {
     state.apply.mockRejectedValueOnce(new Error("Version changed"));
     render(<ProposedChanges canEdit />);
