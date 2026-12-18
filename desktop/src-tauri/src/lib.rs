@@ -60,14 +60,12 @@ mod updater;
 mod webview_profile;
 mod widgets;
 
-use std::collections::HashSet;
 #[cfg(target_os = "macos")]
 use std::fs;
-use std::future::Future;
 #[cfg(target_os = "macos")]
 use std::io::ErrorKind;
 use std::net::{TcpStream, ToSocketAddrs};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{mpsc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use agenticos_shell_core::device::{Endpoints, EndpointsAnswer};
@@ -1079,82 +1077,92 @@ async fn fetch_oauth_endpoints(discovery_url: Url) -> Option<EndpointsAnswer> {
     response.json().await.ok()
 }
 
+/// The API origin the console last published, for the connection it was read for.
+/// The navigation callback has to decide synchronously, so it only reads this cache;
+/// discovery runs ahead of it, when the console window opens and after each page load.
 #[derive(Default)]
-struct OAuthNavigation {
-    latest_attempt: u64,
-    retries: HashSet<(String, Url)>,
+struct OAuthApiOrigin {
+    entry: Mutex<Option<OAuthApiEntry>>,
 }
 
-fn oauth_navigation<F: Future<Output = Option<EndpointsAnswer>> + Send + 'static>(
+struct OAuthApiEntry {
+    console: Url,
+    revision: String,
+    api: Url,
+}
+
+impl OAuthApiOrigin {
+    /// The cached API origin, only if it was read for this console and connection revision.
+    fn get(&self, console: &Url, revision: &str) -> Option<Url> {
+        let entry = self.entry.lock().ok()?;
+        let entry = entry.as_ref()?;
+        (entry.console == *console && entry.revision == revision).then(|| entry.api.clone())
+    }
+
+    fn set(&self, console: Url, revision: String, api: Url) {
+        if let Ok(mut entry) = self.entry.lock() {
+            *entry = Some(OAuthApiEntry { console, revision, api });
+        }
+    }
+}
+
+/// Asks the console for its deployment's public API origin and caches it for the
+/// current connection. A result that arrives after a server switch is dropped.
+fn refresh_oauth_api_origin(app: &AppHandle) {
+    let settings = settings::current(app);
+    let Some(console) = settings.server_url else {
+        return;
+    };
+    let revision = settings.connection_revision;
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let Some(api) = fetch_oauth_endpoints(Endpoints::discovery_url(&console))
+            .await
+            .and_then(|answer| browser_consent_url(&answer.api_url).ok())
+        else {
+            return;
+        };
+        let current = settings::current(&handle);
+        if current.server_url.as_ref() != Some(&console) || current.connection_revision != revision {
+            return;
+        }
+        handle.state::<OAuthApiOrigin>().set(console, revision, api);
+    });
+}
+
+/// Decides a navigation synchronously. A login on the console's origin, or on the
+/// API origin discovered for this connection, goes to the system browser. Every
+/// other navigation, including an OAuth-shaped URL on another origin, loads as it
+/// is: it is never cancelled and replayed, so a subframe request or a POST keeps
+/// its frame, method and body.
+fn oauth_navigation(
     url: &Url,
-    navigation: &Arc<Mutex<OAuthNavigation>>,
-    connection: impl Fn() -> Option<(Url, String)> + Send + 'static,
-    discover: impl FnOnce(Url) -> F + Send + 'static,
-    open_browser: impl FnOnce(Url, String) + Send + 'static,
-    resume: impl FnOnce(Url) -> bool + Send + 'static,
+    connection: Option<(Url, String)>,
+    cached_api: impl FnOnce(&Url, &str) -> Option<Url>,
+    open_browser: impl FnOnce(Url, String),
 ) -> bool {
     if !is_desktop_oauth_candidate(url) {
         return true;
     }
-    let Some((console, revision)) = connection() else {
+    let Some((console, revision)) = connection else {
         return true;
     };
-    let retry = (revision.clone(), url.clone());
-    let mut state = navigation.lock().expect("OAuth navigation");
-    if state.retries.remove(&retry) {
+    let api = if url.origin() == console.origin() {
+        None
+    } else {
+        cached_api(&console, &revision)
+    };
+    if !is_desktop_oauth_start(&console, api.as_ref(), url) {
         return true;
     }
-    state.latest_attempt += 1;
-    let attempt = state.latest_attempt;
-
-    let handoff = |url: &Url| {
-        let nonce = mint_nonce();
-        open_browser(external_sign_in_url(url, &nonce), nonce);
-    };
-    if is_desktop_oauth_start(&console, None, url) {
-        handoff(url);
-        return false;
-    }
-    drop(state);
-
-    // Cancel this navigation now. A verified login goes to the browser, and
-    // an unrelated URL gets one pass through the callback when we resume it.
-    let navigation = Arc::clone(navigation);
-    let url = url.clone();
-    tauri::async_runtime::spawn(async move {
-        let api = discover(Endpoints::discovery_url(&console))
-            .await
-            .and_then(|answer| browser_consent_url(&answer.api_url).ok());
-        if connection() != Some((console.clone(), revision)) {
-            return;
-        }
-        // Hold the lock through hand-off so a newer attempt cannot register
-        // between this check and storing the verifier.
-        let mut state = navigation.lock().expect("OAuth navigation");
-        if state.latest_attempt != attempt {
-            return;
-        }
-        let Some(api) = api else {
-            eprintln!("Could not start sign-in: the console's API address could not be verified. Try again.");
-            return;
-        };
-        if is_desktop_oauth_start(&console, Some(&api), &url) {
-            handoff(&url);
-        } else {
-            state.retries.insert(retry.clone());
-            // Resuming can invoke the navigation callback again.
-            drop(state);
-            if !resume(url) {
-                navigation.lock().expect("OAuth navigation").retries.remove(&retry);
-            }
-        }
-    });
+    let nonce = mint_nonce();
+    open_browser(external_sign_in_url(url, &nonce), nonce);
     false
 }
 
 fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow> {
     let handle = app.clone();
-    let oauth_state = Arc::new(Mutex::new(OAuthNavigation::default()));
+    refresh_oauth_api_origin(app);
     let appearance = settings::current(app).appearance;
     let version = app.package_info().version.to_string();
     let mut builder = webview_profile::window(app, WINDOW, url)?
@@ -1174,15 +1182,13 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
         .on_navigation(move |url| {
             let settings_handle = handle.clone();
             let browser_handle = handle.clone();
-            let window_handle = handle.clone();
             oauth_navigation(
                 url,
-                &oauth_state,
-                move || {
+                {
                     let settings = settings::current(&settings_handle);
                     settings.server_url.map(|url| (url, settings.connection_revision))
                 },
-                fetch_oauth_endpoints,
+                |console, revision| settings_handle.state::<OAuthApiOrigin>().get(console, revision),
                 move |opened, nonce| {
                     if let Err(error) = browser_handle.state::<SignInProof>().clear() {
                         eprintln!("Could not start sign-in: {error}");
@@ -1194,14 +1200,6 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
                     if let Err(e) = browser_handle.opener().open_url(opened.as_str(), None::<&str>) {
                         eprintln!("Could not open the sign-in in your browser: {e}");
                     }
-                },
-                move |url| {
-                    window_handle.get_webview_window(WINDOW).is_some_and(|window| {
-                        window
-                            .navigate(url)
-                            .map_err(|error| eprintln!("Could not resume navigation: {error}"))
-                            .is_ok()
-                    })
                 },
             )
         });
@@ -1266,6 +1264,8 @@ fn open_window(app: &AppHandle, url: WebviewUrl) -> tauri::Result<WebviewWindow>
             if !matches!(payload.event(), PageLoadEvent::Finished) {
                 return;
             }
+            // A server switch or a changed deployment can move the API origin.
+            refresh_oauth_api_origin(window.app_handle());
             let pending_state = window.app_handle().state::<PendingScreenshot>();
             let Ok(mut slot) = pending_state.0.lock() else {
                 return;
@@ -1930,6 +1930,7 @@ pub fn run() {
         .manage(context::CapturedFiles::default())
         .manage(dropped::Dropped::default())
         .manage(device::Device::default())
+        .manage(OAuthApiOrigin::default())
         .manage(computer_access::Access::default())
         .manage(routine_access::Access::default())
         .setup(|app| {
@@ -2072,102 +2073,76 @@ mod tests {
 
     #[test]
     fn split_origin_microsoft_login_is_handed_to_the_browser() {
-        use std::sync::mpsc;
-
         let console = Url::parse("https://console.example.test/pl/").unwrap();
+        let api = Url::parse("https://api.example.test").unwrap();
         let login = Url::parse("https://api.example.test/api/v1/oauth/microsoft/login?invitation_handle=abc").unwrap();
-        let older_login = login.join("?invitation_handle=older").unwrap();
-        let navigation = Default::default();
-        let (opened, browser) = mpsc::channel();
+        let cache = super::OAuthApiOrigin::default();
+        cache.set(console.clone(), "connection".into(), api);
 
-        let start = |login: &Url, opened: mpsc::Sender<_>| {
-            let (respond, ready) = tokio::sync::oneshot::channel();
-            let console = console.clone();
-            assert!(!super::oauth_navigation(
-                login,
-                &navigation,
-                move || Some((console.clone(), "connection".into())),
-                move |url| async move {
-                    assert_eq!(url.as_str(), "https://console.example.test/api/public/endpoints");
-                    ready.await.unwrap();
-                    Some(super::EndpointsAnswer {
-                        api_url: "https://api.example.test".into(),
-                        ws_url: "wss://api.example.test".into(),
-                    })
-                },
-                move |url, verifier| opened.send((url, verifier)).unwrap(),
-                |_| panic!("A verified login must stay out of the WebView"),
-            ));
-            respond
-        };
-        let respond_older = start(&older_login, opened.clone());
-        let respond = start(&login, opened);
-        // Discovery can only complete after the native callback returns.
-        respond.send(()).unwrap();
-        let (opened, verifier) = browser.recv_timeout(Duration::from_secs(5)).unwrap();
+        let mut opened = None;
+        assert!(!super::oauth_navigation(
+            &login,
+            Some((console, "connection".into())),
+            |console, revision| cache.get(console, revision),
+            |url, verifier| opened = Some((url, verifier)),
+        ));
+        let (opened, verifier) = opened.expect("the split-host login opens in the browser");
         let challenge = agenticos_shell_core::sign_in_challenge(&verifier);
         assert_eq!(
             opened.as_str(),
             format!("{login}&client=desktop&desktop_nonce={challenge}")
         );
-        // Release the older response after the newer hand-off. The sender is
-        // dropped when that task finishes without opening a second browser URL.
-        respond_older.send(()).unwrap();
-        assert_eq!(
-            browser.recv_timeout(Duration::from_secs(5)),
-            Err(mpsc::RecvTimeoutError::Disconnected)
-        );
     }
 
     #[test]
-    fn desktop_oauth_navigation_resumes_only_after_discovering_an_unrelated_origin() {
-        use std::sync::mpsc;
+    fn unrelated_oauth_shaped_navigation_loads_unchanged() {
+        let console = Url::parse("https://console.example.test").unwrap();
+        let api = Url::parse("https://api.example.test").unwrap();
+        let other = Url::parse("https://other.example.test/api/v1/oauth/microsoft/login").unwrap();
+        let cache = super::OAuthApiOrigin::default();
+        cache.set(console.clone(), "connection".into(), api);
 
-        let connection = || Some((Url::parse("https://console.example.test").unwrap(), "connection".into()));
-        let login = Url::parse("https://other.example.test/api/v1/oauth/microsoft/login").unwrap();
-        let navigation = Default::default();
-        let (resume, resumed) = mpsc::channel();
-        assert!(!super::oauth_navigation(
-            &login,
-            &navigation,
-            connection,
-            |_| async {
-                Some(super::EndpointsAnswer {
-                    api_url: "https://api.example.test".into(),
-                    ws_url: "wss://api.example.test".into(),
-                })
-            },
+        // Allowed straight away, so the WebView keeps the request's frame, method and body.
+        assert!(super::oauth_navigation(
+            &other,
+            Some((console.clone(), "connection".into())),
+            |console, revision| cache.get(console, revision),
             |_, _| panic!("An unrelated URL must stay in the WebView"),
-            move |url| resume.send(url).is_ok(),
         ));
-        assert_eq!(resumed.recv_timeout(Duration::from_secs(5)).unwrap(), login);
+        // Not discovered yet: the split-host login is not cancelled either.
+        let login = api_login();
         assert!(super::oauth_navigation(
             &login,
-            &navigation,
-            connection,
-            |_| async { panic!("Resuming navigation must not repeat discovery") },
-            |_, _| panic!("An unrelated URL must stay in the WebView"),
-            |_| panic!("Navigation was already resumed"),
+            Some((console, "connection".into())),
+            |_, _| None,
+            |_, _| panic!("An unverified API origin must not open the browser"),
         ));
+    }
 
-        let (open, opened) = mpsc::channel();
-        let (resume, resumed) = mpsc::channel();
-        assert!(!super::oauth_navigation(
-            &login,
-            &navigation,
-            connection,
-            |_| async { None },
-            move |url, _| open.send(url).unwrap(),
-            move |url| resume.send(url).is_ok(),
+    fn api_login() -> Url {
+        Url::parse("https://api.example.test/api/v1/oauth/microsoft/login").unwrap()
+    }
+
+    #[test]
+    fn discovered_api_origin_is_only_used_for_its_own_connection() {
+        let console = Url::parse("https://console.example.test").unwrap();
+        let next = Url::parse("https://next.example.test").unwrap();
+        let api = Url::parse("https://api.example.test").unwrap();
+        let cache = super::OAuthApiOrigin::default();
+        cache.set(console.clone(), "before-switch".into(), api.clone());
+
+        assert_eq!(cache.get(&console, "before-switch"), Some(api.clone()));
+        // The server switch saved a new revision, or moved to another console.
+        assert_eq!(cache.get(&console, "after-switch"), None);
+        assert_eq!(cache.get(&next, "before-switch"), None);
+
+        // A login found while discovery was in flight is not handed off for the new connection.
+        assert!(super::oauth_navigation(
+            &api_login(),
+            Some((console, "after-switch".into())),
+            |console, revision| cache.get(console, revision),
+            |_, _| panic!("The previous connection's API origin must not be used"),
         ));
-        assert_eq!(
-            opened.recv_timeout(Duration::from_secs(5)),
-            Err(mpsc::RecvTimeoutError::Disconnected)
-        );
-        assert_eq!(
-            resumed.recv_timeout(Duration::from_secs(5)),
-            Err(mpsc::RecvTimeoutError::Disconnected)
-        );
     }
 
     #[test]
