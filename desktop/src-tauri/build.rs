@@ -67,6 +67,7 @@ const COMMANDS: &[&str] = &[
     "local_grants",
     "local_pick_folder",
     "local_revoke",
+    "local_set_own_instructions",
     "local_files",
     "local_file",
     "external_agents",

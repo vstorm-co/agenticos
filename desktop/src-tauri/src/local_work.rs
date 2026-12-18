@@ -43,6 +43,10 @@ pub enum Mode {
 pub struct Grant {
     pub path: String,
     pub mode: Mode,
+    /// Whether the person said the folder's `AGENTS.md` and `CLAUDE.md` are their own.
+    /// Off until they say so, and a grant saved before the choice existed reads as off.
+    #[serde(default)]
+    pub own_instructions: bool,
 }
 
 /// A refusal, with the kind the server turns into the error a tool expects.
@@ -175,9 +179,15 @@ pub async fn local_pick_folder(app: AppHandle, mode: Mode) -> Result<Option<Gran
     };
     let path = folder.into_path().map_err(|e| e.to_string())?;
     let canonical = std::fs::canonicalize(&path).map_err(|e| e.to_string())?;
+    let path = canonical.to_string_lossy().into_owned();
+    let own_instructions = settings::current(&app)
+        .local_grants
+        .iter()
+        .any(|existing| existing.path == path && existing.own_instructions);
     let grant = Grant {
-        path: canonical.to_string_lossy().into_owned(),
+        path,
         mode,
+        own_instructions,
     };
     let stored = grant.clone();
     settings::update(&app, move |settings| {
@@ -309,6 +319,30 @@ pub async fn local_file(app: AppHandle, root: String, path: String) -> Result<St
     Ok(base64::engine::general_purpose::STANDARD.encode(data))
 }
 
+/// Say whether a granted folder's instruction files are the person's own.
+#[tauri::command]
+pub fn local_set_own_instructions(app: AppHandle, path: String, own: bool) -> Result<LocalState, String> {
+    let (settings, found) = settings::update(&app, |settings| {
+        let grant = settings.local_grants.iter_mut().find(|grant| grant.path == path);
+        let found = grant.is_some();
+        if let Some(grant) = grant {
+            grant.own_instructions = own;
+        }
+        found
+    })?;
+    if !found {
+        return Err(format!("{path} is not a folder you allowed agents to work in."));
+    }
+    Ok(LocalState {
+        grants: settings.local_grants,
+        modes: modes(),
+        computer_grants: crate::computer_access::active(&app)?
+            .into_iter()
+            .map(|grant| grant.id)
+            .collect(),
+    })
+}
+
 #[tauri::command]
 pub fn local_revoke(app: AppHandle, path: String) -> Result<LocalState, String> {
     crate::routine_access::revoke_folder(&app, &path)?;
@@ -390,6 +424,14 @@ pub(crate) fn granted_folder(app: &AppHandle, root: &str, asked: Mode) -> Result
         ));
     }
     Ok(PathBuf::from(grant.path))
+}
+
+/// Whether the person said a granted folder's instruction files are their own.
+pub(crate) fn owns_instructions(app: &AppHandle, root: &str) -> bool {
+    settings::current(app)
+        .local_grants
+        .iter()
+        .any(|grant| grant.path == root && grant.own_instructions)
 }
 
 /// `root`, when it is a granted folder or a folder inside one granted at least
@@ -979,6 +1021,23 @@ async fn allowed(app: &AppHandle, root: &Path, line: &str) -> bool {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn a_grant_saved_before_the_choice_existed_reads_as_not_the_persons_own() {
+        let old: super::Grant = serde_json::from_value(serde_json::json!({
+            "path": "/work/app",
+            "mode": "read_only"
+        }))
+        .unwrap();
+        assert!(!old.own_instructions);
+        let own = super::Grant {
+            own_instructions: true,
+            ..old
+        };
+        let saved = serde_json::to_value(&own).unwrap();
+        assert_eq!(saved["own_instructions"], true);
+        assert_eq!(serde_json::from_value::<super::Grant>(saved).unwrap(), own);
+    }
+
+    #[test]
     fn a_session_may_start_inside_a_full_access_folder_and_nowhere_else() {
         let base = std::fs::canonicalize(std::env::temp_dir())
             .unwrap()
@@ -992,6 +1051,7 @@ mod tests {
         let full = [Grant {
             path: granted.to_string_lossy().into_owned(),
             mode: Mode::FullAccess,
+            own_instructions: false,
         }];
         assert!(super::within(&app, &full, Mode::FullAccess).is_ok());
         // A name that merely starts the same is not inside it.
@@ -999,6 +1059,7 @@ mod tests {
         let read = [Grant {
             path: granted.to_string_lossy().into_owned(),
             mode: Mode::ReadOnly,
+            own_instructions: false,
         }];
         let refused = super::within(&app, &read, Mode::FullAccess).unwrap_err();
         assert!(refused.message.contains("less than that"));

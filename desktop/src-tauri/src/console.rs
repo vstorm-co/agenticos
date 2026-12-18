@@ -68,6 +68,7 @@ pub const GRANTS: &[(&str, &[&str])] = &[
             "allow-local-grants",
             "allow-local-pick-folder",
             "allow-local-revoke",
+            "allow-local-set-own-instructions",
             "allow-local-files",
             "allow-local-file",
             "allow-external-agents",

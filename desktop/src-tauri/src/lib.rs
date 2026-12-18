@@ -1895,6 +1895,7 @@ pub fn run() {
             local_work::local_grants,
             local_work::local_pick_folder,
             local_work::local_revoke,
+            local_work::local_set_own_instructions,
             routine_access::routine_choose_folder,
             routine_access::routine_allow,
             routine_access::routine_grants,

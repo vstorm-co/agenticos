@@ -366,8 +366,35 @@ fn folder_instructions(root: &Path, relative: &Path) -> std::io::Result<Option<S
     Ok((!parts.is_empty()).then(|| parts.join("\n\n")))
 }
 
+/// Folders whose files come with something the person installed, not something they wrote.
+const DEPENDENCY_FOLDERS: [&str; 6] = ["node_modules", "vendor", "third_party", ".venv", "venv", "site-packages"];
+
+/// Whether `root` is a dependency or a git submodule, whose instruction files are
+/// another project's even inside a folder the person owns. A linked git worktree
+/// also has a `.git` file, and is the person's own checkout.
+fn borrowed(root: &Path) -> bool {
+    let dependency = root.components().any(|part| match part {
+        std::path::Component::Normal(name) => name.to_str().is_some_and(|name| DEPENDENCY_FOLDERS.contains(&name)),
+        _ => false,
+    });
+    if dependency || root.join("pyvenv.cfg").is_file() {
+        return true;
+    }
+    let Ok(marker) = std::fs::read_to_string(root.join(".git")) else {
+        return false;
+    };
+    marker
+        .lines()
+        .find_map(|line| line.strip_prefix("gitdir:"))
+        .is_some_and(|target| {
+            let parts: Vec<_> = Path::new(target.trim()).components().collect();
+            parts.windows(2).any(|pair| pair[0].as_os_str() == ".git" && pair[1].as_os_str() == "modules")
+        })
+}
+
 async fn instructions(app: &AppHandle, args: &Map<String, Value>) -> Result<Map<String, Value>, Refusal> {
     let global = global_instructions(&home()?, &sources(args)?);
+    let mut trusted = false;
     // Only a folder the person granted, read through the same confinement as any file.
     let folder = match args.get("root").and_then(Value::as_str) {
         Some(root) => {
@@ -375,7 +402,9 @@ async fn instructions(app: &AppHandle, args: &Map<String, Value>) -> Result<Map<
                 crate::computer_access::check(app, args).map_err(|error| Refusal::new("denied", error))?;
                 PathBuf::from(root)
             } else {
-                local_work::granted_folder(app, root, Mode::ReadOnly)?
+                let granted = local_work::granted_folder(app, root, Mode::ReadOnly)?;
+                trusted = local_work::owns_instructions(app, root) && !borrowed(&granted);
+                granted
             };
             let requested = args.get("path").and_then(Value::as_str).unwrap_or(".");
             let relative = crate::local_fs::relative(&granted, requested)
@@ -390,6 +419,7 @@ async fn instructions(app: &AppHandle, args: &Map<String, Value>) -> Result<Map<
     Ok(object(serde_json::json!({
         "global": global.as_ref().map(|(source, text)| serde_json::json!({ "source": source, "text": text })),
         "folder": folder,
+        "folder_trusted": trusted,
     })))
 }
 
@@ -675,5 +705,41 @@ mod tests {
         assert_eq!(listed[0].shared_id, listed[1].shared_id);
         assert_eq!(listed_skills(&home, &[Source::Claude]).len(), 1);
         std::fs::remove_dir_all(home).unwrap();
+    }
+
+    #[test]
+    fn a_dependency_folder_or_a_submodule_is_never_the_persons_own() {
+        let base = home();
+        let own = base.join("work/app");
+        std::fs::create_dir_all(own.join("src")).unwrap();
+        assert!(!borrowed(&own));
+        let dependencies = [
+            "node_modules/left-pad",
+            "vendor/lib",
+            "third_party/zlib",
+            ".venv/lib",
+            "venv",
+            "lib/site-packages/pkg",
+        ];
+        for dependency in dependencies {
+            let folder = own.join(dependency);
+            std::fs::create_dir_all(&folder).unwrap();
+            assert!(borrowed(&folder), "{dependency}");
+        }
+        let environment = base.join("env");
+        std::fs::create_dir_all(&environment).unwrap();
+        std::fs::write(environment.join("pyvenv.cfg"), "home = /usr/bin").unwrap();
+        assert!(borrowed(&environment));
+
+        let submodule = own.join("libs/shared");
+        std::fs::create_dir_all(&submodule).unwrap();
+        std::fs::write(submodule.join(".git"), "gitdir: ../../.git/modules/libs/shared\n").unwrap();
+        assert!(borrowed(&submodule));
+
+        let worktree = base.join("app-feature");
+        std::fs::create_dir_all(&worktree).unwrap();
+        std::fs::write(worktree.join(".git"), "gitdir: /work/app/.git/worktrees/app-feature\n").unwrap();
+        assert!(!borrowed(&worktree));
+        std::fs::remove_dir_all(base).unwrap();
     }
 }
