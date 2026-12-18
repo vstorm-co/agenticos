@@ -63,6 +63,8 @@ Two things are versioned separately from this file and worth knowing about:
 - One unreadable file in a run's materialised skills no longer discards every
   skill's proposed edit for that turn; only that file is left out. (#3572)
 - Worker runs link to their traces, and each chat turn on a shared connection has its own trace. A run parked and resumed continues its original trace; a run parked before this change, which saved no parent, links to the trace of its resumed part. (#4102)
+- Workspace `read_file` returns the extracted text beside an uploaded PDF when
+  available, so the next model request carries the requested lines as text.
 
 ### Upgrading
 
