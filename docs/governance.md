@@ -1572,7 +1572,7 @@ Routine monthly limits preserve six USD decimal places. Writes with extra fracti
 
 ## Hidden tool calls { #hidden-tool-calls }
 
-A tool can return what the agent needs and the people in the chat should not read: an account balance, an internal identifier, a lookup in another system. Set **Shown in chat** on the tool in the Builder, or `ui_visibility` in its `tool_overrides` entry, to hide its calls from people who may not view the agent's configuration.
+A tool can return what the agent needs and the people in the chat should not read: an account balance, an internal identifier, a lookup in another system. Set **Shown in chat** on the tool in the Builder, or `ui_visibility` in its `tool_overrides` entry, to hide its calls from people who may not view the agent's configuration. A tool from an MCP server takes the same setting from the eye beside it, kept in the binding's `tool_ui_visibility` (see [Who sees a tool's calls](mcp.md#who-sees-a-tools-calls)).
 
 | Setting | What everyone else sees |
 |---|---|
@@ -1592,7 +1592,7 @@ On an agent with a private tool, only somebody who may view its configuration ca
 
 The check runs when the turn starts, and again before the first model call for a tool its toolset makes private at run time. When a parked run continues, it checks the person who turned the mode on, not whoever approved the card, who has seen the call on the card already. If that person has lost the access since, the continuation is refused, the run stays parked, and its turn in the chat says why.
 
-Some cases are fixed. A private call that waits for an answer is left out of the live chat and shows as redacted once it is answered or the chat is reloaded. Output tools and external tools are always shown. Code mode never folds a hidden tool into a script, because a script's calls are shown as one step. A tool from an MCP server has no setting yet.
+Some cases are fixed. A private call that waits for an answer is left out of the live chat and shows as redacted once it is answered or the chat is reloaded. Output tools and external tools are always shown. Code mode never folds a hidden tool into a script, because a script's calls are shown as one step. An MCP server cannot hide its own calls or show hidden ones: the binding's setting replaces whatever the server writes.
 
 ## Approvals
 

@@ -402,6 +402,7 @@ from app.schemas.project_context import ProjectExecutionTarget
 from app.schemas.run_manifest import ManifestRequest
 from app.schemas.user import WorkingHours
 from app.services import change_feed
+from app.services.access import SKILL, accessible_ids
 from app.services.agent_registry import (
     DEFAULT_GRANTED_SCOPES,
     DELEGATION_CAPABILITY_ID,
@@ -524,7 +525,7 @@ from app.services.screened_replay import screen_history, screened_copy
 from app.services.skill_proposal import SkillProposalService
 from app.services.skill_workspace import SKILLS_ROOT, MaterialisedSkills, collect_changes
 from app.services.skill_workspace import materialise as materialise_skills
-from app.services.skills import SkillService
+from app.services.skills import SkillService, UnavailableReason, UnavailableSkill
 from app.services.spend import (
     OrganizationSpend,
     budget_window,
@@ -2278,6 +2279,13 @@ class PreparedRun:
     the run.
     """
 
+    unavailable_skills: list[UnavailableSkillNotice] = field(default_factory=list)
+    """The agent's bound skills this run could not load, for a chat to say so.
+
+    The model is told the same in its instructions. Every surface gets that and
+    the log line; only a chat has somebody to show a notice to.
+    """
+
     personal_service_gaps: list[PersonalServiceGap] = field(default_factory=list)
     """The agent's personal MCP services this person cannot reach on this turn.
 
@@ -3384,6 +3392,51 @@ def _with_skills_briefing(spec: AgentSpec, *, deferred: bool = False) -> AgentSp
     return spec.model_copy(update={"instructions": f"{spec.instructions}\n\n{briefing}"})
 
 
+class UnavailableSkillNotice(BaseModel):
+    """One bound skill a run could not load, as a chat draws it.
+
+    Named only for a person who may view the skill; anyone else reads that a
+    skill is unavailable and why, which is all the agent's own answer can rely on.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    name: str | None = Field(
+        description="The skill's name, or `None` where it is gone or not the person's to see"
+    )
+    reason: UnavailableReason
+
+
+def _unavailable_skill_label(skill: UnavailableSkill) -> str:
+    """How the model's briefing names one unavailable skill and why."""
+    if skill.skill is None:
+        return "a skill that was deleted"
+    why = (
+        "the version it is pinned to was deleted"
+        if skill.reason == "version_deleted"
+        else "the fork it follows was deleted"
+    )
+    return f"`{skill.skill.name}` ({why})"
+
+
+def _with_unavailable_skills(spec: AgentSpec, unavailable: Sequence[UnavailableSkill]) -> AgentSpec:
+    """The spec told which of its bound skills this run could not load.
+
+    They are absent from the skill list, so without this a model asked for one
+    has nothing to go on but its own guess at the procedure.
+    """
+    if not unavailable:
+        return spec
+    briefing = (
+        "These skills are bound to you but could not be loaded for this run: "
+        + "; ".join(_unavailable_skill_label(skill) for skill in unavailable)
+        + ". They are not in your skill list. If the task needs one, say that it is "
+        "unavailable and that the agent needs republishing, rather than improvising "
+        "its procedure."
+    )
+    return spec.model_copy(update={"instructions": f"{spec.instructions}\n\n{briefing}"})
+
+
 class PersonalServiceGap(BaseModel):
     """One personal MCP service a turn cannot reach, as a surface draws it.
 
@@ -4426,6 +4479,24 @@ class AgentRunnerService:
         self.workspaces = SandboxWorkspaceService(db)
         self.proposals = SkillProposalService(db)
         self.transcript = TranscriptService(db)
+
+    async def _unavailable_skill_notices(
+        self, ctx: AuthContext, unavailable: Sequence[UnavailableSkill]
+    ) -> list[UnavailableSkillNotice]:
+        """Each unavailable skill as the person running the agent may see it."""
+        rows = [skill.skill for skill in unavailable if skill.skill is not None]
+        visible = await accessible_ids(self.db, ctx, rows, Perm.SKILLS_VIEW, resource_type=SKILL)
+        return [
+            UnavailableSkillNotice(
+                name=(
+                    skill.skill.name
+                    if skill.skill is not None and skill.skill.id in visible
+                    else None
+                ),
+                reason=skill.reason,
+            )
+            for skill in unavailable
+        ]
 
     async def _materialise_initial_skills(
         self, workspace: OpenWorkspace, skills: list[Skill], bodies: Mapping[UUID, SkillBody]
@@ -5560,8 +5631,13 @@ class AgentRunnerService:
             found=None if knowledge is None else knowledge.found,
         )
         own_bodies = _on_line(spec.skill_bindings, skill_bodies or {}, own=True)
+        unavailable_skills: list[UnavailableSkill] = []
         skills = await self.skills.resolve_for_agent(
-            ctx, spec.served_skill_ids, bindings=spec.skill_bindings, projected=own_bodies or None
+            ctx,
+            spec.served_skill_ids,
+            bindings=spec.skill_bindings,
+            projected=own_bodies or None,
+            unavailable=unavailable_skills,
         )
         context_files = await self.context.resolve_for_agent(
             ctx,
@@ -5939,6 +6015,7 @@ class AgentRunnerService:
         spec = _with_personal_service_gaps(
             spec, briefed, surface, sender_present=sender_present, stranger=runs_as_agent
         )
+        spec = _with_unavailable_skills(spec, unavailable_skills)
         missing_services = [
             _service_access_status(personal_service_gap(gap), surface)
             for gap in briefed
@@ -7112,6 +7189,7 @@ class AgentRunnerService:
                 for gap in briefed
                 if isinstance(gap, UnavailablePersonalService)
             ],
+            unavailable_skills=await self._unavailable_skill_notices(ctx, unavailable_skills),
             delegations=delegations,
             knowledge_searches=search_log,
             skill_uses=skill_log,

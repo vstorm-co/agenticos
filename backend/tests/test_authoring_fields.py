@@ -256,6 +256,8 @@ def test_a_safeguard_may_be_added():
             "add",
             {"id": "charts", "tool_overrides": {"create_chart": {"ui_visibility": "public"}}},
         ),
+        ("mcp_servers/organization:x/tool_ui_visibility", "set", {"search": "redacted"}),
+        ("mcp_servers/organization:x/tool_ui_visibility/search", "set", "public"),
     ],
 )
 def test_who_sees_a_tool_s_calls_is_never_a_proposal_s_to_change(

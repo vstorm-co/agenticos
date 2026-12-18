@@ -154,6 +154,7 @@ class TestSpecContract:
 
         assert spec.model_dump(mode="json")["mcp_servers"] == stored
         assert "tool_approval" not in spec.to_yaml()
+        assert "tool_ui_visibility" not in spec.to_yaml()
 
     def test_per_tool_mcp_approval_is_stored_sorted_and_only_where_decided(self):
         """Sorted because JSONB reorders keys and the Builder compares what it saved
@@ -176,6 +177,45 @@ class TestSpecContract:
             ("search", "never"),
         ]
         assert AgentSpec.from_yaml(spec.to_yaml()) == spec
+
+    def test_hidden_mcp_tools_are_stored_sorted_and_only_where_hidden(self):
+        """`public` is the same statement as no entry, so a binding that shows every
+        call stores none and keeps its fingerprint."""
+        ref = {"account": "organization", "connection_id": str(uuid.uuid4())}
+        shown = {"search": "public", "fetch": "private", "create": "redacted"}
+        spec = AgentSpec(name="x", mcp_servers=[{**ref, "tool_ui_visibility": shown}])
+
+        (dumped,) = spec.model_dump(mode="json")["mcp_servers"]
+        assert list(dumped["tool_ui_visibility"].items()) == [
+            ("create", "redacted"),
+            ("fetch", "private"),
+        ]
+        assert AgentSpec.from_yaml(spec.to_yaml()) == spec
+        everyone = AgentSpec(name="x", mcp_servers=[{**ref, "tool_ui_visibility": {"a": "public"}}])
+        assert "tool_ui_visibility" not in everyone.model_dump(mode="json")["mcp_servers"][0]
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        "binding",
+        [
+            {"account": "platform", "tool_ui_visibility": {"list_agents": "private"}},
+            {
+                "account": "personal",
+                "catalog_key": "notion",
+                "tool_ui_visibility": {"search": "redacted"},
+            },
+            {
+                "account": "organization",
+                "connection_id": str(uuid.uuid4()),
+                "tool_ui_visibility": {"search": "hidden"},
+            },
+        ],
+    )
+    def test_who_sees_mcp_calls_is_refused_where_it_is_not_a_choice(self, binding):
+        """The platform's server and a personal account act as the person asking,
+        who sees what was done in their name; and only the three visibilities exist."""
+        with pytest.raises(ValidationError):
+            AgentSpec(name="x", mcp_servers=[binding])
 
     @pytest.mark.security
     def test_the_platform_server_releases_only_the_tools_it_names(self):
