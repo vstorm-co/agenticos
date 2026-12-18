@@ -216,3 +216,14 @@ def test_acting_as_a_named_member_invites_under_their_authority(monkeypatch) -> 
 
     assert result.exit_code == 0, result.output
     assert seen == [("viewer", acting_id)]
+
+
+def test_a_missing_owner_account_cannot_send_invitations(monkeypatch: pytest.MonkeyPatch) -> None:
+    _org(monkeypatch)
+    _owner(monkeypatch)
+    monkeypatch.setattr(cmd.user_repo, "get_by_id", AsyncMock(return_value=None))
+
+    result = _run(str(ORG_ID), "a@x.test")
+
+    assert "no owner to invite as" in result.output
+    cmd.member_repo.get.assert_not_awaited()

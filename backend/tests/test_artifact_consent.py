@@ -314,6 +314,33 @@ class TestServedToAListing:
             logged.id: 1,
         }
 
+    @pytest.mark.parametrize("reads_log", [False, True])
+    async def test_a_table_reader_keeps_their_own_latest_page_without_a_grant_query(
+        self, reads_log: bool
+    ) -> None:
+        key = replace(
+            _ctx(OrgRoleName.OPERATOR),
+            api_key_id=uuid.uuid4(),
+            key_scopes=frozenset({Perm.TABLES_VIEW, Perm.ARTIFACTS_VIEW}),
+        )
+        mine = _artifact(owner=key.user_id)
+        version = _version(
+            mine,
+            number=2,
+            bindings=[{"kind": "workflow_log", "name": "runs"}] if reads_log else [],
+        )
+        with (
+            patch(f"{PATH}.accessible_ids", new=AsyncMock()) as grants,
+            patch(
+                f"{PATH}.artifact_repo.latest_versions",
+                new=AsyncMock(return_value={mine.id: version}),
+            ),
+            patch(f"{PATH}.artifact_repo.latest_served_versions", new=AsyncMock()) as older,
+        ):
+            assert await consent.served_many(MagicMock(), key, [mine]) == {mine.id: version}
+        grants.assert_not_awaited()
+        older.assert_not_awaited()
+
     async def test_a_room_lists_what_the_audience_is_served(self) -> None:
         pages = [_artifact()]
         with (

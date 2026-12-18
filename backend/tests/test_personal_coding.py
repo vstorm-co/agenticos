@@ -592,3 +592,33 @@ async def test_personal_codex_accepts_valid_unchanged_auth(
     store = _Store()
     await _toolset._keep_rotated(ctx, store, SIGNED_IN, env={"CODEX_HOME": "private"}, strict=True)
     assert not store.saved
+
+
+@pytest.mark.anyio
+async def test_a_departed_member_cannot_mount_a_project_with_a_live_personal_account() -> None:
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, MagicMock, patch
+    from uuid import uuid4
+
+    from app.core.permissions import AuthContext
+    from app.services.personal_coding import PersonalCodingSessionFactory
+
+    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+    factory = PersonalCodingSessionFactory(
+        ctx=ctx, spec=MagicMock(), config=MagicMock(), agent_id=uuid4(), project_id=uuid4()
+    )
+    generation = uuid4()
+    account = SimpleNamespace(enabled=True, generation=generation)
+    with (
+        patch(
+            "app.services.personal_coding.member_repo.get_active",
+            new=AsyncMock(return_value=MagicMock()),
+        ),
+        patch("app.services.personal_coding.account_repo.get", new=AsyncMock(return_value=account)),
+        patch("app.services.authz.PrincipalService.for_member", new=AsyncMock(return_value=None)),
+        patch(
+            "app.services.personal_coding.project_for_workspace", new=AsyncMock()
+        ) as open_project,
+    ):
+        assert not await factory._active_in(AsyncMock(), uuid4(), generation)
+    open_project.assert_not_awaited()

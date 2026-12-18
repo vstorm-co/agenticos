@@ -1752,3 +1752,21 @@ async def test_a_current_voice_snapshot_opens_the_provider():
         await _run(FakeSocket([_START]), started, seed=AsyncMock(return_value=history))
     assert check.await_args.args[1:] == (started.conversation_id, history)
     assert started.prepared.realtime.call_args.kwargs["message_history"] is history
+
+
+@pytest.mark.parametrize("account_present", [True, False])
+async def test_a_member_call_without_a_socket_token_stops_on_account_loss(
+    account_present: bool,
+) -> None:
+    from dataclasses import replace
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, patch
+
+    from app.services.voice.session import still_allowed
+
+    caller = replace(_caller(), auth_token=None)
+    account = SimpleNamespace(is_active=False) if account_present else None
+    with patch(
+        "app.services.voice.session.user_repo.get_by_id", new=AsyncMock(return_value=account)
+    ):
+        assert await still_allowed(MagicMock(), caller, agent_id=uuid4()) is None

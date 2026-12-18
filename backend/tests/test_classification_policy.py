@@ -120,3 +120,11 @@ async def test_classification_rechecks_edit_access_even_after_session_admission(
     ctx = access.await_args.args[0]
     assert ctx.credential is Credential.NONE and ctx.execution == "job"
     assert access.await_args.kwargs == {"edit": True}
+
+
+def test_a_denial_outside_the_classification_contract_is_a_programming_error() -> None:
+    from app.services.authz.types import Decision
+    from app.services.knowledge_gaps import _require_classification_decision
+
+    with pytest.raises(ValueError, match="Unknown classification denial: person_only"):
+        _require_classification_decision(Decision(Reason.PERSON_ONLY), uuid4())

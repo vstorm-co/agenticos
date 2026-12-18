@@ -417,3 +417,96 @@ class TestSmallContracts:
     @pytest.mark.parametrize("raw", [None, b"\xff\xfe\xfd", b"   "])
     def test_an_identifier_that_cannot_be_read_is_none(self, raw):
         assert _subject(raw) is None
+
+
+async def test_group_contents_require_member_visibility_even_for_a_known_group() -> None:
+    ctx = AuthContext(
+        user_id=CALLER,
+        organization_id=ORG,
+        role="owner",
+        api_key_id=uuid.uuid4(),
+        key_scopes=frozenset({Perm.AGENTS_VIEW}),
+    )
+    db = _db()
+    service = GroupService(db)
+    for read in (service.list_members, service.resources):
+        with pytest.raises(NotFoundError, match="Organization not found"):
+            await read(ctx, uuid.uuid4())
+    db.execute.assert_not_called()
+
+
+async def test_a_former_lead_with_no_membership_cannot_manage_the_group() -> None:
+    ctx = AuthContext(user_id=CALLER, organization_id=ORG, role="member")
+    with (
+        patch("app.services.group.member_repo.get", new=AsyncMock(return_value=None)),
+        pytest.raises(NotFoundError, match="Organization not found"),
+    ):
+        await GroupService(_db())._require_member_manager(ORG, uuid.uuid4(), ctx)
+
+
+async def test_a_key_cannot_give_a_custom_role_through_a_directory_or_discord_mapping() -> None:
+    from dataclasses import replace
+
+    from app.schemas.discord_role_mapping import DiscordRoleMappingCreate
+    from app.services.custom_role import RoleChoice
+    from app.services.discord_role_mapping import DiscordRoleMappingService
+
+    ctx = replace(
+        OWNER,
+        api_key_id=uuid.uuid4(),
+        key_scopes=frozenset({Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE}),
+    )
+    custom_id = uuid.uuid4()
+    choice = RoleChoice("custom", custom_id, {}, "Reviewer")
+    with (
+        patch("app.services.directory.mappings.resolve_choice", new=AsyncMock(return_value=choice)),
+        pytest.raises(AuthorizationError, match="signed-in person"),
+    ):
+        await DirectoryMappingService(_db()).create(
+            ctx,
+            DirectoryMappingCreate(
+                external_group="Reviewers", role="custom", custom_role_id=custom_id
+            ),
+        )
+    service = DiscordRoleMappingService(_db())
+    with (
+        patch.object(service, "_bot", new=AsyncMock()),
+        patch(
+            "app.services.discord_role_mapping.resolve_choice", new=AsyncMock(return_value=choice)
+        ),
+        pytest.raises(AuthorizationError, match="signed-in person"),
+    ):
+        await service.create(
+            ctx,
+            uuid.uuid4(),
+            DiscordRoleMappingCreate(
+                guild_id="12",
+                discord_role_id="34",
+                group_id=uuid.uuid4(),
+                role="custom",
+                custom_role_id=custom_id,
+            ),
+        )
+
+
+async def test_discord_refuses_a_missing_role_or_a_missing_role_manager() -> None:
+    from dataclasses import replace
+
+    from app.core.exceptions import BadRequestError
+    from app.schemas.discord_role_mapping import DiscordRoleMappingCreate
+    from app.services.discord_role_mapping import DiscordRoleMappingService
+
+    service = DiscordRoleMappingService(_db())
+    data = DiscordRoleMappingCreate(
+        guild_id="12", discord_role_id="34", group_id=uuid.uuid4(), custom_role_id=uuid.uuid4()
+    )
+    manager = replace(OWNER, api_key_id=uuid.uuid4(), key_scopes=frozenset({Perm.MEMBERS_MANAGE}))
+    with patch.object(service, "_bot", new=AsyncMock()):
+        with pytest.raises(BadRequestError):
+            await service.create(OWNER, uuid.uuid4(), data)
+        with pytest.raises(AuthorizationError, match="cannot assign roles"):
+            await service.create(
+                manager,
+                uuid.uuid4(),
+                data.model_copy(update={"role": "viewer", "custom_role_id": None}),
+            )

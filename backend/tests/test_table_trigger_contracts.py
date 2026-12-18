@@ -131,3 +131,24 @@ async def test_background_authority_refuses_a_user_lost_after_membership_read(mo
     assert (
         await module.TableTriggerConsumer(MagicMock())._fire_context(exposure, MagicMock()) is None
     )
+
+
+async def test_an_active_account_without_its_membership_cannot_fire_a_table_trigger() -> None:
+    from app.services.virtual_tables.triggers import TableTriggerConsumer
+
+    trigger = MagicMock(execution_principal_user_id=uuid.uuid4(), organization_id=uuid.uuid4())
+    with (
+        patch(
+            "app.services.virtual_tables.triggers.user_repo.get_by_id",
+            new=AsyncMock(return_value=MagicMock(is_active=True)),
+        ),
+        patch(
+            "app.services.authz.PrincipalService.for_deferred_member",
+            new=AsyncMock(return_value=None),
+        ),
+        patch(
+            "app.services.virtual_tables.triggers.workflow_repo.get", new=AsyncMock()
+        ) as workflow,
+    ):
+        assert await TableTriggerConsumer(MagicMock())._fire_context(trigger, MagicMock()) is None
+    workflow.assert_not_awaited()

@@ -262,3 +262,22 @@ async def test_slack_knowledge_binding_checks_selected_histories_before_saving(m
             {"connection_id": str(identifier), "channels": ["D1"]}, "slack", None, ctx
         )
     check.assert_awaited_once_with(row, ("D1",), organization_id=org)
+
+
+async def test_a_departed_knowledge_source_creator_cannot_open_an_account(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services.authz import PrincipalService
+    from app.services.integrations import IntegrationService
+    from app.services.mcp_connection import McpConnectionService
+
+    service = IntegrationService(AsyncMock())
+    monkeypatch.setattr(service, "account", AsyncMock())
+    monkeypatch.setattr(PrincipalService, "for_deferred_member", AsyncMock(return_value=None))
+    opened = AsyncMock()
+    monkeypatch.setattr(McpConnectionService, "integration_access_token", opened)
+    with pytest.raises(AuthorizationError, match="creator is no longer authorized"):
+        await service.source_token(
+            organization_id=uuid4(), connection_id=uuid4(), provider="microsoft", person_id=uuid4()
+        )
+    opened.assert_not_awaited()

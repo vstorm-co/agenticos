@@ -1070,6 +1070,15 @@ class TestTheNightlyLook:
         ]
         return made, setup["thinker"], dict(zip(names, started, strict=True))
 
+    async def test_lost_membership_before_the_nightly_model_call_skips_the_reading(self) -> None:
+        with patch(
+            f"{NIGHTLY}.PrincipalService.for_deferred_member", new=AsyncMock(return_value=None)
+        ) as refresh:
+            made, thinker, _ = await self._look(requests=[_request("Plan my week")])
+        refresh.assert_awaited_once_with(organization_id=ORG, user_id=USER)
+        assert made == 0
+        thinker.think.assert_not_awaited()
+
     async def test_a_quiet_week_with_first_messages_written_costs_nothing(self):
         made, thinker, _ = await self._look(starters=["a"], requests=())
 

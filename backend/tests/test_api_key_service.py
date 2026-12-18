@@ -383,3 +383,14 @@ class TestContextForKey:
         assert rebuilt.is_app_admin is True
         assert rebuilt.deployment_admin_granted is False
         assert PrincipalService.app_admin_bypass_for(rebuilt) is False
+
+
+def test_an_unexpected_scope_catalog_denial_never_returns_scopes() -> None:
+    from app.services.authz.types import Decision, Reason
+
+    with (
+        patch(f"{PATH}.AuthorizationService.decide", return_value=Decision(Reason.PERSON_ONLY)),
+        pytest.raises(AuthorizationError) as refused,
+    ):
+        ApiKeyService(MagicMock()).scope_catalog(_ctx())
+    assert refused.value.details == {"reason": "person_only"}

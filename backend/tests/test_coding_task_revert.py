@@ -1035,3 +1035,16 @@ async def test_attributes_cannot_transform_task_snapshot_or_restored_bytes(
         Workspace(LocalWorkspaceBackend(root)), changes.files, changes.revert_patch, reconcile=True
     )
     assert (root / "one.txt").read_bytes() == before
+
+
+async def test_loss_of_job_authority_hides_and_refuses_undo(
+    facade: SimpleNamespace, stored: CodingTaskChange, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.exceptions import AuthorizationError
+
+    monkeypatch.setattr(PrincipalService, "for_job", AsyncMock(return_value=None))
+    assert not (await facade.service.read(facade.ctx, stored.id)).can_revert
+    with pytest.raises(AuthorizationError, match="active membership"):
+        await facade.service.revert(facade.ctx, stored.id)
+    facade.gate.assert_not_awaited()
+    facade.enqueue.assert_not_awaited()

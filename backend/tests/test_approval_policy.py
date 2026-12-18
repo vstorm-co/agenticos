@@ -334,3 +334,9 @@ def test_remember_needs_own_top_level_web_chat() -> None:
         agent_version_id=uuid4(),
         test_spec=None,
     )
+
+
+def test_a_missing_run_cannot_remember_an_approval() -> None:
+    from app.services.approvals import ApprovalService
+
+    assert not ApprovalService.can_remember_in_run(_ctx(), None)

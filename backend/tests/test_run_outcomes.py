@@ -239,3 +239,25 @@ class TestTheRoutes:
 
         assert response.status_code == 403
         service.report.assert_not_awaited()
+
+
+@pytest.mark.anyio
+async def test_inbox_still_counts_tool_approvals_when_the_workflow_queue_is_denied() -> None:
+    from unittest.mock import AsyncMock, MagicMock, patch
+
+    from app.core.exceptions import AuthorizationError
+    from app.services.outcome import OutcomeService
+
+    with (
+        patch("app.services.outcome.suggestion_repo.list_open", new=AsyncMock(return_value=[])),
+        patch(
+            "app.services.approvals.ApprovalService.list_approvals",
+            new=AsyncMock(return_value=([], 2)),
+        ),
+        patch(
+            "app.services.workflow_execution.approvals.WorkflowApprovalService.queue",
+            new=AsyncMock(side_effect=AuthorizationError(message="No queue")),
+        ),
+    ):
+        result = await OutcomeService(MagicMock()).inbox_items(_ctx())
+    assert result.pending_approvals == 2

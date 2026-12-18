@@ -7003,3 +7003,75 @@ async def test_chat_modes_retain_the_execution_transcript_without_copying_its_an
 def test_a_chat_mode_update_cannot_clear_its_value() -> None:
     with pytest.raises(PydanticValidationError, match="chat_mode cannot be set to null"):
         TriggerUpdate.model_validate({"chat_mode": None})
+
+
+@pytest.mark.parametrize("archived", [True, False])
+async def test_no_delivery_after_agent_archive_or_expiry_during_chat_access(archived: bool) -> None:
+    trigger = _trigger(answer_to="conversation", delivery_conversation_id=uuid.uuid4())
+    agent = _agent()
+    agent.status = "archived" if archived else "published"
+    service = _service(agent)
+
+    async def expire(*_args: object, **_kwargs: object) -> None:
+        trigger.ends_at = datetime.now(UTC) - timedelta(seconds=1)
+
+    with (
+        patch(
+            "app.services.agent_trigger.agent_trigger_repo.get_by_id",
+            new=AsyncMock(return_value=trigger),
+        ),
+        patch(
+            "app.services.agent_trigger.PrincipalService.for_deferred_member",
+            new=AsyncMock(return_value=_ctx()),
+        ),
+        patch(
+            "app.services.agent_trigger.conversation_repo.get_conversation_by_id",
+            new=AsyncMock(
+                return_value=SimpleNamespace(
+                    is_archived=False,
+                    organization_id=trigger.organization_id,
+                    user_id=trigger.created_by_user_id,
+                )
+            ),
+        ),
+        patch("app.services.agent_trigger.ConversationService") as access,
+        patch(
+            "app.services.agent_trigger.conversation_repo.create_message", new=AsyncMock()
+        ) as post,
+    ):
+        access.return_value.get_conversation = AsyncMock(side_effect=expire)
+        delivery = await service._deliver(
+            trigger, agent=agent, run=MagicMock(routine_policy={}), answer="Done"
+        )
+    assert delivery.status == "unavailable"
+    assert access.return_value.get_conversation.await_count == int(not archived)
+    post.assert_not_awaited()
+
+
+@pytest.mark.parametrize("departed", [True, False])
+async def test_the_source_review_cannot_outlive_a_change_after_the_agent_check(
+    departed: bool,
+) -> None:
+    from app.services.routine_authority import RoutineAuthority
+
+    ctx = _ctx()
+    authority = RoutineAuthority(
+        routine_id=uuid.uuid4(),
+        organization_id=ctx.organization_id,
+        user_id=ctx.subject_id,
+        root_agent_id=uuid.uuid4(),
+        role=ctx.role,
+        acts_as_creator=True,
+        source_policy=_source_policy(),
+    )
+    now = None if departed else _ctx("viewer")
+    with (
+        patch.object(RoutineAuthority, "_trigger_in", new=AsyncMock(return_value=_trigger())),
+        patch.object(RoutineAuthority, "_actor_in", new=AsyncMock()),
+        patch(
+            "app.services.authz.PrincipalService.for_deferred_member",
+            new=AsyncMock(return_value=now),
+        ),
+        pytest.raises(AuthorizationError, match="authorization changed"),
+    ):
+        await authority.check_in(MagicMock(), authority.root_agent_id)
