@@ -19,6 +19,24 @@ async def get(
     return await db.get(ConversationMember, (conversation_id, user_id))
 
 
+async def current(
+    db: AsyncSession, *, conversation_id: UUID, user_id: UUID
+) -> ConversationMember | None:
+    """This person's place in this room as the database holds it now.
+
+    Unlike `get`, never answered from the session's identity map: read after
+    `room_repo.lock`, it sees what a departure that held the lock committed.
+    """
+    return await db.scalar(
+        select(ConversationMember)
+        .where(
+            ConversationMember.conversation_id == conversation_id,
+            ConversationMember.user_id == user_id,
+        )
+        .execution_options(populate_existing=True)
+    )
+
+
 def is_member(user_id: UUID) -> ColumnElement[bool]:
     """Whether `user_id` is in the `Conversation` of the enclosing query.
 
@@ -63,7 +81,11 @@ async def add(
 async def in_organization(
     db: AsyncSession, *, organization_id: UUID, user_id: UUID
 ) -> list[tuple[ConversationMember, Conversation]]:
-    """This person's place in every room they are in within one organization."""
+    """This person's place in every room they are in within one organization.
+
+    In room order, so two departures spanning the same rooms lock them in the
+    same order and cannot deadlock.
+    """
     result = await db.execute(
         select(ConversationMember, Conversation)
         .join(Conversation, Conversation.id == ConversationMember.conversation_id)
@@ -71,6 +93,7 @@ async def in_organization(
             ConversationMember.organization_id == organization_id,
             ConversationMember.user_id == user_id,
         )
+        .order_by(ConversationMember.conversation_id)
     )
     return [(member, room) for member, room in result.all()]
 
@@ -78,11 +101,12 @@ async def in_organization(
 async def of_user(
     db: AsyncSession, *, user_id: UUID
 ) -> list[tuple[ConversationMember, Conversation]]:
-    """This person's place in every room they are in, in every organization."""
+    """This person's place in every room they are in, in every organization, in room order."""
     result = await db.execute(
         select(ConversationMember, Conversation)
         .join(Conversation, Conversation.id == ConversationMember.conversation_id)
         .where(ConversationMember.user_id == user_id)
+        .order_by(ConversationMember.conversation_id)
     )
     return [(member, room) for member, room in result.all()]
 

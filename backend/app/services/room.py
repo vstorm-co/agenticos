@@ -210,7 +210,8 @@ class RoomService:
         _require_owner(member, room)
         if user_id == ctx.subject_id:
             raise refused_field("user_id", "Leave the room instead of removing yourself")
-        target = await conversation_member_repo.get(
+        await room_repo.lock(self.db, room.id)
+        target = await conversation_member_repo.current(
             self.db, conversation_id=room.id, user_id=user_id
         )
         if target is None:
@@ -356,8 +357,17 @@ class RoomService:
             await self._step_out(room, member)
 
     async def _step_out(self, room: Conversation, member: ConversationMember) -> None:
-        await conversation_member_repo.remove(self.db, member)
-        if member.role != OWNER:
+        # Two departures at once each read their role before the other wrote: the
+        # owner's would promote the person whose own departure then deletes them
+        # as a plain member. Under the room's lock the role is read again.
+        await room_repo.lock(self.db, room.id)
+        current = await conversation_member_repo.current(
+            self.db, conversation_id=room.id, user_id=member.user_id
+        )
+        if current is None:
+            return
+        await conversation_member_repo.remove(self.db, current)
+        if current.role != OWNER:
             return
         heir = await conversation_member_repo.longest_present(self.db, conversation_id=room.id)
         if heir is not None:

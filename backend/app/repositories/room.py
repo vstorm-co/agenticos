@@ -45,6 +45,15 @@ async def get(db: AsyncSession, *, organization_id: UUID, room_id: UUID) -> Conv
     )
 
 
+async def lock(db: AsyncSession, room_id: UUID) -> None:
+    """Hold this room's row until the transaction ends.
+
+    Membership changes that decide who owns the room take this first, so they
+    run one after another instead of each acting on roles the other is changing.
+    """
+    await db.execute(select(Conversation.id).where(Conversation.id == room_id).with_for_update())
+
+
 async def update(db: AsyncSession, room: Conversation, *, values: dict[str, Any]) -> Conversation:
     """Change a room's columns."""
     for field, value in values.items():

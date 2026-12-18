@@ -6,12 +6,15 @@ refusals answer as missing wherever the room is not the caller's to see: an open
 room is visible to the whole organization, a private one to its members only.
 """
 
+import asyncio
+import contextlib
 import uuid
+from collections.abc import Awaitable, Callable
 from unittest.mock import AsyncMock
 
 import pytest
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.exceptions import (
     AlreadyExistsError,
@@ -532,3 +535,87 @@ async def test_joining_twice_at_once_answers_with_the_room_both_times(
 
     assert again.id == room.id
     assert await _members(db, room.id) == {org.id("ada"): "owner", org.id("grace"): "member"}
+
+
+async def _three_in_a_room(factory: async_sessionmaker[AsyncSession]) -> tuple[_Org, uuid.UUID]:
+    """Ada's open room, which Grace and then Linus joined, committed."""
+    async with factory() as setup:
+        org = await _org(setup, "boss", "ada", "grace", "linus")
+        service = RoomService(setup)
+        room = await service.create(org.ctx("ada"), RoomCreate(name="Open"))
+        await service.join(org.ctx("grace"), room.id)
+        await service.join(org.ctx("linus"), room.id)
+        await setup.commit()
+    return org, room.id
+
+
+async def _at_once(
+    factory: async_sessionmaker[AsyncSession],
+    first: Callable[[RoomService], Awaitable[None]],
+    second: Callable[[RoomService], Awaitable[None]],
+) -> None:
+    """Run `second` while `first` holds its changes uncommitted, then commit both."""
+    held = factory()
+    waiting: asyncio.Task[None] | None = None
+    try:
+        await first(RoomService(held))
+
+        async def run_second() -> None:
+            async with factory() as session:
+                await second(RoomService(session))
+                await session.commit()
+
+        waiting = asyncio.create_task(run_second())
+        await asyncio.sleep(0.4)
+        assert not waiting.done()  # waiting for the room the first one holds
+
+        await held.commit()
+        await waiting
+        waiting = None
+    finally:
+        if waiting is not None:
+            waiting.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await waiting
+        await held.close()
+
+
+async def test_the_owner_and_the_heir_leaving_at_once_still_leave_the_room_an_owner(
+    engine: AsyncEngine,
+) -> None:
+    """The owner's leaving promotes whoever joined first while that person is
+    leaving too. Each request read its own role before the other wrote, so the
+    heir's request used to delete the newly promoted owner as a plain member and
+    leave the third person in a room nobody may manage."""
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    org, room_id = await _three_in_a_room(factory)
+
+    await _at_once(
+        factory,
+        lambda service: service.leave(org.ctx("ada"), room_id),
+        lambda service: service.leave(org.ctx("grace"), room_id),
+    )
+
+    async with factory() as session:
+        assert await _members(session, room_id) == {org.id("linus"): "owner"}
+
+
+async def test_leaving_as_the_owner_removes_you_answers_without_an_error(
+    engine: AsyncEngine,
+) -> None:
+    """Once the owner's removal commits there is nobody left to take out, and
+    the leaving answers as done rather than failing on a deleted row."""
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    org, room_id = await _three_in_a_room(factory)
+
+    await _at_once(
+        factory,
+        lambda service: service.remove_member(org.ctx("ada"), room_id, org.id("grace")),
+        lambda service: service.leave(org.ctx("grace"), room_id),
+    )
+
+    async with factory() as session:
+        assert await _members(session, room_id) == {
+            org.id("ada"): "owner",
+            org.id("linus"): "member",
+        }
