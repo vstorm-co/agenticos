@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Simplified Chinese (`zh-hans`) for the console, backend notifications, desktop
+  shell and widgets. The product's own nouns (agent, spec, run, budget, MCP and the
+  rest of the list in the translation guide) stay in English, and the legal
+  documents stay in English, as in Ukrainian. The console uses the system's Chinese
+  fonts.
+
 ## [1.127.0] - 2026-12-18
 
 ### Security

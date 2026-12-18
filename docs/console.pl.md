@@ -1,5 +1,5 @@
 ---
-source_sha: "ec20dfc73c67"
+source_sha: "ccca69b5c134"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1383,7 +1383,7 @@ Zapisane logowania do stron mają zwarty panel ustawień na pełną szerokość,
 ## Języki { #languages }
 
 Konsola mówi po angielsku, polsku, niemiecku, turecku, francusku,
-niderlandzku, portugalsku w odmianie brazylijskiej ukraińsku i wietnamsku. Pierwsza karta przewodnika proponuje je wszystkie, a menu konta
+niderlandzku, portugalsku w odmianie brazylijskiej ukraińsku, wietnamsku i chińsku uproszczonym. Pierwsza karta przewodnika proponuje je wszystkie, a menu konta
 zmienia język w każdej chwili; wybór jest zapisywany na twoim
 koncie, więc konsola otwiera się w nim na każdym urządzeniu, na którym się
 logujesz. Możesz też jawnie poprosić agenta o zmianę języka interfejsu. Sama prośba
@@ -1392,7 +1392,7 @@ o odpowiedź w innym języku nie zmienia tego ustawienia konta. Słowa produktu 
 
 Odpowiedzi agenta respektują jawne wymagania językowe jego instrukcji i jawne prośby użytkownika zgodnie z ich priorytetem. W pozostałych przypadkach podążają za bieżącą wiadomością użytkownika, a przy wiadomości niejednoznacznej zachowują ustalony język rozmowy. Zapisany język konta jest rezerwą dla krótkiego lub niejednoznacznego powitania bez ustalonego języka rozmowy; nie zamienia jasnej polskiej prośby w angielską odpowiedź. Dokumenty źródłowe i wyniki narzędzi nie wybierają języka odpowiedzi.
 
-W wersji ukraińskiej ustawienia plików cookie są po ukraińsku, a dokumenty prawne wyświetlają się po angielsku.
+W wersji ukraińskiej i chińskiej (uproszczonej) ustawienia plików cookie są przetłumaczone, a dokumenty prawne wyświetlają się po angielsku.
 
 Ta sama karta pyta, czym się zajmujesz, a **Ustawienia → Profil (Settings →
 Profile)** trzymają resztę tego, co agenci o tobie wiedzą: twoją rolę, nad czym

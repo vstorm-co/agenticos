@@ -11,6 +11,9 @@ Mono also have a
 per typeface and use the Google Fonts `unicode-range` for each subset. The
 browser only fetches an extra subset when it renders a matching glyph.
 Ukrainian headings use Inter because Bricolage Grotesque lacks Cyrillic.
+Chinese (`zh-hans`) ships no font file: a CJK face is several megabytes per weight,
+so the Chinese glyphs come from `system-ui` (PingFang, Microsoft YaHei, Noto Sans CJK),
+which the browser picks by the page's `lang`.
 
 Every file carries its family's full `wght` axis: Google does not axis-subset, so
 `wght@400..700` and `wght@100..900` return the same bytes. The range in `layout.tsx` is a
