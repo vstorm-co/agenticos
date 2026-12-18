@@ -47,6 +47,7 @@ from app.workflows.graph.errors import GraphValidationError
 from app.workflows.graph.model import Edge, NodeInstance, NodePosition, WorkflowGraph
 from app.workflows.graph.validate import validate_graph
 from app.workflows.nodes.knowledge_search import _handler as search_handler
+from tests.authority_blocks import is_framework_text
 from tests.integration.workflow_run_support import (
     SeededRun,
     drive,
@@ -87,7 +88,7 @@ class _Model:
                             continue
                         if not isinstance(content, str):
                             continue
-                        if part.part_kind == "user-prompt":
+                        if part.part_kind == "user-prompt" and not is_framework_text(content):
                             self.prompts.append(content)
                         elif part.part_kind == "system-prompt":
                             self.instructions.append(content)

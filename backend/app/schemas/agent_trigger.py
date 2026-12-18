@@ -234,6 +234,14 @@ class GmailTriggerConfig(BaseSchema):
     sender_contains: str | None = Field(default=None, max_length=255)
     label: str | None = Field(default=None, max_length=128)
     authenticated_only: bool | None = None
+    body_limit: int = Field(
+        default=2000,
+        strict=True,
+        ge=1,
+        le=20_000,
+        description="Maximum characters of the polled message in the standard event context.",
+        exclude_if=lambda limit: limit == 2000,
+    )
 
 
 class OutlookTriggerConfig(BaseSchema):

@@ -95,6 +95,7 @@ from app.agents.computer_on_use import REQUEST_COMPUTER_ACCESS, RequestComputerO
 from app.agents.connect_on_use import CONNECT_ACCOUNT, ConnectOnUse
 from app.agents.deps import AgentDeps, ApprovalCallback
 from app.agents.failures import OUTPUT_RETRIES
+from app.agents.instruction_authority import STANDING_TEXTS_RESOURCE, by_authority
 from app.agents.isolation import IsolationGuard, RunIsolation, capability_tools, kept_local
 from app.agents.loop_guard import LoopGuard, carried_loop
 from app.agents.manifest import (
@@ -102,6 +103,7 @@ from app.agents.manifest import (
     RequestAttempts,
     RunRecorder,
 )
+from app.agents.mcp import instructions_apart
 from app.agents.model_fallback import build_chain
 from app.agents.model_resolver import ModelRequestSpec, provider_session
 from app.agents.native_model_spec import NativeContext, NativeModelSpec
@@ -491,6 +493,15 @@ def build_agent(
         configured.append(SkillLoader())
     if voice is not None:
         configured = voice_configured(configured)
+    configured, instruction_sources = by_authority(
+        configured, (resources or {}).get(STANDING_TEXTS_RESOURCE, ()), realtime=voice is not None
+    )
+    served_toolsets, server_blocks, server_sources = instructions_apart(extra_toolsets or [])
+    # A realtime session has no channel for information-only text, so a call
+    # serves the servers' tools without what the servers say about them.
+    if voice is None:
+        configured += server_blocks
+        instruction_sources += server_sources
 
     # Which tools a human must approve before they act. Computed here, while the
     # registry metadata and the spec's overrides are both in hand, so a surface
@@ -735,6 +746,7 @@ def build_agent(
     if isinstance(model_spec, NativeModelSpec):
         capabilities.append(NativeContext())
 
+    recorder.instruction_sources = [source.as_record() for source in instruction_sources]
     output_type, relaxed = _output_type(spec.output_schema)
     if relaxed:
         recorder.relaxed_output_schema = [
@@ -768,9 +780,9 @@ def build_agent(
         capabilities=capabilities,
         # Undeferred in a call: tools are fixed at connect, and a deferred one is rejected.
         toolsets=(
-            (extra_toolsets or [])
+            served_toolsets
             if voice is not None
-            else _defer_for_tool_search(configured, extra_toolsets or [], bindings=bindings)
+            else _defer_for_tool_search(configured, served_toolsets, bindings=bindings)
         ),
     )
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "fb645448f772"
+source_sha: "78bba240a933"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -827,6 +827,12 @@ W kroku **Wyślij wiadomość** dla Teams, Slacka, Telegrama lub WhatsAppa dodaj
 
 Same linki nie wstrzymują działania. Po 24 godzinach bez odpowiedzi krok kończy się błędem `CHANNEL_CHOICE_TIMEOUT`. W `whatsapp.message.send` wpisz w `channel_id` identyfikator użytkownika klienta przypisany do firmy i pozostaw wątek pusty. Bez otwartego okna 24 godzin krok zwraca `CHANNEL_WINDOW_CLOSED`. Każdy link przychodzi osobno.
 
+**Karty adaptacyjne Teams.** W obu krokach Teams podaj `card_title`, aby wyświetlić wymagany `text` na karcie. Możesz powiązać `card_status`, `card_subtitle`, `card_logo_url` i do trzech par od `card_label_1` i `card_value_1` po `card_label_3` i `card_value_3`. Porównaj na przykład *Plan* (12 sztuk) z *Wynikiem* (15 sztuk). Teams określa wygląd. Użyj publicznych adresów HTTPS bez danych logowania. Teams pobiera logo.
+
+Wpisz dodatkowy tekst w `card_details` i opcjonalnie etykietę przycisku w `card_details_label`. Każdy odbiorca otrzymuje także ukryty tekst. Po rozwinięciu szczegółów lub otwarciu linku przepływ nadal czeka na odpowiedź. Ważne informacje umieść w `text` dla klientów bez tej funkcji.
+
+Po wyborze powiąż trzy identyfikatory wysłanej wiadomości z krokiem aktualizacji. Aby uzyskać krótkie potwierdzenie, włącz `card_completed`, wpisz krótki tytuł i tekst i pomiń porównanie. Aktualizacja zastępuje całą wiadomość i pokazuje ✅ przy tytule. Powiąż ponownie `card_link_label` i `card_link_url`, aby zachować link. Aktualizacja nie obsługuje przycisków odpowiedzi. Karta powyżej 24 000 bajtów po serializacji powoduje błąd `CHANNEL_CARD_TOO_LARGE` przed wysyłką.
+
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
 ::: app.workflows.nodes.channel_read._handler.ChannelReadConfig
@@ -1110,9 +1116,14 @@ Poczta nie ma klucza idempotencji, więc ponowiony krok wysyła ponownie.
 
 **Oznacz wiadomość** nadaje wiadomości w skrzynce Outlook organizacji status, który
 ludzie widzą w Outlooku i po którym mogą filtrować. Dodaje `categories`, opcjonalnie
-oznacza wiadomość jako przeczytaną i opcjonalnie przenosi ją do `move_to_folder`.
+oznacza wiadomość jako przeczytaną lub nieprzeczytaną i może ją przenieść do
+`move_to_folder`.
 Powiąż `message_id` i `mailbox` z wyjściem [trigger.outlook](#trigger-outlook).
 Folder zapisuje się jak folder triggera: znaną nazwą albo ścieżką nazw wyświetlanych.
+
+Włącz `mark_read` lub `mark_unread`. Jeśli obie opcje są wyłączone, stan
+przeczytania pozostaje bez zmian. Jeśli obie opcje są włączone, walidacja kończy
+się błędem podczas wykonywania kroku, przed połączeniem z Outlookiem.
 
 Krok najpierw czyta kategorie wiadomości i dodaje tylko brakujące, bez rozróżniania
 wielkości liter. Kategoria ustawiona ręcznie zostaje, a ponowienie niczego nie dodaje
@@ -1144,7 +1155,7 @@ się błędem `OUTLOOK_MARK_NOT_ALLOWED`. Usunięta lub przeniesiona wiadomość
 statusem 5xx, krok kończy się błędem `OUTLOOK_UNREACHABLE` i jest ponawiany. Błąd
 niesie status i kody błędów Graph, nigdy jego tekst błędu. Gdy przeniesienie się nie
 uda po zmianie kategorii lub stanu przeczytania, pole `applied` błędu wymienia te
-zmiany (`categories`, `read`).
+zmiany (`categories`, `read`, `unread`).
 
 ::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
 

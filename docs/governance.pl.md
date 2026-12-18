@@ -1,5 +1,5 @@
 ---
-source_sha: "7a4c44e4688e"
+source_sha: "ea21de120c7c"
 ---
 
 # Governance { #governance }
@@ -1670,7 +1670,7 @@ Miesięczne limity rutyn zachowują sześć miejsc dziesiętnych USD. Zapis z wi
 
 ## Ukryte wywołania narzędzi { #hidden-tool-calls }
 
-Narzędzie może zwracać coś, czego agent potrzebuje, a czego ludzie na czacie nie powinni czytać: saldo konta, wewnętrzny identyfikator, odczyt z innego systemu. Ustaw **Widoczne na czacie** przy narzędziu w Builderze albo `ui_visibility` w jego wpisie `tool_overrides`, aby ukryć jego wywołania przed osobami, które nie mogą zobaczyć konfiguracji agenta.
+Narzędzie może zwracać coś, czego agent potrzebuje, a czego ludzie na czacie nie powinni czytać: saldo konta, wewnętrzny identyfikator, odczyt z innego systemu. Ustaw **Widoczne na czacie** przy narzędziu w Builderze albo `ui_visibility` w jego wpisie `tool_overrides`, aby ukryć jego wywołania przed osobami, które nie mogą zobaczyć konfiguracji agenta. Narzędzie z serwera MCP bierze to samo ustawienie z oka obok niego, zapisane w `tool_ui_visibility` powiązania (zobacz [Kto widzi wywołania narzędzia](mcp.md#who-sees-a-tools-calls)).
 
 | Ustawienie | Co widzą wszyscy pozostali |
 |---|---|
@@ -1690,7 +1690,7 @@ Przy agencie z prywatnym narzędziem o każde narzędzie może pytać tylko kto�
 
 Sprawdzenie odbywa się na początku tury i ponownie przed pierwszym wywołaniem modelu, gdy toolset czyni narzędzie prywatnym dopiero w trakcie działania. Gdy wstrzymany run jest kontynuowany, sprawdzana jest osoba, która włączyła ten tryb, a nie ta, która zatwierdziła kartę, bo ta widziała już wywołanie na karcie. Jeśli osoba, która włączyła tryb, straciła od tego czasu ten dostęp, kontynuacja jest odrzucana, run pozostaje wstrzymany, a jego tura w czacie wyjaśnia dlaczego.
 
-Niektóre przypadki są stałe. Prywatne wywołanie czekające na odpowiedź jest pomijane na czacie na żywo, a po odpowiedzi albo przeładowaniu czatu jest pokazywane jako `redacted`. Narzędzia wyjściowe i zewnętrzne są zawsze pokazywane. Code mode nigdy nie składa ukrytego narzędzia do skryptu, bo wywołania skryptu są pokazywane jako jeden krok. Narzędzie z serwera MCP nie ma jeszcze tego ustawienia.
+Niektóre przypadki są stałe. Prywatne wywołanie czekające na odpowiedź jest pomijane na czacie na żywo, a po odpowiedzi albo przeładowaniu czatu jest pokazywane jako `redacted`. Narzędzia wyjściowe i zewnętrzne są zawsze pokazywane. Code mode nigdy nie składa ukrytego narzędzia do skryptu, bo wywołania skryptu są pokazywane jako jeden krok. Serwer MCP nie może ukryć własnych wywołań ani pokazać ukrytych: ustawienie powiązania zastępuje to, co zapisze serwer.
 
 ## Zatwierdzenia { #approvals }
 

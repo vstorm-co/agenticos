@@ -19,8 +19,8 @@ export function ProjectFileSelection({
   const { files, isLoading, error } = useProjectFiles(projectId);
   const items =
     files?.items
-      .filter((item) => !item.is_dir)
-      .map((item) => item.path.replace(/^\/+/, ""))
+      .map((item) => item.path.replace(/^\/+|\/+$/g, "") + (item.is_dir ? "/" : ""))
+      .filter((path) => path !== "/" && path.length <= 512)
       .filter((path) => !path.split("/").some((part) => part.startsWith("."))) ?? [];
   if (isLoading) return <p role="status">{t("loading")}</p>;
   if (error || files?.unreadable_reason || files?.truncated)

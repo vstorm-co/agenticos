@@ -136,6 +136,25 @@ class TestTheAgentsOwnModel:
         assert problems.fields == [{"field": "model_profile_id", "message": message}]
         assert "Ada's ChatGPT" not in message, "the publisher cannot see the secret's name"
 
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("visibility", "organization", "allowed"),
+        [("org", ORG, True), ("org", uuid.uuid4(), False), ("team", ORG, False)],
+    )
+    async def test_an_api_key_can_publish_only_on_its_organizations_shared_codex(
+        self, visibility: str, organization: uuid.UUID, allowed: bool
+    ) -> None:
+        sign_in = _secret(SecretKind.OPENAI_CODEX)
+        sign_in.visibility = visibility
+        sign_in.organization_id = organization
+        sign_in.owner_user_id = None
+        model = _profile("Shared Codex", secret=sign_in)
+        vault = _Vault(model, secrets=(sign_in,))
+        ctx = replace(_ctx(), api_key_id=uuid.uuid4())
+        problems = await vault.problems(_spec(model_profile_id=str(model.id)), ctx)
+        assert bool(problems.messages) is not allowed
+        vault.access.assert_not_awaited()
+
     async def test_a_sign_in_the_publisher_can_see_is_allowed(self):
         sign_in = _secret(SecretKind.OPENAI_CODEX)
         model = _profile("My Codex", secret=sign_in)

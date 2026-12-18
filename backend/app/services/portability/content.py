@@ -51,6 +51,14 @@ class ProjectContent(BaseModel):
     description: str | None = Field(default=None, max_length=500)
     instructions: str = Field(default="", max_length=20_000)
     default_agent_id: UUID | None = Field(default=None, json_schema_extra={"x-resource": "agent"})
+    sandbox_connection_id: UUID | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        json_schema_extra={"x-resource": "sandbox_connection"},
+    )
+    source_runtime: str | None = Field(
+        default=None, max_length=64, exclude_if=lambda value: value is None
+    )
     main_workflow_id: UUID | None = Field(
         default=None, json_schema_extra={"x-resource": "workflow"}
     )

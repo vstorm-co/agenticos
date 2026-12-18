@@ -417,6 +417,7 @@ Standard providers use Pydantic AI's model and provider inference. The platform 
 | Requesty | `requesty` | API key | ✓ |
 | Atlara | `atlara` | API key | ✓ |
 | Straitly | `straitly` | API key | ✓ |
+| bf16.ai | `bf16` | API key | ✓ |
 | Mistral | `mistral` | API key | |
 | MiniMax | `minimax` | API key | ✓ |
 | Kimi Code (plan) | `kimi_code` | API key | ✓ |
@@ -462,7 +463,7 @@ A plan key is not interchangeable with the vendor's metered API key. Some vendor
 
 OpenCode Go is intended for typical coding-agent traffic. These routing headers do not change the subscription's permitted use; configuring a Go profile does not make it unrestricted general-purpose inference.
 
-**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below, and the model list comes from the key's catalog. Nous Portal, Chutes and Synthetic subscriptions are unpriced. AgenticOS prices Cline credits and Inception usage where it knows the model's price.
+**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below, and the model list comes from the key's catalog. Nous Portal, Chutes and Synthetic subscriptions are unpriced. AgenticOS prices Cline credits and Inception usage where it knows the model's price.
 
 | Provider | Default endpoint |
 |---|---|
@@ -473,6 +474,7 @@ OpenCode Go is intended for typical coding-agent traffic. These routing headers 
 | Requesty | `https://router.requesty.ai/v1` |
 | Atlara | `https://api.atlara.ai/v1` |
 | Straitly | `https://api.straitly.ai/v1` |
+| bf16.ai | `https://api.bf16.ai/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -483,6 +485,8 @@ OpenCode Go is intended for typical coding-agent traffic. These routing headers 
 **Atlara pricing.** Atlara can charge a different rate from the model maker, and its model list carries no prices. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their Atlara costs are unpriced. See [Atlara models](https://atlara.ai/models).
 
 **Straitly pricing.** Straitly bills its own per-token rates, which can differ from the model maker's. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their Straitly costs are unpriced. See [Straitly pricing](https://straitly.ai/pricing).
+
+**bf16.ai pricing.** bf16.ai bills its own per-token rates, which can differ from the model maker's, and routing aliases such as `bf16/auto` select a model per request. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their bf16.ai costs are unpriced. See [bf16.ai pricing](https://bf16.ai/pricing) and [bf16.ai docs](https://bf16.ai/docs).
 
 **MartLLM pricing.** Marketplace rates vary by route. AgenticOS does not infer a bill from a model maker’s snapshot or the catalog’s rolling average. Set custom token prices on the profile for runs with a dollar ceiling; without them, uncapped runs remain available and costs stay unpriced. Custom rates are your accounting policy, not a verified marketplace charge. See [MartLLM billing and price limits](https://martllm.com/docs/pricing).
 
@@ -682,22 +686,16 @@ again without changing its id.
     - **It is not the Codex CLI's `auth.json`.** That file holds the CLI's own
       grant. Refresh tokens are single-use, so whichever of the two refreshed
       first would sign the other out.
-    - **It is not an organization credential.** A secret is created private by
-      default, and a model on it runs only for somebody who may see the sign-in in
-      the vault and is asking themselves. For anybody else - a visitor on a public
-      page or an embed, a caller with an API key - and for background work such as
-      describing a document's images, the model is refused, and a fallback on it is
-      skipped.
-    - **It is not anybody's to publish on.** Publishing, rolling back to or
-      promoting a version of an agent is refused for somebody who cannot see the
-      sign-in in the vault when a model its runs reach is on one: the agent's
-      model, a reviewer's, an inline specialist's or an enabled capability's,
-      the model of a [delegate it pins](reference/capabilities.md#delegation)
-      and of what that delegate reaches in turn, or one of the first three
-      fallbacks of any of them. The sign-in's owner, owners and admins, and
-      anybody it was shared with may. An API key may not, whatever its issuer
-      can see, because a run under a key never spends a sign-in. A version
-      published on it earlier keeps running.
+    - **Check the Vault audience before sharing.** Only an `openai_codex`
+      secret with organization visibility and no individual owner allows an
+      organization model to spend the subscription in open channels, API and
+      MCP runs, public runs and background jobs. This also applies to fallbacks.
+      Review existing shared secrets before upgrading. Keep personal sign-ins private.
+    - **Publishing checks every model.** Private and team sign-ins require a
+      signed-in person who can view the secret. An API key cannot borrow its
+      issuer's grant. The same check applies to rollbacks, promotion, reviewers,
+      specialists, capabilities, pinned delegates and the first three fallbacks.
+      Coding agents still check personal access before passing credentials to Codex.
     - **It is not offered to a specialist the model invents.** Under
       [`allow_dynamic`](reference/capabilities.md#delegation) a run's model may
       pick a specialist's model from the organization's profiles. A profile on a
@@ -769,7 +767,7 @@ Live catalog endpoints provide the current model lists for these providers:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 The response shapes disagree — the array sits at `data`, at `models` or at the
 document root; the id is `id`, `name` or `model`; Gemini prefixes it with

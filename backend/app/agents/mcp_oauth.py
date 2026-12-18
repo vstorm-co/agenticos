@@ -296,6 +296,8 @@ class McpOAuthPayload(BaseModel):
     account_initiator_id: UUID | None = None
     organization_oauth_client: bool = False
     account_source_organization_id: UUID | None = None
+    # The callback has no session. Preserve the workspace selected at MCP consent.
+    mcp_organization_id: UUID | None = None
     account_source_secret_id: UUID | None = None
     account_source_generation: UUID | None = None
     bridge_url: str | None = None

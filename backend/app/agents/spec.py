@@ -41,6 +41,7 @@ from pydantic import (
     model_serializer,
     model_validator,
 )
+from pydantic_ai.tools import ToolUIVisibility
 
 from app.agents.capabilities import LOAD_CAPABILITY, CapabilityBinding, ToolOverride
 from app.agents.table_bindings import TableGrant
@@ -1023,6 +1024,29 @@ this is how its reads run anyway - and how one write a server marks correctly
 runs without `none` letting every other one run too.
 """
 
+
+def _hidden_tools(shown: dict[str, ToolUIVisibility]) -> dict[str, ToolUIVisibility]:
+    """The tools whose calls are hidden, sorted by name; `public` is a missing key."""
+    return {tool: seen for tool, seen in sorted(shown.items()) if seen != "public"}
+
+
+McpToolVisibility = Annotated[dict[str, ToolUIVisibility], AfterValidator(_hidden_tools)]
+"""What the people using the agent see of each MCP tool's calls, by the server's tool name.
+
+`ToolOverride.ui_visibility` for a server's tools, whose names a capability
+binding cannot hold because they come from the server at run time. Only an
+organization binding holds it: a personal account and the platform's server act
+as the person asking, who sees what was done in their name.
+"""
+
+_TOOL_UI_VISIBILITY_DESCRIPTION = (
+    "What the people using the agent see of a tool's calls, keyed by the name the server "
+    "gives the tool: 'redacted' the call without its result, 'private' nothing. A tool "
+    "not named is public. Whoever may view the agent's configuration still sees every "
+    "call. Left out of the stored spec while no tool is hidden."
+)
+
+
 _TOOL_APPROVAL_DESCRIPTION = (
     "Per-tool overrides on top of `approval`, keyed by the name the server gives "
     "the tool - the names `allowed_tools` holds. `required` asks before that tool "
@@ -1076,6 +1100,11 @@ class OrgMcpServerRef(BaseModel):
         default_factory=dict,
         exclude_if=lambda decided: not decided,
         description=_TOOL_APPROVAL_DESCRIPTION,
+    )
+    tool_ui_visibility: McpToolVisibility = Field(
+        default_factory=dict,
+        exclude_if=lambda hidden: not hidden,
+        description=_TOOL_UI_VISIBILITY_DESCRIPTION,
     )
 
 

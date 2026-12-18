@@ -31,7 +31,7 @@ key is written down.
 
 import json
 import time
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -41,6 +41,7 @@ from pydantic_ai.capabilities import AbstractCapability
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
+    ModelRequestPart,
     ModelResponse,
     SystemPromptPart,
     ToolCallPart,
@@ -57,7 +58,11 @@ from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.tools import RunContext
 
-from app.agents.channel_reference import recorded_channel_messages
+from app.agents.channel_reference import (
+    recorded_channel_messages,
+    rendered_only_in,
+    without_channel_context,
+)
 from app.agents.ephemeral_media import dump_messages
 from app.agents.model_context import check_model_context
 
@@ -234,6 +239,8 @@ class RunRecorder:
     code_runs: list[dict[str, Any]] = field(default_factory=list)
     #: Keywords of a stored answer schema the run could not enforce; never an answer value.
     relaxed_output_schema: list[dict[str, str]] = field(default_factory=list)
+    #: Each source sent below operator authority and its level; never its text.
+    instruction_sources: list[dict[str, str]] = field(default_factory=list)
     _packed_tokens: int = field(default=0, repr=False)
     _attempt: tuple[int, int] | None = field(default=None, repr=False)
 
@@ -257,8 +264,10 @@ class RunRecorder:
         messages: list[ModelMessage],
         model_settings: ModelSettings | None,
         parameters: ModelRequestParameters,
+        *,
+        withheld: Sequence[ModelRequestPart] = (),
     ) -> None:
-        """Take down what is about to be sent.
+        """Take down what is about to be sent, without `withheld`.
 
         The prompt and the tools are overwritten rather than appended: they are
         properties of the agent, not of one request, and a run whose tool set
@@ -284,7 +293,7 @@ class RunRecorder:
             else None
         )
         self.settings = _settings(model_settings)
-        self.messages = dump_messages(recorded_channel_messages(messages))
+        self.messages = dump_messages(recorded_channel_messages(messages, withheld))
         self._packed_tokens = packed_tokens(messages)
 
     def observe_response(
@@ -404,6 +413,28 @@ class RecordingModel(WrapperModel):
     def __init__(self, wrapped: Model, recorder: RunRecorder) -> None:
         super().__init__(wrapped)
         self.recorder = recorder
+        self._withheld: list[ModelRequestPart] = []
+
+    def prepare_messages(
+        self,
+        messages: list[ModelMessage],
+        model_request_parameters: ModelRequestParameters | None = None,
+    ) -> list[ModelMessage]:
+        """Prepare `messages`, noting what the channel context block rendered as.
+
+        The block is found by its instruction delta, never by its text, so nothing a
+        member writes is mistaken for it; the record leaves out its rendering.
+        """
+        prepared = super().prepare_messages(messages, model_request_parameters)
+        without = without_channel_context(messages)
+        self._withheld = (
+            []
+            if without is messages
+            else rendered_only_in(
+                prepared, super().prepare_messages(without, model_request_parameters)
+            )
+        )
+        return prepared
 
     def _observe_request(
         self,
@@ -415,12 +446,13 @@ class RecordingModel(WrapperModel):
         # after capabilities prepare the authorized catalog. Observe a prepared
         # copy; pass the original inputs to the provider so its request mapping
         # runs normally, without reapplying prepared instruction/cache blocks.
+        withheld, self._withheld = self._withheld, []
         try:
             _, prepared = self.wrapped.prepare_request(settings, parameters)
         except Exception:
-            self.recorder.observe_request(messages, settings, parameters)
+            self.recorder.observe_request(messages, settings, parameters, withheld=withheld)
             raise
-        self.recorder.observe_request(messages, settings, prepared)
+        self.recorder.observe_request(messages, settings, prepared, withheld=withheld)
 
     async def request(
         self,
@@ -620,6 +652,7 @@ def as_payload(recorder: RunRecorder) -> dict[str, Any]:
         "reviews": list(recorder.reviews),
         "code_runs": list(recorder.code_runs),
         "relaxed_output_schema": list(recorder.relaxed_output_schema),
+        "instruction_sources": list(recorder.instruction_sources),
     }
 
 
