@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: d25f65b1c1
+  commit: 3fb64f0f3c
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -2171,18 +2171,18 @@ entries:
         shows: "Granting deployment:admin to a client needs the app admin flag."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 162
+    line: 163
     disposition: rule
     rule_id: R-329
     filled_by: agent:other-filler
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:160"
+      - ref: "backend/app/services/onboarding.py:161"
         shows: "Reading deployment setup refuses a non-app-admin."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 199
+    line: 200
     disposition: rule
     rule_id: R-413
     note:
@@ -2190,11 +2190,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:197"
+      - ref: "backend/app/services/onboarding.py:198"
         shows: "Writing deployment setup refuses a non-app-admin before the lock."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 209
+    line: 210
     disposition: rule
     rule_id: R-413
     note:
@@ -2202,11 +2202,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:207"
+      - ref: "backend/app/services/onboarding.py:208"
         shows: "The flag is rechecked on the actor read after the lock."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 223
+    line: 224
     disposition: rule
     rule_id: R-413
     note:
@@ -2214,11 +2214,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:220"
+      - ref: "backend/app/services/onboarding.py:221"
         shows: "The scope context replaces the request's flag with the freshly read person's."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 247
+    line: 248
     disposition: rule
     rule_id: R-413
     note:
@@ -2226,29 +2226,29 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:245"
+      - ref: "backend/app/services/onboarding.py:246"
         shows: "The deployment scope is applicable only to a session with the app admin flag."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 307
+    line: 308
     disposition: rule
     rule_id: R-330
     filled_by: agent:other-filler
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:302"
+      - ref: "backend/app/services/onboarding.py:303"
         shows: "A non-app-admin is refused deployment setup inside an organization."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 343
+    line: 344
     disposition: rule
     rule_id: R-331
     filled_by: agent:other-filler
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:341"
+      - ref: "backend/app/services/onboarding.py:342"
         shows: "Authority that changed under the lock is refused."
   - search: S-12
     file: backend/app/services/run_project_workspace.py

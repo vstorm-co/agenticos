@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: d25f65b1c1
+  commit: 3fb64f0f3c
   scope: "Organization administration and other platform rules: members, groups, organization settings, model profiles, onboarding, notifications, usage stats, memory and sandbox"
   prefix: PLT
   not_pinned:
@@ -819,12 +819,16 @@ entries:
       - R-328
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-047]
-    filled_by: agent:platform-matrix-filler-2
+    filled_by: agent:platform-matrix-filler
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:443
-        shows: Needs agents:edit and agents:publish; a member lacks publish. The test installs AgenticOS first and asserts the refusal carries this gate's message, because later checks refuse a member too.
+      - ref: backend/app/services/onboarding.py:440
+        shows: An installed starter needs both edit and publish access on that agent.
+      - ref: backend/app/services/onboarding.py:462
+        shows: The service checks access before preparing the starter.
+      - ref: backend/tests/integration/test_authz_matrix_platform.py:664
+        shows: The owner installs the starter before the caller tries to prepare it.
   - id: M-PLT-048
     principal: P-BUILDER
     resource: starter agent on org A model; AgenticOS already installed as a draft by an administrator
@@ -835,17 +839,18 @@ entries:
       - R-328
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-048]
-    note: "changed_by: agent:main-merge-fixer. Still allowed, but the setup changed: prepare no longer creates a second starter agent, it publishes the organization's AgenticOS through ShippedAgentService.starter (00529a7033, #3842). Where AgenticOS is not installed yet, starter installs it, and that creates a platform skill which only a caller with agents:edit at scope ALL may create, so a Builder (agents:edit at SHARED) got authorization_error from an uninstalled org. The test installs AgenticOS as the owner first, as every organization has it before the first task. Not pinned as a case: a Builder preparing the starter before it is installed is refused (platform_skill_write_allowed); the finding for it, if any, is the maintainer's call."
-    filled_by: agent:platform-matrix-filler-2
+    filled_by: agent:platform-matrix-filler
     status: verified
-    verified_by: agent:main-merge-verifier
+    verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:443
-        shows: A builder holds both agents:edit and agents:publish at some scope, so the gate passes.
-      - ref: backend/app/services/onboarding.py:460
-        shows: prepare takes the installed AgenticOS from ShippedAgentService.starter and publishes it.
-      - ref: backend/app/services/access.py:159
-        shows: Installing the starter needs agents:edit at scope ALL for its bundled skills, which a Builder lacks.
+      - ref: backend/app/services/onboarding.py:440
+        shows: An installed starter needs both edit and publish access on that agent.
+      - ref: backend/app/services/onboarding.py:462
+        shows: The service checks access before preparing the starter.
+      - ref: backend/tests/integration/test_authz_matrix_platform.py:664
+        shows: The owner installs the starter before the caller tries to prepare it.
+      - ref: backend/app/services/onboarding.py:474
+        shows: The service refreshes the same agent before publishing its draft.
   - id: M-PLT-049
     principal: P-OWNER
     resource: organization setup progress
@@ -860,7 +865,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:294
+      - ref: backend/app/services/onboarding.py:295
         shows: The re-read membership holds org:settings.
   - id: M-PLT-050
     principal: P-MEMBER
@@ -876,7 +881,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:294
+      - ref: backend/app/services/onboarding.py:295
         shows: A member lacks org:settings.
   - id: M-PLT-051
     principal: P-KEY-NARROW
@@ -893,9 +898,9 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:277
+      - ref: backend/app/services/onboarding.py:278
         shows: A key context is refused for shared progress, whatever its scopes.
-      - ref: backend/app/services/onboarding.py:205
+      - ref: backend/app/services/onboarding.py:206
         shows: _session_scope is false when api_key_id or key_scopes is set.
   - id: M-PLT-052
     principal: P-ADMIN
@@ -911,9 +916,9 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:201
+      - ref: backend/app/services/onboarding.py:202
         shows: _scope_context re-reads the stored role.
-      - ref: backend/app/services/onboarding.py:294
+      - ref: backend/app/services/onboarding.py:295
         shows: The stale context still holds org:settings; the fresh role does not.
   - id: M-PLT-053
     principal: P-ADMIN
@@ -945,7 +950,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:282
+      - ref: backend/app/services/onboarding.py:283
         shows: Deployment progress needs the app admin flag.
   - id: M-PLT-055
     principal: P-APP-ADMIN-MEMBER
@@ -961,7 +966,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:282
+      - ref: backend/app/services/onboarding.py:283
         shows: The re-read user is an app admin.
   - id: M-PLT-056
     principal: P-ADMIN
@@ -977,7 +982,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:355
+      - ref: backend/app/services/onboarding.py:356
         shows: An admin holds members:manage.
   - id: M-PLT-057
     principal: P-BUILDER
@@ -993,7 +998,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:355
+      - ref: backend/app/services/onboarding.py:356
         shows: A builder lacks members:manage.
   - id: M-PLT-058
     principal: P-OPERATOR

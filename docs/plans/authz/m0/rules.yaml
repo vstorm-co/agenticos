@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: d25f65b1c1
+  commit: 3fb64f0f3c
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -4712,7 +4712,7 @@ entries:
     name: deployment onboarding progress (app admin)
     location:
       file: backend/app/services/onboarding.py
-      line: 307
+      line: 308
       symbol: OnboardingService.update_scope
       anchor: "if not fresh.is_app_admin:"
     area: other
@@ -4742,24 +4742,24 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:160"
+      - ref: "backend/app/services/onboarding.py:161"
         shows: "deployment_state refuses an inactive user or one without the app admin flag."
-      - ref: "backend/app/services/onboarding.py:207"
+      - ref: "backend/app/services/onboarding.py:208"
         shows: "update_deployment rechecks the flag on a freshly read actor after the lock."
-      - ref: "backend/app/services/onboarding.py:220"
+      - ref: "backend/app/services/onboarding.py:221"
         shows: "_scope_context takes is_app_admin from the freshly read person."
-      - ref: "backend/app/services/onboarding.py:245"
+      - ref: "backend/app/services/onboarding.py:246"
         shows: "The deployment scope is applicable only with a session and the app admin flag."
-      - ref: "backend/app/services/onboarding.py:296"
+      - ref: "backend/app/services/onboarding.py:297"
         shows: "update_scope refuses a key or publisher-fallback context."
-      - ref: "backend/app/services/onboarding.py:337"
+      - ref: "backend/app/services/onboarding.py:338"
         shows: "The authority is checked again on the identity read under the lock."
       - ref: "backend/app/services/console_experience.py:123"
         shows: "The deployment promotion is offered only to an app admin."
     disagreements:
       - by: agent:coordinator
         field: monotonic
-        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/onboarding.py:296."
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/onboarding.py:297."
         resolved: true
   - id: R-093
     name: AgentTestSetService test set selection
@@ -6310,33 +6310,83 @@ entries:
     name: OnboardingService.prepare
     location:
       file: backend/app/services/onboarding.py
-      line: 432
+      line: 444
       symbol: OnboardingService.prepare
       anchor: "async def prepare(self, ctx: AuthContext, model_profile_id: UUID) -> OnboardingAgent:"
     area: other
-    kind: perm_check
+    kind: composite
     resource: agent
     action: prepare_starter
-    inputs: [role_perm]
-    monotonic: true
+    inputs: [role_perm, scope, grant, ownership, other_relation, credential_type, resource_state, app_admin]
+    monotonic: false
+    forbid_condition: An anonymous caller or a caller without active membership cannot prepare the starter, even with app-admin authority.
     on_refusal: authorization_error
-    target_milestone: M5
+    target_milestone: M4
     description: >-
-      Preparing the onboarding starter agent needs an active membership and both
-      agents:edit and agents:publish at any scope; the state's can_prepare flag
-      repeats the same test for the console.
+      Preparing an installed starter requires active membership and permission to edit
+      and publish that agent, including explicit grants within the key's scopes.
+      Only installation also requires agents:create. The console checks the same
+      authority and does not offer preparation for an archived starter.
     finding_ids: []
-    existing_tests: []
+    existing_tests:
+      - backend/tests/test_onboarding.py::test_preparation_and_its_button_use_the_same_starter_authority
     filled_by: agent:other-filler
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:443"
-        shows: "Missing either permission raises AuthorizationError."
-      - ref: "backend/app/services/onboarding.py:134"
-        shows: "can_prepare is the same test."
-      - ref: "backend/app/services/onboarding.py:55"
-        shows: "_member requires an active membership first."
+      - ref: backend/app/services/onboarding.py:52
+        shows: The membership check rejects anonymous callers.
+      - ref: backend/app/services/onboarding.py:59
+        shows: Missing active membership returns not found even for an app admin.
+      - ref: backend/app/services/onboarding.py:454
+        shows: Preparation checks the active membership before looking up the starter.
+      - ref: backend/app/services/onboarding.py:438
+        shows: Installation requires create, edit and publish.
+      - ref: backend/app/services/onboarding.py:440
+        shows: An installed agent uses the registry's edit and publish checks on that row.
+      - ref: backend/app/services/agent_registry.py:1669
+        shows: Editing resolves access to the agent.
+      - ref: backend/app/services/agent_registry.py:1677
+        shows: Publication resolves access to the agent.
+      - ref: backend/app/services/onboarding.py:462
+        shows: The service refuses before installation or refresh.
+      - ref: backend/app/services/onboarding.py:136
+        shows: The console uses the same decision and excludes archived starters.
+      - ref: backend/app/services/onboarding.py:56
+        shows: Membership is read for the active subject in this organization.
+      - ref: backend/app/services/access.py:238
+        shows: The scope decision uses the agent's owner and visibility.
+      - ref: backend/app/services/access.py:242
+        shows: A resource grant cannot exceed an API key's permissions.
+      - ref: backend/app/services/access.py:245
+        shows: A grant on this resource can authorize the action.
+      - ref: backend/app/services/authz/policies.py:59
+        shows: The key ceiling applies before administrator access.
+      - ref: backend/app/services/authz/policies.py:61
+        shows: The administrator bypass can widen the scope.
+    disagreements:
+      - by: agent:other-verifier
+        field: kind
+        note: >-
+          Use composite. The missing starter requires role permissions at
+          backend/app/services/onboarding.py:438, while the installed starter
+          requires edit and publish access on that specific agent at
+          backend/app/services/onboarding.py:440.
+        resolved: true
+      - by: agent:other-verifier
+        field: monotonic
+        note: >-
+          Use false. The membership check at backend/app/services/onboarding.py:454
+          refuses anonymous callers at line 52 and anyone without an active
+          membership at lines 56–60, even an application administrator.
+        resolved: true
+      - by: agent:other-verifier
+        field: target_milestone
+        note: >-
+          Use M4. The starter is a shareable agent whose edit and publish
+          permissions are resolved on the row at backend/app/services/agent_registry.py:1669
+          and backend/app/services/agent_registry.py:1677.
+        resolved: true
   - id: R-329
     name: OnboardingService.state.can_configure_model
     location:
@@ -6362,7 +6412,7 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:137"
+      - ref: "backend/app/services/onboarding.py:138"
         shows: "The flag is models:manage at any scope."
       - ref: "backend/app/api/routes/v1/model_providers.py:132"
         shows: "Creating a model profile requires models:manage at the route."
@@ -6370,7 +6420,7 @@ entries:
     name: OnboardingService.shared_scope
     location:
       file: backend/app/services/onboarding.py
-      line: 286
+      line: 287
       symbol: OnboardingService.update_scope
       anchor: "async def update_scope("
     area: other
@@ -6396,26 +6446,26 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:219"
+      - ref: "backend/app/services/onboarding.py:220"
         shows: "_scope_context replaces the role and app admin flag with the re-read member and person."
-      - ref: "backend/app/services/onboarding.py:246"
+      - ref: "backend/app/services/onboarding.py:247"
         shows: "The organization scope applies only in a session with org:settings."
-      - ref: "backend/app/services/onboarding.py:296"
+      - ref: "backend/app/services/onboarding.py:297"
         shows: "A key, a publisher fallback or an inactive person is refused."
-      - ref: "backend/app/services/onboarding.py:313"
+      - ref: "backend/app/services/onboarding.py:314"
         shows: "Without org:settings the organization write raises AuthorizationError."
-      - ref: "backend/app/services/onboarding.py:339"
+      - ref: "backend/app/services/onboarding.py:340"
         shows: "After locking, authority is read again and a change is refused."
     disagreements:
       - by: agent:coordinator
         field: monotonic
-        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/onboarding.py:296."
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/onboarding.py:297."
         resolved: true
   - id: R-331
     name: OnboardingService.preview_member
     location:
       file: backend/app/services/onboarding.py
-      line: 411
+      line: 412
       symbol: OnboardingService.preview_member
       anchor: "async def preview_member(self, ctx: AuthContext, user_id: UUID) -> MemberStartRead:"
     area: other
@@ -6435,7 +6485,7 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:405"
+      - ref: "backend/app/services/onboarding.py:406"
         shows: "Without members:manage the call raises AuthorizationError."
       - ref: "backend/app/api/routes/v1/me_onboarding.py:41"
         shows: "The route takes Auth with no require(...)."
@@ -6617,7 +6667,7 @@ entries:
           precondition, not authority reducing access. An impersonating app admin acts
           as the target's context, so app admin never enters the decision. The filler
           recorded the same kind of session-only precondition as monotonic: true in
-          R-330 (backend/app/services/onboarding.py:296) and R-302.
+          R-330 (backend/app/services/onboarding.py:297) and R-302.
         resolved: true
   - id: R-218
     name: skill run evidence needs runs:view
@@ -7591,9 +7641,9 @@ entries:
     evidence:
       - ref: backend/app/services/agent_runner.py:5048
         shows: A web run without models:manage drops the request's model profile.
-      - ref: backend/app/services/onboarding.py:83
+      - ref: backend/app/services/onboarding.py:84
         shows: The onboarding state offers the member starter only to a caller without models:manage.
-      - ref: backend/app/services/onboarding.py:363
+      - ref: backend/app/services/onboarding.py:364
         shows: member_chat_model returns the central default only to a caller without models:manage.
   - id: R-238
     name: ShippedAgentService.may_connect_model (advisory)

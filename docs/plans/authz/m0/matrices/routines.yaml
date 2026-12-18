@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: d25f65b1c1
+  commit: 3fb64f0f3c
   scope: "Routines and triggers: fire as the creator, event-fired memory is read-only, a demoted or departed creator"
   prefix: RTN
 # Read README.md before adding a case.
