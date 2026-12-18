@@ -1166,11 +1166,12 @@ export function ChatInput({
   // Anywhere on the page, not onto the composer. The strip somebody had to hit
   // was a few centimetres tall, and missing it was not a no-op - the browser's
   // default for a dropped file is to open it, so the tab left the conversation.
-  // Nothing is accepted while the composer is disabled, and the overlay not
-  // appearing is what says so.
+  // Nothing is accepted while the composer is disabled or takes words alone,
+  // and the overlay not appearing is what says so.
   const { isDragging } = useFileDrop({
     onFiles: (files) => void uploadFiles(files),
-    disabled: disabled || confirmingMentions,
+    // Words alone go from here: a file taken would be dropped again at Send.
+    disabled: disabled || confirmingMentions || textOnly,
   });
 
   const removeFile = (fileId: string) => {

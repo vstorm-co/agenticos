@@ -57,6 +57,7 @@ import type {
   PersonalServiceGap,
   UnavailableSkill,
   ConversationCost,
+  ConversationMessagesResponse,
   Decision,
   Delegation,
   MessageReply,
@@ -2431,8 +2432,50 @@ export function useChat(options: UseChatOptions = {}) {
     [handleWebSocketMessage],
   );
 
+  /**
+   * After a dropped connection, settle the room messages it took but never
+   * echoed. The server keeps no record of a repeated client id, so each is
+   * looked up rather than sent again: saved, it settles as the echo would have;
+   * not saved, it goes back in the queue. A failed lookup waits for the next
+   * reconnect.
+   */
+  const settleUnechoedRoomPosts = useCallback(async () => {
+    const conversation = conversationApi.getState().currentConversationId;
+    const unechoed = [...roomPendingRef.current.values()];
+    if (!conversation || unechoed.length === 0) return;
+    let page: ConversationMessagesResponse;
+    try {
+      page = await apiClient.get<ConversationMessagesResponse>(
+        `/conversations/${encodeURIComponent(conversation)}/messages?latest=true&limit=100`,
+      );
+    } catch {
+      return;
+    }
+    const saved = new Map(page.items.map((message) => [message.client_message_id, message.id]));
+    const lost: QueuedMessage[] = [];
+    for (const entry of unechoed) {
+      // Its echo came in while the lookup was out.
+      if (roomPendingRef.current.get(entry.id) !== entry) continue;
+      roomPendingRef.current.delete(entry.id);
+      const savedId = saved.get(entry.id);
+      if (savedId === undefined) {
+        chatApi.getState().removeMessage(entry.id);
+        lost.push(entry);
+        continue;
+      }
+      updateMessage(entry.id, (message) => ({
+        ...message,
+        id: savedId,
+        isTemporaryId: false,
+        renderKey: message.renderKey ?? message.id,
+      }));
+    }
+    if (lost.length > 0) setQueue([...lost, ...messageQueueRef.current]);
+  }, [chatApi, conversationApi, setQueue, updateMessage]);
+
   const { isConnected, connect, disconnect, reopen, sendMessage } = useWebSocket({
     url: wsUrl,
+    onOpen: () => void settleUnechoedRoomPosts(),
     protocols: wsProtocols,
     onMessage: handleWebSocketMessage,
     onMessageBatch: handleWebSocketBatch,
@@ -2492,6 +2535,26 @@ export function useChat(options: UseChatOptions = {}) {
     (content: string, mentions?: Mentionable[], thread?: RoomThread): string => {
       const id = clientId();
       const replyTo = thread?.root ?? chatApi.getState().replyTo;
+      const delivered = sendMessage({
+        type: "room_message",
+        conversation_id: conversationId,
+        message: content,
+        client_message_id: id,
+        ...(replyTo ? { reply_to: replyTo.messageId } : {}),
+        // A room is reached by joining it: naming somebody never shares it.
+        ...(mentions?.length
+          ? { mentions: mentions.map((mention) => ({ kind: mention.kind, id: mention.id })) }
+          : {}),
+      });
+      // A socket already closing takes nothing: the message goes back to the
+      // head of the queue, which sends it once the connection is back.
+      if (!delivered) {
+        setQueue([
+          { id, content, mentions, ...(thread ? { thread } : {}) },
+          ...messageQueueRef.current,
+        ]);
+        return id;
+      }
       chatApi.getState().setReplyTo(null);
       const author = useAuthStore.getState().user;
       addMessage({
@@ -2514,20 +2577,9 @@ export function useChat(options: UseChatOptions = {}) {
         mentions,
       });
       roomPendingRef.current.set(id, { id, content, mentions, thread });
-      sendMessage({
-        type: "room_message",
-        conversation_id: conversationId,
-        message: content,
-        client_message_id: id,
-        ...(replyTo ? { reply_to: replyTo.messageId } : {}),
-        // A room is reached by joining it: naming somebody never shares it.
-        ...(mentions?.length
-          ? { mentions: mentions.map((mention) => ({ kind: mention.kind, id: mention.id })) }
-          : {}),
-      });
       return id;
     },
-    [chatApi, addMessage, sendMessage, conversationId],
+    [chatApi, addMessage, sendMessage, conversationId, setQueue],
   );
 
   const doSend = useCallback(

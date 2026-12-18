@@ -192,6 +192,18 @@ describe("ChatInput that takes words alone (#3902)", () => {
     expect(screen.queryByText("notes.txt")).toBeNull();
   });
 
+  it("takes no file dropped on the page, where sending it would lose it", async () => {
+    render(<ChatInput onSend={vi.fn()} textOnly />);
+    const file = new File(["a"], "notes.txt", { type: "text/plain" });
+    const drop = new Event("drop", { bubbles: true, cancelable: true });
+    Object.defineProperty(drop, "dataTransfer", { value: { types: ["Files"], files: [file] } });
+
+    await act(async () => void window.dispatchEvent(drop));
+
+    expect(state.upload).not.toHaveBeenCalled();
+    expect(screen.queryByText("notes.txt")).toBeNull();
+  });
+
   const legal = [{ kind: "participant" as const, id: "a-legal", name: "Legal", slug: "legal" }];
 
   it("starts an @ after what is typed from its button, with the menu open", async () => {

@@ -62,6 +62,7 @@ const { sent, socket, connect, disconnect, reopen } = vi.hoisted(() => ({
     onMessage: null as ((event: MessageEvent) => void) | null,
     onMessageBatch: null as ((events: readonly MessageEvent[]) => void) | null,
     onClose: null as (() => void) | null,
+    onOpen: null as (() => void) | null,
     url: "",
     protocols: undefined as string[] | undefined,
     // The getter itself, kept so a test can ask what the *next* handshake would
@@ -114,10 +115,12 @@ vi.mock("./use-websocket", () => ({
     onMessage?: (event: MessageEvent) => void;
     onMessageBatch?: (events: readonly MessageEvent[]) => void;
     onClose?: () => void;
+    onOpen?: () => void;
   }) => {
     socket.onMessage = options.onMessage ?? null;
     socket.onMessageBatch = options.onMessageBatch ?? null;
     socket.onClose = options.onClose ?? null;
+    socket.onOpen = options.onOpen ?? null;
     socket.url = options.url;
     // Called, because the real hook calls it when it opens a socket rather than
     // holding the value: that is what keeps a refreshed token from recycling a
@@ -9313,6 +9316,13 @@ describe("useChat - people writing in a room (#3902)", () => {
     };
   }
 
+  /** What the room's latest page holds when it is asked after a reconnect. */
+  function transcript(items: Record<string, unknown>[]): void {
+    get.mockImplementation((url: string) =>
+      Promise.resolve(url.includes("/messages") ? { items, total: items.length, cost: null } : []),
+    );
+  }
+
   /** The room frames this tab sent; opening the chat sends others of its own. */
   const roomFrames = () =>
     sent.mock.calls
@@ -9628,6 +9638,105 @@ describe("useChat - people writing in a room (#3902)", () => {
         vi.useRealTimers();
       }
     });
+  });
+
+  it("puts a message the closing socket did not take back at the head of the queue", async () => {
+    vi.useFakeTimers();
+    try {
+      const { result, rerender } = room();
+      sent.mockReturnValueOnce(false);
+
+      act(() => result.current.sendMessage("Anyone?"));
+
+      // Nothing was sent, so nothing is drawn as sent and nothing waits for an echo.
+      expect(useChatStore.getState().messages).toEqual([]);
+      expect(result.current.queuedMessages).toEqual([
+        expect.objectContaining({ content: "Anyone?" }),
+      ]);
+      expect(result.current.queuedMessages[0]!.refused).toBeUndefined();
+
+      rerender();
+      await act(async () => vi.advanceTimersByTimeAsync(200));
+
+      expect(roomFrames().at(-1)!).toMatchObject({ message: "Anyone?" });
+      expect(result.current.queuedMessages).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("settles a message the room saved before the connection dropped, once back", async () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+    const clientMessageId = roomFrames()[0]!.client_message_id;
+    transcript([saved({ id: "m-7", client_message_id: clientMessageId })]);
+
+    act(() => socket.onClose?.());
+    await act(async () => socket.onOpen?.());
+
+    expect(get).toHaveBeenCalledWith("/conversations/r-1/messages?latest=true&limit=100");
+    expect(useChatStore.getState().messages).toEqual([
+      expect.objectContaining({ id: "m-7", isTemporaryId: false, content: "Friday?" }),
+    ]);
+    expect(result.current.queuedMessages).toEqual([]);
+  });
+
+  it("queues again a message the room never saved, once back", async () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+    transcript([saved({ id: "m-1" })]);
+
+    act(() => socket.onClose?.());
+    await act(async () => socket.onOpen?.());
+
+    expect(useChatStore.getState().messages).toEqual([]);
+    expect(result.current.queuedMessages).toEqual([
+      expect.objectContaining({ content: "Friday?" }),
+    ]);
+  });
+
+  it("keeps waiting for a message when the lookup after a reconnect fails", async () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+    get.mockRejectedValue(new Error("offline"));
+
+    await act(async () => socket.onOpen?.());
+
+    expect(useChatStore.getState().messages).toEqual([
+      expect.objectContaining({ content: "Friday?", isTemporaryId: true }),
+    ]);
+    expect(result.current.queuedMessages).toEqual([]);
+  });
+
+  it("leaves a message alone whose echo arrives while the lookup is out", async () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+    const clientMessageId = roomFrames()[0]!.client_message_id;
+    let answer: (page: unknown) => void = () => undefined;
+    get.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+
+    act(() => void socket.onOpen?.());
+    receive("room_message", {
+      conversation_id: "r-1",
+      message: saved({
+        id: "m-7",
+        client_message_id: clientMessageId,
+        sender: { ...anna, user_id: "u-1" },
+      }),
+    });
+    await act(async () => answer({ items: [], total: 0, cost: null }));
+
+    expect(useChatStore.getState().messages).toEqual([
+      expect.objectContaining({ id: "m-7", isTemporaryId: false }),
+    ]);
+    expect(result.current.queuedMessages).toEqual([]);
+  });
+
+  it("asks nothing on a reconnect when every message was answered", async () => {
+    room();
+    await act(async () => socket.onOpen?.());
+
+    expect(get).not.toHaveBeenCalledWith(expect.stringContaining("/messages"));
   });
 
   it("holds a message written offline and sends it to the room once back", async () => {

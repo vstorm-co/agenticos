@@ -2401,6 +2401,47 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(sentFrames.some((frame) => frame.type === undefined && "agent_id" in frame)).toBe(false);
   });
 
+  it("lets a room's members keep writing while an agent's call waits for approval", async () => {
+    // The call waits for whoever asked; people talking to each other wait for nobody.
+    const user = userEvent.setup();
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    const read = get.getMockImplementation()!;
+    get.mockImplementation((url: string) =>
+      url === "/runs/room-run/parked"
+        ? Promise.resolve([
+            {
+              id: "approval",
+              tool_call_id: "send",
+              tool_name: "send_email",
+              args: {},
+              may_decide: false,
+            },
+          ])
+        : read(url),
+    );
+    mount();
+    const editor = await screen.findByRole("textbox", undefined, SETTLE);
+    await waitFor(() => expect(editor).not.toHaveAttribute("aria-disabled", "true"), SETTLE);
+
+    act(() =>
+      useChatStore.getState().addMessage({
+        id: "asked",
+        role: "assistant",
+        content: "",
+        timestamp: new Date(),
+        runId: "room-run",
+        toolCalls: [{ id: "send", name: "send_email", args: {}, status: "awaiting_approval" }],
+      }),
+    );
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/runs/room-run/parked"), SETTLE);
+
+    await user.type(editor, "Who asked for that?{Enter}");
+    expect(editor).not.toHaveAttribute("aria-disabled", "true");
+    expect(socket.send).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "room_message", message: "Who asked for that?" }),
+    );
+  });
+
   it("asks an agent named with @ in a room, the picker's own among them", async () => {
     const user = userEvent.setup();
     openShared({ user_id: null, kind: "room", is_archived: false });
@@ -2499,6 +2540,39 @@ describe("the chat container - a conversation shared with the reader", () => {
     );
     expect(socket.send.mock.lastCall?.[0]).not.toHaveProperty("reply_to");
     expect(thread).toBeVisible();
+  });
+
+  it("opens the thread a linked reply is in, so a mention's notice lands on it", async () => {
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    const anna = { user_id: "u-anna", name: "Anna", has_avatar: false, avatar_color: null };
+    useConversationStore.getState().setCurrentMessages([
+      {
+        id: "m-2",
+        conversation_id: "c-theirs",
+        role: "user",
+        content: "Shipping Friday?",
+        created_at: "2026-11-06T10:05:00Z",
+        sender: anna,
+      },
+      {
+        id: "m-3",
+        conversation_id: "c-theirs",
+        role: "user",
+        content: "Friday works.",
+        created_at: "2026-11-06T10:06:00Z",
+        sender: anna,
+        reply_to: { message_id: "m-2", role: "user", excerpt: "Shipping Friday?", sender: anna },
+      },
+    ] as never);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <ChatContainer requestedConversationId="c-theirs" requestedMessageId="m-3" />
+      </QueryClientProvider>,
+    );
+
+    const thread = await screen.findByRole("complementary", { name: "Thread" }, SETTLE);
+    expect(within(thread).getByText("Friday works.")).toBeVisible();
   });
 
   it("leaves a failed run's outcome in the room, not under the message heading its thread", async () => {

@@ -1072,6 +1072,7 @@ export function ChatContainer({
                 : undefined
         }
         inRoom={inRoom}
+        linkedMessageId={linkedMessageId}
         onRetryAccess={access.retry}
         sendMessage={send}
         // A room's message needs no agent: one sent without one is for its people.
@@ -1229,6 +1230,8 @@ interface ChatUIProps {
   accessState?: "checking" | "error" | "routine";
   /** A room: people write to each other, so nothing about an agent is offered (#3902). */
   inRoom?: boolean;
+  /** The message a link names (`?message=`); in a room, a reply opens its thread. */
+  linkedMessageId?: string | null;
   onRetryAccess: () => void;
   missingRecipient: boolean;
   sendMessage: (
@@ -1349,6 +1352,7 @@ function ChatUIContent({
   readOnly,
   accessState,
   inRoom = false,
+  linkedMessageId = null,
   onRetryAccess,
   missingRecipient,
   sendMessage,
@@ -1531,6 +1535,18 @@ function ChatUIContent({
     };
   }, [inRoom, messages, conversationId, presentIds, roomApproval]);
   const shownMessages = useMemo(() => (inRoom ? roomLine(messages) : messages), [inRoom, messages]);
+  // A link to a reply - a mention's notice - names a message read in its
+  // thread, which has to be open before the link can go to it.
+  const linkedRoot = inRoom
+    ? messages.find((message) => message.id === linkedMessageId)?.replyTo?.messageId
+    : undefined;
+  const [linkedOpened, setLinkedOpened] = useState<string | undefined>(undefined);
+  if (linkedRoot !== undefined && linkedRoot !== linkedOpened) {
+    // Once per link, during render as React adjusts state to a new prop:
+    // closing the thread afterwards keeps it closed.
+    setLinkedOpened(linkedRoot);
+    setOpenThread({ conversationId, rootId: linkedRoot });
+  }
   const threadRoot =
     inRoom && openThread?.conversationId === conversationId
       ? messages.find((message) => message.id === openThread.rootId)
@@ -2354,7 +2370,9 @@ function ChatUIContent({
                                   (!isConnected && !keepsOutbox) ||
                                   readOnly ||
                                   onCall ||
-                                  !!pendingApproval
+                                  // A room's call waits for whoever asked; the
+                                  // rest of the room keeps talking meanwhile.
+                                  (!!pendingApproval && !inRoom)
                                 }
                                 isProcessing={isProcessing}
                                 canStop={
