@@ -74,8 +74,9 @@ def _described(card: AgentCard) -> str:
 
 
 def _may_change(ctx: AuthContext, agent: ExternalAgent) -> bool:
-    return agent.created_by_user_id == ctx.subject_id or (
-        PrincipalService.scope_for(ctx, Perm.AGENTS_EDIT) is Scope.ALL
+    scope = PrincipalService.scope_for(ctx, Perm.AGENTS_EDIT)
+    return scope is Scope.ALL or (
+        scope is not Scope.NONE and agent.created_by_user_id == ctx.subject_id
     )
 
 
@@ -153,7 +154,7 @@ class ExternalAgentService:
             target_id=str(agent.id),
             details={"endpoint_host": _host(card.url)},
         )
-        return read(agent, can_manage=True)
+        return read(agent, can_manage=_may_change(ctx, agent))
 
     async def refresh(self, ctx: AuthContext, agent_id: UUID) -> ExternalAgentRead:
         """Read the card again - a remote agent changes on its own side.
@@ -207,7 +208,7 @@ class ExternalAgentService:
                 target_id=str(agent_id),
                 details={"from_host": moved_from, "endpoint_host": _host(card.url)},
             )
-        return read(updated, can_manage=True)
+        return read(updated, can_manage=_may_change(ctx, updated))
 
     async def delete(self, ctx: AuthContext, agent_id: UUID) -> None:
         """Remove a registration. An agent still delegating to it is refused at its next run."""
@@ -238,13 +239,13 @@ class ExternalAgentService:
 
         Raises:
             NotFoundError: If the organization has no such registration.
-            AuthorizationError: If it is somebody else's and the caller edits only
-                their own agents.
+            AuthorizationError: If the caller lacks agent edit access or only
+                edits their own registrations and this one belongs to another member.
         """
         agent = await self._get(ctx, agent_id)
         if not _may_change(ctx, agent):
             raise AuthorizationError(
-                message="Only whoever registered this remote agent, or an admin, may change it",
+                message="You cannot edit this remote agent registration",
                 details={"external_agent_id": str(agent_id)},
             )
         return agent
