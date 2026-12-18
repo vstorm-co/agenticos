@@ -1078,6 +1078,12 @@ def build_model(credential: ResolvedCredential, model: str, session: str | None 
 
         region = _StavRegionModel(model_client, credential.region or STAV_DEFAULT_REGION)
         model_client = StavCostModel(region, credential.exchange_rates)
+    if credential.provider == "openrouter" and not is_decision_api(
+        credential.provider, credential.api
+    ):
+        from app.agents.openrouter_cost import OpenRouterCostModel
+
+        model_client = OpenRouterCostModel(model_client)
     if credential.custom_pricing is not None:
         from app.agents.profile_pricing import ProfilePricingModel
 

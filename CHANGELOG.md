@@ -67,6 +67,14 @@ Two things are versioned separately from this file and worth knowing about:
 - Workflow editors and authorized starters can cancel active runs from history
   or the editor. Cancelled run details show step attempts still awaiting a
   result and warn that already-started sandbox work may continue.
+- A run on OpenRouter is charged the cost OpenRouter reports for each request
+  instead of a price from the bundled snapshot. With your own provider key
+  (BYOK), that is OpenRouter's fee plus the upstream inference cost. A model the
+  snapshot does not list is now priced rather than left partial. A request
+  without a reported cost, a profile's custom token prices and decision profiles
+  are priced as before. See
+  [the cost a run is charged](docs/governance.md#a-cost-that-could-not-be-measured-says-so).
+  (#4207)
 
 ### Fixed
 

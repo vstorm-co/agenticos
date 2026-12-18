@@ -34,6 +34,7 @@ from app.agents.model_resolver import (
     get_provider,
     lacks_key,
 )
+from app.agents.openrouter_cost import OpenRouterCostModel
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
@@ -579,7 +580,9 @@ class TestProviderCatalog:
         credential = ResolvedCredential(
             provider="openrouter", secret=ApiKeySecret(api_key="sk-or-test")
         )
-        model = build_model(credential, "anthropic/claude-opus-4.1")
+        built = build_model(credential, "anthropic/claude-opus-4.1")
+        assert isinstance(built, OpenRouterCostModel)
+        model = built.wrapped
 
         assert isinstance(model, OpenRouterModel)
         assert model.profile.get("openrouter_supports_cache_control") is True
@@ -591,7 +594,9 @@ class TestProviderCatalog:
             secret=ApiKeySecret(api_key="sk-or-test"),
             base_url="https://eu.openrouter.ai/api/v1",
         )
-        model = build_model(credential, "anthropic/claude-opus-4.1")
+        built = build_model(credential, "anthropic/claude-opus-4.1")
+        assert isinstance(built, OpenRouterCostModel)
+        model = built.wrapped
         assert isinstance(model, OpenRouterModel)
         assert str(model.client.base_url) == "https://eu.openrouter.ai/api/v1/"
         assert model.profile.get("openrouter_supports_cache_control") is True
