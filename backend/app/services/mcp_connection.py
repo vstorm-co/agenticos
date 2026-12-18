@@ -90,7 +90,7 @@ from app.core.exceptions import (
 from app.core.field_errors import refused_field
 from app.core.mail_credential import ImapCredential
 from app.core.odoo_credential import OdooCredential
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext, Perm, Scope
 from app.core.sanitize import UrlRefusedError
 from app.core.secret_kinds import (
     GithubAppSecret,
@@ -3813,8 +3813,13 @@ class McpConnectionService:
     ) -> McpFieldTemplateRead | None:
         """Publish public field metadata or withdraw it. An edit always retires the old grant."""
         key = f"org-{slug}-{ctx.organization_id.hex}"
-        if not PrincipalService.holds(ctx, Perm.MCP_MANAGE):
-            raise AuthorizationError(message="Only MCP managers can publish templates", details={})
+        # A template belongs to the organization. Editing one retires all of its
+        # grants, including those for connections owned by other members.
+        if PrincipalService.scope_for(ctx, Perm.MCP_MANAGE) < Scope.SHARED:
+            raise AuthorizationError(
+                message="Managing server templates requires organization-wide MCP access",
+                details={"permission": Perm.MCP_MANAGE.value, "minimum_scope": Scope.SHARED.value},
+            )
         if template_owner(key) != ctx.organization_id:
             raise refused_field("slug", "Use up to 26 lowercase letters, digits and hyphens")
         response = None

@@ -3497,6 +3497,35 @@ class TestOAuthSweep:
 
 
 class TestMcpConnectionService:
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_templates_require_access_to_organization_visible_connections(
+        self, service: McpConnectionService, field_server, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from app.repositories import organization_repo
+        from app.schemas.mcp_connection import McpFieldTemplate
+
+        org = uuid4()
+        lock = AsyncMock(return_value=None)
+        monkeypatch.setattr(organization_repo, "lock_mcp_field_templates", lock)
+        data = McpFieldTemplate(
+            name="Helpdesk", url=field_server.url, personal_fields=field_server.personal_fields
+        )
+        restricted = AuthContext(
+            user_id=uuid4(),
+            organization_id=org,
+            role=CUSTOM_ROLE,
+            role_perms=((Perm.MCP_MANAGE, Scope.OWN),),
+        )
+        for definition, revision in ((data, None), (data, "current"), (None, "current")):
+            with pytest.raises(AuthorizationError, match="organization-wide MCP access"):
+                await service.publish_template(restricted, "help", definition, revision)
+        lock.assert_not_awaited()
+        builder = AuthContext(user_id=uuid4(), organization_id=org, role=OrgRoleName.BUILDER)
+        with pytest.raises(NotFoundError, match="Organization not found"):
+            await service.publish_template(builder, "help", None, "current")
+        lock.assert_awaited_once_with(service.db, org)
+
     @pytest.mark.anyio
     async def test_publish_personal_server_bind_and_revoke(
         self, service, repo, field_server, monkeypatch

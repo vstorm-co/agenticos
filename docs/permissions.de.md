@@ -1,5 +1,5 @@
 ---
-source_sha: "763ed5aa7b06"
+source_sha: "32b0570fe3ba"
 ---
 
 # Berechtigungen { #permissions }
@@ -217,6 +217,8 @@ für die es eine ausdrückliche Freigabe hat. Dieser Scope gilt für die Liste,
 die Einstellungen und den Export der Verbindungen. Ein Workflow oder Trigger
 kann weiterhin einen organisationsweit verfügbaren Server einbinden. Daraus
 entsteht kein Recht, den Server neu zu konfigurieren.
+
+Wer eine Vorlage für persönliche Server erstellt, ändert oder zurückzieht, ändert die Galerie der gesamten Organisation. Dazu ist `mcp:manage` mit mindestens dem Scope `SHARED` erforderlich. Eine Freigabe für eine einzelne Verbindung gilt nicht für deren Vorlage.
 
 ### Scope { #scope }
 

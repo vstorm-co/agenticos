@@ -194,6 +194,8 @@ and exports all apply that scope. A workflow or trigger can still bind a
 server available to the whole organization. Binding it gives no right to
 reconfigure it.
 
+Creating, editing or withdrawing a personal server template changes the gallery for the whole organization. These actions require at least `SHARED` scope on `mcp:manage`. A grant on an individual connection does not extend to its template.
+
 ### Scope
 
 Ordered `NONE < OWN < SHARED < TEAM < ALL`.

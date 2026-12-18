@@ -1,5 +1,5 @@
 ---
-source_sha: "763ed5aa7b06"
+source_sha: "32b0570fe3ba"
 ---
 
 # Permisos { #permissions }
@@ -214,6 +214,8 @@ para las que tiene una concesión explícita. Este alcance se aplica a la lista
 de conexiones, la configuración y las exportaciones. Un workflow o un disparador
 puede seguir usando un servidor disponible para toda la organización. Usarlo
 no da derecho a modificar su configuración.
+
+Crear, editar o retirar una plantilla de servidor personal modifica la galería de toda la organización. Estas acciones requieren `mcp:manage` con un alcance de al menos `SHARED`. Una concesión para una conexión individual no se extiende a su plantilla.
 
 ### Scope { #scope }
 

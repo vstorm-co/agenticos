@@ -41,6 +41,8 @@ import {
   type ToolPickerState,
 } from "@/components/mcp/mcp-server-list-types";
 import { useMcpServers } from "@/hooks";
+import { usePermissions } from "@/hooks/use-permissions";
+import { Perm } from "@/types/permissions";
 import { useCreatedToast } from "@/hooks/use-created-toast";
 import {
   MCP_PAGE_SIZE,
@@ -205,6 +207,11 @@ export function McpServerList({
   const createdToast = useCreatedToast();
   // The whole curated catalog, for the category filter alone - see below.
   const catalog = useMcpCatalog(allowMcpServers);
+  const { scopeOf } = usePermissions();
+  const canManageTemplates =
+    allowMcpServers &&
+    canManageOrganization &&
+    ["shared", "team", "all"].includes(scopeOf(Perm.mcpManage));
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [browsing, setBrowsing] = useState(false);
   const onboarding = presentation === "onboarding";
@@ -873,7 +880,7 @@ export function McpServerList({
                   </Select>
                 </div>
               </ListFilters>
-              {canManageOrganization && allowMcpServers && (
+              {canManageTemplates && (
                 <Button
                   size="sm"
                   variant="outline"
@@ -1090,7 +1097,7 @@ export function McpServerList({
         )}
       </ListCard>
 
-      {canManageOrganization && allowMcpServers && templatesOpen && (
+      {canManageTemplates && templatesOpen && (
         <McpTemplateDialog servers={catalog.servers} close={() => setTemplatesOpen(false)} />
       )}
       <ServerConnectionsDialog

@@ -1,5 +1,5 @@
 ---
-source_sha: "763ed5aa7b06"
+source_sha: "32b0570fe3ba"
 ---
 
 # Uprawnienia { #permissions }
@@ -203,6 +203,8 @@ lub do których otrzymał dostęp przez jawny grant. Ten zakres obowiązuje na
 liście połączeń, w ustawieniach i przy eksporcie. Workflow lub wyzwalacz może
 nadal użyć serwera dostępnego dla całej organizacji. Samo użycie serwera nie
 daje prawa do zmiany jego konfiguracji.
+
+Utworzenie, edycja lub wycofanie szablonu serwera osobistego zmienia galerię całej organizacji. Te operacje wymagają uprawnienia `mcp:manage` z zakresem co najmniej `SHARED`. Grant na pojedyncze połączenie nie obejmuje jego szablonu.
 
 ### Scope { #scope }
 
