@@ -233,7 +233,7 @@ considered improvement from a hallucinated one.
 
 So a write becomes a **proposal**, and it appears above the list on the Skills page
 for anyone who may edit that skill. A proposal for a new skill appears for anyone
-holding `skills:edit`. Nobody else can list or open it:
+holding `skills:create`. Nobody else can list or open it:
 
 - **Review** opens the proposed instructions, their comparison with the current skill,
   and the reference files. **Apply update** saves the next version immediately.
