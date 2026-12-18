@@ -15,7 +15,6 @@ from app.core.exceptions import AuthorizationError, BadRequestError, ConflictErr
 from app.core.permissions import AuthContext, Perm
 from app.core.skill_files import decode_skill_file
 from app.db.models.resource_grant import Visibility
-from app.db.models.skill_version import SkillVersionSource
 from app.repositories import solution_installation as receipts
 from app.schemas.mcp_connection import OrgMcpConnectionCreate, OrgMcpConnectionUpdate
 from app.schemas.resource_bundle import (
@@ -91,7 +90,7 @@ from app.services.portability.tables import TableContent, create_table, export_r
 from app.services.portability.workflows import WorkflowContent
 from app.services.rag.parsed_snapshot import MAX_SNAPSHOT_CHUNKS
 from app.services.skill_versions import SkillVersionService
-from app.services.skills import SkillService
+from app.services.skills import SkillService, SkillUpload
 from app.services.workflow_registry import WorkflowRegistryService
 
 _READABLE = frozenset(
@@ -897,12 +896,15 @@ class PortabilityService:
                     content=content.content,
                     category=content.category,
                     manifest_metadata=content.manifest_metadata,
-                    source=None,
+                    initial_files=[
+                        SkillUpload(
+                            file.name,
+                            decode_skill_file(file.content, file.encoding),
+                            file.description,
+                        )
+                        for file in content.files
+                    ],
                 )
-                if content.files:
-                    await self._write_skill_content(ctx, row.id, content)
-                else:
-                    await service.versions.record_main(ctx, row, source=SkillVersionSource.CREATED)
                 return row.id
             if kind == BundleResourceKind.MODEL_PROFILE:
                 content = ModelContent.model_validate(definition)

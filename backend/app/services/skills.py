@@ -202,6 +202,15 @@ class _Arranged:
     bindings: SkillBindings | None
 
 
+@dataclass(frozen=True, slots=True)
+class SkillUpload:
+    """One file to validate and write, optionally with its imported description."""
+
+    name: str
+    raw: bytes
+    description: str | None = None
+
+
 def _clean_resource_path(raw: str) -> str:
     """A resource name from an uploaded path, or a refusal.
 
@@ -917,13 +926,15 @@ class SkillService:
         library_fingerprint: str | None = None,
         group_ids: list[UUID] | None = None,
         user_ids: list[UUID] | None = None,
+        initial_files: Sequence[SkillUpload] = (),
         source: SkillVersionSource | None = SkillVersionSource.CREATED,
         proposal_id: UUID | None = None,
     ) -> Skill:
         """Create a skill and its main v1.
 
-        `source` is what v1 records; `None` leaves v1 to a caller that adds files
-        first, so the skill's first version already carries them.
+        Initial files belong to the creation decision. A creator need not have
+        permission to edit an existing skill. Only library installation defers
+        the first snapshot to copy its own bundled files.
 
         Raises:
             BadRequestError: If the name is not one a model can load the skill
@@ -978,7 +989,12 @@ class SkillService:
                 group_ids=group_ids or [],
                 user_ids=user_ids or [],
             )
-        if source is not None:
+        if initial_files:
+            assert source is not None, "A skill with initial files needs a version source"
+            await self._write_resources(
+                ctx, skill, initial_files, source=source, proposal_id=proposal_id
+            )
+        elif source is not None:
             await self.versions.record_main(ctx, skill, source=source, proposal_id=proposal_id)
         return skill
 
@@ -1613,18 +1629,41 @@ class SkillService:
         """
         skill = await self.get(ctx, skill_id, perm=Perm.SKILLS_EDIT)
 
+        return await self._write_resources(
+            ctx,
+            skill,
+            [SkillUpload(name, raw) for name, raw in files],
+            source=source,
+            proposal_id=proposal_id,
+        )
+
+    async def _write_resources(
+        self,
+        ctx: AuthContext,
+        skill: Skill,
+        files: Sequence[SkillUpload],
+        *,
+        source: SkillVersionSource,
+        proposal_id: UUID | None,
+    ) -> list[SkillResource]:
+        """Write files on a newly created skill or one already checked for edit access."""
         if (
             len(files) > MAX_SKILL_PACKAGE_FILES
-            or sum(len(raw) for _, raw in files) > MAX_SKILL_PACKAGE_BYTES
+            or sum(len(file.raw) for file in files) > MAX_SKILL_PACKAGE_BYTES
         ):
             raise BadRequestError(message="Skill files exceed the package count or byte limit")
         prepared = [
-            (_clean_resource_path(name), _encode_resource(name, raw)) for name, raw in files
+            (
+                _clean_resource_path(file.name),
+                _encode_resource(file.name, file.raw),
+                file.description,
+            )
+            for file in files
         ]
-        if len({name for name, _ in prepared}) != len(prepared):
+        if len({name for name, _, _ in prepared}) != len(prepared):
             raise BadRequestError(message="An upload cannot contain duplicate resource paths")
         written: list[SkillResource] = []
-        for name, encoded in prepared:
+        for name, encoded, description in prepared:
             existing = await skill_repo.get_resource_by_name(self.db, name, skill_id=skill.id)
             if existing is not None:
                 written.append(
@@ -1640,7 +1679,7 @@ class SkillService:
                     self.db,
                     skill_id=skill.id,
                     name=name,
-                    description=None,
+                    description=description,
                     content=encoded.content,
                     encoding=encoded.encoding,
                 )

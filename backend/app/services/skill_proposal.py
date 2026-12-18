@@ -54,7 +54,7 @@ from app.services.dataset import redact_credentials
 from app.services.notifications import NotificationService
 from app.services.skill_versions import SkillVersionService, manifest_of
 from app.services.skill_workspace import SkillChange
-from app.services.skills import SkillService
+from app.services.skills import SkillService, SkillUpload
 
 logger = logging.getLogger(__name__)
 
@@ -388,7 +388,8 @@ class SkillProposalService:
                 name=proposal.name,
                 description=proposal.description,
                 content=proposal.content,
-                source=None if files else source,
+                initial_files=[SkillUpload(name, raw) for name, raw in files],
+                source=source,
                 proposal_id=proposal.id,
             )
         else:
@@ -399,12 +400,14 @@ class SkillProposalService:
                 source=None if files or removed else source,
                 proposal_id=proposal.id,
             )
-        if files and fork is None:
-            await self.skills.put_resources(
-                ctx, skill.id, files, source=source, proposal_id=proposal.id
-            )
-        elif removed:
-            await self.skills.record_files(ctx, skill.id, source=source, proposal_id=proposal.id)
+            if files:
+                await self.skills.put_resources(
+                    ctx, skill.id, files, source=source, proposal_id=proposal.id
+                )
+            elif removed:
+                await self.skills.record_files(
+                    ctx, skill.id, source=source, proposal_id=proposal.id
+                )
 
         reaches = (
             await proposal_reach.reach(
