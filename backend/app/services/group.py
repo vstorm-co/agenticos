@@ -52,7 +52,7 @@ from app.services.access import (
     accessible_ids,
 )
 from app.services.authz import PrincipalService
-from app.services.custom_role import choice_of, may_assign
+from app.services.custom_role import choice_of, ctx_role_perms, may_assign
 from app.services.monetary import MonetaryService
 
 
@@ -244,18 +244,25 @@ class GroupService:
                 mapping cascades with the group, and deleting it demotes
                 everybody it placed - which `DirectoryMappingService.delete` and
                 `DiscordRoleMappingService.delete` refuse this requester, so
-                deleting the group must not do it by the back door. A Discord
-                mapping that names a role also takes `roles:manage` in the
-                caller's effective permissions, as deleting it directly does,
-                so an API key scoped below that is refused too.
+                deleting the group must not do it by the back door. Removing a
+                role mapping requires role management. Discord mappings also
+                require channel management, including group-only mappings.
         """
         await self._require_manage(ctx)
         organization_id, requester_id = ctx.organization_id, ctx.subject_id
         # Locked before its mappings are read: they cascade with the group, and
         # one committed between this check and the delete would go unchecked.
         group = await self._group(organization_id, group_id, for_update=True)
-        held = PrincipalService.effective_permissions(ctx)
+        # A key must authorize the removal. The membership determines which
+        # mapped roles the caller outranks, just as on direct mapping deletion.
+        held = ctx_role_perms(ctx)
+        manages_roles = PrincipalService.holds(ctx, Perm.ROLES_MANAGE)
         for mapping in await directory_mapping_repo.list_for_group(self.db, group_id=group.id):
+            if not manages_roles:
+                raise AuthorizationError(
+                    message="Removing a directory mapping requires role management permission",
+                    details={"group_id": str(group_id)},
+                )
             if not may_assign(held, choice_of(mapping.role, mapping.custom_role)):
                 raise AuthorizationError(
                     message=(
@@ -273,7 +280,7 @@ class GroupService:
                     details={"group_id": str(group_id)},
                 )
             if discord_mapping.role is not None and (
-                not PrincipalService.holds(ctx, Perm.ROLES_MANAGE)
+                not manages_roles
                 or not may_assign(
                     held, choice_of(discord_mapping.role, discord_mapping.custom_role)
                 )

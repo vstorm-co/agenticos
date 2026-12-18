@@ -7,6 +7,7 @@ anything is written, and the savepoint turning a lost race into a 409.
 """
 
 import uuid
+from dataclasses import replace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -16,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.exceptions import AlreadyExistsError, AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.directory_mapping import DirectoryGroupMapping
+from app.db.models.discord_role_mapping import DiscordRoleMapping
 from app.db.models.group import Group, GroupMember
 from app.db.models.resource_grant import ResourceGrant
 from app.schemas.directory import DirectoryLogin, DirectoryMappingCreate
@@ -382,6 +384,52 @@ async def test_directory_key_needs_both_scopes_and_a_lower_role(
         mappings.delete_mapping.assert_not_called()
 
 
+@pytest.mark.security
+@pytest.mark.parametrize("role", ["owner", "admin"])
+@pytest.mark.parametrize("offered", ["member", "builder", "operator"])
+@pytest.mark.parametrize("discord", [False, True])
+async def test_group_removal_compares_mapped_roles_to_membership_not_key_scopes(
+    role: str, offered: str, discord: bool
+) -> None:
+    scopes = {Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE}
+    if discord:
+        scopes.add(Perm.CHANNELS_MANAGE)
+    ctx = AuthContext(
+        user_id=CALLER,
+        organization_id=ORG,
+        role=role,
+        api_key_id=uuid.uuid4(),
+        key_scopes=frozenset(scopes),
+    )
+    group = Group(id=uuid.uuid4(), name="Finance", organization_id=ORG)
+    directory = [] if discord else [DirectoryGroupMapping(role=offered)]
+    channels = [DiscordRoleMapping(role=offered)] if discord else []
+    service = GroupService(_db())
+    with (
+        patch("app.services.group.group_repo.get", new=AsyncMock(return_value=group)),
+        patch(
+            "app.services.group.directory_mapping_repo.list_for_group",
+            new=AsyncMock(return_value=directory),
+        ),
+        patch(
+            "app.services.group.discord_role_mapping_repo.list_for_group",
+            new=AsyncMock(return_value=channels),
+        ),
+        patch("app.services.group.group_repo.delete_group", new=AsyncMock()) as delete,
+        patch("app.services.tasks.TaskService.purge_scope", new=AsyncMock()) as purge,
+        patch("app.services.group.record_audit", new=AsyncMock()),
+    ):
+        for missing in scopes:
+            with pytest.raises(AuthorizationError):
+                await service.delete(
+                    replace(ctx, key_scopes=frozenset(scopes - {missing})), group.id
+                )
+        delete.assert_not_awaited()
+        purge.assert_not_awaited()
+        await service.delete(ctx, group.id)
+        delete.assert_awaited_once_with(service.db, group)
+
+
 class TestDirectoryMappingRefusals:
     @pytest.mark.security
     async def test_reading_the_mappings_takes_members_manage(self):
@@ -510,7 +558,6 @@ async def test_a_former_lead_with_no_membership_cannot_manage_the_group() -> Non
 
 
 async def test_a_key_cannot_give_a_custom_role_through_a_directory_or_discord_mapping() -> None:
-    from dataclasses import replace
 
     from app.schemas.discord_role_mapping import DiscordRoleMappingCreate
     from app.services.custom_role import RoleChoice
@@ -555,7 +602,6 @@ async def test_a_key_cannot_give_a_custom_role_through_a_directory_or_discord_ma
 
 
 async def test_discord_refuses_a_missing_role_or_a_missing_role_manager() -> None:
-    from dataclasses import replace
 
     from app.core.exceptions import BadRequestError
     from app.schemas.discord_role_mapping import DiscordRoleMappingCreate
