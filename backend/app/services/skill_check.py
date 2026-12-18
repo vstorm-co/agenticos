@@ -2719,7 +2719,8 @@ class SkillCheckService:
         created = await ScoringService(self.db).judge_by_reference(ctx, created.id, None)
         if data.from_evidence:
             await self._add_evidence(ctx, skill, created.id, window_days=data.window_days)
-            return await self.datasets.read(ctx, created.id)
+            dataset = await self.datasets.get(ctx, created.id, perm=Perm.DATASETS_EDIT)
+            return await self.datasets.describe(ctx, dataset)
         return created
 
     async def _test_set_name(self, ctx: AuthContext, skill: Skill) -> str:

@@ -7,6 +7,7 @@ import { trackingProject } from "@/test-utils/project-tracking";
 import { ProjectTrackingOffer } from "./project-tracking-offer";
 const state = vi.hoisted(() => ({
   eligible: true,
+  editable: true,
   allowed: true,
   known: true,
   open: vi.fn(),
@@ -14,12 +15,21 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/locale-navigation", () => ({ usePathname: () => "/projects/launch" }));
 vi.mock("@/hooks/use-permissions", () => ({
-  usePermissions: () => ({ can: () => state.allowed, scopeOf: () => "all" }),
+  usePermissions: () => ({ can: () => state.allowed, scopeOf: () => "none" }),
 }));
 vi.mock("@/hooks/use-agents", () => ({
   useAgents: () => ({
     agents: state.eligible
-      ? [{ can_run: true, status: "published", current_version_id: "v", workflow_id: null }]
+      ? [
+          {
+            can_run: true,
+            can_edit: state.editable,
+            owner_user_id: "another",
+            status: "published",
+            current_version_id: "v",
+            workflow_id: null,
+          },
+        ]
       : [],
   }),
   useAgentCeiling: () => ({ known: state.known, ceiling: null }),
@@ -31,6 +41,7 @@ vi.mock("@/stores/onboarding-store", () => ({
 }));
 beforeEach(() => {
   state.eligible = true;
+  state.editable = true;
   state.allowed = true;
   state.known = true;
   state.open.mockReset();
@@ -61,3 +72,10 @@ it.each(["installed", "permissions", "base", "limit"])(
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   },
 );
+
+it("does not offer a runnable base agent after edit access is lost", () => {
+  state.editable = false;
+  const { container } = mount();
+  expect(container).toBeEmptyDOMElement();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});

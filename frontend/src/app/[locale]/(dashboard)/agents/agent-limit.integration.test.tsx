@@ -203,3 +203,12 @@ describe("New agent at the organization's agent limit", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "New agent" })).toBeEnabled());
   });
 });
+
+it.each([true, false])("separates Duplicate from editing the source, create=%s", async (create) => {
+  rig.can = (key) => (key === Perm.agentsCreate ? create : key !== Perm.agentsEdit || !create);
+  listing(NO_LIMIT, [{ ...AGENT, can_edit: !create, can_view_configuration: true }]);
+  render(<AgentsPage />, { wrapper });
+  await userEvent.click(await screen.findByRole("button", { name: "More actions for Support" }));
+  expect(Boolean(screen.queryByRole("menuitem", { name: /^Duplicate/ }))).toBe(create);
+  expect(Boolean(screen.queryByRole("menuitem", { name: /^Archive/ }))).toBe(!create);
+});

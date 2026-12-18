@@ -501,7 +501,7 @@ function AgentBuilderPage({ params }: PageProps) {
   const canPublish = agent?.can_publish === true && ownedByWorkflow === null;
   // Duplicating creates an agent, which only the role allows - a grant on this
   // one never does.
-  const canDuplicate = can(Perm.agentsCreate);
+  const canDuplicate = can(Perm.agentsCreate) && agent?.can_view_configuration === true;
   const duplicate = () =>
     clone.mutate(id, { onSuccess: (created) => router.push(ROUTES.AGENT_DETAIL(created.id)) });
   // Only the platform runs a system agent - nobody chats with it, gives it tools

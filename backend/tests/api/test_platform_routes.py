@@ -783,8 +783,8 @@ CALLS: tuple[Call, ...] = (
             "callback_url": "http://127.0.0.1:1455/auth/callback?code=c&state=s",
         },
     ),
-    Call("GET", "/secrets/kinds", Perm.SECRETS_VIEW),
-    Call("GET", "/secrets/purposes", Perm.SECRETS_VIEW),
+    Call("GET", "/secrets/kinds", Perm.SECRETS_VIEW, alternatives=(Perm.SECRETS_CREATE,)),
+    Call("GET", "/secrets/purposes", Perm.SECRETS_VIEW, alternatives=(Perm.SECRETS_CREATE,)),
     Call("GET", "/secrets", Perm.SECRETS_VIEW),
     Call("GET", "/secrets/references", Perm.SECRETS_VIEW),
     Call(
@@ -920,24 +920,10 @@ CALLS: tuple[Call, ...] = (
     # What an agent proposed changing about a skill. Reading one is reading a
     # candidate version of the organization's own instructions, so whoever may
     # read it is exactly whoever may accept it.
-    Call("GET", "/skill-changes", Perm.SKILLS_EDIT, alternatives=(Perm.SKILLS_CREATE,)),
-    Call(
-        "GET", "/skill-changes/{proposal_id}", Perm.SKILLS_EDIT, alternatives=(Perm.SKILLS_CREATE,)
-    ),
-    Call(
-        "POST",
-        "/skill-changes/{proposal_id}/apply",
-        Perm.SKILLS_EDIT,
-        alternatives=(Perm.SKILLS_CREATE,),
-        body={"revision": 1},
-    ),
-    Call(
-        "POST",
-        "/skill-changes/{proposal_id}/discard",
-        Perm.SKILLS_EDIT,
-        alternatives=(Perm.SKILLS_CREATE,),
-        body={"revision": 1},
-    ),
+    Call("GET", "/skill-changes", Perm.RUNS_VIEW),
+    Call("GET", "/skill-changes/{proposal_id}", Perm.RUNS_VIEW),
+    Call("POST", "/skill-changes/{proposal_id}/apply", Perm.RUNS_VIEW, body={"revision": 1}),
+    Call("POST", "/skill-changes/{proposal_id}/discard", Perm.RUNS_VIEW, body={"revision": 1}),
     Call("GET", "/context-changes", Perm.CONTEXT_EDIT),
     Call("GET", "/context-changes/{proposal_id}", Perm.CONTEXT_EDIT),
     Call("POST", "/context-changes/{proposal_id}/apply", Perm.CONTEXT_EDIT, body={"revision": 1}),
@@ -974,9 +960,8 @@ async def test_any_one_alternative_permission_suffices(
     for permission in allowed:
         async with as_role(only(permission)) as client:
             response = await _send(client, call)
-            if call.path == "/skill-changes":
-                # A reader without runs:view reaches the list but sees no proposal bodies.
-                assert response.status_code == 200 and response.json() == {"items": [], "total": 0}
+            if call.path in {"/secrets/kinds", "/secrets/purposes"}:
+                assert response.status_code == 200 and response.json()["items"]
             else:
                 # The service stand-in answers 404 once the permission check succeeds.
                 assert response.status_code == 404

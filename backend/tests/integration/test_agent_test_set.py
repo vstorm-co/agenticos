@@ -271,7 +271,6 @@ async def test_estimate_and_build_reuse_an_editable_set_without_create_permissio
         role_perms=(
             (Perm.AGENTS_VIEW, Scope.ALL),
             (Perm.AGENTS_CONFIGURATION, Scope.ALL),
-            (Perm.DATASETS_VIEW, Scope.OWN),
             (Perm.DATASETS_EDIT, Scope.OWN),
         ),
     )

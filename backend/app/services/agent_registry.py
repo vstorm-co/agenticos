@@ -2275,9 +2275,9 @@ class AgentRegistryService:
                 },
             )
         if template.avatar is not None:
-            agent = await self.set_avatar(
-                ctx, agent.id, file_data=template.avatar.read_bytes(), content_type="image/png"
-            )
+            image = template.avatar.read_bytes()
+            self._validate_avatar(image, "image/png")
+            agent = await self._write_avatar(agent, file_data=image, content_type="image/png")
         return TemplateInstallResult(
             agent_id=agent.id,
             slug=agent.slug,
@@ -5071,12 +5071,21 @@ class AgentRegistryService:
             BadRequestError: If the file is not an image this platform accepts,
                 or is over the size limit.
         """
+        mime = self._validate_avatar(file_data, content_type)
+        agent = await self.get(ctx, agent_id, perm=Perm.AGENTS_EDIT)
+        return await self._write_avatar(agent, file_data=file_data, content_type=mime)
+
+    @staticmethod
+    def _validate_avatar(file_data: bytes, content_type: str | None) -> str:
         if content_type not in IMAGE_MIME_TYPES:
             raise BadRequestError(message="Only JPEG, PNG, WebP, and GIF images are allowed")
         if len(file_data) > MAX_AVATAR_SIZE:
             raise BadRequestError(message="Avatar image too large. Maximum 2MB.")
 
-        agent = await self.get(ctx, agent_id, perm=Perm.AGENTS_EDIT)
+        return content_type
+
+    async def _write_avatar(self, agent: Agent, *, file_data: bytes, content_type: str) -> Agent:
+        """The caller created this agent or has checked edit access to it."""
         storage = get_file_storage()
         if agent.avatar_url:
             # A replaced picture is not worth failing an upload over, and the

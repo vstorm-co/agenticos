@@ -10,7 +10,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.deps import Auth, SkillProposalSvc, require_any
+from app.api.deps import Auth, SkillProposalSvc, require
 from app.core.permissions import Perm
 from app.schemas.resource_usage import ProposalDecision
 from app.schemas.skill_proposal import SkillProposalList, SkillProposalRead
@@ -21,7 +21,7 @@ router = APIRouter()
 @router.get(
     "",
     response_model=SkillProposalList,
-    dependencies=[Depends(require_any(Perm.SKILLS_EDIT, Perm.SKILLS_CREATE))],
+    dependencies=[Depends(require(Perm.RUNS_VIEW))],
 )
 async def list_proposals(
     service: SkillProposalSvc,
@@ -39,7 +39,7 @@ async def list_proposals(
 @router.get(
     "/{proposal_id}",
     response_model=SkillProposalRead,
-    dependencies=[Depends(require_any(Perm.SKILLS_EDIT, Perm.SKILLS_CREATE))],
+    dependencies=[Depends(require(Perm.RUNS_VIEW))],
 )
 async def read_proposal(proposal_id: UUID, service: SkillProposalSvc, ctx: Auth) -> Any:
     return await service.read(ctx, proposal_id)
@@ -48,7 +48,7 @@ async def read_proposal(proposal_id: UUID, service: SkillProposalSvc, ctx: Auth)
 @router.post(
     "/{proposal_id}/apply",
     response_model=SkillProposalRead,
-    dependencies=[Depends(require_any(Perm.SKILLS_EDIT, Perm.SKILLS_CREATE))],
+    dependencies=[Depends(require(Perm.RUNS_VIEW))],
 )
 async def apply_proposal(
     proposal_id: UUID, decision: ProposalDecision, service: SkillProposalSvc, ctx: Auth
@@ -64,7 +64,7 @@ async def apply_proposal(
 @router.post(
     "/{proposal_id}/discard",
     response_model=SkillProposalRead,
-    dependencies=[Depends(require_any(Perm.SKILLS_EDIT, Perm.SKILLS_CREATE))],
+    dependencies=[Depends(require(Perm.RUNS_VIEW))],
 )
 async def discard_proposal(
     proposal_id: UUID, decision: ProposalDecision, service: SkillProposalSvc, ctx: Auth

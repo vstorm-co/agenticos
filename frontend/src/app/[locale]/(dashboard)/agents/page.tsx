@@ -129,7 +129,6 @@ export default function AgentsPage() {
     tags,
   });
   const { can } = usePermissions();
-  const canEdit = can(Perm.agentsEdit);
   const canCreate = can(Perm.agentsCreate);
   const { ceiling, known: ceilingKnown } = useAgentCeiling({ enabled: canCreate });
   const atLimit = isAtAgentLimit(ceiling);
@@ -375,7 +374,7 @@ export default function AgentsPage() {
                 <AgentCard
                   key={agent.id}
                   agent={agent}
-                  canEdit={canEdit}
+                  canCreate={canCreate}
                   attention={attention.get(agent.id)}
                   busy={busyId === agent.id}
                   actions={{

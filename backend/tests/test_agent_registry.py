@@ -5739,13 +5739,13 @@ class TestAgentTemplates:
                 AgentRegistryService, "create", new=AsyncMock(return_value=created)
             ) as create,
             patch.object(
-                AgentRegistryService, "set_avatar", new=AsyncMock(return_value=created)
+                AgentRegistryService, "_write_avatar", new=AsyncMock(return_value=created)
             ) as set_avatar,
         ):
             await AgentRegistryService(_db()).install_template(_ctx(), "general/agenticos")
 
         assert create.await_args.args[1].starters == ["What can you do?"]
-        assert set_avatar.await_args.args[1] == created.id
+        assert set_avatar.await_args.args == (created,)
         assert set_avatar.await_args.kwargs == {
             "file_data": b"\x89PNG mark",
             "content_type": "image/png",

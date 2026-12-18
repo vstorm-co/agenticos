@@ -46,11 +46,6 @@ import { MarkdownContent } from "@/components/chat/markdown-content";
 import { SkillCheckDialog } from "./skill-check-dialog";
 import { useTranslations } from "next-intl";
 
-interface ProposedChangesProps {
-  /** The service filters proposals by creation rights or access to the target skill. */
-  canEdit: boolean;
-}
-
 /**
  * Skill changes an agent wrote, waiting for somebody to accept them.
  *
@@ -62,15 +57,12 @@ interface ProposedChangesProps {
  * instructions every agent bound to that skill follows on its next run, and that
  * decision cannot be made from a title.
  */
-export function ProposedChanges({ canEdit }: ProposedChangesProps) {
+export function ProposedChanges() {
   const canReadRuns = usePermissions().can(Perm.runsView);
   const t = useTranslations("skills");
-  const { changes, error, apply, discard, isDeciding } = useSkillChanges(
-    "pending",
-    canEdit && canReadRuns,
-  );
+  const { changes, error, apply, discard, isDeciding } = useSkillChanges("pending", canReadRuns);
 
-  if (!canEdit || !canReadRuns) return null;
+  if (!canReadRuns) return null;
   // An empty list and a failed request are the same pixels, so a failure is said
   // out loud even though nothing is rendered for an empty one.
   if (error !== null) return <p className="text-destructive text-sm">{error}</p>;

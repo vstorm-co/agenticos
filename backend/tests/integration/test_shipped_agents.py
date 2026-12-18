@@ -1,5 +1,6 @@
 """Platform upgrades refresh defaults, not the user's model or unpublished work."""
 
+from dataclasses import replace
 from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
@@ -7,7 +8,8 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec, BudgetSpec, CapabilityBindingSpec, SubagentRef
-from app.core.permissions import AuthContext
+from app.core.exceptions import NotFoundError
+from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
 from app.db.models.credential import ModelProfile
 from app.db.models.organization import Organization
@@ -798,3 +800,19 @@ async def test_automatic_refresh_preserves_existing_remote_environment_lifetimes
         if binding.id in {"browser_use", "computer_use"}:
             assert binding.config["session_lifetime"] == "conversation"
             assert binding.config["session_idle_seconds"] == 900
+
+
+@pytest.mark.security
+async def test_installing_the_shipped_avatar_needs_create_but_replacing_it_needs_edit(
+    db: AsyncSession,
+) -> None:
+    owner = await _owner(db)
+    creator = replace(owner, key_scopes=frozenset(p for p in Perm if p != Perm.AGENTS_EDIT))
+    registry = AgentRegistryService(db)
+    result = await registry.install_template(creator, STARTER)
+    installed = await registry.get(owner, result.agent_id)
+    assert installed.avatar_url
+    with pytest.raises(NotFoundError):
+        await registry.set_avatar(
+            creator, installed.id, file_data=b"replacement", content_type="image/png"
+        )

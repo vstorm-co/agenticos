@@ -404,7 +404,7 @@ class ScoringService:
                 target_id=str(dataset.id),
                 details={"name": dataset.name, "sections": changed},
             )
-        return await self.datasets.read(ctx, dataset_id)
+        return await self.datasets.describe(ctx, dataset)
 
     async def create_judge(
         self, ctx: AuthContext, dataset_id: UUID, data: JudgeCreate
@@ -467,7 +467,7 @@ class ScoringService:
             target_id=str(dataset.id),
             details={"name": dataset.name, "judge_agent_id": str(judge.id)},
         )
-        return await self.datasets.read(ctx, dataset_id)
+        return await self.datasets.describe(ctx, dataset)
 
     async def judge_template(self, ctx: AuthContext, dataset_id: UUID) -> JudgeTemplate:
         """The prompt a judge made for this dataset starts from. Needs `datasets:edit` on it.

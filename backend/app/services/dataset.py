@@ -433,7 +433,10 @@ class DatasetService:
         return names
 
     async def read(self, ctx: AuthContext, dataset_id: UUID) -> DatasetRead:
-        dataset = await self.get(ctx, dataset_id)
+        return await self.describe(ctx, await self.get(ctx, dataset_id))
+
+    async def describe(self, ctx: AuthContext, dataset: Dataset) -> DatasetRead:
+        """Serialize the row already authorized for this read or write."""
         can_edit = await self._can_edit(ctx, dataset)
         pending = (await self._pending(ctx, [dataset.id])).get(dataset.id, 0) if can_edit else 0
         stats = await self._stats(ctx, [dataset])
@@ -625,7 +628,7 @@ class DatasetService:
             target_id=str(dataset.id),
             details={"name": dataset.name},
         )
-        return await self.read(ctx, dataset.id)
+        return await self.describe(ctx, dataset)
 
     async def update(self, ctx: AuthContext, dataset_id: UUID, data: DatasetUpdate) -> DatasetRead:
         """Update dataset metadata and helper settings without changing its case version."""
@@ -709,7 +712,7 @@ class DatasetService:
             target_id=str(dataset.id),
             details={"name": updated.name, "fields": sorted(update_data)},
         )
-        return await self.read(ctx, updated.id)
+        return await self.describe(ctx, updated)
 
     async def delete(self, ctx: AuthContext, dataset_id: UUID) -> None:
         """Delete a dataset with every version and case it held.

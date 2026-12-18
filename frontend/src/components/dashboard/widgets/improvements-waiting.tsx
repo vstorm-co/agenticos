@@ -54,7 +54,7 @@ export function ImprovementsWaitingWidget({ title, hint, options }: DashboardWid
   const readsSkills = can(Perm.skillsView);
   const behind = useBehindMain({ enabled: readsSkills });
   const checks = useSkillChecksAwaiting();
-  const reviewsSkills = can(Perm.runsView) && (can(Perm.skillsEdit) || can(Perm.skillsCreate));
+  const reviewsSkills = can(Perm.runsView);
   const proposals = useSkillProposalsAwaiting({ enabled: reviewsSkills });
   const reads = { agents, skills, checks, proposals, behind };
   // Only the reads made count: one the reader may not make neither fails nor succeeds.

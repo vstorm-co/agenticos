@@ -351,12 +351,12 @@ describe("ImprovementsWaitingWidget", () => {
     skills.error = new Error("Unavailable");
     widget();
     expect(asked.enabled).toBe(false);
-    expect(proposals.enabled).toBe(false);
+    expect(proposals.enabled).toBe(true);
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(skills.refetch).toHaveBeenCalled();
     expect(checks.refetch).toHaveBeenCalled();
     expect(behind.refetch).not.toHaveBeenCalled();
-    expect(proposals.refetch).not.toHaveBeenCalled();
+    expect(proposals.refetch).toHaveBeenCalled();
   });
 
   it("lists the checks a person started among the sessions, and the proposed changes after, a checked one once", async () => {
@@ -420,6 +420,7 @@ describe("ImprovementsWaitingWidget", () => {
     state.error = new Error("Unavailable");
     skills.error = new Error("Unavailable");
     checks.error = new Error("Unavailable");
+    proposals.error = new Error("Unavailable");
     widget();
 
     expect(screen.queryByRole("alert")).toBeNull();

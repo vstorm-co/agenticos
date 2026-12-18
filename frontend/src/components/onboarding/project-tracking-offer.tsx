@@ -9,7 +9,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { usePathname } from "@/lib/locale-navigation";
 import { qk } from "@/lib/query-keys";
 import { useOnboardingStore } from "@/stores/onboarding-store";
-import { useAuthStore } from "@/stores/auth-store";
+import { canBaseTrackerOn } from "@/lib/project-tracking-eligibility";
 import { Perm } from "@/types/permissions";
 import type { Project } from "@/types/projects";
 import type { ProjectTracking } from "@/lib/project-tracking-api";
@@ -18,8 +18,7 @@ export function ProjectTrackingOffer() {
   const t = useTranslations("onboarding");
   const path = usePathname();
   const projectId = path.split("/")[2] ?? "";
-  const { can, scopeOf } = usePermissions();
-  const me = useAuthStore((state) => state.user?.id);
+  const { can } = usePermissions();
   const { agents } = useAgents();
   const { ceiling, known } = useAgentCeiling({ enabled: can(Perm.agentsCreate) });
   const { data: project } = useQuery<Project>({
@@ -32,20 +31,14 @@ export function ProjectTrackingOffer() {
   });
   const openFlow = useOnboardingStore((state) => state.openFlow);
   const dismiss = useOnboardingStore((state) => state.dismissOffer);
-  const eligible = agents.some(
-    (agent) =>
-      agent.can_run &&
-      agent.status === "published" &&
-      agent.current_version_id !== null &&
-      !agent.workflow_id &&
-      (scopeOf(Perm.agentsEdit) === "all" || agent.owner_user_id === me),
-  );
+  const eligible = agents.some(canBaseTrackerOn);
   if (
     !project?.can_use ||
     tracking !== null ||
     !eligible ||
     !known ||
     isAtAgentLimit(ceiling) ||
+    !can(Perm.agentsCreate) ||
     !can(Perm.agentsPublish) ||
     !can(Perm.tablesCreate) ||
     ["queued", "running"].includes(project.workspace_move?.status ?? "")

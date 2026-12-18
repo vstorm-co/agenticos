@@ -2205,3 +2205,39 @@ async def test_a_skills_test_set_keeps_every_question_held_out(db) -> None:
 
     assert refused.value.details["fields"][0]["field"] == "improvement_holdout_share"
     assert stored is not None and stored.improvement_partition == "holdout"
+
+
+@pytest.mark.security
+async def test_dataset_write_responses_do_not_require_or_grant_read_access(
+    db: AsyncSession, dataset_http: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner = await _owner(db)
+    prefix = f"{settings.API_V1_STR}/datasets"
+
+    def use_only(perm: Perm, scope: Scope) -> None:
+        caller = AuthContext(
+            user_id=owner.user_id,
+            organization_id=owner.organization_id,
+            role=CUSTOM_ROLE,
+            custom_role_id=uuid.uuid4(),
+            role_perms=((perm, scope),),
+        )
+        monkeypatch.setitem(app.dependency_overrides, deps.get_auth_context, lambda: caller)
+
+    use_only(Perm.DATASETS_CREATE, Scope.ALL)
+    created = await dataset_http.post(prefix, json={"name": "weekly", "visibility": "private"})
+    assert created.status_code == 201, created.text
+    dataset_id = uuid.UUID(created.json()["id"])
+    url = f"{prefix}/{dataset_id}"
+    assert (await dataset_http.get(url)).status_code == 404
+    use_only(Perm.DATASETS_EDIT, Scope.OWN)
+    edited = await dataset_http.patch(url, json={"description": "Every Friday"})
+    assert edited.status_code == 200 and edited.json()["description"] == "Every Friday"
+    scored = await dataset_http.put(f"{url}/scoring", json={"checks": {"enabled": False}})
+    assert scored.status_code == 200, scored.text
+    assert (await dataset_http.get(url)).status_code == 404
+    await db.commit()
+    db.expire_all()
+    saved = await DatasetService(db).read(owner, dataset_id)
+    assert saved.description == "Every Friday"
+    assert not saved.scoring.checks.enabled

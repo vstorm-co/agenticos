@@ -162,18 +162,15 @@ class AgentTestSetService:
         dataset = existing if existing is not None else await self._create_dataset(ctx, agent)
         counts = await self._add_rated(ctx, dataset, agent_id, since)
         judge = await self._grade(ctx, dataset, agent, created=created)
-        gradable = await self.gradable_count(
-            ctx, dataset.id, evidence_conversation_ids=evidence_conversation_ids
-        )
+        gradable = await self._count_gradable(ctx, dataset, evidence_conversation_ids)
         generation_id, requested, skipped = await self._write_more(
             ctx, dataset.id, agent, gradable=gradable, more=more
         )
         counts.generated_requested = requested
-        version = (await self.datasets.read(ctx, dataset.id)).latest_version
         return AgentTestSetBootstrap(
             dataset_id=dataset.id,
             visibility=as_visibility(dataset.visibility),
-            version=version,
+            version=dataset.latest_version,
             created=created,
             counts=counts,
             generation_id=generation_id,
@@ -202,6 +199,11 @@ class AgentTestSetService:
             NotFoundError: The dataset is not one the caller may see.
         """
         dataset = await self.datasets.get(ctx, dataset_id)
+        return await self._count_gradable(ctx, dataset, evidence_conversation_ids)
+
+    async def _count_gradable(
+        self, ctx: AuthContext, dataset: Dataset, evidence_conversation_ids: Sequence[UUID]
+    ) -> int:
         version = await dataset_repo.get_version(
             self.db, dataset.id, dataset.latest_version, organization_id=ctx.organization_id
         )
