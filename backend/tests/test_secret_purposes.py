@@ -213,7 +213,7 @@ class TestWhoCanReachOne:
                 f"{MODULE}.organization_secret_repo.get",
                 new=AsyncMock(return_value=_secret(ctx, visibility=Visibility.PRIVATE.value)),
             ),
-            patch(f"{MODULE}.resolve_access", new=AsyncMock(return_value=False)),
+            patch(f"{MODULE}._authorized", new=AsyncMock(return_value=False)),
             pytest.raises(NotFoundError),
         ):
             await OrganizationSecretService(MagicMock())._get(ctx, uuid.uuid4())
@@ -226,7 +226,7 @@ class TestWhoCanReachOne:
         secret = _secret(ctx)
         with (
             patch(f"{MODULE}.organization_secret_repo.get", new=AsyncMock(return_value=secret)),
-            patch(f"{MODULE}.resolve_access", new=AsyncMock(return_value=True)) as resolve,
+            patch(f"{MODULE}._authorized", new=AsyncMock(return_value=True)) as resolve,
             patch(f"{MODULE}.organization_secret_repo.delete", new=AsyncMock()),
             patch(f"{MODULE}.record_audit", new=AsyncMock()),
             patch(f"{MODULE}.NotificationService", new=MagicMock(return_value=AsyncMock())),

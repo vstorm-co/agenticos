@@ -48,9 +48,9 @@ from app.services.access import (
     WORKFLOW,
     OwnedResource,
     ResourceType,
-    resolve_access,
 )
 from app.services.artifact import ArtifactService
+from app.services.authz import AuthorizationService, PrincipalService, action_and_target
 
 
 async def _visible[R: OwnedResource](
@@ -70,8 +70,11 @@ async def _visible[R: OwnedResource](
     """
     if row is None or row.organization_id != ctx.organization_id:
         raise missing
+    authz = AuthorizationService(db)
+    principal = PrincipalService.context_facts(ctx)
     for perm in dict.fromkeys((resource_type.view, resource_type.edit)):
-        if await resolve_access(db, ctx, row, perm, resource_type=resource_type):
+        action, target = action_and_target(resource_type.key, row, perm)
+        if (await authz.authorize(principal, action, target)).allowed:
             return row
     raise missing
 

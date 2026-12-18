@@ -24,7 +24,7 @@ from app.db.models.virtual_table import VirtualTableRecord
 from app.repositories import virtual_table_repo
 from app.repositories.virtual_table import RecordCells
 from app.schemas.virtual_table import CellValue, ColumnDef, LinkedRecord, RecordRead
-from app.services.access import TABLE, resolve_access
+from app.services.virtual_tables._base import _authorized
 from app.services.virtual_tables.deadline import ReadDeadline, arm_if_set
 from app.services.virtual_tables.formula import references, work_out
 from app.services.virtual_tables.types import READ_THROUGH_LINK
@@ -122,9 +122,7 @@ async def linked_table_access(
     await arm_if_set(db, deadline)
     table = await virtual_table_repo.get_table(db, table_id, organization_id=ctx.organization_id)
     await arm_if_set(db, deadline)
-    if table is None or not await resolve_access(
-        db, ctx, table, Perm.TABLES_VIEW, resource_type=TABLE
-    ):
+    if table is None or not await _authorized(db, ctx, table, Perm.TABLES_VIEW):
         return None
     await arm_if_set(db, deadline)
     version = await virtual_table_repo.get_schema_version(

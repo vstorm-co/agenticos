@@ -30,7 +30,7 @@ from app.core.audit import record_audit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.oauth import required_authentication_contexts
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.channel_link_request import ChannelLinkRequest
 from app.db.models.user import User
@@ -46,8 +46,7 @@ from app.repositories import (
     whatsapp_customer_repo,
 )
 from app.schemas.channel_bot import LinkedAgent, LinkedPlace
-from app.services.access import AGENT, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
 from app.services.channels.base import IncomingMessage
 from app.services.channels.discord_roles import PLATFORM as DISCORD_PLATFORM
 from app.services.channels.discord_roles import DiscordRoleSync
@@ -469,7 +468,7 @@ class ChannelLinkService:
         not a member of is skipped outright - a chat account is not scoped to a
         tenant, so an account used in two companies must not tell either about
         the other. And within an organization the agents are filtered through
-        `resolve_access`, because an agent somebody may not read is one they
+        the authz engine, because an agent somebody may not read is one they
         should not learn the name of from their own profile page.
 
         Takes the identities rather than re-reading them: the caller has just
@@ -518,7 +517,12 @@ class ChannelLinkService:
         exposed = await agent_exposure_repo.list_active_for_bot(self.db, channel_bot_id=bot_id)
         visible: list[LinkedAgent] = []
         for _, agent in exposed:
-            if await resolve_access(self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT):
+            decision = await AuthorizationService(self.db).authorize(
+                PrincipalService.context_facts(ctx),
+                Action.AGENTS_VIEW,
+                AgentTarget(agent_id=agent.id, row=agent),
+            )
+            if decision.allowed:
                 visible.append(
                     LinkedAgent(
                         id=agent.id,

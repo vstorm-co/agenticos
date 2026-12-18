@@ -1365,7 +1365,8 @@ class TestASearchThatCannotGoOn:
         run = await _to_search(db, line)
 
         with patch(
-            "app.services.skill_improvement_search.accessible_ids", AsyncMock(return_value=set())
+            "app.services.authz.engine.AuthorizationService.accessible_ids",
+            AsyncMock(return_value=set()),
         ):
             await SkillImprovementService(db).advance(run.id, line.ctx.organization_id)
 

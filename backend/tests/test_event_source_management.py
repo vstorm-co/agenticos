@@ -2,14 +2,15 @@
 
 import json
 from dataclasses import replace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
 from pydantic import SecretStr
+from sqlalchemy import select
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import ROLE_PERMS, AuthContext, OrgRoleName, Perm, Scope
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
@@ -18,6 +19,7 @@ from app.db.models.resource_grant import GrantLevel
 from app.schemas.event_source import EventSourceUpdate, SourceAuth, SourceCredentials
 from app.services import access
 from app.services import event_sources as module
+from app.services.authz import Action, AuthorizationService, PrincipalService
 from app.services.event_sources import EventSourceService, credential_json
 
 pytestmark = pytest.mark.anyio
@@ -68,7 +70,7 @@ def setup(monkeypatch, ctx, source):
     monkeypatch.setattr(module.repo, "get", AsyncMock(return_value=source))
     monkeypatch.setattr(module.repo, "credential", AsyncMock(return_value=credential))
     monkeypatch.setattr(module.repo, "save", AsyncMock(side_effect=save))
-    monkeypatch.setattr(module.repo, "list_sources", AsyncMock(return_value=([source], 1)))
+    monkeypatch.setattr(module.repo, "page_listing", AsyncMock(return_value=([source], 1)))
     monkeypatch.setattr(module.repo, "subscriptions", AsyncMock(return_value=[]))
     monkeypatch.setattr(module.repo, "target_subscription", AsyncMock(return_value=None))
     monkeypatch.setattr(module.repo, "unbind", AsyncMock())
@@ -183,6 +185,56 @@ async def test_source_listing_reports_an_owned_source_as_usable_and_editable(ctx
     assert result.total == 1
     assert result.items[0].id == source.id
     assert result.items[0].can_use and result.items[0].can_edit
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("scope", [Scope.OWN, Scope.ALL, Scope.NONE])
+async def test_source_view_predicate_uses_at_most_one_grant_query(
+    ctx: AuthContext, scope: Scope
+) -> None:
+    if scope is Scope.NONE:
+        ctx = replace(ctx, key_scopes=frozenset())
+    principal = PrincipalService.context_facts(ctx)
+    query = select(EventSource)
+    granted_id = uuid4()
+    lookup = AsyncMock(return_value=[granted_id])
+    with (
+        patch.dict(ROLE_PERMS[ctx.role], {Perm.EVENT_SOURCES_VIEW: scope}),
+        patch("app.repositories.resource_grant_repo.list_shared_ids", lookup),
+    ):
+        filtered = await AuthorizationService(AsyncMock()).filter_query(
+            principal, Action.EVENT_SOURCES_VIEW, query
+        )
+    assert filtered.whereclause is not None
+    where = str(filtered.whereclause.compile(compile_kwargs={"literal_binds": True})).lower()
+    if scope is Scope.OWN:
+        lookup.assert_awaited_once()
+        assert "owner_user_id" in where and "visibility" not in where
+        assert granted_id.hex in where.replace("-", "")
+    else:
+        lookup.assert_not_awaited()
+        if scope is Scope.ALL:
+            assert "organization_id" in where and "owner_user_id" not in where
+        else:
+            assert "false" in where
+
+
+@pytest.mark.security
+async def test_source_listing_and_detail_agree_on_capabilities(
+    ctx: AuthContext,
+    source: EventSource,
+    setup: tuple[EventSourceService, EventSourceCredential, list],
+) -> None:
+    service, _, _ = setup
+    source.owner_user_id = uuid4()
+    source.visibility = "org"
+    page = await service.list(ctx, skip=2, limit=1)
+    detail = await service.read(ctx, source)
+    assert page.items == [detail]
+    assert detail.can_use and not detail.can_edit
+    page_listing = module.repo.page_listing
+    assert isinstance(page_listing, AsyncMock)
+    assert page_listing.await_args_list[0].kwargs == {"skip": 2, "limit": 1}
 
 
 @pytest.mark.security
@@ -349,6 +401,7 @@ async def test_update_rejects_the_existing_providers_signature_as_a_delivery_id(
                 auth=SourceAuth(method="provider") if submit_auth else None,
             ),
         )
+    assert refusal.value.details is not None
     assert refusal.value.details["fields"][0]["field"] == "delivery_id_header"
     assert source.delivery_id_header == "x-event-id"
     assert saved == []
@@ -400,6 +453,7 @@ def test_generated_standard_webhook_key_is_a_valid_32_byte_symmetric_key():
         SourceAuth(method="standard_webhooks"), SourceCredentials(), generate=True
     )
     assert reveal is not None and reveal.startswith("whsec_")
+    assert credentials.secret is not None
     assert credentials.secret.get_secret_value() == reveal
     assert len(standard_key(reveal)) == 32
     same, second_reveal = module.prepare_credentials(

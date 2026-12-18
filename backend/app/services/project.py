@@ -50,14 +50,13 @@ from app.schemas.project import (
     ProjectRead,
     ProjectUpdate,
 )
-from app.services.access import (
-    AGENT,
-    PROJECT,
-    accessible_ids,
-    resolve_access,
-    visible_resource_ids,
+from app.services.access import AGENT, PROJECT
+from app.services.authz import (
+    AuthorizationService,
+    PrincipalService,
+    action_for,
 )
-from app.services.authz import PrincipalService
+from app.services.authz.types import Action, AgentTarget, ProjectTarget
 from app.services.conversation import ConversationService
 from app.services.file_storage import delete_files_best_effort
 from app.services.project_workspace_guard import require_available, workspace_move_read
@@ -72,6 +71,33 @@ from app.services.sandbox_workspace import (
 from app.services.sharing import SharingService
 
 logger = logging.getLogger(__name__)
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: AuthContext,
+    resource: Project | Agent,
+    perm: Perm,
+    *,
+    resource_type=PROJECT,
+    **_: object,
+) -> bool:
+    action = action_for(resource_type.key, perm)
+    if action is None:
+        raise RuntimeError(f"unmapped permission: {resource_type.key}/{perm}")
+    principal = PrincipalService.context_facts(ctx)
+    authz = AuthorizationService(db)
+    if resource_type is PROJECT:
+        assert isinstance(resource, Project)
+        decision = await authz.authorize(
+            principal, action, ProjectTarget(project_id=resource.id, row=resource)
+        )
+    else:
+        assert isinstance(resource, Agent)
+        decision = await authz.authorize(
+            principal, action, AgentTarget(agent_id=resource.id, row=resource)
+        )
+    return decision.allowed
 
 
 def project_path(path: str) -> str:
@@ -149,12 +175,12 @@ class ProjectService:
             for_update=perm is not Perm.PROJECTS_VIEW,
         )
         missing = NotFoundError(message="Project not found", details={"project_id": project_id})
-        if project is None or not await resolve_access(
+        if project is None or not await _authorized(
             self.db, ctx, project, Perm.PROJECTS_VIEW, resource_type=PROJECT
         ):
             # Whether a private project exists is itself not the caller's to learn.
             raise missing
-        if perm is not Perm.PROJECTS_VIEW and not await resolve_access(
+        if perm is not Perm.PROJECTS_VIEW and not await _authorized(
             self.db, ctx, project, perm, resource_type=PROJECT
         ):
             raise AuthorizationError(
@@ -179,22 +205,18 @@ class ProjectService:
         limit: int = 50,
     ) -> ProjectList:
         """A page of the projects the caller may see, most recently changed first."""
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=PROJECT, perm=Perm.PROJECTS_VIEW
-        )
-        items, total = await project_repo.list_visible(
-            self.db,
+        if ctx.is_anonymous:
+            return ProjectList(items=[], total=0)
+        principal = PrincipalService.context_facts(ctx)
+        q = project_repo.listing_select(
             organization_id=ctx.organization_id,
-            user_id=ctx.subject_id,
-            see_all=shared is None,
-            shared_ids=[] if shared is None else shared,
             search=search,
             only_ids=await shared_with_group(
                 self.db, ctx, resource_type=PROJECT, group_id=group_id
             ),
-            skip=skip,
-            limit=limit,
         )
+        q = await AuthorizationService(self.db).filter_query(principal, Action.PROJECTS_VIEW, q)
+        items, total = await project_repo.page_listing(self.db, q, skip=skip, limit=limit)
         return ProjectList(items=await self._read_many(ctx, items), total=total)
 
     async def read(self, ctx: AuthContext, project: Project) -> ProjectRead:
@@ -213,12 +235,10 @@ class ProjectService:
             project_ids=ids,
         )
         groups = await groups_sharing(self.db, ctx, resource_type=PROJECT, resource_ids=ids)
-        usable = await accessible_ids(
-            self.db, ctx, projects, Perm.PROJECTS_USE, resource_type=PROJECT
-        )
-        editable = await accessible_ids(
-            self.db, ctx, projects, Perm.PROJECTS_EDIT, resource_type=PROJECT
-        )
+        principal = PrincipalService.context_facts(ctx)
+        authz = AuthorizationService(self.db)
+        usable = await authz.accessible_ids(principal, Action.PROJECTS_USE, projects)
+        editable = await authz.accessible_ids(principal, Action.PROJECTS_EDIT, projects)
         agents = await agent_repo.get_many(
             self.db,
             [project.default_agent_id for project in projects if project.default_agent_id],
@@ -227,8 +247,8 @@ class ProjectService:
         # Runnable, not merely visible: the chat starts with the default agent,
         # and one the reader may only look at answered their first message with
         # a refusal after the turn was already saved.
-        runnable_agents = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_RUN, resource_type=AGENT
+        runnable_agents = await authz.accessible_ids(
+            principal, Action.AGENTS_RUN, list(agents.values())
         )
         # And one that still answers at all: a default archived, unpublished or
         # switched off since it was set is offered no more than one never allowed.
@@ -428,9 +448,7 @@ class ProjectService:
         routine guards compare this snapshot again before every subsequent tool.
         """
         project = await self.get(ctx, project_id)
-        if not await resolve_access(
-            self.db, ctx, project, Perm.PROJECTS_USE, resource_type=PROJECT
-        ):
+        if not await _authorized(self.db, ctx, project, Perm.PROJECTS_USE, resource_type=PROJECT):
             raise AuthorizationError(message="This routine can no longer work in its project")
         await require_available(self.db, project)
         return project
@@ -459,9 +477,7 @@ class ProjectService:
         )
         if project is None:
             return None
-        if not await resolve_access(
-            self.db, ctx, project, Perm.PROJECTS_USE, resource_type=PROJECT
-        ):
+        if not await _authorized(self.db, ctx, project, Perm.PROJECTS_USE, resource_type=PROJECT):
             raise AuthorizationError(
                 message="This chat is in a project you can no longer work in",
                 details={"project_id": project.id},
@@ -781,7 +797,7 @@ class ProjectService:
         """One the setter may run, and that runs at all: a new chat starts with it,
         and a draft or an archived agent refused that chat's first message."""
         agent = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
-        if agent is None or not await resolve_access(
+        if agent is None or not await _authorized(
             self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT
         ):
             raise refused_field("default_agent_id", "Choose a default agent you can run")

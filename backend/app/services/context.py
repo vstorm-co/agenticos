@@ -29,11 +29,29 @@ from app.schemas.context import (
     ContextFileUpdate,
     ContextModeLiteral,
 )
-from app.services.access import CONTEXT, accessible_ids, resolve_access, visible_resource_ids
+from app.services.access import CONTEXT
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    ContextTarget,
+    PrincipalService,
+)
+from app.services.authz.list_reach import Empty, SeeAll, action_for, shareable_list_reach
 from app.services.resource_usage import agents_using, groups_sharing, shared_with_group
 from app.services.sharing import SharingService
 
 logger = logging.getLogger(__name__)
+
+
+async def _authorized(db, ctx, file, perm) -> bool:
+    action = action_for(CONTEXT.key, perm)
+    if action is None:
+        raise ValueError(f"No authz action mapped for context {perm}")
+    principal = PrincipalService.context_facts(ctx)
+    decision = await AuthorizationService(db).authorize(
+        principal, action, ContextTarget(context_id=file.id, row=file)
+    )
+    return decision.allowed
 
 
 def _summary(file: ContextFile) -> ContextFileSummary:
@@ -65,7 +83,7 @@ class ContextService:
             raise NotFoundError(
                 message="Context file not found", details={"context_id": str(context_id)}
             )
-        if not await resolve_access(self.db, ctx, file, perm, resource_type=CONTEXT):
+        if not await _authorized(self.db, ctx, file, perm):
             # 404, not 403: whether a private file exists is itself something the
             # caller may not learn.
             raise NotFoundError(
@@ -89,38 +107,45 @@ class ContextService:
         Scoped like every shared resource: a role that reaches the whole
         organization lists everything, anyone else lists their own files, the
         org-visible ones and those explicitly shared with them - the same set
-        :func:`resolve_access` admits one row at a time. `group_id` narrows to
+        authorize admits one row at a time. `group_id` narrows to
         the files shared with one group.
         """
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=CONTEXT, perm=Perm.CONTEXT_VIEW
-        )
-        grant_ids = [] if shared is None else shared
-        if shared_with_me and shared is None:
-            # A role that reaches everything never looks its grants up - but
-            # "shared with me" is a question about grants and visibility, not
-            # reach, so it has to ask even then.
-            grant_ids = await resource_grant_repo.list_shared_ids(
+        if ctx.is_anonymous:
+            return [], 0
+        principal = PrincipalService.context_facts(ctx)
+        shared_org_ids: list[UUID] = []
+        if shared_with_me:
+            reach = await shareable_list_reach(
                 self.db,
-                organization_id=ctx.organization_id,
-                subject_user_id=ctx.subject_id,
-                resource_type=CONTEXT.key,
+                principal,
+                resource_type_key=CONTEXT.key,
+                perm=Perm.CONTEXT_VIEW,
             )
-        return await context_repo.list_visible(
-            self.db,
+            if reach is Empty:
+                return [], 0
+            if reach is SeeAll:
+                shared_org_ids = await resource_grant_repo.list_shared_ids(
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    subject_user_id=ctx.subject_id,
+                    resource_type=CONTEXT.key,
+                )
+            else:
+                shared_org_ids = list(reach)
+        q = context_repo.listing_select(
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
-            shared_ids=grant_ids,
             shared_with_me=shared_with_me,
+            shared_org_ids=shared_org_ids,
             search=search,
             only_ids=await shared_with_group(
                 self.db, ctx, resource_type=CONTEXT, group_id=group_id
             ),
             sort=sort,
-            skip=skip,
-            limit=limit,
         )
+        if not shared_with_me:
+            q = await AuthorizationService(self.db).filter_query(principal, Action.CONTEXT_VIEW, q)
+        return await context_repo.page_listing(self.db, q, skip=skip, limit=limit)
 
     async def list_readable(
         self,
@@ -149,8 +174,8 @@ class ContextService:
         groups = await groups_sharing(
             self.db, ctx, resource_type=CONTEXT, resource_ids=[file.id for file in items]
         )
-        editable = await accessible_ids(
-            self.db, ctx, items, Perm.CONTEXT_EDIT, resource_type=CONTEXT
+        editable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.CONTEXT_EDIT, items
         )
         return ContextFileList(
             items=[
@@ -184,7 +209,7 @@ class ContextService:
 
         Re-checking here would break the surfaces this platform exists to serve -
         an API key, an embedded widget and a channel message all run without a
-        subject, and `resolve_access` refuses every one of them - and would make
+        subject, and authorize refuses every one of them - and would make
         an agent's instructions change with who asked. A file deleted or disabled
         after publish is skipped rather than failing the run: the agent is less
         capable, not broken. Order is preserved so injection order is the order

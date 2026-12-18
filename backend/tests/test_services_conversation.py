@@ -22,6 +22,7 @@ from app.schemas.conversation import (
     HistoryCheckpointFrontier,
     ToolCallCreate,
 )
+from app.services.authz import Decision, Reason
 from app.services.conversation import ConversationService
 from app.services.message_history import REFUSED_TURN
 from tests.history_fixtures import CHECKPOINT_PROVENANCE as _PROVENANCE
@@ -392,8 +393,12 @@ class TestATriggerRunLogReadsThroughItsAgent:
             patch("app.services.conversation.channel_membership") as membership,
             patch("app.services.conversation.agent_trigger_repo") as triggers,
             patch("app.services.conversation.agent_repo") as agents,
-            patch("app.services.conversation.resolve_access") as resolve,
+            patch("app.services.conversation.AuthorizationService.authorize") as resolve,
             patch("app.services.conversation.PrincipalService.holds", return_value=True),
+            patch(
+                "app.services.conversation.PrincipalService.context_facts",
+                return_value=MagicMock(),
+            ),
         ):
             repo.get_conversation_by_id = AsyncMock(return_value=conv)
             repo.favourite_ids = AsyncMock(return_value=set())
@@ -401,7 +406,7 @@ class TestATriggerRunLogReadsThroughItsAgent:
             membership.confirms_participation = AsyncMock(return_value=False)
             triggers.get_by_conversation_id = AsyncMock(return_value=trigger)
             agents.get = AsyncMock(return_value=MagicMock())
-            resolve.return_value = True
+            resolve.return_value = Decision(Reason.ALLOWED)
 
             result = await service.get_conversation(
                 conv_id, user_id=uuid4(), organization_id=TEST_ORG_ID, ctx=ctx
@@ -425,8 +430,12 @@ class TestATriggerRunLogReadsThroughItsAgent:
             patch("app.services.conversation.channel_membership") as membership,
             patch("app.services.conversation.agent_trigger_repo") as triggers,
             patch("app.services.conversation.agent_repo") as agents,
-            patch("app.services.conversation.resolve_access") as resolve,
+            patch("app.services.conversation.AuthorizationService.authorize") as resolve,
             patch("app.services.conversation.PrincipalService.holds", return_value=True),
+            patch(
+                "app.services.conversation.PrincipalService.context_facts",
+                return_value=MagicMock(),
+            ),
         ):
             repo.get_conversation_by_id = AsyncMock(return_value=conv)
             repo.favourite_ids = AsyncMock(return_value=set())
@@ -439,7 +448,7 @@ class TestATriggerRunLogReadsThroughItsAgent:
             membership.confirms_participation = AsyncMock(return_value=False)
             triggers.get_by_conversation_id = AsyncMock(return_value=MagicMock(agent_id=uuid4()))
             agents.get = AsyncMock(return_value=MagicMock())
-            resolve.return_value = True
+            resolve.return_value = Decision(Reason.ALLOWED)
 
             starred = await service.set_favourite(
                 conv.id,
@@ -488,14 +497,19 @@ class TestATriggerRunLogReadsThroughItsAgent:
             patch("app.services.conversation.channel_membership") as membership,
             patch("app.services.conversation.agent_trigger_repo") as triggers,
             patch("app.services.conversation.agent_repo") as agents,
-            patch("app.services.conversation.resolve_access") as resolve,
+            patch("app.services.conversation.AuthorizationService.authorize") as resolve,
+            patch(
+                "app.services.conversation.PrincipalService.context_facts",
+                return_value=MagicMock(),
+            ),
+            patch("app.services.conversation.PrincipalService.holds", return_value=True),
         ):
             repo.get_conversation_by_id = AsyncMock(return_value=conv)
             share.get_share = AsyncMock(return_value=None)
             membership.confirms_participation = AsyncMock(return_value=False)
             triggers.get_by_conversation_id = AsyncMock(return_value=MagicMock(agent_id=uuid4()))
             agents.get = AsyncMock(return_value=MagicMock())
-            resolve.return_value = False
+            resolve.return_value = Decision(Reason.NOT_ADMITTED)
 
             with pytest.raises(NotFoundError):
                 await service.get_conversation(

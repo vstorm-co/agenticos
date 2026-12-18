@@ -50,7 +50,7 @@ from app.repositories import (
 )
 from app.repositories.rag_document import CollectionScope
 from app.repositories.sync_log import SyncLogScope
-from app.services.authz import PrincipalService
+from app.services.authz import Action, PrincipalService
 from app.services.authz.engine import AuthorizationService
 from app.services.collection_policy import personal_owner_is_member as personal_owner_is_member
 
@@ -198,15 +198,19 @@ class CollectionAccessService:
         return list(dict.fromkeys(kb.collection_name for kb in await self._readable_kbs(ctx)))
 
     async def _readable_kbs(self, ctx: AuthContext) -> list[KnowledgeBase]:
-        see_all_org, shared_org_ids = await AuthorizationService(self.db).listing_view_reach(ctx)
-        return await knowledge_base_repo.get_accessible(
-            self.db,
+        # Anonymous has no subject_id; legacy get_accessible could not list either.
+        if ctx.is_anonymous:
+            return []
+        principal = PrincipalService.context_facts(ctx)
+        q = knowledge_base_repo.accessible_select(
             user_id=ctx.subject_id,
             organization_id=ctx.organization_id,
-            see_all_org=see_all_org,
-            shared_org_ids=shared_org_ids,
             include_personal=PrincipalService.key_allows(ctx, Perm.COLLECTIONS_VIEW),
+            shared_with_me=False,
         )
+        q = await AuthorizationService(self.db).filter_query(principal, Action.COLLECTIONS_VIEW, q)
+        result = await self.db.execute(q)
+        return list(result.scalars().all())
 
     async def readable_scopes_for(
         self, ctx: AuthContext, name: str | None

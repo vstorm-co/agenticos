@@ -245,7 +245,10 @@ class TestServedToAListing:
         latest = {page.id: _version(page, number=5) for page in (mine, granted)}
         served = {other.id: _version(other, number=2, state=ConsentState.CONSENTED)}
         with (
-            patch(f"{PATH}.accessible_ids", new=AsyncMock(return_value={granted.id})) as accessible,
+            patch(
+                "app.services.authz.engine.AuthorizationService.accessible_ids",
+                new=AsyncMock(return_value={granted.id}),
+            ) as accessible,
             patch(
                 f"{PATH}.artifact_repo.latest_versions", new=AsyncMock(return_value=dict(latest))
             ) as newest,
@@ -267,7 +270,9 @@ class TestServedToAListing:
     async def test_a_role_that_reads_every_table_lists_every_latest_version(self) -> None:
         pages = [_artifact(), _artifact()]
         with (
-            patch(f"{PATH}.accessible_ids", new=AsyncMock()) as accessible,
+            patch(
+                "app.services.authz.engine.AuthorizationService.accessible_ids", new=AsyncMock()
+            ) as accessible,
             patch(f"{PATH}.artifact_repo.latest_versions", new=AsyncMock(return_value={})),
             patch(f"{PATH}.artifact_repo.latest_served_versions", new=AsyncMock()) as served,
         ):
@@ -294,7 +299,10 @@ class TestServedToAListing:
             key_scopes=frozenset({Perm.TABLES_VIEW, Perm.ARTIFACTS_VIEW}),
         )
         with (
-            patch(f"{PATH}.accessible_ids", new=AsyncMock(return_value=set())) as accessible,
+            patch(
+                "app.services.authz.engine.AuthorizationService.accessible_ids",
+                new=AsyncMock(return_value=set()),
+            ) as accessible,
             patch(
                 f"{PATH}.artifact_repo.latest_versions",
                 new=AsyncMock(return_value={plain.id: plain_latest, logged.id: log_latest}),

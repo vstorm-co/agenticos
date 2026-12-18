@@ -1,6 +1,7 @@
 """Bundled Context discovery respects access and never overwrites local edits."""
 
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
@@ -35,7 +36,11 @@ async def test_read_only_discovery_does_not_disclose_an_unreadable_context(
 ) -> None:
     ctx, file = _context()
     monkeypatch.setattr(module.context_repo, "get_by_library_key", AsyncMock(return_value=file))
-    monkeypatch.setattr(module, "resolve_access", AsyncMock(return_value=allowed))
+    monkeypatch.setattr(
+        module.AuthorizationService,
+        "authorize",
+        AsyncMock(return_value=SimpleNamespace(allowed=allowed)),
+    )
     assert await module.ContextProposalService(MagicMock()).bundled_product_context(
         ctx, synchronize=False
     ) is (file if allowed else None)

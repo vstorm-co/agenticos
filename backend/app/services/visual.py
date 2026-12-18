@@ -35,7 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities.media import prefix_for
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext
 from app.db.models.artifact import ArtifactMediaType
 from app.db.models.conversation import Conversation
 from app.db.session import get_db_context
@@ -53,8 +53,8 @@ from app.schemas.visual import (
     VisualPublished,
 )
 from app.services import artifact as artifacts
-from app.services.access import AGENT, resolve_access
 from app.services.artifact import platform_script
+from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
 from app.services.conversation import ConversationService
 from app.services.file_storage import get_file_storage
 
@@ -662,9 +662,17 @@ class VisualService:
         # not enough to put a name there, or a reader could take one the agent's
         # next run then finds taken.
         agent = await agent_repo.get(self.db, visual.agent_id, organization_id=ctx.organization_id)
-        if agent is None or not await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT
-        ):
+        if agent is None:
+            raise AuthorizationError(
+                message="Saving this visual takes access to run the agent that drew it",
+                details={"visual_id": visual_id},
+            )
+        decision = await AuthorizationService(self.db).authorize(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_RUN,
+            AgentTarget(agent_id=agent.id, row=agent),
+        )
+        if not decision.allowed:
             raise AuthorizationError(
                 message="Saving this visual takes access to run the agent that drew it",
                 details={"visual_id": visual_id},

@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, false, func, or_, select
+from sqlalchemy import Select, and_, false, func, or_, select
 from sqlalchemy import delete as delete_rows
 from sqlalchemy import update as update_rows
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -43,6 +43,63 @@ async def get_many(
         )
     )
     return list(result.scalars().all())
+
+
+def _latest_chat_activity_subquery(*, organization_id: UUID):
+    return (
+        select(func.max(func.coalesce(Conversation.updated_at, Conversation.created_at)))
+        .where(
+            Conversation.project_id == Project.id,
+            Conversation.organization_id == organization_id,
+            Conversation.is_archived.is_(False),
+        )
+        .correlate(Project)
+        .scalar_subquery()
+    )
+
+
+def listing_select(
+    *,
+    organization_id: UUID,
+    search: str | None = None,
+    only_ids: Sequence[UUID] | None = None,
+) -> Select[Project]:
+    """Product-only `Select` for project listing (no visibility / see-all authz).
+
+    Pair with `AuthorizationService.filter_query(principal, Action.PROJECTS_VIEW, q)`.
+    """
+    where = [Project.organization_id == organization_id]
+    if search:
+        where.append(
+            or_(contains_ci(Project.name, search), contains_ci(Project.description, search))
+        )
+    if only_ids is not None:
+        where.append(Project.id.in_(only_ids))
+    latest_chat = _latest_chat_activity_subquery(organization_id=organization_id)
+    return (
+        select(Project)
+        .where(*where)
+        .order_by(
+            func.greatest(
+                func.coalesce(Project.updated_at, Project.created_at), latest_chat
+            ).desc(),
+            Project.name,
+            Project.id,
+        )
+    )
+
+
+async def page_listing(
+    db: AsyncSession,
+    query: Select[Project],
+    *,
+    skip: int,
+    limit: int,
+) -> tuple[list[Project], int]:
+    """Page and count an already-scoped project listing `Select`."""
+    total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    result = await db.execute(query.offset(skip).limit(limit))
+    return list(result.scalars().all()), total
 
 
 async def list_visible(

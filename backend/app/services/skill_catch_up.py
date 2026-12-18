@@ -73,9 +73,13 @@ from app.schemas.skill_version import (
     SkillRef,
     VersionNumberRef,
 )
-from app.services.access import AGENT, SKILL, accessible_ids, resolve_access
 from app.services.agent_registry import delegation_binding
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    PrincipalService,
+    SkillTarget,
+)
 from app.services.skill_agents import Line, SkillAgentService, lines_of
 from app.services.skill_merge import (
     MAX_LINES,
@@ -197,8 +201,8 @@ class SkillCatchUpService:
         skills = await skill_repo.get_many(
             self.db, sorted({read.skill_id for read in reads}), organization_id=org
         )
-        viewable = await accessible_ids(
-            self.db, ctx, skills.values(), Perm.SKILLS_VIEW, resource_type=SKILL
+        viewable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.SKILLS_VIEW, skills.values()
         )
         agents = {
             agent.id: agent
@@ -247,8 +251,8 @@ class SkillCatchUpService:
         if fork is None:
             raise NotFoundError(message="Fork not found", details={"fork_id": fork_id})
         readers = sorted(await self.agents.fork_users(skill, fork.id), key=lambda agent: agent.id)
-        visible = await accessible_ids(
-            self.db, ctx, readers, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.AGENTS_CONFIGURATION, readers
         )
         wanted = None if data.agent_ids is None else set(data.agent_ids)
         returned: list[ReturnedAgent] = []
@@ -277,8 +281,8 @@ class SkillCatchUpService:
                 )
             )
         remaining = await self.agents.fork_users(skill, fork.id)
-        archived = not remaining and skill.id in await accessible_ids(
-            self.db, ctx, [skill], Perm.SKILLS_EDIT, resource_type=SKILL
+        archived = not remaining and skill.id in await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.SKILLS_EDIT, [skill]
         )
         if archived:
             await self.versions.archive_fork(ctx, skill.id, fork.id)
@@ -599,7 +603,13 @@ class SkillCatchUpService:
         """
         _require_runs_view(ctx)
         skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_VIEW)
-        if not await resolve_access(self.db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL):
+        if not (
+            await AuthorizationService(self.db).authorize(
+                PrincipalService.context_facts(ctx),
+                Action.SKILLS_EDIT,
+                SkillTarget(skill_id=skill.id, row=skill),
+            )
+        ).allowed:
             raise AuthorizationError(
                 message="Editing a merge needs edit access to the skill",
                 details={"permission": Perm.SKILLS_EDIT.value},
@@ -720,10 +730,10 @@ class SkillCatchUpService:
             if read.line.version is not None and changed[read.skill_id].get(read.line.version, 0)
         ]
         listed = [agents[read.agent_id] for read in behind]
-        visible = await accessible_ids(
-            self.db, ctx, listed, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
-        )
-        editable = await accessible_ids(self.db, ctx, listed, Perm.AGENTS_EDIT, resource_type=AGENT)
+        principal = PrincipalService.context_facts(ctx)
+        authz = AuthorizationService(self.db)
+        visible = await authz.accessible_ids(principal, Action.AGENTS_CONFIGURATION, listed)
+        editable = await authz.accessible_ids(principal, Action.AGENTS_EDIT, listed)
         numbers: dict[UUID, set[int]] = {}
         for read in behind:
             assert read.line.version is not None, "a pinned line names its version"
@@ -804,12 +814,10 @@ class SkillCatchUpService:
         changes = await skill_version_repo.count_versions(
             self.db, organization_id=ctx.organization_id, fork_ids=list(forks)
         )
-        editable = await accessible_ids(
-            self.db,
-            ctx,
+        editable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.SKILLS_EDIT,
             [skills[fork.skill_id] for fork in forks.values()],
-            Perm.SKILLS_EDIT,
-            resource_type=SKILL,
         )
         firsts: dict[UUID, int] = {}
         for fork in forks.values():

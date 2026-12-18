@@ -614,10 +614,12 @@ class AuthContext:
     key_scopes: frozenset[Perm] | None = None
     """What the key was issued for, or `None` for a session.
 
-    Effective permissions are the issuer's *current* role intersected with this,
-    in :attr:`permissions`, so a key never reaches further than its issuer does
-    today: demoting the issuer narrows every key they hold without touching one.
-    A grant on a single row widens a role, never a key - see :meth:`key_allows`.
+    Effective permissions are the issuer's *current* role intersected with this
+    via :meth:`~app.services.authz.principals.PrincipalService.effective_permissions`
+    / :meth:`~app.services.authz.principals.PrincipalService.key_allows`, so a key
+    never reaches further than its issuer does today: demoting the issuer narrows
+    every key they hold without touching one. A grant on a single row widens a
+    role, never a key.
     """
 
     source_run_id: UUID | None = None

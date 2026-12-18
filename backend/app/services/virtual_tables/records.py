@@ -71,10 +71,9 @@ from app.schemas.virtual_table import (
     RecordUpsert,
 )
 from app.services import rate_limit
-from app.services.access import TABLE, resolve_access
 from app.services.task_columns import normalize_task_cells
 from app.services.virtual_tables import quotas
-from app.services.virtual_tables._base import Operations
+from app.services.virtual_tables._base import Operations, _authorized
 from app.services.virtual_tables.computed import (
     LinkedTable,
     linked_cell_keys,
@@ -1474,9 +1473,7 @@ class RecordOperations(Operations):
             target = await virtual_table_repo.get_table(
                 self.db, column.link_table_id, organization_id=ctx.organization_id
             )
-            if target is None or not await resolve_access(
-                self.db, ctx, target, Perm.TABLES_VIEW, resource_type=TABLE
-            ):
+            if target is None or not await _authorized(self.db, ctx, target, Perm.TABLES_VIEW):
                 problems.append((f"values.{column.id}", "The linked table cannot be reached"))
                 continue
             found = await virtual_table_repo.get_records_by_ids(

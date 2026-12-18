@@ -22,6 +22,7 @@ from uuid import UUID
 from pydantic import JsonValue, ValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import Select
 
 from app.agents.isolation import capability_tools
 from app.agents.spec import AgentSpec
@@ -86,7 +87,7 @@ from app.schemas.dataset_helpers import DatasetHelperDefaults, DatasetHelpers, D
 from app.schemas.resource_grant import as_visibility
 from app.schemas.scoring import DatasetScoring, ExpectedToolCall
 from app.services import dataset_files
-from app.services.access import DATASET, accessible_ids, resolve_access, visible_resource_ids
+from app.services.access import DATASET
 from app.services.conversation import ConversationService
 from app.services.exporting import MAX_EXPORT_ROWS, ExportResult, stamp
 from app.services.model_outputs import model_outputs
@@ -97,10 +98,31 @@ logger = logging.getLogger(__name__)
 
 # The most cases one dataset holds. The export cap, so every version of every
 # dataset can always be exported whole.
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    DatasetTarget,
+    Empty,
+    PrincipalService,
+    SeeAll,
+)
+from app.services.authz.list_reach import action_for, shareable_list_reach
 from app.services.improvement_data import case_partition
 
 MAX_CASES = MAX_EXPORT_ROWS
+
+
+async def _authorized(db, ctx, dataset, perm) -> bool:
+    action = action_for(DATASET.key, perm)
+    if action is None:
+        raise ValueError(f"No authz action mapped for dataset {perm}")
+    principal = PrincipalService.context_facts(ctx)
+    decision = await AuthorizationService(db).authorize(
+        principal, action, DatasetTarget(dataset_id=dataset.id, row=dataset)
+    )
+    return decision.allowed
+
+
 _HELPER_AUTHORSHIP = {"instructions_updated_by", "instructions_updated_at"}
 _MAX_REPLY_STEPS = 50
 _MAX_EXPECTED_CALLS = 50
@@ -377,9 +399,9 @@ class DatasetService:
         return dataset
 
     async def _require_access(self, ctx: AuthContext, dataset: Dataset, perm: Perm) -> None:
-        if not await resolve_access(self.db, ctx, dataset, perm, resource_type=DATASET):
-            if perm is not Perm.DATASETS_VIEW and await resolve_access(
-                self.db, ctx, dataset, Perm.DATASETS_VIEW, resource_type=DATASET
+        if not await _authorized(self.db, ctx, dataset, perm):
+            if perm is not Perm.DATASETS_VIEW and await _authorized(
+                self.db, ctx, dataset, Perm.DATASETS_VIEW
             ):
                 raise AuthorizationError(
                     message=f"Needs {perm.value}", details={"permission": perm.value}
@@ -387,9 +409,7 @@ class DatasetService:
             raise NotFoundError(message="Dataset not found")
 
     async def _can_edit(self, ctx: AuthContext, dataset: Dataset) -> bool:
-        return await resolve_access(
-            self.db, ctx, dataset, Perm.DATASETS_EDIT, resource_type=DATASET
-        )
+        return await _authorized(self.db, ctx, dataset, Perm.DATASETS_EDIT)
 
     async def _pending(self, ctx: AuthContext, dataset_ids: list[UUID]) -> dict[UUID, int]:
         return await case_generation_repo.count_pending(
@@ -442,14 +462,91 @@ class DatasetService:
             can_edit=can_edit,
             run_needs=_run_needs(
                 ctx,
-                may_run=await resolve_access(
-                    self.db, ctx, dataset, Perm.DATASETS_RUN, resource_type=DATASET
-                ),
+                may_run=await _authorized(self.db, ctx, dataset, Perm.DATASETS_RUN),
             ),
             judge_name=judges.get(dataset.id),
             stats=stats.get(dataset.id),
             pending=pending,
         )
+
+    async def _listing_query(
+        self,
+        ctx: AuthContext,
+        *,
+        shared_with_me: bool,
+        editable: bool,
+        runnable: bool,
+        search: str | None,
+        judge_id: UUID | None,
+        judge_is_default: bool,
+        agent_id: UUID | None,
+        asking: str | None,
+        sort: DatasetSort,
+    ) -> Select[Dataset] | None:
+        """Authorized product select for listing, or `None` when the caller lists nothing."""
+        if ctx.is_anonymous:
+            return None
+        principal = PrincipalService.context_facts(ctx)
+        shared_org_ids: list[UUID] = []
+        if shared_with_me:
+            reach = await shareable_list_reach(
+                self.db,
+                principal,
+                resource_type_key=DATASET.key,
+                perm=Perm.DATASETS_VIEW,
+            )
+            if reach is Empty:
+                return None
+            if reach is SeeAll:
+                shared_org_ids = await resource_grant_repo.list_shared_ids(
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    subject_user_id=ctx.subject_id,
+                    resource_type=DATASET.key,
+                )
+            else:
+                shared_org_ids = list(reach)
+        edit_scope = PrincipalService.scope_for(ctx, Perm.DATASETS_EDIT) if editable else None
+        run_scope = PrincipalService.scope_for(ctx, Perm.DATASETS_RUN) if runnable else None
+        edit_ids: Sequence[UUID] = ()
+        run_ids: Sequence[UUID] = ()
+        if editable:
+            edit_reach = await shareable_list_reach(
+                self.db,
+                principal,
+                resource_type_key=DATASET.key,
+                perm=Perm.DATASETS_EDIT,
+            )
+            if edit_reach not in (Empty, SeeAll):
+                edit_ids = list(edit_reach)
+        if runnable:
+            run_reach = await shareable_list_reach(
+                self.db,
+                principal,
+                resource_type_key=DATASET.key,
+                perm=Perm.DATASETS_RUN,
+            )
+            if run_reach not in (Empty, SeeAll):
+                run_ids = list(run_reach)
+        q = dataset_repo.listing_select(
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            shared_with_me=shared_with_me,
+            shared_ids=shared_org_ids,
+            edit_scope=edit_scope,
+            edit_ids=edit_ids,
+            run_scope=run_scope,
+            run_ids=run_ids,
+            search=search,
+            judge_id=judge_id,
+            judge_is_default=judge_is_default,
+            agent_id=agent_id,
+            asking=asking,
+            sort=sort,
+        )
+        if not shared_with_me:
+            q = await AuthorizationService(self.db).filter_query(principal, Action.DATASETS_VIEW, q)
+        return q
 
     async def list_readable(
         self,
@@ -483,7 +580,7 @@ class DatasetService:
 
         Scoped like every shared resource: a role reaching the whole organization
         lists everything, anyone else their own, the org-visible ones and those
-        shared with them - the set :func:`resolve_access` admits one row at a
+        shared with them - the set authorize admits one row at a
         time. `can_edit` costs one grant query for the page, not one per row.
         """
         asking = None
@@ -491,55 +588,26 @@ class DatasetService:
             asking = await self._question_of(ctx, asked_by_run)
             if asking is None:
                 return DatasetList(items=[], total=0)
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=DATASET, perm=Perm.DATASETS_VIEW
-        )
-        grant_ids = [] if shared is None else shared
-        if shared_with_me and shared is None:
-            grant_ids = await resource_grant_repo.list_shared_ids(
-                self.db,
-                organization_id=ctx.organization_id,
-                subject_user_id=ctx.subject_id,
-                resource_type=DATASET.key,
-            )
-        # The same answer `can_edit` gives per row, asked of the whole listing, so
-        # "is there anything I may add to" is one row of one page, not a scan.
-        edit_ids = (
-            await visible_resource_ids(self.db, ctx, resource_type=DATASET, perm=Perm.DATASETS_EDIT)
-            if editable
-            else None
-        ) or []
-        run_ids = (
-            await visible_resource_ids(self.db, ctx, resource_type=DATASET, perm=Perm.DATASETS_RUN)
-            if runnable
-            else None
-        ) or []
-        items, total = await dataset_repo.list_visible(
-            self.db,
-            organization_id=ctx.organization_id,
-            user_id=ctx.subject_id,
-            see_all=shared is None,
-            shared_ids=grant_ids,
+        judge_is_default = judge_id is not None and await self._is_default_judge(ctx, judge_id)
+        q = await self._listing_query(
+            ctx,
             shared_with_me=shared_with_me,
-            edit_scope=PrincipalService.scope_for(ctx, Perm.DATASETS_EDIT) if editable else None,
-            edit_ids=edit_ids,
-            run_scope=PrincipalService.scope_for(ctx, Perm.DATASETS_RUN) if runnable else None,
-            run_ids=run_ids,
+            editable=editable,
+            runnable=runnable,
             search=search,
             judge_id=judge_id,
-            judge_is_default=judge_id is not None and await self._is_default_judge(ctx, judge_id),
+            judge_is_default=judge_is_default,
             agent_id=agent_id,
             asking=asking,
             sort=sort,
-            skip=skip,
-            limit=limit,
         )
-        may_edit = await accessible_ids(
-            self.db, ctx, items, Perm.DATASETS_EDIT, resource_type=DATASET
-        )
-        may_run = await accessible_ids(
-            self.db, ctx, items, Perm.DATASETS_RUN, resource_type=DATASET
-        )
+        if q is None:
+            return DatasetList(items=[], total=0)
+        items, total = await dataset_repo.page_listing(self.db, q, skip=skip, limit=limit)
+        principal = PrincipalService.context_facts(ctx)
+        authz = AuthorizationService(self.db)
+        may_edit = await authz.accessible_ids(principal, Action.DATASETS_EDIT, items)
+        may_run = await authz.accessible_ids(principal, Action.DATASETS_RUN, items)
         pending = await self._pending(ctx, [item.id for item in items if item.id in may_edit])
         stats = await self._stats(ctx, items)
         judges = await self._judge_names(ctx, items)

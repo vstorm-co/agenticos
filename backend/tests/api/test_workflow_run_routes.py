@@ -29,6 +29,7 @@ from app.db.models.workflow_run import WorkflowRunMode, WorkflowRunStatus
 from app.main import app
 from app.repositories.workflow_approval import StepDecision
 from app.schemas.reply_expectation import ReplyExpectation
+from app.services.authz import SeeAll
 from app.services.workflow_execution.facade import WorkflowExecutionService, _read
 from app.workflows.graph.model import NodeInstance, NodePosition, WorkflowGraph
 
@@ -295,7 +296,10 @@ class TestStartRoute:
         entry_node_run = MagicMock(id=uuid.uuid4())
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(
                 f"{FACADE_PATH}.workflow_repo.get_version",
                 new=AsyncMock(
@@ -337,7 +341,10 @@ class TestStartRoute:
         workflow = _workflow()
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(
                 f"{FACADE_PATH}.workflow_repo.get_version",
                 new=AsyncMock(
@@ -374,7 +381,10 @@ class TestStartRoute:
         workflow = _workflow(current_version_id=None, status=WorkflowStatus.DRAFT.value)
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
         ):
             async with owner_client() as http:
                 response = await http.post(_url(), json={"workflow_id": str(workflow.id)})
@@ -413,7 +423,10 @@ async def test_schema_input_errors_name_nested_request_fields_without_creating_a
     with (
         patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
         patch(f"{FACADE_PATH}.workflow_repo.get_version", new=AsyncMock(return_value=version)),
-        patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+        patch(
+            f"{FACADE_PATH}.AuthorizationService.authorize",
+            new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+        ),
         patch(f"{FACADE_PATH}.workflow_run_repo.create_run", new=AsyncMock()) as create_run,
     ):
         async with owner_client() as http:
@@ -470,7 +483,10 @@ async def test_a_selected_entry_validates_its_own_contract_instead_of_the_defaul
     with (
         patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
         patch(f"{FACADE_PATH}.workflow_repo.get_version", new=AsyncMock(return_value=version)),
-        patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+        patch(
+            f"{FACADE_PATH}.AuthorizationService.authorize",
+            new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+        ),
         patch(f"{FACADE_PATH}.workflow_run_repo.create_run", new=AsyncMock()) as create_run,
     ):
         async with owner_client() as http:
@@ -497,7 +513,7 @@ class TestListRoute:
     async def test_listing_answers_the_page(self, owner_client: OpenClient):
         run = _run_row()
         with (
-            patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{FACADE_PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
             patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([run], 1))
@@ -538,7 +554,7 @@ class TestListRoute:
     async def test_listing_passes_the_filters_through(self, owner_client: OpenClient):
         listed = AsyncMock(return_value=([], 0))
         with (
-            patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{FACADE_PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
             patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(f"{FACADE_PATH}.workflow_run_repo.list_runs", new=listed),
         ):
@@ -653,7 +669,10 @@ class TestGetRoute:
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
         ):
             async with owner_client() as http:
                 response = await http.get(_url(f"/{run.id}"))
@@ -668,13 +687,18 @@ class TestGetRoute:
         run = _run_row(execution_principal_user_id=uuid.uuid4())
         workflow = _workflow(id=run.workflow_id)
 
-        async def _access(db, ctx, resource, perm, *, resource_type) -> bool:
-            return may_edit if perm is Perm.WORKFLOWS_EDIT else True
+        async def _access(principal, action, target) -> SimpleNamespace:
+            from app.services.authz import Action
+
+            allowed = may_edit if action is Action.WORKFLOWS_EDIT else True
+            return SimpleNamespace(allowed=allowed)
 
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(side_effect=_access)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize", new=AsyncMock(side_effect=_access)
+            ),
         ):
             async with owner_client() as http:
                 response = await http.get(_url(f"/{run.id}"))
@@ -700,7 +724,10 @@ class TestCancelRoute:
                 new=AsyncMock(return_value=run),
             ),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{FACADE_PATH}.cleanup.stop_run_work", new=AsyncMock()),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_called_run_ids",
@@ -726,7 +753,10 @@ class TestCancelRoute:
                 new=AsyncMock(return_value=run),
             ),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
         ):
             async with owner_client() as http:
                 response = await http.post(_url(f"/{run.id}/cancel"))
@@ -768,7 +798,10 @@ class TestResolveStepRoute:
                 new=AsyncMock(return_value=MagicMock(attempt_no=1)),
             ),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=found)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=access)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=access)),
+            ),
             patch(f"{FACADE_PATH}.refresh_run_status", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.record_audit", new=AsyncMock()),
         ]
@@ -830,12 +863,14 @@ class TestResolveStepRoute:
         run = _run_row(mode=WorkflowRunMode.TEST.value)
         step = self._step(run)
 
-        async def not_edit(_db, _ctx, _workflow, perm, **_kwargs):
-            return perm is not Perm.WORKFLOWS_EDIT
+        async def not_edit(_self, _principal, action, _target):
+            from app.services.authz import Action
+
+            return SimpleNamespace(allowed=action is not Action.WORKFLOWS_EDIT)
 
         patches = [
             *self._patches(run, step),
-            patch(f"{FACADE_PATH}.resolve_access", new=not_edit),
+            patch(f"{FACADE_PATH}.AuthorizationService.authorize", new=not_edit),
             patch.object(WorkflowExecutionService, "_may_cancel", AsyncMock(return_value=True)),
         ]
         response = await self._post(owner_client, run, step, patches)
@@ -896,7 +931,10 @@ class TestNodesRoute:
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_node_runs_page",
                 new=AsyncMock(return_value=([node_run], 1)),
@@ -939,7 +977,10 @@ class TestNodesRoute:
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_node_runs_page",
                 new=AsyncMock(return_value=([node_run], 1)),
@@ -997,7 +1038,10 @@ class TestGraphRoute:
             with (
                 patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
                 patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-                patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+                patch(
+                    f"{FACADE_PATH}.AuthorizationService.authorize",
+                    new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+                ),
                 patch(
                     f"{FACADE_PATH}.workflow_run_repo.list_node_runs_page",
                     new=AsyncMock(return_value=([node_run], 1)),
@@ -1044,7 +1088,10 @@ class TestGraphRoute:
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{FACADE_PATH}.dispatcher.resolve_graph", new=AsyncMock(return_value=graph)),
         ):
             async with owner_client() as http:
@@ -1068,7 +1115,10 @@ class TestEventsRoute:
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_events_since",
                 new=AsyncMock(return_value=[event_row]),
@@ -1087,7 +1137,10 @@ class TestEventsRoute:
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
         ):
             async with owner_client() as http:
                 response = await http.get(
@@ -1112,7 +1165,10 @@ class TestFileRoute:
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{FACADE_PATH}.workflow_file_repo.get_for_run", new=AsyncMock(return_value=row)),
             patch(
                 "app.api.routes.v1.workflow_runs.stored_file_response",
@@ -1141,7 +1197,10 @@ class TestFileRoute:
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(
                 f"{FACADE_PATH}.workflow_file_repo.get_for_run",
                 new=AsyncMock(return_value=None if missing == "row" else row),
@@ -1171,7 +1230,10 @@ class TestFileListRoute:
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(
                 f"{FACADE_PATH}.workflow_file_repo.list_for_run", new=AsyncMock(return_value=[row])
             ),
@@ -1211,7 +1273,10 @@ class TestRunLogsRoute:
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{FACADE_PATH}.workflow_log_repo.list_for_run", new=listed),
         ):
             async with owner_client() as http:
@@ -1226,7 +1291,10 @@ class TestRunLogsRoute:
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=_workflow())),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=False)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=False)),
+            ),
         ):
             async with owner_client() as http:
                 response = await http.get(_url(f"/{run.id}/logs"))
@@ -1255,7 +1323,10 @@ class TestWorkflowLogsRoute:
         listed = AsyncMock(return_value=([_log_row(is_test=True)], 1))
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{FACADE_PATH}.workflow_log_repo.list_for_workflow", new=listed),
         ):
             async with owner_client() as http:
@@ -1286,7 +1357,10 @@ class TestWorkflowLogsRoute:
         listed = AsyncMock(return_value=([], 0))
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{FACADE_PATH}.workflow_log_repo.list_for_workflow", new=listed),
         ):
             async with owner_client() as http:
@@ -1306,7 +1380,10 @@ class TestWorkflowLogsRoute:
         listed = AsyncMock(return_value=([], 0))
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{FACADE_PATH}.workflow_log_repo.list_for_workflow", new=listed),
         ):
             async with owner_client() as http:
@@ -1346,7 +1423,10 @@ class TestWorkflowLogsRoute:
         listed = AsyncMock(return_value=([], 0))
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{FACADE_PATH}.workflow_log_repo.list_for_workflow", new=listed),
         ):
             async with owner_client() as http:
@@ -1360,7 +1440,10 @@ class TestWorkflowLogsRoute:
         workflow = _workflow()
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=False)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=False)),
+            ),
         ):
             async with owner_client() as http:
                 logs = await http.get(self._url(workflow.id))
@@ -1382,7 +1465,10 @@ class TestWorkflowLogSummaryRoute:
     def _patched(self, workflow, counted, access: bool = True):
         return (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=access)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=access)),
+            ),
             patch(f"{FACADE_PATH}.workflow_log_repo.count_by_day", new=counted),
         )
 
@@ -1511,7 +1597,7 @@ class TestRecentLogsRoute:
         listed = AsyncMock(return_value=[(row, "Inbox triage")])
         counted = AsyncMock(return_value={"out": 4, "error": 1})
         with (
-            patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{FACADE_PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
             patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(f"{FACADE_PATH}.workflow_log_repo.list_recent", new=listed),
             patch(f"{FACADE_PATH}.workflow_log_repo.count_recent_by_outcome", new=counted),
@@ -1539,7 +1625,7 @@ class TestRecentLogsRoute:
         listed = AsyncMock(return_value=[])
         counted = AsyncMock(return_value={})
         with (
-            patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=shared)),
+            patch(f"{FACADE_PATH}.shareable_list_reach", new=AsyncMock(return_value=shared)),
             patch(f"{FACADE_PATH}.workflow_log_repo.list_recent", new=listed),
             patch(f"{FACADE_PATH}.workflow_log_repo.count_recent_by_outcome", new=counted),
         ):

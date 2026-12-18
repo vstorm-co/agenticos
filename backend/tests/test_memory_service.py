@@ -8,6 +8,7 @@ Native memory is the only store, so one delete is the whole erasure (#2090).
 """
 
 import uuid
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -127,7 +128,10 @@ class TestClearingOneAgent:
         agent = _agent()
         with (
             patch(f"{FACADE}.agent_repo.get", new=AsyncMock(return_value=agent)),
-            patch(f"{FACADE}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{REPO}.delete_all_for_agent", new=AsyncMock(return_value=7)) as deleted,
             patch(f"{CLAIMS}.delete_for_agent", new=AsyncMock(return_value=0)),
             patch(f"{FACADE}.record_audit", new=AsyncMock()) as audit,
@@ -156,7 +160,10 @@ class TestClearingOneAgent:
         service = _service()
         with (
             patch(f"{FACADE}.agent_repo.get", new=AsyncMock(return_value=_agent())),
-            patch(f"{FACADE}.resolve_access", new=AsyncMock(return_value=False)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=False)),
+            ),
             patch(f"{REPO}.delete_all_for_agent", new=AsyncMock()) as deleted,
             patch(f"{CLAIMS}.delete_for_agent", new=AsyncMock(return_value=0)),
             pytest.raises(NotFoundError),
@@ -172,11 +179,16 @@ class TestClearingOneAgent:
         agent = _agent()
         with (
             patch(f"{FACADE}.agent_repo.get", new=AsyncMock(return_value=agent)),
-            patch(f"{FACADE}.resolve_access", new=AsyncMock(return_value=True)) as access,
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ) as access,
             patch(f"{REPO}.delete_all_for_agent", new=AsyncMock(return_value=0)),
             patch(f"{CLAIMS}.delete_for_agent", new=AsyncMock(return_value=0)),
             patch(f"{FACADE}.record_audit", new=AsyncMock()),
         ):
             await service.clear_agent(_ctx(PERSON, role=OrgRoleName.VIEWER), agent.id)
 
-        assert access.await_args.args[3] is Perm.AGENTS_EDIT
+        from app.services.authz import Action
+
+        assert access.await_args.args[1] is Action.AGENTS_EDIT

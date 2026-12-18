@@ -57,12 +57,29 @@ from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import Visibility
 from app.db.session import get_db_context
 from app.repositories import organization_secret_repo
-from app.services.access import SECRET, resolve_access
+from app.services.authz import Action, AuthorizationService, PrincipalService, SecretTarget
 from app.services.organization_secret import OrganizationSecretService
 
 logger = logging.getLogger(__name__)
 
 PURPOSE = "openai_codex"
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: AuthContext,
+    secret: OrganizationSecret,
+    perm: Perm = Perm.SECRETS_VIEW,
+    **_: object,
+) -> bool:
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx),
+        Action.SECRETS_VIEW,
+        SecretTarget(secret_id=secret.id, row=secret),
+    )
+    return decision.allowed
+
+
 """The vault purpose, and the provider id - the two are the same string."""
 
 _PENDING_KEY = "openai-codex:sign-in:{state}"
@@ -163,9 +180,7 @@ class VaultCodexCredentials(OpenAICodexCredentialSource):
             secret = await organization_secret_repo.get(
                 db, self.secret_id, organization_id=self.organization_id
             )
-            return secret is not None and await resolve_access(
-                db, ctx, secret, Perm.SECRETS_VIEW, resource_type=SECRET
-            )
+            return secret is not None and await _authorized(db, ctx, secret)
 
     async def load(self) -> OpenAICodexCredentials:
         """The pair as the vault holds it now."""

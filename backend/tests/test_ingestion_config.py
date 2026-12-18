@@ -822,7 +822,7 @@ class TestLlamaParseCredential:
                 "app.services.ingestion_config.organization_secret_repo.get",
                 new=AsyncMock(return_value=MagicMock(purpose="tavily")),
             ),
-            patch("app.services.ingestion_config.resolve_access", new=AsyncMock(return_value=True)),
+            patch("app.services.ingestion_config._authorized", new=AsyncMock(return_value=True)),
             pytest.raises(BadRequestError, match="not LlamaParse"),
         ):
             await IngestionConfigService(_db()).check_llamaparse_secret(
@@ -852,9 +852,7 @@ class TestLlamaParseCredential:
                 "app.services.ingestion_config.organization_secret_repo.get",
                 new=AsyncMock(return_value=MagicMock(purpose="llamaparse")),
             ),
-            patch(
-                "app.services.ingestion_config.resolve_access", new=AsyncMock(return_value=False)
-            ),
+            patch("app.services.ingestion_config._authorized", new=AsyncMock(return_value=False)),
             pytest.raises(BadRequestError, match="not in this organization's vault") as refusal,
         ):
             await IngestionConfigService(_db()).check_llamaparse_secret(
@@ -869,7 +867,7 @@ class TestLlamaParseCredential:
                 "app.services.ingestion_config.organization_secret_repo.get",
                 new=AsyncMock(return_value=MagicMock(purpose="llamaparse")),
             ),
-            patch("app.services.ingestion_config.resolve_access", new=AsyncMock(return_value=True)),
+            patch("app.services.ingestion_config._authorized", new=AsyncMock(return_value=True)),
         ):
             await IngestionConfigService(_db()).check_llamaparse_secret(
                 ORG, self._llamaparse(), ctx=CTX

@@ -1,6 +1,7 @@
 """Called-workflow recovery refuses lost history instead of replaying effects."""
 
 import uuid
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -55,7 +56,11 @@ def recovery(monkeypatch):
     )
     monkeypatch.setattr(calls.workflow_run_repo, "get_run", AsyncMock(return_value=previous))
     monkeypatch.setattr(calls.workflow_repo, "get", AsyncMock(return_value=workflow))
-    monkeypatch.setattr(calls, "resolve_access", AsyncMock(return_value=True))
+    monkeypatch.setattr(
+        calls.AuthorizationService,
+        "authorize",
+        AsyncMock(return_value=SimpleNamespace(allowed=True)),
+    )
     with context.dispatching_as(current):
         yield caller, previous, step, workflow
 

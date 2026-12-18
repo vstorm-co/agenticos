@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import String, and_, cast, delete, exists, func, or_, select, update
+from sqlalchemy import Select, String, and_, cast, delete, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -34,6 +34,34 @@ async def get(
     if lock:
         query = query.with_for_update().execution_options(populate_existing=True)
     return await db.scalar(query)
+
+
+def listing_select(
+    *,
+    organization_id: UUID,
+) -> Select[EventSource]:
+    """Product-only `Select` for event-source listing (no visibility authz).
+
+    Pair with `AuthorizationService.filter_query(principal, Action.EVENT_SOURCES_VIEW, q)`.
+    """
+    return (
+        select(EventSource)
+        .where(EventSource.organization_id == organization_id)
+        .order_by(EventSource.name, EventSource.id)
+    )
+
+
+async def page_listing(
+    db: AsyncSession,
+    query: Select[EventSource],
+    *,
+    skip: int,
+    limit: int,
+) -> tuple[list[EventSource], int]:
+    """Page and count an already-scoped event-source listing `Select`."""
+    total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    result = await db.execute(query.offset(skip).limit(limit))
+    return list(result.scalars().all()), total
 
 
 async def list_sources(

@@ -10,7 +10,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
 
 import pytest
@@ -88,7 +88,7 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         agents={},
         hidden=set(),
         set_pin=AsyncMock(),
-        resolve_access=AsyncMock(return_value=True),
+        authorize=AsyncMock(return_value=SimpleNamespace(allowed=True)),
         heads={},
         head_runs=[],
         parked={},
@@ -131,14 +131,14 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     async def recent_agent_ids(*_a: object, **_k: object) -> list[UUID]:
         return fakes.recent
 
-    async def visible_ids(*_a: object, **_k: object) -> None:
-        return None
-
-    async def list_visible(
+    async def paginate_listing(
         *_a: object, only_ids: list[UUID], **_k: object
     ) -> tuple[list[Any], int]:
         found = [fakes.agents[i] for i in only_ids if i in fakes.agents and i not in fakes.hidden]
         return found, len(found)
+
+    async def filter_query(_self: object, _principal: object, _action: object, query: object):
+        return query
 
     monkeypatch.setattr(module.agent_presence_repo, "presence_runs", presence_runs)
     monkeypatch.setattr(module.agent_presence_repo, "pinned_agent_ids", pinned_agent_ids)
@@ -146,9 +146,10 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(module.agent_presence_repo, "set_pin", fakes.set_pin)
     monkeypatch.setattr(module.conversation_repo, "unread_ids", unread_ids)
     monkeypatch.setattr(module.conversation_repo, "read_times", read_times)
-    monkeypatch.setattr(module.agent_repo, "list_visible", list_visible)
-    monkeypatch.setattr(module, "visible_resource_ids", visible_ids)
-    monkeypatch.setattr(module, "resolve_access", fakes.resolve_access)
+    monkeypatch.setattr(module.agent_repo, "paginate_listing", paginate_listing)
+    monkeypatch.setattr(module.agent_repo, "listing_select", MagicMock())
+    monkeypatch.setattr("app.services.authz.engine.AuthorizationService.filter_query", filter_query)
+    monkeypatch.setattr("app.services.authz.engine.AuthorizationService.authorize", fakes.authorize)
     monkeypatch.setattr(module.agent_presence_repo, "answer_heads", answer_heads)
     monkeypatch.setattr(module, "AgentRunnerService", Runner)
     monkeypatch.setattr(module.live_browse, "latest_view", latest_view)
@@ -456,7 +457,7 @@ async def test_pinning_a_visible_agent_and_unpinning_any(repos: SimpleNamespace)
 async def test_pinning_rechecks_the_agents_resource_access(repos: SimpleNamespace) -> None:
     agent = _agent("Revoked access")
     _known(repos, agent)
-    repos.resolve_access.return_value = False
+    repos.authorize.return_value = SimpleNamespace(allowed=False)
 
     with pytest.raises(NotFoundError):
         await AgentPresenceService(AsyncMock()).set_pin(_ctx(), agent.id, pinned=True)

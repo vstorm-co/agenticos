@@ -503,13 +503,16 @@ async def test_a_context_file_the_caller_may_not_read_is_not_shown_to_the_drafte
     [topic_id] = await _topics(db, kb)
     drafting_run, _ = await _turn(db, ctx, agent)
 
-    async def readable(db, ctx, resource, perm, *, resource_type) -> bool:
-        del db, ctx, perm, resource_type
-        return getattr(resource, "name", None) != "salaries"
+    from app.services.authz import Decision, Reason
+
+    async def readable(self, principal, action, target) -> Decision:
+        del principal, action
+        allowed = getattr(target.row, "name", None) != "salaries"
+        return Decision(Reason.ALLOWED if allowed else Reason.NOT_ADMITTED)
 
     drafted = KnowledgeGapDraft(title="Refunds", content="Not refundable.")
     with (
-        patch("app.services.knowledge_gaps.resolve_access", new=readable),
+        patch("app.services.knowledge_gaps.AuthorizationService.authorize", new=readable),
         _drafter(drafted, drafting_run) as run_it,
     ):
         await KnowledgeGapService(db).draft(ctx, topic_id)

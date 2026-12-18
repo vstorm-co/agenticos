@@ -42,8 +42,7 @@ from app.schemas.authoring import (
     EvidenceSource,
 )
 from app.schemas.scoring import ScorerResult
-from app.services.access import AGENT, DATASET, accessible_ids
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService
 from app.services.conversation import ConversationService
 from app.services.dataset import redact_credentials
 from app.services.eval_comparison import Attempt, Outcome
@@ -439,12 +438,9 @@ class EvidenceService:
             candidates = [item for item in candidates if item.id == dataset_id]
         if not candidates:
             return [], ""
-        allowed = await accessible_ids(
-            self.db,
-            ctx,
-            candidates,
-            Perm.DATASETS_RUN if dataset_id is not None else Perm.DATASETS_VIEW,
-            resource_type=DATASET,
+        action = Action.DATASETS_RUN if dataset_id is not None else Action.DATASETS_VIEW
+        allowed = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), action, candidates
         )
         rows = await authoring_repo.train_answers(
             self.db,
@@ -632,8 +628,8 @@ class EvidenceService:
         agents = await agent_repo.get_many(
             self.db, [*involved, *unknown], organization_id=ctx.organization_id
         )
-        visible = await accessible_ids(
-            self.db, ctx, agents.values(), Perm.AGENTS_VIEW, resource_type=AGENT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.AGENTS_VIEW, agents.values()
         )
         rows = await authoring_repo.evidence_runs(
             self.db,

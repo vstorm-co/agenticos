@@ -41,9 +41,8 @@ from app.schemas.agent_presence import (
     PresenceState,
 )
 from app.services import live_browse
-from app.services.access import AGENT, resolve_access, visible_resource_ids
 from app.services.agent_runner import AgentRunnerService
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
 
 ACTIVE = (
     RunStatus.RUNNING.value,
@@ -179,17 +178,14 @@ class AgentPresenceService:
         """Those of `agent_ids` this person may see now, by the agent listing's own rule."""
         if not agent_ids:
             return {}
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW
-        )
-        agents, _total = await agent_repo.list_visible(
-            self.db,
+        principal = PrincipalService.context_facts(ctx)
+        q = agent_repo.listing_select(
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
-            shared_ids=shared or [],
-            only_ids=agent_ids,
-            limit=len(agent_ids),
+        )
+        q = await AuthorizationService(self.db).filter_query(principal, Action.AGENTS_VIEW, q)
+        agents, _total = await agent_repo.paginate_listing(
+            self.db, q, only_ids=agent_ids, limit=len(agent_ids)
         )
         return {agent.id: agent for agent in agents}
 
@@ -298,9 +294,14 @@ class AgentPresenceService:
             )
         if pinned:
             agent = (await self._visible(ctx, [agent_id])).get(agent_id)
-            if agent is None or not await resolve_access(
-                self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT
-            ):
+            if agent is None:
+                raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
+            decision = await AuthorizationService(self.db).authorize(
+                PrincipalService.context_facts(ctx),
+                Action.AGENTS_VIEW,
+                AgentTarget(agent_id=agent.id, row=agent),
+            )
+            if not decision.allowed:
                 raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
         await agent_presence_repo.set_pin(
             self.db, user_id=ctx.subject_id, agent_id=agent_id, pinned=pinned

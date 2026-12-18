@@ -43,8 +43,7 @@ from app.schemas.context import ContextFileUpdate
 from app.schemas.context_proposal import ContextProposalList, ContextProposalRead
 from app.schemas.resource_usage import AgentUsage, ProposalDecision, ReachedAgent
 from app.services import proposal_reach, skill_library
-from app.services.access import CONTEXT, accessible_ids, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, ContextTarget, PrincipalService
 from app.services.context import ContextService
 from app.services.dataset import redact_credentials
 from app.services.notifications import NotificationService
@@ -88,8 +87,15 @@ class ContextProposalService:
             self.db, organization_id=organization, key=_PRODUCT_CONTEXT
         )
         if not synchronize:
-            if file is not None and await resolve_access(
-                self.db, ctx, file, Perm.CONTEXT_VIEW, resource_type=CONTEXT
+            if (
+                file is not None
+                and (
+                    await AuthorizationService(self.db).authorize(
+                        PrincipalService.context_facts(ctx),
+                        Action.CONTEXT_VIEW,
+                        ContextTarget(context_id=file.id, row=file),
+                    )
+                ).allowed
             ):
                 return file
             return None
@@ -176,8 +182,8 @@ class ContextProposalService:
             sorted({proposal.context_id for proposal in proposals}),
             organization_id=ctx.organization_id,
         )
-        visible = await accessible_ids(
-            self.db, ctx, list(files.values()), Perm.CONTEXT_VIEW, resource_type=CONTEXT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.CONTEXT_VIEW, list(files.values())
         )
         used = await agents_using(self.db, ctx, field="context_ids", resource_ids=sorted(visible))
         waiting = sorted(

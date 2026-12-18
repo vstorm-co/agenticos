@@ -35,7 +35,7 @@ from app.db.models.workflow_run import (
     WorkflowRunTrigger,
 )
 from app.repositories import workflow_run as workflow_run_repo_module
-from app.services.authz import PrincipalService
+from app.services.authz import Action, PrincipalService
 from app.services.workflow_execution import context, dispatcher
 from app.services.workflow_execution.exceptions import (
     PrincipalRevokedError,
@@ -438,7 +438,10 @@ class TestPrincipalContext:
             patch("app.repositories.user.get_by_id", new=AsyncMock()) as user,
             patch("app.repositories.member.get_active", new=AsyncMock()) as member,
             patch(f"{DISPATCHER_PATH}.workflow_repo.get", new=AsyncMock()) as workflow,
-            patch(f"{DISPATCHER_PATH}.resolve_access", new=AsyncMock(return_value=True)) as access,
+            patch(
+                f"{DISPATCHER_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ) as access,
         ):
             user.return_value = _principal()
             member.return_value = MagicMock(role="member")
@@ -497,7 +500,10 @@ class TestPrincipalContext:
     async def test_a_called_run_rechecks_access_to_its_callers_workflow(self, lookups, gone):
         parent = _run()
         run = _run(parent_node_run_id=uuid.uuid4())
-        lookups["access"].side_effect = [True, False]
+        lookups["access"].side_effect = [
+            SimpleNamespace(allowed=True),
+            SimpleNamespace(allowed=False),
+        ]
         if gone:
             lookups["workflow"].side_effect = [MagicMock(), None]
         with (
@@ -520,13 +526,15 @@ class TestPrincipalContext:
             "member",
             False,
         )
-        assert [call.args[3] for call in lookups["access"].await_args_list] == [Perm.WORKFLOWS_RUN]
+        assert [call.args[2] for call in lookups["access"].await_args_list] == [
+            Action.WORKFLOWS_RUN
+        ]
 
     async def test_a_test_mode_run_also_needs_edit_on_the_workflow(self, lookups):
         await _REAL_PRINCIPAL_CONTEXT(object(), _run(mode=WorkflowRunMode.TEST.value))
-        assert [call.args[3] for call in lookups["access"].await_args_list] == [
-            Perm.WORKFLOWS_RUN,
-            Perm.WORKFLOWS_EDIT,
+        assert [call.args[2] for call in lookups["access"].await_args_list] == [
+            Action.WORKFLOWS_RUN,
+            Action.WORKFLOWS_EDIT,
         ]
 
     async def test_an_app_admin_who_is_a_member_runs_with_member_role_only(self, lookups):
@@ -574,7 +582,9 @@ class TestPrincipalContext:
                 id="workflow-gone",
             ),
             pytest.param(
-                lambda lookups, run: setattr(lookups["access"], "return_value", False),
+                lambda lookups, run: setattr(
+                    lookups["access"], "return_value", SimpleNamespace(allowed=False)
+                ),
                 id="no-longer-may-run",
             ),
         ],

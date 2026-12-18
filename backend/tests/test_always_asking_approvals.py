@@ -342,12 +342,17 @@ class TestQueueReaders:
         visible, hidden = _row(triggered_by=None), _row(triggered_by=None)
         agents = {visible.agent_id: MagicMock(), hidden.agent_id: MagicMock()}
 
-        async def may_view(_db: Any, _ctx: Any, agent: Any, *_: Any, **__: Any) -> bool:
-            return agent is agents[visible.agent_id]
+        async def may_view(_principal: Any, _action: Any, target: Any) -> Any:
+            from types import SimpleNamespace
+
+            return SimpleNamespace(allowed=target.row is agents[visible.agent_id])
 
         with (
             patch("app.services.approvals.agent_repo.get_many", new=AsyncMock(return_value=agents)),
-            patch("app.services.access.resolve_access", new=may_view),
+            patch(
+                "app.services.authz.AuthorizationService.authorize",
+                new=AsyncMock(side_effect=may_view),
+            ),
         ):
             reads = await ApprovalService(mock_db_session).as_read_by(
                 _member(OrgRoleName.OPERATOR.value), [visible, hidden]

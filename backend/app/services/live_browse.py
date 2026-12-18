@@ -46,8 +46,7 @@ from app.core.permissions import AuthContext, Perm
 from app.db.session import get_db_context
 from app.repositories import agent as agent_repo
 from app.repositories import member as member_repo
-from app.services.access import AGENT, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
 from app.services.authz.types import Execution
 from app.services.ws_auth import authenticate_socket_key, authenticate_socket_token
 
@@ -432,9 +431,14 @@ async def access_for(meta: BrowseMeta, auth_token: str, *, recheck: bool = False
             if meta.agent_id is None
             else await agent_repo.get(db, meta.agent_id, organization_id=meta.organization_id)
         )
-        edits = agent is not None and await resolve_access(
-            db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
-        )
+        edits = False
+        if agent is not None:
+            decision = await AuthorizationService(db).authorize(
+                PrincipalService.context_facts(ctx),
+                Action.AGENTS_EDIT,
+                AgentTarget(agent_id=agent.id, row=agent),
+            )
+            edits = decision.allowed
     if meta.personal and not own:
         return None
     if not (own or edits or PrincipalService.holds(ctx, Perm.RUNS_VIEW)):

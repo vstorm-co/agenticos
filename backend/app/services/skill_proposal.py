@@ -19,7 +19,7 @@ happened to the run.
 
 *Whoever reads a proposal is whoever may decide it.* A proposal carries the full
 body an agent wrote for a skill, so it is listed and read only by a caller who may
-edit that skill - grants included, as `resolve_access` decides - and is reported
+edit that skill - grants included, as authorize decides - and is reported
 as missing to anyone else (#2422). A proposal for a new skill has no skill to ask,
 and is anyone's who holds `skills:edit`, which the routes already require.
 """
@@ -49,8 +49,7 @@ from app.schemas.resource_usage import ProposalDecision
 from app.schemas.skill import SkillUpdate
 from app.schemas.skill_proposal import SkillProposalRead
 from app.services import proposal_reach
-from app.services.access import SKILL, accessible_ids, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService, SkillTarget
 from app.services.dataset import redact_credentials
 from app.services.notifications import NotificationService
 from app.services.skill_versions import SkillVersionService, manifest_of
@@ -182,8 +181,8 @@ class SkillProposalService:
             sorted({proposal.skill_id for proposal in proposals if proposal.skill_id is not None}),
             organization_id=ctx.organization_id,
         )
-        editable = await accessible_ids(
-            self.db, ctx, list(skills.values()), Perm.SKILLS_EDIT, resource_type=SKILL
+        editable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.SKILLS_EDIT, list(skills.values())
         )
         return [
             proposal
@@ -287,8 +286,15 @@ class SkillProposalService:
         skill = await skill_repo.get(
             self.db, proposal.skill_id, organization_id=ctx.organization_id
         )
-        return skill is not None and await resolve_access(
-            self.db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL
+        return (
+            skill is not None
+            and (
+                await AuthorizationService(self.db).authorize(
+                    PrincipalService.context_facts(ctx),
+                    Action.SKILLS_EDIT,
+                    SkillTarget(skill_id=skill.id, row=skill),
+                )
+            ).allowed
         )
 
     async def apply(

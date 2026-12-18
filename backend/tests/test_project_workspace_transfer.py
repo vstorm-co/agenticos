@@ -92,7 +92,7 @@ async def transfer(monkeypatch):
     monkeypatch.setattr(module.project_repo, "get", AsyncMock(return_value=project))
     monkeypatch.setattr(module.job_repo, "get", AsyncMock(return_value=job))
     monkeypatch.setattr(module.job_repo, "lock_attempt", AsyncMock(return_value=job))
-    monkeypatch.setattr(module, "resolve_access", AsyncMock(return_value=True))
+    monkeypatch.setattr(module, "_authorized", AsyncMock(return_value=True))
     monkeypatch.setattr(
         module.SandboxConnectionService,
         "get",
@@ -163,7 +163,7 @@ async def test_failures_never_activate_or_retire_the_source(transfer, monkeypatc
     elif failure == "occupied":
         await transfer.target.write_text("existing", "do not overwrite")
     elif failure == "authority":
-        module.resolve_access.return_value = False
+        module._authorized.return_value = False
     elif failure == "replaced":
         transfer.job.payload = MOVE_PROJECT_WORKSPACE.dump(
             transfer.payload.model_copy(update={"transfer_id": uuid4()})
@@ -308,27 +308,19 @@ def test_attempt_is_required_and_generations_are_isolated():
 
 @pytest.mark.parametrize("missing", ["member", "user", "inactive", "none"])
 async def test_worker_reestablishes_person_authority(transfer, monkeypatch, missing):
-    monkeypatch.setattr(
-        module.member_repo,
-        "get_active",
-        AsyncMock(return_value=None if missing == "member" else SimpleNamespace(role="owner")),
-    )
-    monkeypatch.setattr(
-        module.user_repo,
-        "get_by_id",
-        AsyncMock(
-            return_value=None
-            if missing == "user"
-            else SimpleNamespace(is_active=missing != "inactive", is_app_admin=False)
-        ),
-    )
+    ctx = transfer.ctx if missing == "none" else None
+    lookup = AsyncMock(return_value=ctx)
+    monkeypatch.setattr(module.PrincipalService, "for_deferred_member", lookup)
     service = ProjectWorkspaceTransferService(transfer.db)
     if missing == "none":
-        ctx = await service.context(transfer.payload)
-        assert ctx.subject_id == transfer.payload.user_id
+        resolved = await service.context(transfer.payload)
+        assert resolved.subject_id == transfer.payload.user_id
     else:
         with pytest.raises(AuthenticationError):
             await service.context(transfer.payload)
+    lookup.assert_awaited_once_with(
+        organization_id=transfer.payload.organization_id, user_id=transfer.payload.user_id
+    )
 
 
 async def test_worker_reestablishes_api_key_authority(transfer, monkeypatch):
@@ -394,7 +386,7 @@ async def test_copy_additional_boundaries(transfer, monkeypatch, case):
 
 @pytest.mark.parametrize("case", ["none_id", "missing", "denied", "available"])
 async def test_workspace_guard_locks_and_checks_project(transfer, monkeypatch, case):
-    monkeypatch.setattr(guard, "resolve_access", AsyncMock(return_value=case != "denied"))
+    monkeypatch.setattr(guard, "_authorized", AsyncMock(return_value=case != "denied"))
     transfer.project.workspace_move_job_id = None
     if case == "missing":
         module.project_repo.get.return_value = None

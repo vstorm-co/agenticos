@@ -72,8 +72,8 @@ from app.schemas.workflow import (
     WorkflowVersionRead,
     WorkflowVersionRestore,
 )
-from app.services.access import TABLE, WORKFLOW, resolve_access, visible_resource_ids
-from app.services.authz import PrincipalService
+from app.services.access import TABLE, WORKFLOW
+from app.services.authz import Action, AuthorizationService, PrincipalService, WorkflowTarget
 from app.services.file_storage import delete_files_best_effort
 from app.services.mcp_connection import McpConnectionService
 from app.services.monetary import MonetaryService
@@ -398,14 +398,25 @@ async def workflow_table_dependents(
             and (column_ids is None or (pinned is not None and bool(set(pinned) & column_ids)))
             for ref_table, pinned in _table_references(version.graph)
         )
-        if hit and await resolve_access(
-            db, caller, workflow, Perm.WORKFLOWS_EDIT, resource_type=WORKFLOW
-        ):
-            dependents.append(Dependent(kind="workflow", id=workflow.id, name=workflow.name))
+        if hit:
+            principal = PrincipalService.context_facts(caller)
+            decision = await AuthorizationService(db).authorize(
+                principal,
+                Action.WORKFLOWS_EDIT,
+                WorkflowTarget(workflow_id=workflow.id, row=workflow),
+            )
+            if decision.allowed:
+                dependents.append(Dependent(kind="workflow", id=workflow.id, name=workflow.name))
     return dependents
 
 
 register_dependency_checker(workflow_table_dependents)
+
+_WORKFLOW_PERM_ACTION: dict[Perm, Action] = {
+    Perm.WORKFLOWS_VIEW: Action.WORKFLOWS_VIEW,
+    Perm.WORKFLOWS_EDIT: Action.WORKFLOWS_EDIT,
+    Perm.WORKFLOWS_RUN: Action.WORKFLOWS_RUN,
+}
 
 
 class WorkflowRegistryService:
@@ -413,6 +424,16 @@ class WorkflowRegistryService:
 
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
+
+    async def _workflow_authorized(self, ctx: AuthContext, workflow: Workflow, perm: Perm) -> bool:
+        action = _WORKFLOW_PERM_ACTION.get(perm)
+        if action is None:
+            return False
+        principal = PrincipalService.context_facts(ctx)
+        decision = await AuthorizationService(self.db).authorize(
+            principal, action, WorkflowTarget(workflow_id=workflow.id, row=workflow)
+        )
+        return decision.allowed
 
     async def node_catalog(self) -> NodeCatalog:
         """Every registered node, for the editor's palette.
@@ -1057,9 +1078,8 @@ class WorkflowRegistryService:
         self, ctx: AuthContext, *, project_id: UUID | None = None, skip: int = 0, limit: int = 50
     ) -> WorkflowList:
         """The workflows this caller may see: their own, org-visible ones and those shared."""
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=WORKFLOW, perm=Perm.WORKFLOWS_VIEW
-        )
+        if ctx.is_anonymous:
+            return WorkflowList(items=[], total=0)
         member_ids = None
         if project_id is not None:
             from app.db.models.project_resource import ProjectResourceKind
@@ -1068,16 +1088,13 @@ class WorkflowRegistryService:
             member_ids = await ProjectResourceService(self.db).member_ids(
                 ctx, project_id, ProjectResourceKind.WORKFLOW
             )
-        items, total = await workflow_repo.list_visible(
-            self.db,
+        principal = PrincipalService.context_facts(ctx)
+        q = workflow_repo.listing_select(
             organization_id=ctx.organization_id,
-            user_id=ctx.subject_id,
-            see_all=shared is None,
-            shared_ids=shared or [],
-            **({"only_ids": member_ids} if project_id is not None else {}),
-            skip=skip,
-            limit=limit,
+            only_ids=member_ids,
         )
+        q = await AuthorizationService(self.db).filter_query(principal, Action.WORKFLOWS_VIEW, q)
+        items, total = await workflow_repo.page_listing(self.db, q, skip=skip, limit=limit)
         ids = [item.id for item in items]
         states = await WorkflowTriggerSync(self.db).states(ctx.organization_id, ids)
         last_runs = await workflow_run_repo.last_run_of_each(
@@ -1094,8 +1111,9 @@ class WorkflowRegistryService:
     async def get(self, ctx: AuthContext, workflow_id: UUID) -> WorkflowDetail:
         """One workflow, with the draft graph currently being edited."""
         workflow = await self._load(ctx, workflow_id, Perm.WORKFLOWS_VIEW)
-        can_edit = workflow.status != WorkflowStatus.ARCHIVED.value and await resolve_access(
-            self.db, ctx, workflow, Perm.WORKFLOWS_EDIT, resource_type=WORKFLOW
+        can_edit = (
+            workflow.status != WorkflowStatus.ARCHIVED.value
+            and await self._workflow_authorized(ctx, workflow, Perm.WORKFLOWS_EDIT)
         )
         return await self._detail(workflow, can_edit=can_edit)
 
@@ -1219,9 +1237,7 @@ class WorkflowRegistryService:
         target = await workflow_repo.get(
             self.db, error_workflow_id, organization_id=ctx.organization_id
         )
-        if target is None or not await resolve_access(
-            self.db, ctx, target, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW
-        ):
+        if target is None or not await self._workflow_authorized(ctx, target, Perm.WORKFLOWS_RUN):
             raise WorkflowSettingsInvalidError(
                 field=field, message="No workflow you can run has that id"
             )
@@ -1243,9 +1259,7 @@ class WorkflowRegistryService:
         """
         workflow = await self._load(ctx, workflow_id, Perm.WORKFLOWS_EDIT, lock=True)
         self._ensure_editable(workflow)
-        if not await resolve_access(
-            self.db, ctx, workflow, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW
-        ):
+        if not await self._workflow_authorized(ctx, workflow, Perm.WORKFLOWS_RUN):
             raise AuthorizationError(
                 message="This trigger runs as its publisher, so you need to be able to run it",
                 details={"workflow_id": str(workflow.id)},
@@ -1791,9 +1805,7 @@ class WorkflowRegistryService:
             if lock
             else await workflow_repo.get(self.db, workflow_id, organization_id=ctx.organization_id)
         )
-        if workflow is None or not await resolve_access(
-            self.db, ctx, workflow, perm, resource_type=WORKFLOW
-        ):
+        if workflow is None or not await self._workflow_authorized(ctx, workflow, perm):
             raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
         return workflow
 

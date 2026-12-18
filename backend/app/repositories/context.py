@@ -10,12 +10,13 @@ from collections.abc import Sequence
 from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import and_, false, func, or_, select
+from sqlalchemy import Select, and_, false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.context import ContextFile
 from app.db.models.resource_grant import Visibility
 from app.repositories._search import contains_ci
+from app.repositories._visibility import shared_with_caller
 
 ContextSort = Literal["name", "updated"]
 
@@ -60,6 +61,68 @@ async def get_many(
         )
     )
     return {file.id: file for file in result.scalars().all()}
+
+
+def _order_by(sort: ContextSort):
+    return (
+        (
+            func.coalesce(ContextFile.updated_at, ContextFile.created_at).desc(),
+            ContextFile.name.asc(),
+        )
+        if sort == "updated"
+        else (ContextFile.name.asc(),)
+    )
+
+
+def listing_select(
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    shared_with_me: bool = False,
+    shared_org_ids: Sequence[UUID] = (),
+    search: str | None = None,
+    only_ids: Sequence[UUID] | None = None,
+    sort: ContextSort = "name",
+) -> Select[ContextFile]:
+    """Product-only `Select` for context listing (no see-all / grant authz except `shared_with_me`).
+
+    Pair with `AuthorizationService.filter_query(principal, Action.CONTEXT_VIEW, q)`
+    when `shared_with_me` is False.
+    """
+    where = [ContextFile.organization_id == organization_id]
+    if shared_with_me:
+        where.append(
+            shared_with_caller(
+                ContextFile.owner_user_id,
+                ContextFile.visibility,
+                ContextFile.id,
+                user_id=user_id,
+                shared_ids=shared_org_ids,
+            )
+        )
+    if search:
+        where.append(
+            or_(
+                contains_ci(ContextFile.name, search),
+                contains_ci(ContextFile.description, search),
+            )
+        )
+    if only_ids is not None:
+        where.append(ContextFile.id.in_(only_ids))
+    return select(ContextFile).where(*where).order_by(*_order_by(sort))
+
+
+async def page_listing(
+    db: AsyncSession,
+    query: Select[ContextFile],
+    *,
+    skip: int,
+    limit: int,
+) -> tuple[list[ContextFile], int]:
+    """Page and count an already-scoped context listing `Select`."""
+    total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    result = await db.execute(query.offset(skip).limit(limit))
+    return list(result.scalars().all()), total
 
 
 async def list_visible(

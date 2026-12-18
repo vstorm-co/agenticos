@@ -1,5 +1,5 @@
 ---
-source_sha: "c90536c365da"
+source_sha: "4807cd0be9a7"
 ---
 
 # Berechtigungen { #permissions }
@@ -369,7 +369,11 @@ an die Gruppen, in denen sie ist.
     und die organisationsweite Sicht eines Builders wird ihm nicht durch das
     Fehlen eines Grants genommen.
 
-`resolve_access`, der Reihe nach:
+Verwende für eine einzelne Zeile `AuthorizationService.authorize` mit einem
+Principal, einer Aktion und einem typisierten Ziel. Die Engine und die
+Wissensdatenbanken der Organisation nutzen dieselbe Regel in
+`services/authz/shareable.py`. Bis alle Aufrufer migriert sind, delegiert
+`resolve_access` an diese Regel. Für eine Person gilt folgender Ablauf:
 
 ```mermaid
 flowchart TD
@@ -439,14 +443,13 @@ wird.
 
 ### Auflistungen { #listings }
 
-`visible_resource_ids` beantwortet dieselbe Frage für eine Liste und hat eine
-Falle, die man kennen sollte: Sie gibt `None` zurück, wenn die Rolle ohnehin
-alles erreicht ("kein Filtern nötig"), und eine **leere Liste** für einen Kontext
-ohne Subjekt. Das ist das Gegenteil voneinander, sodass sie zu verwechseln eine
-Auflistung genau in dem Moment auf die ganze Organisation weiten würde, in dem
-sie auf nichts verengt werden sollte.
+Wende `AuthorizationService.filter_query` vor dem Zählen oder der Seiteneinteilung
+auf die Abfrage an. Die Engine entscheidet, welche Zeilen sichtbar sind, die
+Anwendung übernimmt Suche und Sortierung. Auch bei organisationsweitem Zugriff
+bleibt der Mandantenfilter erhalten. Nur der alte Batch-Fallback verwendet noch
+`visible_resource_ids`.
 
-`accessible_ids` ist das Stapel-Gegenstück zu `resolve_access`: Zu einer Seite
+`AuthorizationService.accessible_ids` ist die Batch-Variante von `authorize`: Zu einer Seite
 bereits geladener Zeilen gibt es die Teilmenge zurück, auf der der Aufrufer eine
 Berechtigung ausüben darf, wendet dieselbe Regel `max(role scope, grant)` je
 Zeile an, liest aber jeden Grant in einem Nachschlagen statt einem je Zeile (und

@@ -181,9 +181,7 @@ async def test_a_project_board_is_its_owners_to_change(monkeypatch: pytest.Monke
     board = _board("project", uuid4())
     project = MagicMock(owner_user_id=uuid4())
     monkeypatch.setattr(access.project_repo, "get", AsyncMock(return_value=project))
-    monkeypatch.setattr(
-        "app.services.access.resolve_access", AsyncMock(return_value=True), raising=True
-    )
+    monkeypatch.setattr(access, "board_allows", AsyncMock(return_value=True))
 
     assert not await access.board_manages(MagicMock(), member, board)
     project.owner_user_id = member.user_id
@@ -211,8 +209,13 @@ async def test_agent_board_management_requires_a_live_agent_and_current_edit_acc
     monkeypatch.setattr(
         access.agent_repo, "get", AsyncMock(return_value=MagicMock() if present else None)
     )
-    grant = AsyncMock(return_value=editable)
-    monkeypatch.setattr("app.services.access.resolve_access", grant)
+    from app.services.authz import Decision, Reason
+
+    grant = AsyncMock(return_value=Decision(Reason.ALLOWED if editable else Reason.NOT_ADMITTED))
+    monkeypatch.setattr(access.AuthorizationService, "authorize", grant)
+    monkeypatch.setattr(
+        access.PrincipalService, "context_facts", MagicMock(return_value=MagicMock())
+    )
     assert await access.board_manages(MagicMock(), member, _board("agent", uuid4())) is (
         present and editable
     )

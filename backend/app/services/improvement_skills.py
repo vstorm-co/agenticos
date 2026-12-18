@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.authoring import AuthoringRequest
 from app.db.models.skill import Skill
@@ -28,7 +28,7 @@ from app.schemas.improvement import (
     ImprovementSkills,
 )
 from app.schemas.skill_version import SkillAgentList, SkillBindingRead
-from app.services.access import SKILL, accessible_ids, resolve_access
+from app.services.authz import Action, AuthorizationService, PrincipalService, SkillTarget
 from app.services.dataset import redact_credentials
 from app.services.skill_agents import SkillAgentService, lines_of
 
@@ -94,8 +94,8 @@ class ImprovementSkillService:
         rows = await skill_repo.get_many(
             self.db, spec.skill_ids, organization_id=ctx.organization_id
         )
-        visible = await accessible_ids(
-            self.db, ctx, list(rows.values()), Perm.SKILLS_VIEW, resource_type=SKILL
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.SKILLS_VIEW, list(rows.values())
         )
         requests = await authoring_repo.requests_of_improvement(
             self.db, improvement_run_id, organization_id=ctx.organization_id
@@ -194,9 +194,13 @@ class ImprovementSkillService:
             agents_on_line=None if binding is None else _on_line(listed, binding),
             hidden_agents=listed.hidden,
             problems=problems,
-            can_improve=await resolve_access(
-                self.db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL
-            ),
+            can_improve=(
+                await AuthorizationService(self.db).authorize(
+                    PrincipalService.context_facts(ctx),
+                    Action.SKILLS_EDIT,
+                    SkillTarget(skill_id=skill.id, row=skill),
+                )
+            ).allowed,
             update=None if binding is None else _update(listed, binding),
         )
 

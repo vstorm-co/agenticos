@@ -59,8 +59,7 @@ from app.schemas.memory import (
     MemoryNoteList,
     MemoryNoteRead,
 )
-from app.services.access import AGENT, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
 from app.services.dataset import DatasetService
 from app.services.memory import _claims
 
@@ -527,14 +526,19 @@ class MemoryService:
 
         Gated per row rather than by a route-level `require(...)`, because a grant
         on this agent has to be able to widen it - the reason every per-resource
-        route in this project hands the decision to `resolve_access`. A denial is a
+        route in this project hands the decision to the authz engine. A denial is a
         404 on the agent, because whether it exists is itself something the caller
         may not learn.
         """
         agent = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
-        if agent is None or not await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
-        ):
+        if agent is None:
+            raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
+        decision = await AuthorizationService(self.db).authorize(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_EDIT,
+            AgentTarget(agent_id=agent.id, row=agent),
+        )
+        if not decision.allowed:
             raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
         await hold_subject(self.db, LockScope.MEMORY_PER_AGENT, agent_id)
         notes = await memory_repo.delete_all_for_agent(

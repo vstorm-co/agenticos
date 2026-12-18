@@ -91,7 +91,7 @@ def _service(
 ) -> tuple[SyncSourceService, AsyncMock]:
     """The real service over a vault row of `kind` (`None`: no such row)."""
     row = None if kind is None else SimpleNamespace(id=_SECRET_ID, kind=kind, hint="a1b2")
-    monkeypatch.setattr(sync_source_module, "resolve_access", AsyncMock(return_value=visible))
+    monkeypatch.setattr(sync_source_module, "_authorized", AsyncMock(return_value=visible))
     monkeypatch.setattr(
         sync_source_module.organization_secret_repo, "get", AsyncMock(return_value=row)
     )

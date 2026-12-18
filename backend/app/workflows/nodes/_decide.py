@@ -33,8 +33,8 @@ from app.core.vault import VaultScope
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.session import get_worker_db_context
 from app.repositories import organization_secret_repo
-from app.services.access import SECRET, resolve_access
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Action, AuthorizationService, PrincipalService, SecretTarget
 from app.services.decision_models import DEFAULT_DECISION_MODEL, decision_model_schema
 from app.services.model_profile import ModelProfileService
 from app.services.spend import assert_organization_within_budget
@@ -46,6 +46,23 @@ from app.workflows.contracts.results import Failed, WorkflowError
 logger = logging.getLogger(__name__)
 
 KEY_PURPOSE = "typesafe"
+
+
+async def _authorized(
+    db: AsyncSession,
+    auth: AuthContext,
+    secret: OrganizationSecret,
+    perm: Perm = Perm.SECRETS_VIEW,
+    **_: object,
+) -> bool:
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(auth),
+        Action.SECRETS_VIEW,
+        SecretTarget(secret_id=secret.id, row=secret),
+    )
+    return decision.allowed
+
+
 """The vault purpose a decision step's key is stored under - the browser's too."""
 
 UNSURE_PORT = "unsure"
@@ -148,7 +165,7 @@ async def _usable_key(
         row is None
         or row.kind != SecretKind.API_KEY.value
         or row.purpose != KEY_PURPOSE
-        or not await resolve_access(db, auth, row, Perm.SECRETS_VIEW, resource_type=SECRET)
+        or not await _authorized(db, auth, row)
     ):
         return None
     return row

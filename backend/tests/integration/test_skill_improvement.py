@@ -2458,10 +2458,12 @@ class TestReviewFixes:
         service = SkillImprovementService(db)
         visible = {clerk.id}
 
-        async def agents_seen(db, ctx, rows, perm, *, resource_type):
-            return {row.id for row in rows if row.id in visible}
+        async def agents_seen(self, principal, action, resources):
+            return {row.id for row in resources if row.id in visible}
 
-        monkeypatch.setattr("app.services.skill_improvement.accessible_ids", agents_seen)
+        monkeypatch.setattr(
+            "app.services.skill_improvement.AuthorizationService.accessible_ids", agents_seen
+        )
         [problem] = (await service.problems(ctx, skill.id, run.id)).problems
         [change] = await service.changes(ctx, skill.id, run.id)
         visible.add(hidden.id)
@@ -2781,10 +2783,15 @@ class TestReviewFixes:
         await db.flush()
         everything = await SkillImprovementService(db).awaiting(ctx)
 
-        async def readable(db, ctx, skill, perm, *, resource_type):
-            return skill.id not in hidden
+        from app.services.authz import Decision, Reason
 
-        monkeypatch.setattr("app.services.skill_improvement.resolve_access", readable)
+        async def readable(self, principal, action, target):
+            allowed = target.row is not None and target.row.id not in hidden
+            return Decision(Reason.ALLOWED if allowed else Reason.NOT_ADMITTED)
+
+        monkeypatch.setattr(
+            "app.services.skill_improvement.AuthorizationService.authorize", readable
+        )
         listed = await SkillImprovementService(db).awaiting(ctx)
 
         assert [item.id for item in listed] == [visible.id]

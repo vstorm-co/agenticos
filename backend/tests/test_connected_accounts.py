@@ -21,7 +21,8 @@ from app.core.secret_kinds import GoogleOAuthAppSecret
 from app.core.vault import seal
 from app.db.models.mcp_connection import McpConnection
 from app.services import mcp_connection as service_module
-from app.services.authz import PrincipalService
+from app.services.authz import Decision, PrincipalService
+from app.services.authz.types import Reason
 from app.services.mcp_connection import McpConnectionService, connection_scope
 from app.services.portals import google_oauth, microsoft_oauth
 
@@ -1209,7 +1210,8 @@ async def test_native_and_legacy_trigger_accounts_resolve_their_own_authority(
         account_source_organization_id=ctx.organization_id,
     )
     monkeypatch.setattr(
-        "app.services.integrations.authority.resolve_access", AsyncMock(return_value=True)
+        "app.services.integrations.authority.AuthorizationService.authorize",
+        AsyncMock(return_value=Decision(Reason.ALLOWED)),
     )
     monkeypatch.setattr(
         McpConnectionService, "account_needs_reconnect", AsyncMock(return_value=False)
@@ -1488,7 +1490,6 @@ async def test_viewing_an_application_credential_cannot_authorize_an_arbitrary_s
     from app.core.secret_kinds import SecretKind
     from app.db.models.organization_secret import OrganizationSecret
     from app.services import organization_secret as secrets_module
-    from app.services.access import SECRET
 
     member = AuthContext(user_id=ctx.user_id, organization_id=ctx.organization_id, role="member")
     credential = OrganizationSecret(
@@ -1505,7 +1506,7 @@ async def test_viewing_an_application_credential_cannot_authorize_an_arbitrary_s
         secrets_module.organization_secret_repo, "get", AsyncMock(return_value=credential)
     )
     permission = AsyncMock(return_value=False)
-    monkeypatch.setattr(secrets_module, "resolve_access", permission)
+    monkeypatch.setattr(secrets_module, "_authorized", permission)
     exchange = AsyncMock()
     monkeypatch.setattr(secrets_module.OrganizationSecretService, "integration_token", exchange)
     with pytest.raises(NotFoundError):
@@ -1520,7 +1521,6 @@ async def test_viewing_an_application_credential_cannot_authorize_an_arbitrary_s
             for_organization=for_organization,
         )
     assert permission.await_args.args[3] == Perm.SECRETS_EDIT
-    assert permission.await_args.kwargs["resource_type"] == SECRET
     exchange.assert_not_awaited()
     native_repo.create.assert_not_awaited()
     native_repo.create_org_scoped.assert_not_awaited()
@@ -1956,7 +1956,7 @@ async def test_reconnect_refuses_foreign_accounts_and_method_changes_before_open
             row.auth_type = "oauth"
     native_repo.get_by_id_for_update = AsyncMock(return_value=None if case == "missing" else row)
     monkeypatch.setattr(
-        service_module, "resolve_access", AsyncMock(return_value=case != "org-grant")
+        service_module, "_mcp_authorized", AsyncMock(return_value=case != "org-grant")
     )
     opened = AsyncMock()
     monkeypatch.setattr(service_module.OrganizationSecretService, "get_usable", opened)
@@ -2152,7 +2152,7 @@ async def test_org_reconnect_rechecks_the_resource_grant_after_browser_consent(
         row, _payload(access_token=None, account_reconnect_id=row.id)
     )
     native_repo.get_by_oauth_state = AsyncMock(return_value=row)
-    monkeypatch.setattr(service_module, "resolve_access", AsyncMock(return_value=False))
+    monkeypatch.setattr(service_module, "_mcp_authorized", AsyncMock(return_value=False))
     exchange = AsyncMock()
     monkeypatch.setattr(google_oauth, "exchange_code", exchange)
     with pytest.raises(service_module.OAuthError, match="organization access changed"):

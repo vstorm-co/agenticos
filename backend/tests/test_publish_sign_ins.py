@@ -68,16 +68,23 @@ class _Vault:
         self.secrets = {secret.id: secret for secret in secrets}
         self.visible = {secret.id for secret in visible}
         self.versions = {version.id: version for version in versions}
-        self.access = AsyncMock(side_effect=self._may_see)
+
+        async def decide(_principal, action, target):
+            from types import SimpleNamespace
+
+            from app.services.authz import Action
+
+            if action is Action.SECRETS_VIEW:
+                return SimpleNamespace(allowed=getattr(target, "secret_id", None) in self.visible)
+            return SimpleNamespace(allowed=True)
+
+        self.access = AsyncMock(side_effect=decide)
 
     async def _profiles(self, _db, ids, **_kwargs):
         return {pid: self.profiles[pid] for pid in ids if pid in self.profiles}
 
     async def _secrets(self, _db, ids, **_kwargs):
         return {sid: self.secrets[sid] for sid in ids if sid in self.secrets}
-
-    async def _may_see(self, _db, _ctx, secret, *_args, **_kwargs) -> bool:
-        return secret.id in self.visible
 
     async def _version(self, _db, version_id, **_kwargs):
         return self.versions.get(version_id)
@@ -87,7 +94,7 @@ class _Vault:
         with (
             patch(f"{REGISTRY_PATH}.credential_repo.get_profiles_by_ids", new=self._profiles),
             patch(f"{REGISTRY_PATH}.organization_secret_repo.get_many", new=self._secrets),
-            patch(f"{REGISTRY_PATH}.resolve_access", new=self.access),
+            patch(f"{REGISTRY_PATH}.AuthorizationService.authorize", new=self.access),
             patch(f"{REGISTRY_PATH}.agent_repo.get_version", new=self._version),
         ):
             yield

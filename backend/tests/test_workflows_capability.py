@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -160,7 +161,11 @@ async def test_tool_discovery_refuses_oversized_contracts_without_partial_output
         patch.object(PrincipalService, "for_agent_tool", new=AsyncMock(return_value=actor)),
         patch.object(_toolset.workflow_repo, "get", new=get_workflow),
         patch.object(_toolset.workflow_repo, "get_version", new=AsyncMock(return_value=version)),
-        patch.object(_toolset, "resolve_access", new=AsyncMock(return_value=True)),
+        patch.object(
+            _toolset.AuthorizationService,
+            "authorize",
+            new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+        ),
     ):
         refused = await discover(ctx)
         assert "32 KiB allowance" in refused

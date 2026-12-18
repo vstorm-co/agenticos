@@ -19,6 +19,7 @@ from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise
+from types import SimpleNamespace
 from typing import cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -750,7 +751,8 @@ class TestPublishingSwitchesItOn:
         # must still be refused here, since every fire acts as the publisher.
         with (
             patch(
-                "app.services.workflow_triggers.resolve_access", new=AsyncMock(return_value=False)
+                "app.services.workflow_triggers.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=False)),
             ),
             pytest.raises(AuthorizationError),
         ):
@@ -855,8 +857,13 @@ class TestPausingOne:
         exposure_id = await _schedule(db, _ctx(owner, org), workflow)
         with (
             patch(
-                "app.services.workflow_exposure.resolve_access",
-                new=AsyncMock(side_effect=[True, False]),
+                "app.services.workflow_exposure.AuthorizationService.authorize",
+                new=AsyncMock(
+                    side_effect=[
+                        SimpleNamespace(allowed=True),
+                        SimpleNamespace(allowed=False),
+                    ]
+                ),
             ),
             pytest.raises(AuthorizationError),
         ):

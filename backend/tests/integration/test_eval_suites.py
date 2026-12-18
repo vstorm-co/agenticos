@@ -64,7 +64,6 @@ from app.schemas.eval_suite import (
 )
 from app.schemas.scoring import DatasetScoring
 from app.schemas.skill import SkillUpdate
-from app.services.access import resolve_access
 from app.services.agent_environment import AgentEnvironmentService
 from app.services.agent_registry import AgentRegistryService, PublishedCandidate
 from app.services.agent_runner import AgentRunnerService
@@ -1564,13 +1563,20 @@ async def test_saving_a_suite_needs_permission_to_run_the_agent(db) -> None:
     ctx = await _owner(db)
     agent, _ = await _agent(db, ctx)
     dataset = await _dataset(db, ctx)
-    real = resolve_access
+    from app.services.authz import Action
+    from app.services.authz.engine import AuthorizationService
 
-    async def no_run(db_, ctx_, resource, perm, **kwargs):
-        return False if perm is Perm.AGENTS_RUN else await real(db_, ctx_, resource, perm, **kwargs)
+    real = AuthorizationService.authorize
+
+    async def no_run(self, principal, action, target):
+        if action is Action.AGENTS_RUN:
+            from app.services.authz.types import Decision, Reason
+
+            return Decision(Reason.NOT_ADMITTED)
+        return await real(self, principal, action, target)
 
     with (
-        patch("app.services.eval_suite.resolve_access", new=no_run),
+        patch.object(AuthorizationService, "authorize", new=no_run),
         pytest.raises(AuthorizationError, match="permission to run it"),
     ):
         await EvalSuiteService(db).create(ctx, agent.id, _suite_data(dataset))

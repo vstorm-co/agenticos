@@ -1,26 +1,73 @@
-# M6 Phase 4 carve-outs vs full §1 purity (plan §9). Documented so exit can
-# claim "listed or closed" without pretending every data access goes through
-# the engine.
+# M6 Phase 4 carve-outs vs full §1 purity (plan §9).
+# Human-readable detail: AGENTICOS_AUTHZ_CENTRALIZATION_PLAN.md §6 M6 / M7 / §9.
+# Exit may claim "listed or closed" here without pretending every data access
+# goes through the engine.
 meta:
   kind: m6_carve_outs
-  schema_version: 1
+  schema_version: 2
   plan_ref: docs/plans/authz/AGENTICOS_AUTHZ_CENTRALIZATION_PLAN.md#m6
+  next_milestone: docs/plans/authz/AGENTICOS_AUTHZ_CENTRALIZATION_PLAN.md#m7
 
 entries:
   - id: Q5
-    status: open
+    status: closed
+    plan_section: "§9 question 5"
+    milestone: M7
+    decision: engine-filter-query
     summary: >
-      Early org:act / tenant isolation. Repository organization_id filters stay;
-      not every data access goes through the engine yet.
+      Engine-owned tenant predicate on listables: SeeAll/Scope.ALL still skips
+      visibility/grant reach only; list predicates AND tenant (shareables:
+      organization_id == principal.organization_id; collections: non-ORG OR
+      matching org_id). No Postgres RLS this milestone. Repository/product
+      organization_id filters remain defense-in-depth (~2200 sites). Row
+      authorize on migrated shareables/KB includes admission (member or
+      app_admin_bypass) alongside tenant checks.
+    state_left: >
+      HTTP admission (get_active_organization / membership) and deferred org:act
+      on for_trigger_fire / for_workflow_dispatch remain until inventory proves
+      every data access is engine-gated; F5 v1 did not drop early org:act-only.
+      Repository/product organization_id filters remain (~2200 sites). Not every
+      data access goes through the engine yet.
+    future_decision: >
+      Run inventory before peeling constructor org:act from deferred origins;
+      optional later Postgres RLS for DB-enforced tenant boundary or extra
+      defense-in-depth.
+    close_when: >
+      Decided 2026-12-16 (engine-filter-query). F5 tenant predicate on
+      listables shipped; Q5 carve-out closed without claiming full engine gate
+      on all data paths.
+
   - id: Q7
-    status: open
+    status: closed
+    plan_section: "§9 question 7"
+    decision: Q7-A
     summary: >
-      Live agent-tool vs deferred bypass. Live sockets use for_socket_member
-      (execution=socket, account admin fact on). Agent-tool / non-keyboard reads
-      use for_tool_member (account admin forced off) so tool-driven project/chat
-      paths never inherit deployment-admin bypass until product decides otherwise.
+      Tools never get app_admin_bypass. They act as the member (role + grants +
+      key ceiling), limited by agent settings. Live sockets/console may still
+      use bypass via for_socket_member.
+    state_left: >
+      for_socket_member keeps account-admin fact and may get app_admin_bypass.
+      for_agent_tool delegates to for_tool_member (account_is_app_admin=False).
+      Matches Q7-A.
+    future_decision: >
+      None for the rule itself. Follow-up: authz-matrix pins for tool vs socket
+      bypass (unit coverage already on for_agent_tool / for_tool_member /
+      for_socket_member).
+    close_when: >
+      Decided 2026-12-16 (Q7-A). Closed as accepted product rule.
+
   - id: Q2
-    status: open
+    status: closed
+    plan_section: "§9 question 2"
+    decision: Q2-as-today
     summary: >
-      Deployment admin on personal data. Partial: admin should read everything in
-      the deployment; modify / act-as limits unchanged until product closes them.
+      Accept current personal-data rules as-is. No further read/modify/act-as
+      product decision; do not migrate toward plan aspirational admin read-all.
+    state_left: >
+      Personal KB: owner-only (bypass ignored). Memory person-inspect: app admin
+      with live bypass. Act-as/consent: personal_policy only. App KB: read all,
+      write needs bypass.
+    future_decision: >
+      None. Behaviour frozen as of 2026-12-16.
+    close_when: >
+      Decided 2026-12-16 (Q2-as-today). Closed as accepted current behaviour.

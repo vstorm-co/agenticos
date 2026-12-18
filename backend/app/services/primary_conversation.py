@@ -10,9 +10,9 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext
 from app.repositories import agent_repo, conversation_repo, primary_conversation_repo
-from app.services.access import AGENT, resolve_access
+from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
 
 
 class PrimaryConversationService:
@@ -26,9 +26,14 @@ class PrimaryConversationService:
             NotFoundError: No such agent, or the caller may not see it.
         """
         agent = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
-        if agent is None or not await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT
-        ):
+        if agent is None:
+            raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
+        decision = await AuthorizationService(self.db).authorize(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_VIEW,
+            AgentTarget(agent_id=agent.id, row=agent),
+        )
+        if not decision.allowed:
             raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
         return await self.ensure(
             organization_id=ctx.organization_id,

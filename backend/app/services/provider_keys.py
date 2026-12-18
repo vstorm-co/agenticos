@@ -11,14 +11,30 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import SecretKind
+from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import Visibility
 from app.repositories import organization_secret_repo
-from app.services.access import SECRET, resolve_access
+from app.services.authz import Action, AuthorizationService, PrincipalService, SecretTarget
 
 _KIND_PHRASE = {
     SecretKind.API_KEY: "an API key",
     SecretKind.AZURE_OPENAI: "an Azure OpenAI key",
 }
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: AuthContext,
+    secret: OrganizationSecret,
+    perm: Perm = Perm.SECRETS_VIEW,
+    **_: object,
+) -> bool:
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx),
+        Action.SECRETS_VIEW if perm is Perm.SECRETS_VIEW else Action.SECRETS_EDIT,
+        SecretTarget(secret_id=secret.id, row=secret),
+    )
+    return decision.allowed
 
 
 async def key_problem(
@@ -42,10 +58,7 @@ async def key_problem(
     - Its kind is `kind`, and its purpose is the provider.
     """
     row = await organization_secret_repo.get(db, secret_id, organization_id=organization_id)
-    if row is None or (
-        ctx is not None
-        and not await resolve_access(db, ctx, row, Perm.SECRETS_VIEW, resource_type=SECRET)
-    ):
+    if row is None or (ctx is not None and not await _authorized(db, ctx, row)):
         return "That key is not in this organization's vault"
     if ctx is None and row.visibility != Visibility.ORG.value:
         return (

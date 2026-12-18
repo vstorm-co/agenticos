@@ -137,7 +137,8 @@ Skills live in `.claude/skills/<name>/SKILL.md`. Read the skills matching the ta
 | Native SaaS products, provider operations, connected-account OAuth | `native-integration` |
 | A reusable workflow node, ports, retries or handler | `workflow-node` |
 | Changing `AgentSpec`, `SPEC_VERSION` or publish validation | `agent-spec` |
-| Anything authorization | `permissions-rbac` |
+| Anything authorization (current `require` / `resolve_access` shapes) | `permissions-rbac` |
+| Migrating a type onto `authorize` / `filter_query` / `accessible_ids` (M7) | `authz-engine-migration` |
 | Filling or verifying the M0 authorization inventory | `authz-inventory` |
 | Anything with a credential at rest | `vault-secrets` |
 | MCP servers, or an integration with a SaaS product | `mcp-connections` |

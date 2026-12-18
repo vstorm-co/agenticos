@@ -149,10 +149,15 @@ from app.schemas.skill_improvement import (
 from app.schemas.skill_version import PersonRef, ReturnToMain
 from app.services import authoring_hunks
 from app.services import improvement_states as rules
-from app.services.access import AGENT, DATASET, SKILL, accessible_ids, resolve_access
 from app.services.authoring import AuthoringService
 from app.services.authoring_evidence import EvidencePack
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AgentTarget,
+    AuthorizationService,
+    PrincipalService,
+    SkillTarget,
+)
 from app.services.background_jobs import enqueue
 from app.services.dataset import redact_credentials
 from app.services.improvement_data import quotes_a_question
@@ -767,8 +772,15 @@ class SkillImprovementService:
         """Refuse a helper the caller may not see, or of another organization, as missing;
         whether it is an improver that can run is the authoring service's to say."""
         helper = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
-        if helper is None or not await resolve_access(
-            self.db, ctx, helper, Perm.AGENTS_VIEW, resource_type=AGENT
+        if (
+            helper is None
+            or not (
+                await AuthorizationService(self.db).authorize(
+                    PrincipalService.context_facts(ctx),
+                    Action.AGENTS_VIEW,
+                    AgentTarget(agent_id=helper.id, row=helper),
+                )
+            ).allowed
         ):
             raise NotFoundError(message="No such helper", details={"improver_agent_id": agent_id})
 
@@ -877,9 +889,13 @@ class SkillImprovementService:
                     assert skill is not None, "a session goes with its skill"
                     readable[row.skill_id] = (
                         skill
-                        if await resolve_access(
-                            self.db, ctx, skill, Perm.SKILLS_VIEW, resource_type=SKILL
-                        )
+                        if (
+                            await AuthorizationService(self.db).authorize(
+                                PrincipalService.context_facts(ctx),
+                                Action.SKILLS_VIEW,
+                                SkillTarget(skill_id=skill.id, row=skill),
+                            )
+                        ).allowed
                         else None
                     )
                 skill = readable[row.skill_id]
@@ -926,8 +942,8 @@ class SkillImprovementService:
         agents = await agent_repo.get_many(
             self.db, list(set(owners.values())), organization_id=ctx.organization_id
         )
-        visible = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_VIEW, resource_type=AGENT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.AGENTS_VIEW, list(agents.values())
         )
         shown = await self._without_eval_answers(
             ctx, {run_id for run_id, agent_id in owners.items() if agent_id in visible}
@@ -1820,9 +1836,13 @@ class SkillImprovementService:
         assert skill is not None, "a session goes with its skill and its fork"
         line = await self._line_of(skill, run)
         standing = SkillStanding(
-            edits_skill=await resolve_access(
-                self.db, ctx, line.skill, Perm.SKILLS_EDIT, resource_type=SKILL
-            ),
+            edits_skill=(
+                await AuthorizationService(self.db).authorize(
+                    PrincipalService.context_facts(ctx),
+                    Action.SKILLS_EDIT,
+                    SkillTarget(skill_id=line.skill.id, row=line.skill),
+                )
+            ).allowed,
             views_runs=PrincipalService.holds(ctx, Perm.RUNS_VIEW),
         )
         moved = rules.checked(
@@ -2499,8 +2519,8 @@ class SkillImprovementService:
                 )
                 if item.skill_id is None
             )
-        readable = await accessible_ids(
-            self.db, ctx, candidates, Perm.DATASETS_VIEW, resource_type=DATASET
+        readable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.DATASETS_VIEW, candidates
         )
         sets = [
             (item.id, item.latest_version, item.skill_id is not None)
@@ -3095,8 +3115,8 @@ class SkillImprovementService:
         agents = await agent_repo.get_many(
             self.db, list(set(owners.values())), organization_id=ctx.organization_id
         )
-        visible = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_VIEW, resource_type=AGENT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.AGENTS_VIEW, list(agents.values())
         )
         return await self._without_eval_answers(
             ctx, {run_id for run_id, agent_id in owners.items() if agent_id in visible}
@@ -3175,7 +3195,13 @@ class SkillImprovementService:
     ) -> tuple[SessionLine, SkillImprovementRun]:
         self._require_runs_view(ctx)
         skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_VIEW)
-        if not await resolve_access(self.db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL):
+        if not (
+            await AuthorizationService(self.db).authorize(
+                PrincipalService.context_facts(ctx),
+                Action.SKILLS_EDIT,
+                SkillTarget(skill_id=skill.id, row=skill),
+            )
+        ).allowed:
             raise AuthorizationError(
                 message="Taking a skill session's steps needs edit access to the skill",
                 details={"permission": Perm.SKILLS_EDIT.value},
@@ -3240,7 +3266,9 @@ class SkillImprovementService:
             reached.agent
             for reached in await self.skill_agents.line_agents(line.skill, line.fork_id)
         ]
-        visible = await accessible_ids(self.db, ctx, agents, Perm.AGENTS_VIEW, resource_type=AGENT)
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.AGENTS_VIEW, agents
+        )
         return len(visible), len(agents) - len(visible)
 
     async def _evidence(

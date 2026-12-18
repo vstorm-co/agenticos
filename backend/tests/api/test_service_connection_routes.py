@@ -235,7 +235,7 @@ async def test_connection_test_with_new_address_needs_key_view(client: AsyncClie
             "app.services.service_connection.organization_secret_repo.get",
             new=AsyncMock(return_value=vault_row),
         ),
-        patch("app.services.service_connection.resolve_access", new=AsyncMock(return_value=False)),
+        patch("app.services.service_connection._authorized", new=AsyncMock(return_value=False)),
         patch(_PROBE, new=AsyncMock()) as probe,
     ):
         response = await client.post(
@@ -261,7 +261,7 @@ async def test_connection_test_never_returns_key_or_url_in_errors(client: AsyncC
             "app.services.service_connection.organization_secret_repo.get",
             new=AsyncMock(return_value=vault_row),
         ),
-        patch("app.services.service_connection.resolve_access", new=AsyncMock(return_value=True)),
+        patch("app.services.service_connection._authorized", new=AsyncMock(return_value=True)),
         patch(
             "app.services.service_connection.unseal_secret",
             return_value=ApiKeySecret(api_key="hunter2-docling"),

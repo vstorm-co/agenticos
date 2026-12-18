@@ -8,7 +8,13 @@ from app.core.permissions import AuthContext, Perm, Scope
 from app.db.models.task_board import TaskBoard
 from app.repositories import agent_repo, group_repo, project_repo, resource_grant_repo
 from app.repositories import task as task_repo
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AgentTarget,
+    AuthorizationService,
+    PrincipalService,
+    ProjectTarget,
+)
 
 
 async def scope_allows(
@@ -35,35 +41,29 @@ async def scope_allows(
             return False
         return not edit or await _may_edit_table(db, ctx, kind, scope_id)
     if kind == "agent":
-        from app.services.access import AGENT, resolve_access
-
         agent = await agent_repo.get(db, scope_id, organization_id=ctx.organization_id)
+        if agent is None or (edit and not await _may_edit_table(db, ctx, kind, scope_id)):
+            return False
+        action = Action.AGENTS_RUN if edit else Action.AGENTS_VIEW
         return (
-            agent is not None
-            and (not edit or await _may_edit_table(db, ctx, kind, scope_id))
-            and await resolve_access(
-                db,
-                ctx,
-                agent,
-                Perm.AGENTS_RUN if edit else Perm.AGENTS_VIEW,
-                resource_type=AGENT,
+            await AuthorizationService(db).authorize(
+                PrincipalService.context_facts(ctx),
+                action,
+                AgentTarget(agent_id=agent.id, row=agent),
             )
-        )
+        ).allowed
     if kind == "project":
-        from app.services.access import PROJECT, resolve_access
-
         project = await project_repo.get(db, scope_id, organization_id=ctx.organization_id)
+        if project is None or (edit and not await _may_edit_table(db, ctx, kind, scope_id)):
+            return False
+        action = Action.PROJECTS_USE if edit else Action.PROJECTS_VIEW
         return (
-            project is not None
-            and (not edit or await _may_edit_table(db, ctx, kind, scope_id))
-            and await resolve_access(
-                db,
-                ctx,
-                project,
-                Perm.PROJECTS_USE if edit else Perm.PROJECTS_VIEW,
-                resource_type=PROJECT,
+            await AuthorizationService(db).authorize(
+                PrincipalService.context_facts(ctx),
+                action,
+                ProjectTarget(project_id=project.id, row=project),
             )
-        )
+        ).allowed
     return False
 
 
@@ -110,11 +110,16 @@ async def board_manages(db: AsyncSession, ctx: AuthContext, board: TaskBoard) ->
         member = await group_repo.get_member(db, group_id=board.scope_id, user_id=ctx.user_id)
         return member is not None and member.is_lead
     if board.scope_kind == "agent":
-        from app.services.access import AGENT, resolve_access
-
         agent = await agent_repo.get(db, board.scope_id, organization_id=ctx.organization_id)
-        return agent is not None and await resolve_access(
-            db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
+        return (
+            agent is not None
+            and (
+                await AuthorizationService(db).authorize(
+                    PrincipalService.context_facts(ctx),
+                    Action.AGENTS_EDIT,
+                    AgentTarget(agent_id=agent.id, row=agent),
+                )
+            ).allowed
         )
     if board.scope_kind == "project":
         project = await project_repo.get(db, board.scope_id, organization_id=ctx.organization_id)

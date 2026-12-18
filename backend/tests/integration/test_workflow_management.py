@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -216,8 +217,13 @@ class TestTheSwitch:
 
         with (
             patch(
-                "app.services.workflow_registry.resolve_access",
-                new=AsyncMock(side_effect=[True, False]),
+                "app.services.workflow_registry.AuthorizationService.authorize",
+                new=AsyncMock(
+                    side_effect=[
+                        SimpleNamespace(allowed=True),
+                        SimpleNamespace(allowed=False),
+                    ]
+                ),
             ),
             pytest.raises(AuthorizationError),
         ):

@@ -76,10 +76,10 @@ def _service(monkeypatch: pytest.MonkeyPatch, *, stored=None, updated=None) -> A
     """The real service with its repositories and its checks mocked at the edge.
 
     Returns the `record_audit` mock, because that is what every test here reads.
-    The credential check is `resolve_access`, which has its own tests and needs a
+    The credential check is `_authorized`, which has its own tests and needs a
     real grant table; what matters here is only that a source reaches the trail.
     """
-    monkeypatch.setattr(sync_source_module, "resolve_access", AsyncMock(return_value=True))
+    monkeypatch.setattr(sync_source_module, "_authorized", AsyncMock(return_value=True))
     monkeypatch.setattr(
         sync_source_module.organization_secret_repo,
         "get",

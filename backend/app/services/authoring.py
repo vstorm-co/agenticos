@@ -116,19 +116,21 @@ from app.schemas.scoring import DatasetScoring
 from app.schemas.skill import SkillCreate
 from app.services import authoring_fields, authoring_hunks
 from app.services.access import (
-    AGENT,
     CONTEXT,
-    DATASET,
     SKILL,
     OwnedResource,
     ResourceType,
-    accessible_ids,
-    resolve_access,
 )
 from app.services.agent_registry import AgentRegistryService
 from app.services.authoring_config import ConfigurationService, published_spec
 from app.services.authoring_evidence import EvidencePack, EvidenceService
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    DatasetTarget,
+    PrincipalService,
+    action_for,
+)
 from app.services.background_jobs import enqueue
 from app.services.context import ContextService
 from app.services.context_proposal import context_quotes_credential
@@ -343,8 +345,15 @@ class AuthoringService:
             dataset = await dataset_repo.get(
                 self.db, dataset_id, organization_id=ctx.organization_id
             )
-            if dataset is not None and not await resolve_access(
-                self.db, ctx, dataset, Perm.DATASETS_VIEW, resource_type=DATASET
+            if (
+                dataset is not None
+                and not (
+                    await AuthorizationService(self.db).authorize(
+                        PrincipalService.context_facts(ctx),
+                        Action.DATASETS_VIEW,
+                        DatasetTarget(dataset_id=dataset.id, row=dataset),
+                    )
+                ).allowed
             ):
                 raise AuthorizationError(
                     message="These changes were written from a dataset you cannot read",
@@ -809,8 +818,10 @@ class AuthoringService:
         rows = await authoring_repo.agents_with_pending(
             self.db, organization_id=ctx.organization_id
         )
-        editable = await accessible_ids(
-            self.db, ctx, [agent for agent, _ in rows], Perm.AGENTS_EDIT, resource_type=AGENT
+        editable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_EDIT,
+            [agent for agent, _ in rows],
         )
         skill_files: list[FileWaiting] = []
         new_skills = 0
@@ -860,8 +871,10 @@ class AuthoringService:
     ) -> list[FileWaiting]:
         """The rows whose skill or file the caller may edit, as the dashboard lists them."""
         resources: list[OwnedResource] = [row for row, _ in rows]
-        editable = await accessible_ids(
-            self.db, ctx, resources, resource_type.edit, resource_type=resource_type
+        action = action_for(resource_type.key, resource_type.edit)
+        assert action is not None
+        editable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), action, resources
         )
         return [
             FileWaiting(id=row.id, name=row.name, changes=changes)
@@ -897,8 +910,8 @@ class AuthoringService:
         agents = await agent_repo.get_many(
             self.db, list(set(owners.values())), organization_id=ctx.organization_id
         )
-        visible = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_VIEW, resource_type=AGENT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.AGENTS_VIEW, list(agents.values())
         )
         shown = {run_id for run_id, agent_id in owners.items() if agent_id in visible}
         return [_skill_request(request, shown) for request in requests]
@@ -1004,8 +1017,8 @@ class AuthoringService:
         spec = AgentSpec.model_validate(agent.draft_spec)
         ids = list(dict.fromkeys([*spec.skill_ids, *named]))
         rows = await skill_repo.get_many(self.db, ids, organization_id=ctx.organization_id)
-        visible = await accessible_ids(
-            self.db, ctx, list(rows.values()), Perm.SKILLS_VIEW, resource_type=SKILL
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.SKILLS_VIEW, list(rows.values())
         )
         if all(skill_id in visible for skill_id in ids):
             return dict(report)

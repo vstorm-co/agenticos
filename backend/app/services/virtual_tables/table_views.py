@@ -48,9 +48,8 @@ from app.schemas.table_view import (
     ViewVisibility,
 )
 from app.schemas.virtual_table import ColumnDef, RecordFilter, RecordSort
-from app.services.access import TABLE, resolve_access
 from app.services.authz import PrincipalService
-from app.services.virtual_tables._base import Operations
+from app.services.virtual_tables._base import Operations, _authorized
 from app.services.virtual_tables.deadline import ReadDeadline, arm_if_set
 from app.services.virtual_tables.dependencies import Dependent, register_dependency_checker
 from app.services.virtual_tables.exceptions import InvalidQueryError
@@ -531,7 +530,7 @@ class TableViewOperations(Operations):
 
     async def _edits_table(self, ctx: AuthContext, table: VirtualTable) -> bool:
         """Whether the caller holds `tables:edit` on the table - what changing a view needs."""
-        return await resolve_access(self.db, ctx, table, Perm.TABLES_EDIT, resource_type=TABLE)
+        return await _authorized(self.db, ctx, table, Perm.TABLES_EDIT)
 
     @staticmethod
     def _to_read(

@@ -66,7 +66,7 @@ from app.schemas.artifact_share_request import (
     ShareRequestSubject,
 )
 from app.schemas.resource_grant import as_visibility
-from app.services.access import ARTIFACT, resolve_access
+from app.services.access import ARTIFACT
 from app.services.artifact import ArtifactService
 from app.services.artifact_consent import (
     as_themselves,
@@ -83,12 +83,23 @@ from app.services.artifact_requests import (
     names_of,
     widens,
 )
+from app.services.authz import Action, ArtifactTarget, AuthorizationService, PrincipalService
 from app.services.sharing import Deferred, ShareChange, SharingService
 from app.services.virtual_tables.tables import TableSource
 
 
 def _bindings(version: ArtifactVersion | None) -> list[StoredBinding]:
     return [] if version is None else [stored_binding(b) for b in version.bindings]
+
+
+async def _authorized(db: AsyncSession, ctx: AuthContext, artifact: Artifact, perm: Perm) -> bool:
+    """Whether `ctx` may exercise `perm` on `artifact`."""
+    action = Action.ARTIFACTS_EDIT if perm is Perm.ARTIFACTS_EDIT else Action.ARTIFACTS_VIEW
+    principal = PrincipalService.context_facts(ctx)
+    decision = await AuthorizationService(db).authorize(
+        principal, action, ArtifactTarget(artifact_id=artifact.id, row=artifact)
+    )
+    return decision.allowed
 
 
 class ArtifactRequestService:
@@ -228,9 +239,7 @@ class ArtifactRequestService:
             raise NotFoundError(
                 message="Artifact not found", details={"artifact_id": str(artifact_id)}
             )
-        if await resolve_access(
-            self.db, ctx, artifact, Perm.ARTIFACTS_VIEW, resource_type=ARTIFACT
-        ):
+        if await _authorized(self.db, ctx, artifact, Perm.ARTIFACTS_VIEW):
             raise BadRequestError(
                 message="You can open this page already.", details={"artifact_id": artifact.id}
             )
@@ -467,9 +476,7 @@ class ArtifactRequestService:
                 assert not isinstance(granted, Deferred)
 
     async def _can_edit(self, ctx: AuthContext, artifact: Artifact) -> bool:
-        return await resolve_access(
-            self.db, ctx, artifact, Perm.ARTIFACTS_EDIT, resource_type=ARTIFACT
-        )
+        return await _authorized(self.db, ctx, artifact, Perm.ARTIFACTS_EDIT)
 
     @staticmethod
     def _may_decide(

@@ -73,9 +73,8 @@ from app.services.access import (
     WORKFLOW,
     OwnedResource,
     ResourceType,
-    resolve_access,
 )
-from app.services.authz import PrincipalService
+from app.services.authz import AuthorizationService, PrincipalService, action_and_target
 from app.services.authz.types import Execution
 from app.services.ws_auth import authenticate_socket_key, authenticate_socket_token
 
@@ -625,7 +624,13 @@ async def visible(db: AsyncSession, ctx: AuthContext, event: ChangeEvent) -> boo
     if event.id is None:
         return False
     row = await _row(db, event, event.id)
-    return row is not None and await resolve_access(db, ctx, row, view, resource_type=resource_type)
+    if row is None:
+        return False
+    action, target = action_and_target(resource_type.key, row, view)
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx), action, target
+    )
+    return decision.allowed
 
 
 async def _subscriber(

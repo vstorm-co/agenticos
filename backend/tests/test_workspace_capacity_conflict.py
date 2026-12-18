@@ -193,7 +193,7 @@ async def test_project_recovery_downloads_require_both_project_permissions(
         service.project_repo, "get", AsyncMock(return_value=project if exists else None)
     )
     access = AsyncMock(side_effect=[view, use])
-    monkeypatch.setattr(service, "resolve_access", access)
+    monkeypatch.setattr(service, "_authorized", access)
     assert await service.SandboxWorkspaceService(MagicMock())._may_read(_ctx(), row) is (
         view and use and exists
     )
@@ -211,7 +211,7 @@ async def test_only_authorized_project_recovery_copies_are_discoverable(monkeypa
     projects = [MagicMock(id=one.project_id), MagicMock(id=two.project_id)]
     monkeypatch.setattr(service.project_repo, "get_many", AsyncMock(return_value=projects))
     monkeypatch.setattr(
-        service,
+        service.AuthorizationService,
         "accessible_ids",
         AsyncMock(side_effect=[{one.project_id, two.project_id}, {one.project_id}]),
     )

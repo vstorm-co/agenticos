@@ -63,8 +63,7 @@ from app.schemas.voice import (
     ToolFrame,
     TurnSavedFrame,
 )
-from app.services.access import AGENT, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
 from app.services.conversation import check_history_snapshot
 from app.services.embed_session import visible_frames
 from app.services.message_history import ModelHistory
@@ -202,7 +201,12 @@ async def still_allowed(
     agent = await agent_repo.get(db, agent_id, organization_id=organization_id)
     if agent is None or not agent_takes_calls(agent):
         return None
-    if not await resolve_access(db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT):
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx),
+        Action.AGENTS_RUN,
+        AgentTarget(agent_id=agent.id, row=agent),
+    )
+    if not decision.allowed:
         return None
     return ctx
 

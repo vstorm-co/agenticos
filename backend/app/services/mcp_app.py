@@ -61,7 +61,7 @@ from app.core.exceptions import (
     ExternalServiceError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext
 from app.core.security import create_mcp_app_view_token, read_uuid_claim, verify_special_token
 from app.db.models.agent import AgentStatus
 from app.db.models.conversation import ToolCall
@@ -72,9 +72,8 @@ from app.repositories import agent_run_repo
 from app.repositories import conversation as conversation_repo
 from app.repositories import mcp_connection as mcp_connection_repo
 from app.schemas.mcp_app import McpAppApprovalRead
-from app.services.access import AGENT, resolve_access
 from app.services.artifact import content_address
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
 from app.services.conversation import ConversationService
 from app.services.mcp_app_approval import approval_status, authorize_app_action
 from app.services.mcp_app_policy import page_policy
@@ -483,11 +482,17 @@ class McpAppService:
             if run is not None
             else None
         )
+        authz = AuthorizationService(self.db)
+        principal = PrincipalService.context_facts(ctx)
         if (
             agent is None
             or agent.status == AgentStatus.ARCHIVED.value
             or agent.current_version_id is None
-            or not await resolve_access(self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)
+            or not (
+                await authz.authorize(
+                    principal, Action.AGENTS_RUN, AgentTarget(agent_id=agent.id, row=agent)
+                )
+            ).allowed
         ):
             raise AuthorizationError(message="You may no longer act through this page's agent")
 
@@ -496,7 +501,11 @@ class McpAppService:
             return
         target = await agent_repo.get(self.db, target_id, organization_id=ctx.organization_id)
         if target is not None and target.status != AgentStatus.ARCHIVED.value:
-            if await resolve_access(self.db, ctx, target, Perm.AGENTS_RUN, resource_type=AGENT):
+            if (
+                await authz.authorize(
+                    principal, Action.AGENTS_RUN, AgentTarget(agent_id=target.id, row=target)
+                )
+            ).allowed:
                 return
             if await self._currently_loans_agent(
                 organization_id=ctx.organization_id,

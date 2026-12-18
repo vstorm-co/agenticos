@@ -1,6 +1,6 @@
 """`app.services.workflow_execution.facade.WorkflowExecutionService`.
 
-The repository and `resolve_access`/`visible_resource_ids` are mocked at the
+The repository and `AuthorizationService.authorize` are mocked at the
 database edge, matching `test_workflow_registry_service.py`'s bargain for the
 sibling service. `dispatch_queue.queue_dispatch` (the entry node's outbox row
 and job) is patched to a no-op: its own mechanics belong to
@@ -12,6 +12,7 @@ from collections.abc import Iterator
 from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -19,7 +20,7 @@ import pytest
 from app.core.audit import set_impersonator
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.resource_grant import Visibility
 from app.db.models.workflow import WorkflowStatus
 from app.db.models.workflow_file import WorkflowFile
@@ -32,6 +33,7 @@ from app.db.models.workflow_run import (
 )
 from app.repositories.workflow_run import TaskWorkReader
 from app.schemas.workflow_run import WorkflowStepResolve
+from app.services.authz import SeeAll
 from app.services.workflow_execution.exceptions import (
     WorkflowAdmissionQuotaError,
     WorkflowArchivedError,
@@ -178,7 +180,10 @@ class TestStart:
         service = WorkflowExecutionService(MagicMock())
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=False)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=False)),
+            ),
             pytest.raises(NotFoundError),
         ):
             await service.start(_ctx(), workflow.id)
@@ -195,7 +200,10 @@ class TestStart:
         service = WorkflowExecutionService(MagicMock())
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             pytest.raises(WorkflowArchivedError),
         ):
             await service.start(_ctx(), workflow.id)
@@ -211,7 +219,10 @@ class TestStart:
         service = WorkflowExecutionService(MagicMock())
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             pytest.raises(WorkflowArchivedError),
         ):
             await service.start(_ctx(), workflow.id, mode=WorkflowRunMode.TEST)
@@ -221,7 +232,10 @@ class TestStart:
         service = WorkflowExecutionService(MagicMock())
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             pytest.raises(WorkflowNotRunnableError),
         ):
             await service.start(_ctx(), workflow.id)
@@ -231,7 +245,10 @@ class TestStart:
         service = WorkflowExecutionService(MagicMock())
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{FACADE_PATH}.workflow_repo.get_version", new=AsyncMock(return_value=None)),
             pytest.raises(WorkflowNotRunnableError),
         ):
@@ -242,7 +259,10 @@ class TestStart:
         service = WorkflowExecutionService(MagicMock())
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             pytest.raises(WorkflowNotRunnableError),
         ):
             await service.start(_ctx(), workflow.id, mode=WorkflowRunMode.TEST)
@@ -257,7 +277,10 @@ class TestStart:
         service = WorkflowExecutionService(db)
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{FACADE_PATH}.workflow_repo.get_version", new=AsyncMock(return_value=version)),
             patch(f"{FACADE_PATH}.workflow_run_repo.lock_admission", new=AsyncMock()),
             patch(
@@ -296,7 +319,10 @@ class TestStart:
         service = WorkflowExecutionService(db)
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{FACADE_PATH}.workflow_run_repo.lock_admission", new=AsyncMock()),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.sum_reserved_node_work",
@@ -366,7 +392,10 @@ class TestStart:
         service = WorkflowExecutionService(db)
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{FACADE_PATH}.workflow_run_repo.lock_admission", new=AsyncMock()),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.sum_reserved_node_work",
@@ -405,7 +434,10 @@ class TestStart:
         service = WorkflowExecutionService(db)
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{FACADE_PATH}.workflow_repo.get_version", new=AsyncMock(return_value=version)),
             patch(f"{FACADE_PATH}.workflow_run_repo.lock_admission", new=AsyncMock()),
             patch(
@@ -467,7 +499,10 @@ class TestStart:
         service = WorkflowExecutionService(MagicMock())
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{FACADE_PATH}.workflow_repo.get_version", new=AsyncMock(return_value=version)),
             patch(f"{FACADE_PATH}.workflow_run_repo.create_run", new=AsyncMock()) as create_run,
             pytest.raises(WorkflowRunInputInvalidError) as refused,
@@ -514,7 +549,10 @@ class TestStart:
         service = WorkflowExecutionService(db)
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{FACADE_PATH}.workflow_run_repo.lock_admission", new=AsyncMock()),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.sum_reserved_node_work",
@@ -558,14 +596,17 @@ class TestStart:
         workflow = _workflow()
         service = WorkflowExecutionService(MagicMock())
 
-        async def _resolve_access(
-            db: object, ctx: object, resource: object, perm: Perm, *, resource_type: object
-        ) -> bool:
-            return perm is not Perm.WORKFLOWS_EDIT
+        async def _authorize(principal: object, action: object, target: object) -> SimpleNamespace:
+            from app.services.authz import Action
+
+            return SimpleNamespace(allowed=action is not Action.WORKFLOWS_EDIT)
 
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(side_effect=_resolve_access)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(side_effect=_authorize),
+            ),
             pytest.raises(NotFoundError),
         ):
             await service.start(_ctx(), workflow.id, mode=WorkflowRunMode.TEST)
@@ -593,7 +634,10 @@ class TestStart:
         service = WorkflowExecutionService(MagicMock())
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             pytest.raises(GraphValidationError),
         ):
             await service.start(_ctx(), workflow.id, mode=WorkflowRunMode.TEST)
@@ -662,7 +706,10 @@ class TestCancel:
                 new=AsyncMock(return_value=run),
             ),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             pytest.raises(WorkflowRunAlreadyTerminalError),
         ):
             await service.cancel(_ctx(), run.id)
@@ -679,7 +726,10 @@ class TestCancel:
                 new=AsyncMock(return_value=run),
             ),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{FACADE_PATH}.cleanup.stop_run_work", new=AsyncMock()) as stopped,
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.update_run", new=AsyncMock(return_value=cancelled)
@@ -714,7 +764,10 @@ class TestCancel:
                 new=AsyncMock(return_value=None),
             ),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             pytest.raises(WorkflowRunNotFoundError),
         ):
             await service.cancel(_ctx(), run.id)
@@ -755,7 +808,10 @@ class TestResolveStep:
                 new=AsyncMock(return_value=MagicMock(attempt_no=3)),
             ),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(
                 f"{FACADE_PATH}.dispatcher.resolve_needs_attention",
                 new=dispatched if dispatched is not None else AsyncMock(return_value=[]),
@@ -870,7 +926,10 @@ class TestGet:
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
         ):
             result = await service.get(_ctx(), run.id)
         assert result.id == run.id
@@ -916,10 +975,13 @@ class TestGet:
                 new=AsyncMock(return_value=MagicMock() if project_found else None),
             ),
             patch(
-                f"{FACADE_PATH}.resolve_access",
-                new=AsyncMock(return_value=True),
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(
+                    side_effect=lambda *args: SimpleNamespace(
+                        allowed=(may_view if type(args[-1]).__name__ == "ProjectTarget" else True)
+                    )
+                ),
             ),
-            patch("app.services.access.resolve_access", new=AsyncMock(return_value=may_view)),
         ):
             if readable:
                 assert (await service.get(ctx, run.id)).id == run.id
@@ -953,7 +1015,10 @@ class TestGet:
                 new=AsyncMock(side_effect=[importer, producer if producer_exists else None]),
             ),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=_workflow())),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(
                 f"{FACADE_PATH}.workflow_file_repo.get_for_run", new=AsyncMock(return_value=file)
             ),
@@ -989,15 +1054,22 @@ class TestGet:
         workflow = _workflow(id=run.workflow_id)
         service = WorkflowExecutionService(MagicMock())
 
-        async def _resolve_access(
-            db: object, ctx: object, resource: object, perm: Perm, *, resource_type: object
-        ) -> bool:
-            return {Perm.WORKFLOWS_EDIT: may_edit, Perm.WORKFLOWS_RUN: may_run}.get(perm, True)
+        async def _authorize(principal: object, action: object, target: object) -> SimpleNamespace:
+            from app.services.authz import Action
+
+            allowed = {
+                Action.WORKFLOWS_EDIT: may_edit,
+                Action.WORKFLOWS_RUN: may_run,
+            }.get(action, True)
+            return SimpleNamespace(allowed=allowed)
 
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(side_effect=_resolve_access)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(side_effect=_authorize),
+            ),
         ):
             result = await service.get(ctx, run.id)
         assert result.can_cancel is expected
@@ -1019,7 +1091,7 @@ class TestList:
         visible_ids = [uuid.uuid4()]
         with (
             patch(
-                f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=visible_ids)
+                f"{FACADE_PATH}.shareable_list_reach", new=AsyncMock(return_value=visible_ids)
             ) as visible,
             patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(
@@ -1042,7 +1114,7 @@ class TestList:
         service = WorkflowExecutionService(MagicMock())
         ctx = AuthContext(user_id=None, organization_id=_ORGANIZATION_ID, role="member")
         with (
-            patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{FACADE_PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
             patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock()) as projects,
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([], 0))
@@ -1056,7 +1128,7 @@ class TestList:
     async def test_a_role_reading_every_run_lists_every_tasks_run(self):
         service = WorkflowExecutionService(MagicMock())
         with (
-            patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{FACADE_PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
             patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock()) as projects,
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([], 0))
@@ -1069,7 +1141,7 @@ class TestList:
     async def test_a_role_that_reaches_every_workflow_lists_unfiltered(self):
         service = WorkflowExecutionService(MagicMock())
         with (
-            patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{FACADE_PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
             patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([], 0))
@@ -1083,7 +1155,10 @@ class TestList:
         service = WorkflowExecutionService(MagicMock())
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([], 0))
@@ -1109,7 +1184,10 @@ class TestEventsSince:
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_events_since",
                 new=AsyncMock(return_value=[event_row]),
@@ -1127,7 +1205,10 @@ class TestEventsSince:
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_events_since", new=AsyncMock(return_value=[])
             ),
@@ -1155,7 +1236,10 @@ class TestThePublicOrigin:
         created = _run_row()
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=_workflow())),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(
                 f"{FACADE_PATH}.workflow_repo.get_version", new=AsyncMock(return_value=_version())
             ),
@@ -1269,7 +1353,10 @@ class TestTheAppDoor:
         created = _run_row(workflow_id=workflow.id)
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
-            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch(
                 f"{FACADE_PATH}.workflow_repo.get_version", new=AsyncMock(return_value=_version())
             ),

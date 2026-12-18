@@ -40,6 +40,7 @@ from app.db.models.agent_environment import (
     AgentEnvironmentConnection,
     ConnectionKind,
 )
+from app.db.models.organization_secret import OrganizationSecret
 from app.db.updates import cleared, writable
 from app.repositories import (
     agent_environment_repo,
@@ -58,12 +59,27 @@ from app.schemas.agent_environment import (
     EnvironmentRead,
     EnvironmentUpdate,
 )
-from app.services.access import SECRET, resolve_access
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Action, AuthorizationService, PrincipalService, SecretTarget
 from app.services.channels.public_line import refuse_unbounded_bindings, served_versions
 from app.services.promotion_gate import PromotionGateService
 
 logger = logging.getLogger(__name__)
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: AuthContext,
+    secret: OrganizationSecret,
+    perm: Perm = Perm.SECRETS_VIEW,
+    **_: object,
+) -> bool:
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx),
+        Action.SECRETS_VIEW,
+        SecretTarget(secret_id=secret.id, row=secret),
+    )
+    return decision.allowed
 
 
 def _refuse_system_agent_pin(agent: Agent) -> None:
@@ -623,11 +639,7 @@ class AgentEnvironmentService:
         test = await organization_secret_repo.get(
             self.db, test_id, organization_id=ctx.organization_id
         )
-        if (
-            production is None
-            or test is None
-            or not await resolve_access(self.db, ctx, test, Perm.SECRETS_VIEW, resource_type=SECRET)
-        ):
+        if production is None or test is None or not await _authorized(self.db, ctx, test):
             raise BadRequestError(
                 message="That key is not in this organization's vault",
                 details={"production_id": entry.production_id, "test_id": entry.test_id},

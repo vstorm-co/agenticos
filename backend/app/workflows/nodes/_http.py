@@ -36,7 +36,7 @@ from app.core.vault import VaultScope
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.session import get_worker_db_context
 from app.repositories import organization_secret_repo
-from app.services.access import SECRET, resolve_access
+from app.services.authz import Action, AuthorizationService, PrincipalService, SecretTarget
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Failed, WorkflowError
 
@@ -44,6 +44,21 @@ MAX_REDIRECTS = 5
 """The most redirects a step follows before it is refused."""
 
 REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
+
+
+async def _authorized(
+    db: AsyncSession,
+    auth: AuthContext,
+    secret: OrganizationSecret,
+    perm: Perm = Perm.SECRETS_VIEW,
+    **_: object,
+) -> bool:
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(auth),
+        Action.SECRETS_VIEW,
+        SecretTarget(secret_id=secret.id, row=secret),
+    )
+    return decision.allowed
 
 
 async def private_allowlist_for(url: str) -> PrivateAllowlist:
@@ -193,7 +208,7 @@ async def usable_secret(
     row = await organization_secret_repo.get(db, secret_id, organization_id=auth.organization_id)
     if row is None or row.kind != SecretKind.HTTP_CREDENTIAL.value:
         return None
-    if not await resolve_access(db, auth, row, Perm.SECRETS_VIEW, resource_type=SECRET):
+    if not await _authorized(db, auth, row):
         return None
     return row
 

@@ -379,7 +379,7 @@ _EMBED_AGENT = uuid4()
 def _allowed_world(monkeypatch, broken: str | None):
     from app.core.exceptions import AuthenticationError
 
-    agent = SimpleNamespace(current_version_id=uuid4(), status="published")
+    agent = SimpleNamespace(id=_EMBED_AGENT, current_version_id=uuid4(), status="published")
     member = SimpleNamespace(role="member")
     embed = SimpleNamespace(
         agent_id=_EMBED_AGENT,
@@ -387,8 +387,8 @@ def _allowed_world(monkeypatch, broken: str | None):
         config={"kind": "page", "voice_conversation": True},
         owner_user_id=uuid4(),
     )
-    auth = AsyncMock(return_value=SimpleNamespace(is_app_admin=False))
-    access = AsyncMock(return_value=broken != "grant")
+    auth = AsyncMock(return_value=SimpleNamespace(id=uuid4(), is_app_admin=False))
+    access = AsyncMock(return_value=SimpleNamespace(allowed=broken != "grant"))
     if broken == "token":
         auth.side_effect = AuthenticationError(message="Session revoked")
     if broken == "member":
@@ -410,7 +410,7 @@ def _allowed_world(monkeypatch, broken: str | None):
     monkeypatch.setattr(f"{_M}.authenticate_socket_token", auth)
     monkeypatch.setattr(f"{_M}.member_repo.get", AsyncMock(return_value=member))
     monkeypatch.setattr(f"{_M}.agent_repo.get", AsyncMock(return_value=agent))
-    monkeypatch.setattr(f"{_M}.resolve_access", access)
+    monkeypatch.setattr("app.services.authz.engine.AuthorizationService.authorize", access)
     return auth
 
 

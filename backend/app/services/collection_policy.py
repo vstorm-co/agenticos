@@ -8,8 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.permissions import AuthContext, Perm
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.repositories import member_repo
-from app.services.access import COLLECTION, resolve_access, visible_resource_ids
+from app.services.access import COLLECTION
+from app.services.authz.list_reach import Empty, SeeAll, collections_view_reach
 from app.services.authz.principals import PrincipalService
+from app.services.authz.shareable import allows_shareable
 
 
 def owns(ctx: AuthContext, kb: KnowledgeBase) -> bool:
@@ -46,7 +48,7 @@ async def allows_kb(db: AsyncSession, ctx: AuthContext, kb: KnowledgeBase, *, ed
         if edit:
             return await personal_owner_is_member(db, kb)
         return True
-    return await resolve_access(
+    return await allows_shareable(
         db,
         ctx,
         kb,
@@ -57,7 +59,13 @@ async def allows_kb(db: AsyncSession, ctx: AuthContext, kb: KnowledgeBase, *, ed
 
 async def listing_view_reach(db: AsyncSession, ctx: AuthContext) -> tuple[bool, Sequence[UUID]]:
     """`see_all_org` and grant ids for the SQL form of collections:view."""
-    shared = await visible_resource_ids(
-        db, ctx, resource_type=COLLECTION, perm=Perm.COLLECTIONS_VIEW
-    )
-    return shared is None, shared or []
+    if ctx.is_anonymous:
+        return False, []
+    principal = PrincipalService.context_facts(ctx)
+    # F0: twin of AuthorizationService.collections_view_list_reach (no engine import: cycle).
+    reach = await collections_view_reach(db, principal)
+    if reach is SeeAll:
+        return True, []
+    if reach is Empty:
+        return False, []
+    return False, list(reach)

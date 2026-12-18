@@ -25,6 +25,7 @@ from uuid import UUID
 import yaml
 from pydantic import BaseModel, ValidationError
 from pydantic_ai_harness.compaction import resolve_context_window
+from sqlalchemy import Select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents import prompt_variables
@@ -101,6 +102,7 @@ from app.db.models.credential import ModelProfile
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.sandbox_connection import SandboxConnection
 from app.db.models.skill import Skill
+from app.db.models.workflow import Workflow
 from app.repositories import (
     agent_environment_repo,
     agent_exposure_repo,
@@ -163,21 +165,23 @@ from app.services import (
     skill_library,
     speech_to_text,
 )
-from app.services.access import (
-    AGENT,
-    COLLECTION,
-    CONTEXT,
-    MCP_CONNECTION,
-    SECRET,
-    SKILL,
-    TABLE,
-    WORKFLOW,
-    accessible_ids,
-    resolve_access,
-    visible_resource_ids,
-)
+from app.services.access import AGENT, WORKFLOW
 from app.services.agent_defaults import ARCHITECT
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AgentTarget,
+    AuthorizationService,
+    ContextTarget,
+    KnowledgeBaseTarget,
+    McpConnectionTarget,
+    PrincipalService,
+    SecretTarget,
+    SkillTarget,
+    TableTarget,
+    Target,
+    WorkflowTarget,
+)
+from app.services.authz.list_reach import Empty, SeeAll, action_for, shareable_list_reach
 from app.services.channels.base import ROOM_HANDLES
 from app.services.channels.public_line import refuse_unbounded_bindings, served_versions
 from app.services.deployment_settings import DeploymentSettingsService
@@ -215,6 +219,23 @@ from app.services.skills import SkillService
 from app.services.speech_to_text_settings import SpeechToTextSettingsService
 
 logger = logging.getLogger(__name__)
+
+
+async def _agent_share_grant_ids(
+    db: AsyncSession,
+    ctx: AuthContext,
+    *,
+    perm: Perm,
+) -> list[UUID] | None:
+    """Grant-id reach twin of the old `visible_resource_ids` for agent listing repos."""
+    principal = PrincipalService.context_facts(ctx)
+    reach = await shareable_list_reach(db, principal, resource_type_key=AGENT.key, perm=perm)
+    if reach is SeeAll:
+        return None
+    if reach is Empty:
+        return []
+    return list(reach)
+
 
 _SLUG_ALLOWED = re.compile(r"[^a-z0-9-]+")
 _SLUG_TRIM = re.compile(r"-{2,}")
@@ -1419,6 +1440,20 @@ _WORKFLOW_PERMS: dict[Perm, Perm] = {
 """What reaching a workflow step's own agent asks of its workflow; any other
 permission is a change, which only the step makes."""
 
+_AGENT_PERM_ACTION: dict[Perm, Action] = {
+    Perm.AGENTS_VIEW: Action.AGENTS_VIEW,
+    Perm.AGENTS_CONFIGURATION: Action.AGENTS_CONFIGURATION,
+    Perm.AGENTS_RUN: Action.AGENTS_RUN,
+    Perm.AGENTS_EDIT: Action.AGENTS_EDIT,
+    Perm.AGENTS_PUBLISH: Action.AGENTS_PUBLISH,
+}
+
+_WORKFLOW_PERM_ACTION: dict[Perm, Action] = {
+    Perm.WORKFLOWS_VIEW: Action.WORKFLOWS_VIEW,
+    Perm.WORKFLOWS_EDIT: Action.WORKFLOWS_EDIT,
+    Perm.WORKFLOWS_RUN: Action.WORKFLOWS_RUN,
+}
+
 
 def _platform_tool_approval_problems(ref: PlatformMcpServerRef) -> list[str]:
     """A per-tool approval the platform cannot honour as written.
@@ -1456,6 +1491,37 @@ class AgentRegistryService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
+    async def _agent_authorized(self, ctx: AuthContext, agent: Agent, perm: Perm) -> bool:
+        action = _AGENT_PERM_ACTION.get(perm) or action_for(AGENT.key, perm)
+        if action is None:
+            return False
+        principal = PrincipalService.context_facts(ctx)
+        decision = await AuthorizationService(self.db).authorize(
+            principal, action, AgentTarget(agent_id=agent.id, row=agent)
+        )
+        return decision.allowed
+
+    async def _workflow_authorized(self, ctx: AuthContext, workflow: Workflow, perm: Perm) -> bool:
+        action = _WORKFLOW_PERM_ACTION.get(perm) or action_for(WORKFLOW.key, perm)
+        if action is None:
+            return False
+        principal = PrincipalService.context_facts(ctx)
+        decision = await AuthorizationService(self.db).authorize(
+            principal, action, WorkflowTarget(workflow_id=workflow.id, row=workflow)
+        )
+        return decision.allowed
+
+    async def _authorized(self, ctx: AuthContext, action: Action, target: Target) -> bool:
+        principal = PrincipalService.context_facts(ctx)
+        decision = await AuthorizationService(self.db).authorize(principal, action, target)
+        return decision.allowed
+
+    async def _accessible(
+        self, ctx: AuthContext, action: Action, resources: Sequence[Any]
+    ) -> set[UUID]:
+        principal = PrincipalService.context_facts(ctx)
+        return await AuthorizationService(self.db).accessible_ids(principal, action, resources)
+
     async def get(
         self,
         ctx: AuthContext,
@@ -1477,16 +1543,14 @@ class AgentRegistryService:
         elif perm is Perm.AGENTS_CONFIGURATION:
             allowed = await self.may_view_configuration(ctx, agent)
         else:
-            allowed = await resolve_access(self.db, ctx, agent, perm, resource_type=AGENT)
+            allowed = await self._agent_authorized(ctx, agent, perm)
         if not allowed:
             raise NotFoundError(message="Agent not found", details={"agent_id": str(agent_id)})
         if for_update:
             agent = await agent_repo.get(
                 self.db, agent_id, organization_id=ctx.organization_id, for_update=True
             )
-            if agent is None or not await resolve_access(
-                self.db, ctx, agent, perm, resource_type=AGENT
-            ):
+            if agent is None or not await self._agent_authorized(ctx, agent, perm):
                 raise NotFoundError(message="Agent not found", details={"agent_id": str(agent_id)})
         if perm not in _READ_PERMS and not PrincipalService.holds(ctx, Perm.ORG_SETTINGS):
             await self._refuse_the_assistant(agent)
@@ -1517,8 +1581,8 @@ class AgentRegistryService:
         workflow = await workflow_repo.get(
             self.db, workflow_id, organization_id=ctx.organization_id
         )
-        return workflow is not None and await resolve_access(
-            self.db, ctx, workflow, workflow_perm, resource_type=WORKFLOW
+        return workflow is not None and await self._workflow_authorized(
+            ctx, workflow, workflow_perm
         )
 
     async def _refuse_the_assistant(self, agent: Agent) -> None:
@@ -1544,9 +1608,7 @@ class AgentRegistryService:
             return await self._workflow_allows(
                 ctx, agent, agent.workflow_id, Perm.AGENTS_CONFIGURATION
             )
-        return await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
-        )
+        return await self._agent_authorized(ctx, agent, Perm.AGENTS_CONFIGURATION)
 
     async def card(self, ctx: AuthContext, agent_id: UUID) -> AgentCard:
         """A discoverable agent's public card; archived agents need configuration access."""
@@ -1590,12 +1652,12 @@ class AgentRegistryService:
 
         The per-resource counterpart to the `can_run` the listing fills in batch:
         the detail route reads it for one agent it already loaded. It resolves the
-        run access the same way, through `resolve_access`, so a Viewer holding an
+        run access the same way, through the authz engine, so a Viewer holding an
         explicit run grant reads true here where the role-level check would refuse
         them. The access call stays in the service rather than the route, which is
         the layering every other per-resource decision here already follows.
         """
-        return await resolve_access(self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)
+        return await self._agent_authorized(ctx, agent, Perm.AGENTS_RUN)
 
     async def _may_change_assistant(self, ctx: AuthContext, agent: Agent) -> bool:
         """Whether the caller may change the org assistant (needs `org:settings`).
@@ -1612,7 +1674,7 @@ class AgentRegistryService:
         return (
             _may_change_system_agent(ctx, agent)
             and await self._may_change_assistant(ctx, agent)
-            and await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT)
+            and await self._agent_authorized(ctx, agent, Perm.AGENTS_EDIT)
         )
 
     async def may_publish(self, ctx: AuthContext, agent: Agent) -> bool:
@@ -1620,7 +1682,7 @@ class AgentRegistryService:
         return (
             _may_change_system_agent(ctx, agent)
             and await self._may_change_assistant(ctx, agent)
-            and await resolve_access(self.db, ctx, agent, Perm.AGENTS_PUBLISH, resource_type=AGENT)
+            and await self._agent_authorized(ctx, agent, Perm.AGENTS_PUBLISH)
         )
 
     async def detail_for(self, ctx: AuthContext, agent: Agent) -> AgentDetail:
@@ -1642,45 +1704,79 @@ class AgentRegistryService:
             }
         )
 
-    async def _visible_scope(
-        self, ctx: AuthContext, *, shared_with_me: bool
-    ) -> tuple[bool, list[UUID]]:
-        """Whether the caller's role reaches every agent, and the ids granted to them."""
-        # `None` is `visible_resource_ids` saying the role already reaches every
-        # agent, which is exactly what `see_all` tells the query - so both come
-        # from the one call rather than from the scope being read twice and the
-        # two answers being trusted to agree.
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW
-        )
-        if shared is not None:
-            return False, shared
-        if not shared_with_me:
-            return True, []
-        # A role that reaches everything never looks its grants up - but
-        # "shared with me" is a question about grants and visibility, not
-        # reach, and without them a Builder's answer would degenerate into
-        # "the whole organization minus mine".
-        grant_ids = await resource_grant_repo.list_shared_ids(
-            self.db,
+    async def _agents_listing_query(
+        self,
+        ctx: AuthContext,
+        *,
+        shared_with_me: bool,
+        include_archived: bool,
+        archive_shared_ids: Sequence[UUID] | None,
+        archive_owner: bool,
+        kind: AgentKind,
+    ) -> Select[Agent] | None:
+        """Authorized product select for listing, or `None` when the caller lists nothing."""
+        if ctx.is_anonymous:
+            return None
+        principal = PrincipalService.context_facts(ctx)
+        authz = AuthorizationService(self.db)
+        grant_ids: list[UUID]
+        if shared_with_me:
+            reach = await shareable_list_reach(
+                self.db,
+                principal,
+                resource_type_key=AGENT.key,
+                perm=Perm.AGENTS_VIEW,
+            )
+            if reach is Empty:
+                return None
+            if reach is SeeAll:
+                # A role that reaches everything never looks its grants up - but
+                # "shared with me" is a question about grants and visibility, not
+                # reach, and without them the answer would degenerate into "the
+                # whole organization minus mine".
+                grant_ids = await resource_grant_repo.list_shared_ids(
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    subject_user_id=ctx.subject_id,
+                    resource_type=AGENT.key,
+                    minimum_level=GrantLevel.USE_ONLY,
+                )
+            else:
+                grant_ids = list(reach)
+            # Product `shared_with_caller` already encodes share authz; filter_query would drop org rows on Empty→non-org.
+            return agent_repo.listing_select(
+                organization_id=ctx.organization_id,
+                user_id=ctx.subject_id,
+                shared_with_me=True,
+                shared_ids=grant_ids,
+                include_archived=include_archived,
+                archive_shared_ids=archive_shared_ids,
+                archive_owner=archive_owner,
+                kind=kind,
+            )
+        q = agent_repo.listing_select(
             organization_id=ctx.organization_id,
-            subject_user_id=ctx.subject_id,
-            resource_type=AGENT.key,
-            minimum_level=GrantLevel.USE_ONLY,
+            user_id=ctx.subject_id,
+            include_archived=include_archived,
+            archive_shared_ids=archive_shared_ids,
+            archive_owner=archive_owner,
+            kind=kind,
         )
-        return True, grant_ids
+        return await authz.filter_query(principal, Action.AGENTS_VIEW, q)
 
     async def any_visible(self, ctx: AuthContext) -> bool:
         """Whether the caller sees at least one agent: the listing's own scope, one row of it."""
-        see_all, grant_ids = await self._visible_scope(ctx, shared_with_me=False)
-        agents, _total = await agent_repo.list_visible(
-            self.db,
-            organization_id=ctx.organization_id,
-            user_id=ctx.subject_id,
-            see_all=see_all,
-            shared_ids=grant_ids,
-            limit=1,
+        q = await self._agents_listing_query(
+            ctx,
+            shared_with_me=False,
+            include_archived=False,
+            archive_shared_ids=None,
+            archive_owner=True,
+            kind=AgentKind.AGENT,
         )
+        if q is None:
+            return False
+        agents, _total = await agent_repo.paginate_listing(self.db, q, limit=1)
         return bool(agents)
 
     async def accessible_delegates(
@@ -1694,17 +1790,31 @@ class AgentRegistryService:
         """
         if not ctx.runs_for_member:
             return []
-        grants = await visible_resource_ids(self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_RUN)
+        principal = PrincipalService.context_facts(ctx)
+        authz = AuthorizationService(self.db)
+        q = agent_repo.listing_select(
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            include_archived=False,
+            kind=AgentKind.AGENT,
+        )
+        q = await authz.filter_query(principal, Action.AGENTS_RUN, q)
+        q = q.where(
+            Agent.status == AgentStatus.PUBLISHED.value,
+            Agent.current_version_id.is_not(None),
+        )
         cursor: UUID | None = None
         refs: list[SubagentRef] = []
         while True:
-            page = await agent_repo.delegation_candidates(
-                self.db,
-                organization_id=ctx.organization_id,
-                user_id=ctx.subject_id,
-                see_all=grants is None,
-                shared_ids=grants or [],
-                after=cursor,
+            page_q = q if cursor is None else q.where(Agent.id > cursor)
+            page = list(
+                (
+                    await self.db.execute(
+                        page_q.order_by(Agent.id).limit(100),
+                    )
+                )
+                .scalars()
+                .all()
             )
             if not page:
                 return refs
@@ -1731,26 +1841,22 @@ class AgentRegistryService:
 
         Scoped exactly like `list_agents` and unaffected by its filter and paging.
         """
-        see_all, grant_ids = await self._visible_scope(ctx, shared_with_me=shared_with_me)
         archive_ids = (
-            await visible_resource_ids(
-                self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_CONFIGURATION
-            )
+            await _agent_share_grant_ids(self.db, ctx, perm=Perm.AGENTS_CONFIGURATION)
             if include_archived
             else None
         )
-        return await agent_repo.list_visible_labels(
-            self.db,
-            organization_id=ctx.organization_id,
-            user_id=ctx.subject_id,
-            see_all=see_all,
-            shared_ids=grant_ids,
+        q = await self._agents_listing_query(
+            ctx,
             shared_with_me=shared_with_me,
             include_archived=include_archived,
             archive_shared_ids=archive_ids,
             archive_owner=PrincipalService.scope_for(ctx, Perm.AGENTS_CONFIGURATION) >= Scope.OWN,
             kind=kind,
         )
+        if q is None:
+            return [], []
+        return await agent_repo.listing_labels(self.db, q)
 
     async def list_agents(
         self,
@@ -1786,14 +1892,21 @@ class AgentRegistryService:
         norm_tags = normalize_labels_query(list(tags), max_items=MAX_TAGS)
         if norm_categories is None or norm_tags is None:
             return [], 0
-        see_all, grant_ids = await self._visible_scope(ctx, shared_with_me=shared_with_me)
         archive_ids = (
-            await visible_resource_ids(
-                self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_CONFIGURATION
-            )
+            await _agent_share_grant_ids(self.db, ctx, perm=Perm.AGENTS_CONFIGURATION)
             if include_archived
             else None
         )
+        q = await self._agents_listing_query(
+            ctx,
+            shared_with_me=shared_with_me,
+            include_archived=include_archived,
+            archive_shared_ids=archive_ids,
+            archive_owner=PrincipalService.scope_for(ctx, Perm.AGENTS_CONFIGURATION) >= Scope.OWN,
+            kind=kind,
+        )
+        if q is None:
+            return [], 0
         member_ids = None
         if project_id is not None:
             from app.db.models.project_resource import ProjectResourceKind
@@ -1802,17 +1915,9 @@ class AgentRegistryService:
             member_ids = await ProjectResourceService(self.db).member_ids(
                 ctx, project_id, ProjectResourceKind.AGENT
             )
-        agents, total = await agent_repo.list_visible(
+        agents, total = await agent_repo.paginate_listing(
             self.db,
-            organization_id=ctx.organization_id,
-            user_id=ctx.subject_id,
-            see_all=see_all,
-            shared_ids=grant_ids,
-            shared_with_me=shared_with_me,
-            include_archived=include_archived,
-            archive_shared_ids=archive_ids,
-            archive_owner=PrincipalService.scope_for(ctx, Perm.AGENTS_CONFIGURATION) >= Scope.OWN,
-            kind=kind,
+            q,
             categories=norm_categories,
             tags=norm_tags,
             **({"only_ids": member_ids} if project_id is not None else {}),
@@ -1869,17 +1974,11 @@ class AgentRegistryService:
         # Which of these the caller may run, in one grant query for the page - the
         # floor for offering "new trigger" on a card. A grant widens it per row, so
         # a Viewer shared run on one agent sees the control there and nowhere else.
-        configurable = await accessible_ids(
-            self.db, ctx, agents, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
-        )
-        runnable = await accessible_ids(self.db, ctx, agents, Perm.AGENTS_RUN, resource_type=AGENT)
+        configurable = await self._accessible(ctx, Action.AGENTS_CONFIGURATION, agents)
+        runnable = await self._accessible(ctx, Action.AGENTS_RUN, agents)
         changeable = [agent for agent in agents if _may_change_system_agent(ctx, agent)]
-        editable = await accessible_ids(
-            self.db, ctx, changeable, Perm.AGENTS_EDIT, resource_type=AGENT
-        )
-        publishable = await accessible_ids(
-            self.db, ctx, changeable, Perm.AGENTS_PUBLISH, resource_type=AGENT
-        )
+        editable = await self._accessible(ctx, Action.AGENTS_EDIT, changeable)
+        publishable = await self._accessible(ctx, Action.AGENTS_PUBLISH, changeable)
         groups = await groups_sharing(
             self.db, ctx, resource_type=AGENT, resource_ids=[agent.id for agent in agents]
         )
@@ -2087,8 +2186,8 @@ class AgentRegistryService:
         keys_by_name = {name: key for key, name in bundled.items()}
         for name in wanted:
             row = await skill_repo.get_by_name(self.db, name, organization_id=ctx.organization_id)
-            if row is None or not await resolve_access(
-                self.db, ctx, row, Perm.SKILLS_VIEW, resource_type=SKILL
+            if row is None or not await self._authorized(
+                ctx, Action.SKILLS_VIEW, SkillTarget(skill_id=row.id, row=row)
             ):
                 continue
             entry = skill_library.get(keys_by_name[name]) if name in keys_by_name else None
@@ -2975,8 +3074,8 @@ class AgentRegistryService:
                 secret = await organization_secret_repo.get(
                     self.db, secret_id, organization_id=ctx.organization_id
                 )
-                if secret is None or not await resolve_access(
-                    self.db, ctx, secret, Perm.SECRETS_VIEW, resource_type=SECRET
+                if secret is None or not await self._authorized(
+                    ctx, Action.SECRETS_VIEW, SecretTarget(secret_id=secret.id, row=secret)
                 ):
                     problems.append(
                         f"{mount.path} points at a secret this organization does not have: "
@@ -3143,8 +3242,8 @@ class AgentRegistryService:
             if secret.kind == SecretKind.OPENAI_CODEX.value
             and (
                 person is None
-                or not await resolve_access(
-                    self.db, ctx, secret, Perm.SECRETS_VIEW, resource_type=SECRET
+                or not await self._authorized(
+                    ctx, Action.SECRETS_VIEW, SecretTarget(secret_id=secret.id, row=secret)
                 )
             )
         }
@@ -3385,8 +3484,10 @@ class AgentRegistryService:
         problems: list[str] = []
         for collection_id in collection_ids:
             collection = found.get(collection_id)
-            reachable = collection is not None and await resolve_access(
-                self.db, ctx, collection, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION
+            reachable = collection is not None and await self._authorized(
+                ctx,
+                Action.COLLECTIONS_VIEW,
+                KnowledgeBaseTarget(knowledge_base_id=collection.id, row=collection),
             )
             if not reachable:
                 problems.append(f"Collection not found: {collection_id}")
@@ -3404,8 +3505,8 @@ class AgentRegistryService:
             table = await virtual_table_repo.get_table(
                 self.db, table_id, organization_id=ctx.organization_id
             )
-            reachable = table is not None and await resolve_access(
-                self.db, ctx, table, Perm.TABLES_VIEW, resource_type=TABLE
+            reachable = table is not None and await self._authorized(
+                ctx, Action.TABLES_VIEW, TableTarget(table_id=table.id, row=table)
             )
             if not reachable:
                 problems.append(f"Table not found: {table_id}")
@@ -3427,7 +3528,7 @@ class AgentRegistryService:
         by every run of the agent, so binding one shares it - its body, and the
         resource files beside it. A skill is written know-how, and a private one
         is private deliberately, so the publisher has to be able to reach it
-        themselves. `SKILLS_VIEW` through :func:`resolve_access`, which means an
+        themselves. `SKILLS_VIEW` through the authz engine, which means an
         explicit grant counts and a member who was shared one skill can bind it
         without being promoted.
 
@@ -3450,8 +3551,8 @@ class AgentRegistryService:
         registered = {definition.id for definition in all_capabilities()}
         for skill_id in skill_ids:
             skill = found.get(skill_id)
-            reachable = skill is not None and await resolve_access(
-                self.db, ctx, skill, Perm.SKILLS_VIEW, resource_type=SKILL
+            reachable = skill is not None and await self._authorized(
+                ctx, Action.SKILLS_VIEW, SkillTarget(skill_id=skill.id, row=skill)
             )
             if not reachable:
                 problems.append(f"Skill not found: {skill_id}")
@@ -3546,8 +3647,10 @@ class AgentRegistryService:
             if (
                 connection is not None
                 and connection.visibility != Visibility.ORG.value
-                and not await resolve_access(
-                    self.db, ctx, connection, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
+                and not await self._authorized(
+                    ctx,
+                    Action.MCP_MANAGE,
+                    McpConnectionTarget(connection_id=connection.id, row=connection),
                 )
             ):
                 # Narrowed to groups the publisher is not in (#2072): binding it
@@ -3596,7 +3699,7 @@ class AgentRegistryService:
         reaches every run of the agent - injected into its instructions or read
         through the capability's tool - so binding one shares its body. The
         publisher has to be able to reach it themselves. `CONTEXT_VIEW` through
-        :func:`resolve_access`, so an explicit grant counts.
+        the authz engine, so an explicit grant counts.
 
         "Not found" covers a missing id, another organization's id, and a row this
         publisher may not read, deliberately indistinguishably: files are bound by
@@ -3613,8 +3716,8 @@ class AgentRegistryService:
         problems: list[str] = []
         for context_id in context_ids:
             file = found.get(context_id)
-            reachable = file is not None and await resolve_access(
-                self.db, ctx, file, Perm.CONTEXT_VIEW, resource_type=CONTEXT
+            reachable = file is not None and await self._authorized(
+                ctx, Action.CONTEXT_VIEW, ContextTarget(context_id=file.id, row=file)
             )
             if not reachable:
                 problems.append(f"Context file not found: {context_id}")
@@ -3674,7 +3777,9 @@ class AgentRegistryService:
         # see, but the API took an id, and an id is guessable in a way a list is
         # not. Phrased as "does not have" for the same reason `_get` answers 404:
         # a refusal that differs from a miss is a way to enumerate the vault.
-        if not await resolve_access(self.db, ctx, secret, Perm.SECRETS_VIEW, resource_type=SECRET):
+        if not await self._authorized(
+            ctx, Action.SECRETS_VIEW, SecretTarget(secret_id=secret.id, row=secret)
+        ):
             return [
                 f"Capability '{binding.id}' points at a secret this organization does not "
                 f"have: {binding.secret_id}"
@@ -3738,8 +3843,8 @@ class AgentRegistryService:
         secret = await organization_secret_repo.get(
             self.db, observability.token_secret_id, organization_id=ctx.organization_id
         )
-        if secret is None or not await resolve_access(
-            self.db, ctx, secret, Perm.SECRETS_VIEW, resource_type=SECRET
+        if secret is None or not await self._authorized(
+            ctx, Action.SECRETS_VIEW, SecretTarget(secret_id=secret.id, row=secret)
         ):
             return [
                 "The tracing token points at a secret this organization does not have: "
@@ -3979,8 +4084,8 @@ class AgentRegistryService:
             secret = await organization_secret_repo.get(
                 self.db, registered.secret_id, organization_id=ctx.organization_id
             )
-            if secret is None or not await resolve_access(
-                self.db, ctx, secret, Perm.SECRETS_VIEW, resource_type=SECRET
+            if secret is None or not await self._authorized(
+                ctx, Action.SECRETS_VIEW, SecretTarget(secret_id=secret.id, row=secret)
             ):
                 problems.append(
                     f"Remote agent '{registered.slug}' sends a key you cannot use; "
@@ -4078,9 +4183,7 @@ class AgentRegistryService:
         )
         for ref in refs:
             delegate = found.get(ref.agent_id)
-            if delegate is None or not await resolve_access(
-                self.db, ctx, delegate, Perm.AGENTS_RUN, resource_type=AGENT
-            ):
+            if delegate is None or not await self._agent_authorized(ctx, delegate, Perm.AGENTS_RUN):
                 problems.append(f"Agent not found: {ref.agent_id}")
                 continue
             if delegate.status == AgentStatus.ARCHIVED.value:
@@ -4357,12 +4460,10 @@ class AgentRegistryService:
         return AgentCallerList(items=items, hidden=len(pairs) - len(items))
 
     async def _visible_callers(self, ctx: AuthContext, callers: Sequence[Agent]) -> set[UUID]:
-        visible = await accessible_ids(
-            self.db,
+        visible = await self._accessible(
             ctx,
+            Action.AGENTS_CONFIGURATION,
             [caller for caller in callers if caller.workflow_id is None],
-            Perm.AGENTS_CONFIGURATION,
-            resource_type=AGENT,
         )
         # A workflow step's agent inherits the workflow's visibility.
         workflow_ids = {caller.workflow_id for caller in callers if caller.workflow_id is not None}
@@ -4370,25 +4471,21 @@ class AgentRegistryService:
             workflows = await workflow_repo.get_by_ids(
                 self.db, list(workflow_ids), organization_id=ctx.organization_id
             )
-            visible_workflows = await accessible_ids(
-                self.db, ctx, workflows, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
-            )
+            visible_workflows = await self._accessible(ctx, Action.WORKFLOWS_VIEW, workflows)
             visible.update(
                 caller.id for caller in callers if caller.workflow_id in visible_workflows
             )
         return visible
 
     async def _publishable_callers(self, ctx: AuthContext, callers: Sequence[Agent]) -> set[UUID]:
-        publishable = await accessible_ids(
-            self.db,
+        publishable = await self._accessible(
             ctx,
+            Action.AGENTS_PUBLISH,
             [
                 caller
                 for caller in callers
                 if caller.workflow_id is None and _may_change_system_agent(ctx, caller)
             ],
-            Perm.AGENTS_PUBLISH,
-            resource_type=AGENT,
         )
         if publishable and not PrincipalService.holds(ctx, Perm.ORG_SETTINGS):
             assistant = await organization_assistant_repo.get(self.db, ctx.organization_id)
@@ -5553,9 +5650,7 @@ class AgentRegistryService:
         spec = draft.model_copy(update={"capabilities": bindings})
         await self.validate_spec(ctx, spec, agent_id=agent.id)
         await self.save_draft(ctx, agent.id, spec)
-        may_publish = await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_PUBLISH, resource_type=AGENT
-        )
+        may_publish = await self._agent_authorized(ctx, agent, Perm.AGENTS_PUBLISH)
         if not (unchanged and may_publish):
             return CapabilityEnabled(published=False)
         await self.publish(ctx, agent.id, note=f"Switched on {definition.name}")

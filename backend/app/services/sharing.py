@@ -15,11 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.db.models.group import Group
 from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.repositories import group_repo, member_repo, resource_grant_repo
-from app.services.access import OwnedResource, ResourceType, resolve_access
+from app.services.access import OwnedResource, ResourceType
+from app.services.authz import AuthorizationService, PrincipalService, action_and_target
 from app.services.notifications import NotificationService
 
 
@@ -131,16 +132,22 @@ class SharingService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
+    async def _authorized(
+        self, ctx: AuthContext, resource: OwnedResource, resource_type: ResourceType, perm: Perm
+    ) -> bool:
+        action, target = action_and_target(resource_type.key, resource, perm)
+        decision = await AuthorizationService(self.db).authorize(
+            PrincipalService.context_facts(ctx), action, target
+        )
+        return decision.allowed
+
     async def _require_edit(
         self,
         ctx: AuthContext,
         resource: OwnedResource,
         resource_type: ResourceType,
     ) -> None:
-        allowed = await resolve_access(
-            self.db, ctx, resource, resource_type.edit, resource_type=resource_type
-        )
-        if not allowed:
+        if not await self._authorized(ctx, resource, resource_type, resource_type.edit):
             raise AuthorizationError(
                 message="You cannot change sharing for this resource",
                 details={"resource_type": resource_type.key, "resource_id": str(resource.id)},
@@ -173,7 +180,7 @@ class SharingService:
         request per grant.
         """
         for perm in dict.fromkeys((resource_type.view, resource_type.edit)):
-            if await resolve_access(self.db, ctx, resource, perm, resource_type=resource_type):
+            if await self._authorized(ctx, resource, resource_type, perm):
                 break
         else:
             raise NotFoundError(

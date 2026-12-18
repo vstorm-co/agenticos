@@ -21,13 +21,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import RateLimitError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunStatus
 from app.db.session import get_worker_db_context
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_run as workflow_run_repo
-from app.services.access import WORKFLOW, resolve_access
+from app.services.authz import Action, AuthorizationService, PrincipalService, WorkflowTarget
 from app.services.workflow_execution import context
 from app.services.workflow_execution.exceptions import (
     WorkflowAdmissionQuotaError,
@@ -99,9 +99,15 @@ async def check_resources(
     if not isinstance(config, WorkflowRunConfig):
         return []
     workflow = await workflow_repo.get(db, config.workflow_id, organization_id=ctx.organization_id)
-    if workflow is None or not await resolve_access(
-        db, ctx, workflow, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW
-    ):
+    if workflow is None:
+        return [("workflow_id", "No workflow you can run has that id")]
+    principal = PrincipalService.context_facts(ctx)
+    decision = await AuthorizationService(db).authorize(
+        principal,
+        Action.WORKFLOWS_RUN,
+        WorkflowTarget(workflow_id=workflow.id, row=workflow),
+    )
+    if not decision.allowed:
         return [("workflow_id", "No workflow you can run has that id")]
     if _callable_version(workflow) is None:
         return [("workflow_id", "Publish that workflow starting from Called by a workflow first")]
@@ -172,9 +178,13 @@ async def _call(
             "DETACHED_CALL_WITH_BUDGET",
             "Wait for the called workflow when the caller has a run budget",
         )
-    if not await resolve_access(
-        db, current.auth, workflow, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW
-    ):
+    principal = PrincipalService.context_facts(current.auth)
+    decision = await AuthorizationService(db).authorize(
+        principal,
+        Action.WORKFLOWS_RUN,
+        WorkflowTarget(workflow_id=workflow.id, row=workflow),
+    )
+    if not decision.allowed:
         return _refused("CALLED_WORKFLOW_UNAVAILABLE", "This run may not run that workflow")
     previous = await _previous_call(db, caller)
     if isinstance(previous, Failed):
@@ -370,9 +380,15 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
         workflow = await workflow_repo.get(
             db, called.workflow_id, organization_id=current.organization_id
         )
-        if workflow is None or not await resolve_access(
-            db, current.auth, workflow, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW
-        ):
+        if workflow is None:
+            return _unavailable()
+        principal = PrincipalService.context_facts(current.auth)
+        decision = await AuthorizationService(db).authorize(
+            principal,
+            Action.WORKFLOWS_RUN,
+            WorkflowTarget(workflow_id=workflow.id, row=workflow),
+        )
+        if not decision.allowed:
             return _unavailable()
         if config.wait and called.status == WorkflowRunStatus.SUCCEEDED.value:
             await import_output_files(

@@ -337,7 +337,10 @@ class TestPublish:
         monkeypatch.setattr(
             "app.services.visual.agent_repo.get", AsyncMock(return_value=MagicMock())
         )
-        monkeypatch.setattr("app.services.visual.resolve_access", AsyncMock(return_value=True))
+        monkeypatch.setattr(
+            "app.services.authz.engine.AuthorizationService.authorize",
+            AsyncMock(return_value=SimpleNamespace(allowed=True)),
+        )
 
     def _published(self, **overrides: Any) -> PublishedArtifact:
         values: dict[str, Any] = {
@@ -382,7 +385,10 @@ class TestPublish:
         with (
             conversation_read,
             repo,
-            patch("app.services.visual.resolve_access", new=AsyncMock(return_value=False)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=False)),
+            ),
             patch("app.services.visual.artifacts.publish_with", new=AsyncMock()) as publish,
             pytest.raises(AuthorizationError),
         ):

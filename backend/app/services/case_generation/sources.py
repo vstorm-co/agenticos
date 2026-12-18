@@ -31,9 +31,14 @@ from app.db.models.agent import Agent
 from app.db.models.case_generation import CaseOrigin
 from app.db.models.knowledge_base import KnowledgeBase
 from app.repositories import agent_repo, agent_run_repo, knowledge_base_repo, rag_document_repo
-from app.services.access import COLLECTION, SKILL, resolve_access
 from app.services.agent_registry import AgentRegistryService
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    KnowledgeBaseTarget,
+    PrincipalService,
+    SkillTarget,
+)
 from app.services.dataset import redact_credentials
 from app.services.ml import pii
 from app.services.rag.vectorstore import BaseVectorStore
@@ -199,7 +204,13 @@ class SourceGatherer:
             for skill in await SkillService(self.db).resolve_for_agent(
                 ctx, list(spec.skill_ids), bindings=spec.skill_bindings
             )
-            if await resolve_access(self.db, ctx, skill, Perm.SKILLS_VIEW, resource_type=SKILL)
+            if (
+                await AuthorizationService(self.db).authorize(
+                    PrincipalService.context_facts(ctx),
+                    Action.SKILLS_VIEW,
+                    SkillTarget(skill_id=skill.id, row=skill),
+                )
+            ).allowed
         ]
         tools: list[Tool] = []
         for binding in spec.capabilities:
@@ -239,12 +250,18 @@ class SourceGatherer:
         bound = await knowledge_base_repo.get_in_organization(
             self.db, list(spec.collection_ids), organization_id=ctx.organization_id
         )
+        authz = AuthorizationService(self.db)
+        principal = PrincipalService.context_facts(ctx)
         readable = [
             kb
             for kb in bound
-            if await resolve_access(
-                self.db, ctx, kb, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION
-            )
+            if (
+                await authz.authorize(
+                    principal,
+                    Action.COLLECTIONS_VIEW,
+                    KnowledgeBaseTarget(knowledge_base_id=kb.id, row=kb),
+                )
+            ).allowed
         ]
         return readable, len(bound) - len(readable)
 

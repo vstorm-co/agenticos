@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.core.exceptions import AlreadyExistsError, AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.artifact import Artifact
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.directory_mapping import DirectoryGroupMapping
@@ -26,8 +26,8 @@ from app.db.models.user import User
 from app.repositories import group_repo, member_repo, resource_grant_repo
 from app.schemas.directory import DirectoryMappingCreate
 from app.schemas.group import GroupCreate
-from app.services.access import SKILL, resolve_access
-from app.services.authz.principals import PrincipalService
+from app.services.access import SKILL
+from app.services.authz import Action, AuthorizationService, PrincipalService, SkillTarget
 from app.services.directory import DirectoryMappingService, DirectorySyncService
 from app.services.group import GroupService
 from app.services.member import MemberService
@@ -219,14 +219,17 @@ class TestGroupGrantsReachMembers:
         )
         ctx = AuthContext(user_id=member.id, organization_id=org.id, role="member")
 
-        assert await resolve_access(db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL)
+        principal = PrincipalService.context_facts(ctx)
+        authz = AuthorizationService(db)
+        target = SkillTarget(skill_id=skill.id, row=skill)
+        assert (await authz.authorize(principal, Action.SKILLS_EDIT, target)).allowed
 
         (membership,) = (
             await db.execute(select(GroupMember).where(GroupMember.user_id == member.id))
         ).scalars()
         await group_repo.remove_member(db, membership)
 
-        assert not await resolve_access(db, ctx, skill, Perm.SKILLS_VIEW, resource_type=SKILL)
+        assert not (await authz.authorize(principal, Action.SKILLS_VIEW, target)).allowed
 
     @pytest.mark.security
     async def test_a_group_of_another_organization_reaches_nothing_here(self, db):

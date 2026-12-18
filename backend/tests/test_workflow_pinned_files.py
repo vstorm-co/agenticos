@@ -1,6 +1,7 @@
 """Nested pins share a bounded, deduplicated import contract with direct bindings."""
 
 import uuid
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
@@ -90,9 +91,21 @@ async def test_graph_file_authorization_requires_app_task_access(
     monkeypatch.setattr(graph_validation.workflow_file_repo, "get", AsyncMock(return_value=file))
     monkeypatch.setattr(graph_validation.workflow_run_repo, "get_run", AsyncMock(return_value=run))
     monkeypatch.setattr(graph_validation.workflow_repo, "get", AsyncMock(return_value=workflow))
-    monkeypatch.setattr(graph_validation, "resolve_access", AsyncMock(return_value=True))
+    monkeypatch.setattr(
+        graph_validation.AuthorizationService,
+        "authorize",
+        AsyncMock(return_value=SimpleNamespace(allowed=True)),
+    )
     monkeypatch.setattr(access.project_repo, "get", AsyncMock(return_value=project))
-    monkeypatch.setattr(access.resource_grant_repo, "get_level", AsyncMock(return_value=None))
+
+    async def task_access(_db, ctx, run):
+        if not run.for_app_task:
+            return True
+        if run.project_id is None:
+            return ctx.user_id is not None and run.execution_principal_user_id == ctx.user_id
+        return ctx.user_id == principal
+
+    monkeypatch.setattr(graph_validation, "can_read_workflow_task", task_access)
 
     graph = _graph([ref])
     db = AsyncMock()

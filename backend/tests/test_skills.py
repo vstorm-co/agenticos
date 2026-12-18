@@ -771,7 +771,10 @@ class TestSkillManagement:
                 "app.services.skills.agents_using_skill",
                 new=AsyncMock(return_value=[seen, unseen]),
             ),
-            patch("app.services.skills.accessible_ids", new=AsyncMock(return_value={seen.id})),
+            patch(
+                "app.services.skills.AuthorizationService.accessible_ids",
+                new=AsyncMock(return_value={seen.id}),
+            ),
             patch("app.services.skills.skill_repo.delete", new=AsyncMock()) as delete,
             pytest.raises(InUseError) as refused,
         ):

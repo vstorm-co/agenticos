@@ -45,6 +45,7 @@ from app.services.agent_trigger import (
     _update_action,
 )
 from app.services.authz import PrincipalService
+from app.services.authz.list_reach import SeeAll
 from app.services.portal_catalog import DeliveryMode
 from app.services.portals import (
     PolledEvent,
@@ -647,12 +648,17 @@ class TestReading:
         theirs = _read()
         theirs.created_by_user_id = uuid.uuid4()
 
-        async def resolve(_db, _ctx, _agent, perm, **_kw):
-            return perm == Perm.AGENTS_RUN  # may run the agent, may not edit it
+        async def resolve(_principal, action, _target):
+            from app.services.authz import Action
+
+            return SimpleNamespace(allowed=action is Action.AGENTS_RUN)
 
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.resolve_access", new=AsyncMock(side_effect=resolve)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(side_effect=resolve),
+            ),
         ):
             repo.list_for_agent = AsyncMock(return_value=[mine, theirs])
             reads = await service.list_for_agent(_ctx(), agent.id)
@@ -670,7 +676,10 @@ class TestReading:
         mine.created_by_user_id = _CALLER
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=False)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=False)),
+            ),
         ):
             repo.list_for_agent = AsyncMock(return_value=[mine])
             reads = await service.list_for_agent(_ctx(), agent.id)
@@ -683,7 +692,10 @@ class TestReading:
         theirs.created_by_user_id = uuid.uuid4()
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
         ):
             repo.list_for_agent = AsyncMock(return_value=[theirs])
             reads = await service.list_for_agent(_ctx(), agent.id)
@@ -697,14 +709,14 @@ class TestOrgListing:
         # Two rows on one agent, so `can_manage` resolves the agent once and reads
         # the second off the cache rather than querying again.
         shared_agent = _agent(name="Nightly")
-        resolve = AsyncMock(return_value=True)
+        resolve = AsyncMock(return_value=SimpleNamespace(allowed=True))
         with (
             patch(
-                "app.services.agent_trigger.visible_resource_ids",
+                "app.services.agent_trigger.shareable_list_reach",
                 new=AsyncMock(return_value=[reachable]),
             ),
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.resolve_access", new=resolve),
+            patch("app.services.authz.engine.AuthorizationService.authorize", new=resolve),
         ):
             repo.list_for_organization = AsyncMock(
                 return_value=([(_read(), shared_agent), (_read(), shared_agent)], 2)
@@ -731,8 +743,8 @@ class TestOrgListing:
         service = _service()
         with (
             patch(
-                "app.services.agent_trigger.visible_resource_ids",
-                new=AsyncMock(return_value=None),
+                "app.services.agent_trigger.shareable_list_reach",
+                new=AsyncMock(return_value=SeeAll),
             ),
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
         ):
@@ -749,7 +761,7 @@ class TestOrgListing:
         service = _service()
         with (
             patch(
-                "app.services.agent_trigger.visible_resource_ids",
+                "app.services.agent_trigger.shareable_list_reach",
                 new=AsyncMock(return_value=[]),
             ),
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
@@ -872,7 +884,10 @@ class TestChangingASchedule:
             ),
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
-            patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
         ):
             repo.get = AsyncMock(return_value=trigger)
             repo.update = AsyncMock(return_value=trigger)
@@ -992,7 +1007,10 @@ class TestManagingAnotherMembersTrigger:
         trigger = _trigger(agent_id=agent.id, created_by_user_id=uuid.uuid4())
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=False)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=False)),
+            ),
         ):
             repo.get = AsyncMock(return_value=trigger)
             repo.get_by_id = AsyncMock(return_value=repo.get.return_value)
@@ -1007,7 +1025,10 @@ class TestManagingAnotherMembersTrigger:
         trigger = _trigger(agent_id=agent.id, created_by_user_id=uuid.uuid4())
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
         ):
             repo.get = AsyncMock(return_value=trigger)
@@ -1024,7 +1045,9 @@ class TestManagingAnotherMembersTrigger:
         trigger = _trigger(agent_id=agent.id, created_by_user_id=_CALLER)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.resolve_access", new=AsyncMock()) as resolve,
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize", new=AsyncMock()
+            ) as resolve,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
         ):
             repo.get = AsyncMock(return_value=trigger)
@@ -3096,7 +3119,10 @@ class TestRotatingTheSecret:
         trigger = _event_trigger(agent_id=agent.id, created_by_user_id=uuid.uuid4())
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=False)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=False)),
+            ),
             patch("app.services.agent_trigger.seal") as seal_fn,
         ):
             repo.get = AsyncMock(return_value=trigger)
@@ -4559,7 +4585,10 @@ class TestRunningAsTheCreator:
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             # Somebody else manages it through `agents:edit` on the agent.
-            patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
         ):
             repo.get = AsyncMock(return_value=trigger)
             repo.update = AsyncMock(return_value=trigger)
@@ -5258,7 +5287,10 @@ class TestARoutinesOwnBudget:
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
             patch("app.services.agent_trigger.agent_run_repo") as runs,
-            patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch("app.services.agent_trigger.TriggerRead.model_validate") as validate,
         ):
             repo.list_for_agent = AsyncMock(return_value=rows)
@@ -5285,7 +5317,10 @@ class TestARoutinesOwnBudget:
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
             patch("app.services.agent_trigger.agent_run_repo") as runs,
-            patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
         ):
             repo.list_for_agent = AsyncMock(return_value=[])
             runs.spend_by_trigger_since = AsyncMock()

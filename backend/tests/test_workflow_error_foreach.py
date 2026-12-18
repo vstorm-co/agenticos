@@ -571,7 +571,7 @@ async def test_error_workflow_refuses_a_principal_lost_after_the_membership_read
         AsyncMock(return_value=None),
     )
     access = AsyncMock()
-    monkeypatch.setattr(failure, "resolve_access", access)
+    monkeypatch.setattr(failure.AuthorizationService, "authorize", access)
     run = WorkflowRun(
         id=uuid.uuid4(), workflow_id=source_id, organization_id=org, mode="real", triggered_by="api"
     )

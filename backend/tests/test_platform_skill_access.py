@@ -10,7 +10,7 @@ from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.resource_grant import GrantLevel
 from app.db.models.skill import Skill
-from app.services.access import SKILL, accessible_ids, resolve_access
+from app.services.authz import Action, AuthorizationService, PrincipalService, SkillTarget
 from app.services.skills import SkillService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -37,11 +37,14 @@ async def test_platform_skill_write_requires_shipped_agent_edit_authority(
     ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=role)
     row = skill_for(ctx, "platform-agents")
     db = AsyncMock(spec=AsyncSession)
+    authz = AuthorizationService(db)
+    principal = PrincipalService.context_facts(ctx)
+    target = SkillTarget(skill_id=row.id, row=row)
     with patch(
-        "app.services.access.resource_grant_repo.get_level", AsyncMock(return_value=GrantLevel.EDIT)
+        "app.repositories.resource_grant_repo.get_level", AsyncMock(return_value=GrantLevel.EDIT)
     ):
-        assert await resolve_access(db, ctx, row, Perm.SKILLS_EDIT, resource_type=SKILL) is allowed
-        assert await resolve_access(db, ctx, row, Perm.SKILLS_VIEW, resource_type=SKILL)
+        assert (await authz.authorize(principal, Action.SKILLS_EDIT, target)).allowed is allowed
+        assert (await authz.authorize(principal, Action.SKILLS_VIEW, target)).allowed
 
 
 async def test_batch_editability_matches_detail_even_with_an_explicit_edit_grant() -> None:
@@ -49,11 +52,11 @@ async def test_batch_editability_matches_detail_even_with_an_explicit_edit_grant
     protected, ordinary = skill_for(ctx, "platform-agents"), skill_for(ctx, "team-checklist")
     db = AsyncMock(spec=AsyncSession)
     with patch(
-        "app.services.access.visible_resource_ids",
+        "app.repositories.resource_grant_repo.list_shared_ids",
         AsyncMock(return_value=[protected.id, ordinary.id]),
     ):
-        assert await accessible_ids(
-            db, ctx, [protected, ordinary], Perm.SKILLS_EDIT, resource_type=SKILL
+        assert await AuthorizationService(db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.SKILLS_EDIT, [protected, ordinary]
         ) == {ordinary.id}
 
 

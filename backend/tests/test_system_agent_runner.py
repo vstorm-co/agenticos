@@ -29,7 +29,7 @@ from app.db.models.agent import AgentStatus
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.repositories import resource_grant_repo
-from app.services import access, system_agent_runner
+from app.services import system_agent_runner
 from app.services.system_agent_runner import (
     SystemAgentRunner,
     _unreadable,
@@ -77,7 +77,10 @@ def _runner(
     """A runner whose run answers `answer` as its structured output - none when `None`."""
     runner = SystemAgentRunner(AsyncMock())
     runner.agents.ensure = AsyncMock(return_value=agent or _agent())
-    monkeypatch.setattr(system_agent_runner, "resolve_access", AsyncMock(return_value=may_run))
+    monkeypatch.setattr(
+        "app.services.authz.engine.AuthorizationService.authorize",
+        AsyncMock(return_value=SimpleNamespace(allowed=may_run)),
+    )
     monkeypatch.setattr(
         system_agent_runner.agent_repo,
         "get_version",
@@ -302,8 +305,13 @@ def chosen_helper(
         owner_user_id=uuid.uuid4(),
         visibility=Visibility.PRIVATE.value,
     )
+    from app.services.authz.engine import AuthorizationService
+
+    real_authorize = AuthorizationService.authorize
     runner, execute = _runner(monkeypatch, agent=helper)
-    monkeypatch.setattr(system_agent_runner, "resolve_access", access.resolve_access)
+    # `_runner` stubs authorize for run checks; restore the real method so view
+    # refusals in these tests exercise grants again.
+    monkeypatch.setattr(AuthorizationService, "authorize", real_authorize)
     monkeypatch.setattr(system_agent_runner.agent_repo, "get", AsyncMock(return_value=helper))
     monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
     return ctx, helper, runner, execute

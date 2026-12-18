@@ -86,7 +86,7 @@ async def test_service_rechecks_scope_kind_and_grants_before_opening(
     get = AsyncMock(return_value=None)
     permitted = AsyncMock(return_value=True)
     monkeypatch.setattr(service.organization_secret_repo, "get", get)
-    monkeypatch.setattr(service, "resolve_access", permitted)
+    monkeypatch.setattr(service, "_authorized", permitted)
     vault = service.OrganizationSecretService(MagicMock())
     assert await vault.smtp_email_service(ctx, key) is None
     assert get.await_args.kwargs["organization_id"] == ctx.organization_id

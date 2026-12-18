@@ -72,13 +72,22 @@ def test_a_lookup_names_exactly_one_key(lookup: dict[str, Any]):
 
 @pytest.mark.security
 async def test_a_table_the_author_may_read_but_not_edit_cannot_be_written_to():
+    from app.services.authz import Decision
+    from app.services.authz.types import Reason
+
     ref = TableIORef(table_id=uuid.uuid4(), schema_version=1)
     with (
         patch.object(_tables, "table_ref_problems", new=AsyncMock(return_value=[])),
         patch.object(
-            _tables.virtual_table_repo, "get_table", new=AsyncMock(return_value=SimpleNamespace())
+            _tables.virtual_table_repo,
+            "get_table",
+            new=AsyncMock(return_value=SimpleNamespace(id=ref.table_id)),
         ),
-        patch.object(_tables, "resolve_access", new=AsyncMock(return_value=False)),
+        patch.object(
+            _tables.AuthorizationService,
+            "authorize",
+            new=AsyncMock(return_value=Decision(Reason.NOT_ADMITTED)),
+        ),
     ):
         problems = await _tables.check_table(MagicMock(), _ctx(), ref, writes=True)
     assert problems == [("table", "You cannot write to this table")]

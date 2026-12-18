@@ -1,5 +1,5 @@
 ---
-source_sha: "c90536c365da"
+source_sha: "4807cd0be9a7"
 ---
 
 # Permisos { #permissions }
@@ -362,7 +362,10 @@ concesiones a los grupos en los que está.
     Compartir un agent con un Viewer funciona sin promoverlo, y la vista de toda
     la organización de un Builder no se la quita la ausencia de una concesión.
 
-`resolve_access`, en orden:
+Para una fila, usa `AuthorizationService.authorize` con un principal, una acción
+y un destino tipado. El motor y las bases de conocimiento de la organización
+comparten la política de `services/authz/shareable.py`. Mientras se migran las
+llamadas, `resolve_access` delega en esa política. Para una persona, el orden es:
 
 ```mermaid
 flowchart TD
@@ -432,13 +435,13 @@ vez.
 
 ### Listados { #listings }
 
-`visible_resource_ids` responde la misma pregunta para una lista, y tiene una
-trampa que conviene conocer: devuelve `None` cuando el rol ya alcanza todo ("no
-hace falta filtrar") y una **lista vacía** para un contexto sin sujeto. Son
-opuestos, así que confundirlos ampliaría un listado a toda la organización
-justo en el momento en que debería estrecharse a nada.
+Aplica `AuthorizationService.filter_query` a la consulta antes de contar o
+paginar. El motor decide qué filas son accesibles y la aplicación se encarga de
+la búsqueda y la ordenación. El filtro de organización se mantiene incluso para
+los roles con acceso a toda la organización. Solo la ruta alternativa del antiguo
+procesamiento por lotes sigue usando `visible_resource_ids`.
 
-`accessible_ids` es la contraparte por lotes de `resolve_access`: dada una
+`AuthorizationService.accessible_ids` es la versión por lotes de `authorize`: dada una
 página de filas ya cargadas, devuelve el subconjunto sobre el que quien llama
 puede ejercer un permiso. Aplica la misma regla `max(role scope, grant)` por
 fila, pero lee todas las concesiones en una consulta en vez de una por fila, y

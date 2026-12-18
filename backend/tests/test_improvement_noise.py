@@ -374,7 +374,7 @@ async def test_criterion_metadata_needs_its_dataset_and_named_skill(service, mon
         AsyncMock(return_value={} if denied == "missing_dataset" else {dataset.id: dataset}),
     )
     monkeypatch.setattr(
-        criterion_access,
+        criterion_access.AuthorizationService,
         "accessible_ids",
         AsyncMock(return_value=set() if denied in {"dataset", "missing_dataset"} else {dataset.id}),
     )
@@ -410,7 +410,11 @@ async def test_criterion_owner_ids_are_resolved_and_filtered_in_one_tenant(monke
     hidden = Skill(id=uuid.uuid4(), organization_id=ORG, name="hidden")
     fetch = AsyncMock(return_value={visible.id: visible, hidden.id: hidden})
     monkeypatch.setattr(criterion_access.skill_repo, "get_many", fetch)
-    monkeypatch.setattr(criterion_access, "accessible_ids", AsyncMock(return_value={visible.id}))
+    monkeypatch.setattr(
+        criterion_access.AuthorizationService,
+        "accessible_ids",
+        AsyncMock(return_value={visible.id}),
+    )
     db = AsyncMock()
     ids = {visible.id, hidden.id, uuid.uuid4()}
     assert await criterion_access.readable_criterion_skill_ids(db, OWNER, ids) == {visible.id}
@@ -429,7 +433,11 @@ async def test_a_metric_without_named_criteria_keeps_its_shape_for_an_authorized
     monkeypatch.setattr(
         criterion_access.eval_run_repo, "datasets", AsyncMock(return_value={dataset.id: dataset})
     )
-    monkeypatch.setattr(criterion_access, "accessible_ids", AsyncMock(return_value={dataset.id}))
+    monkeypatch.setattr(
+        criterion_access.AuthorizationService,
+        "accessible_ids",
+        AsyncMock(return_value={dataset.id}),
+    )
     read = await pipeline._read(OWNER, run, noise=False)
     assert read.iterations[0].verdict_detail == attempt.verdict_detail
 
@@ -482,7 +490,7 @@ async def test_result_notifications_filter_criterion_evidence_for_the_current_re
         criterion_access.eval_run_repo, "datasets", AsyncMock(return_value={dataset.id: dataset})
     )
     monkeypatch.setattr(
-        criterion_access,
+        criterion_access.AuthorizationService,
         "accessible_ids",
         AsyncMock(return_value=set() if denied in {"dataset", "missing_dataset"} else {dataset.id}),
     )
@@ -526,7 +534,9 @@ async def test_skill_identity_access_batches_exact_resources(monkeypatch, visibl
     fetch = AsyncMock(return_value={skill.id: skill})
     monkeypatch.setattr(criterion_access.skill_repo, "get_many", fetch)
     monkeypatch.setattr(
-        criterion_access, "accessible_ids", AsyncMock(return_value={skill.id} if visible else set())
+        criterion_access.AuthorizationService,
+        "accessible_ids",
+        AsyncMock(return_value={skill.id} if visible else set()),
     )
     db = AsyncMock()
     assert await criterion_access.readable_criterion_skill_ids(db, OWNER, {skill.id}) == (

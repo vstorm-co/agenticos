@@ -335,7 +335,7 @@ async def test_source_work_with_a_deleted_publisher_has_no_execution_identity(
     ctx, _, _, exposure = publisher
     exposure.execution_principal_user_id = None
     lookup = AsyncMock()
-    monkeypatch.setattr(module.member_repo, "get_active", lookup)
+    monkeypatch.setattr("app.services.authz.principals.member_repo.get_active", lookup)
     with pytest.raises(AuthorizationError, match="can no longer run"):
         await WorkflowExposureService(MagicMock()).receive_source_delivery(
             exposure.id,
@@ -356,7 +356,12 @@ async def test_queued_source_delivery_cannot_run_a_missing_or_unrelated_pinned_v
     ctx, workflow, version, exposure = publisher
     version.workflow_id = uuid4()
     monkeypatch.setattr(
-        module.member_repo, "get_active", AsyncMock(return_value=SimpleNamespace(role="owner"))
+        "app.services.authz.principals.member_repo.get_active",
+        AsyncMock(return_value=SimpleNamespace(role="owner")),
+    )
+    monkeypatch.setattr(
+        "app.services.authz.principals.user_repo.get_by_id",
+        AsyncMock(return_value=SimpleNamespace(is_active=True, is_app_admin=False)),
     )
     monkeypatch.setattr(
         module.user_repo,
@@ -364,7 +369,11 @@ async def test_queued_source_delivery_cannot_run_a_missing_or_unrelated_pinned_v
         AsyncMock(return_value=SimpleNamespace(is_active=True, is_app_admin=False)),
     )
     monkeypatch.setattr(module.workflow_repo, "get", AsyncMock(return_value=workflow))
-    monkeypatch.setattr(module, "resolve_access", AsyncMock(return_value=True))
+    monkeypatch.setattr(
+        module.AuthorizationService,
+        "authorize",
+        AsyncMock(return_value=SimpleNamespace(allowed=True)),
+    )
     monkeypatch.setattr(
         module.workflow_repo,
         "get_version",

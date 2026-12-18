@@ -106,8 +106,7 @@ from app.schemas.project_context import ProjectExecutionTarget
 from app.schemas.project_filesystem_authority import ProjectFilesystemCredential
 from app.schemas.workspace import ConversationWorkspaceOrigins, WorkspaceOriginRead
 from app.services import device_hub
-from app.services.access import PROJECT, accessible_ids, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService, ProjectTarget
 from app.services.device_hub import DeviceWorkspace, LocalTarget
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.services.sandbox_runtimes import CATALOG, runtime_briefing, runtime_parses_documents
@@ -124,6 +123,29 @@ if TYPE_CHECKING:
     from app.worker.jobs import ConversationEnvironmentPayload
 
 logger = logging.getLogger(__name__)
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: AuthContext,
+    project: Project,
+    perm: Perm,
+    **_: object,
+) -> bool:
+    action = (
+        Action.PROJECTS_USE
+        if perm is Perm.PROJECTS_USE
+        else Action.PROJECTS_VIEW
+        if perm is Perm.PROJECTS_VIEW
+        else Action.PROJECTS_EDIT
+    )
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx),
+        action,
+        ProjectTarget(project_id=project.id, row=project),
+    )
+    return decision.allowed
+
 
 SANDBOX_CAPABILITY_ID = "sandbox"
 
@@ -2208,12 +2230,10 @@ class SandboxWorkspaceService:
                 [row.project_id for row in recoveries if row.project_id is not None],
                 organization_id=ctx.organization_id,
             )
-            visible = await accessible_ids(
-                self.db, ctx, projects, Perm.PROJECTS_VIEW, resource_type=PROJECT
-            )
-            usable = await accessible_ids(
-                self.db, ctx, projects, Perm.PROJECTS_USE, resource_type=PROJECT
-            )
+            principal = PrincipalService.context_facts(ctx)
+            authz = AuthorizationService(self.db)
+            visible = await authz.accessible_ids(principal, Action.PROJECTS_VIEW, projects)
+            usable = await authz.accessible_ids(principal, Action.PROJECTS_USE, projects)
             rows.extend(row for row in recoveries if row.project_id in visible & usable)
             rows.sort(
                 key=lambda row: row.last_used_at or datetime.min.replace(tzinfo=UTC), reverse=True
@@ -2597,12 +2617,11 @@ class SandboxWorkspaceService:
             self.db, project_ids, organization_id=ctx.organization_id
         )
         projects = {project.id: project for project in project_rows_read}
-        visible = await accessible_ids(
-            self.db, ctx, list(projects.values()), Perm.PROJECTS_VIEW, resource_type=PROJECT
-        )
-        usable = await accessible_ids(
-            self.db, ctx, list(projects.values()), Perm.PROJECTS_USE, resource_type=PROJECT
-        )
+        principal = PrincipalService.context_facts(ctx)
+        authz = AuthorizationService(self.db)
+        project_list = list(projects.values())
+        visible = await authz.accessible_ids(principal, Action.PROJECTS_VIEW, project_list)
+        usable = await authz.accessible_ids(principal, Action.PROJECTS_USE, project_list)
         project_rows = await workspace_repo.active_for_projects(
             self.db, organization_id=ctx.organization_id, project_ids=list(visible & usable)
         )
@@ -2781,12 +2800,8 @@ class SandboxWorkspaceService:
             )
             return (
                 project is not None
-                and await resolve_access(
-                    self.db, ctx, project, Perm.PROJECTS_VIEW, resource_type=PROJECT
-                )
-                and await resolve_access(
-                    self.db, ctx, project, Perm.PROJECTS_USE, resource_type=PROJECT
-                )
+                and await _authorized(self.db, ctx, project, Perm.PROJECTS_VIEW)
+                and await _authorized(self.db, ctx, project, Perm.PROJECTS_USE)
             )
         if row.scope == "conversation" and row.conversation_id is not None:
             from app.services.conversation import ConversationService

@@ -5,7 +5,18 @@ from enum import StrEnum
 from uuid import UUID
 
 from app.core.permissions import Perm, Scope
+from app.db.models.agent import Agent
+from app.db.models.artifact import Artifact
+from app.db.models.context import ContextFile
+from app.db.models.dataset import Dataset
+from app.db.models.event_source import EventSource
 from app.db.models.knowledge_base import KnowledgeBase
+from app.db.models.mcp_connection import McpConnection
+from app.db.models.organization_secret import OrganizationSecret
+from app.db.models.project import Project
+from app.db.models.skill import Skill
+from app.db.models.virtual_table import VirtualTable
+from app.db.models.workflow import Workflow
 
 
 class Execution(StrEnum):
@@ -44,6 +55,34 @@ class Action(StrEnum):
     CLASSIFY_GAPS = "knowledge_gaps:classify"
     COLLECTIONS_VIEW = "collections:view"
     COLLECTIONS_EDIT = "collections:edit"
+    AGENTS_VIEW = "agents:view"
+    AGENTS_CONFIGURATION = "agents:configuration"
+    AGENTS_EDIT = "agents:edit"
+    AGENTS_PUBLISH = "agents:publish"
+    AGENTS_RUN = "agents:run"
+    WORKFLOWS_VIEW = "workflows:view"
+    WORKFLOWS_EDIT = "workflows:edit"
+    WORKFLOWS_RUN = "workflows:run"
+    SKILLS_VIEW = "skills:view"
+    SKILLS_EDIT = "skills:edit"
+    ARTIFACTS_VIEW = "artifacts:view"
+    ARTIFACTS_EDIT = "artifacts:edit"
+    SECRETS_VIEW = "secrets:view"
+    SECRETS_EDIT = "secrets:edit"
+    DATASETS_VIEW = "datasets:view"
+    DATASETS_EDIT = "datasets:edit"
+    DATASETS_RUN = "datasets:run"
+    PROJECTS_VIEW = "projects:view"
+    PROJECTS_EDIT = "projects:edit"
+    PROJECTS_USE = "projects:use"
+    CONTEXT_VIEW = "context:view"
+    CONTEXT_EDIT = "context:edit"
+    EVENT_SOURCES_VIEW = "event_sources:view"
+    EVENT_SOURCES_EDIT = "event_sources:edit"
+    EVENT_SOURCES_USE = "event_sources:use"
+    TABLES_VIEW = "tables:view"
+    TABLES_EDIT = "tables:edit"
+    MCP_MANAGE = "mcp:manage"
     APPROVALS_APPROVE = "approvals:approve"
     APPROVALS_REJECT = "approvals:reject"
     MEMBER_CHANGE_ROLE = "member:change_role"
@@ -61,6 +100,72 @@ class Action(StrEnum):
 class KnowledgeBaseTarget:
     knowledge_base_id: UUID
     row: KnowledgeBase | None
+
+
+@dataclass(frozen=True, slots=True)
+class AgentTarget:
+    agent_id: UUID
+    row: Agent | None
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowTarget:
+    workflow_id: UUID
+    row: Workflow | None
+
+
+@dataclass(frozen=True, slots=True)
+class SkillTarget:
+    skill_id: UUID
+    row: Skill | None
+
+
+@dataclass(frozen=True, slots=True)
+class ArtifactTarget:
+    artifact_id: UUID
+    row: Artifact | None
+
+
+@dataclass(frozen=True, slots=True)
+class SecretTarget:
+    secret_id: UUID
+    row: OrganizationSecret | None
+
+
+@dataclass(frozen=True, slots=True)
+class DatasetTarget:
+    dataset_id: UUID
+    row: Dataset | None
+
+
+@dataclass(frozen=True, slots=True)
+class ProjectTarget:
+    project_id: UUID
+    row: Project | None
+
+
+@dataclass(frozen=True, slots=True)
+class ContextTarget:
+    context_id: UUID
+    row: ContextFile | None
+
+
+@dataclass(frozen=True, slots=True)
+class EventSourceTarget:
+    event_source_id: UUID
+    row: EventSource | None
+
+
+@dataclass(frozen=True, slots=True)
+class TableTarget:
+    table_id: UUID
+    row: VirtualTable | None
+
+
+@dataclass(frozen=True, slots=True)
+class McpConnectionTarget:
+    connection_id: UUID
+    row: McpConnection | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,6 +224,17 @@ class ArtifactConsentTarget:
 
 Target = (
     KnowledgeBaseTarget
+    | AgentTarget
+    | WorkflowTarget
+    | SkillTarget
+    | ArtifactTarget
+    | SecretTarget
+    | DatasetTarget
+    | ProjectTarget
+    | ContextTarget
+    | EventSourceTarget
+    | TableTarget
+    | McpConnectionTarget
     | OrganizationTarget
     | ParkedCallTarget
     | MembershipTarget

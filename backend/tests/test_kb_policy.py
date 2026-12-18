@@ -144,22 +144,26 @@ async def test_listing_omits_personal_rows_when_key_lacks_collections_view() -> 
 
 
 async def test_listing_reach_matches_visible_resource_ids_none_as_see_all() -> None:
+    from app.services.authz.list_reach import Empty, SeeAll
+
     ctx = _ctx()
     engine = AuthorizationService(MagicMock())
     with patch(
-        "app.services.collection_policy.visible_resource_ids",
-        new=AsyncMock(side_effect=[None, [uuid4()]]),
+        "app.services.authz.engine.collections_view_reach",
+        new=AsyncMock(side_effect=[SeeAll, [uuid4()], Empty]),
     ):
         see_all, grants = await engine.listing_view_reach(ctx)
         assert see_all and list(grants) == []
         see_all, grants = await engine.listing_view_reach(ctx)
         assert not see_all and len(grants) == 1
+        see_all, grants = await engine.listing_view_reach(ctx)
+        assert not see_all and list(grants) == []
 
 
 async def test_candidate_set_row_answers_match_listing_shape() -> None:
     """For one principal, individually allowed IDs match the listing contract shape.
 
-    Org rows go through resolve_access; personal/app use the engine's own branches.
+    Org rows use shareable reach; personal/app use their own branches.
     A listing must not show a row `allows_kb` would refuse, or the reverse.
     """
     org, user = uuid4(), uuid4()
@@ -182,12 +186,12 @@ async def test_candidate_set_row_answers_match_listing_shape() -> None:
     candidates = [own, stranger, app, personal, foreign_personal]
     engine = AuthorizationService(MagicMock())
 
-    async def resolve(_db, _ctx, resource, _perm, *, resource_type):
-        assert resource_type is not None
-        return resource.id == own.id
-
-    with patch("app.services.collection_policy.resolve_access", new=AsyncMock(side_effect=resolve)):
+    with patch(
+        "app.repositories.resource_grant_repo.get_level", new=AsyncMock(return_value=None)
+    ) as lookup:
         allowed = {kb.id for kb in candidates if await engine.allows_kb(ctx, kb, edit=False)}
+    lookup.assert_awaited_once()
+    assert lookup.await_args_list[0].kwargs["resource_id"] == stranger.id
     assert allowed == {own.id, app.id, personal.id}
     assert foreign_personal.id not in allowed and stranger.id not in allowed
 

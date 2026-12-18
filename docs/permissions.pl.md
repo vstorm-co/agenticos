@@ -1,5 +1,5 @@
 ---
-source_sha: "c90536c365da"
+source_sha: "4807cd0be9a7"
 ---
 
 # Uprawnienia { #permissions }
@@ -348,7 +348,11 @@ grup, w których ona jest.
     Udostępnienie jednego agenta Viewerowi działa bez awansowania go, a widok
     Buildera na całą organizację nie zostaje mu odebrany przez brak grantu.
 
-`resolve_access`, po kolei:
+Dla pojedynczego wiersza wywołaj `AuthorizationService.authorize`, przekazując
+podmiot, akcję i obiekt docelowy odpowiedniego typu. Silnik i bazy wiedzy
+organizacji korzystają ze wspólnej reguły w `services/authz/shareable.py`.
+Do czasu zakończenia migracji `resolve_access` przekazuje decyzję tej regule.
+W przypadku użytkownika kolejność jest następująca:
 
 ```mermaid
 flowchart TD
@@ -415,13 +419,13 @@ dwie kopie decyzji autoryzacyjnej to decyzja, którą naprawia się raz.
 
 ### Listowania { #listings }
 
-`visible_resource_ids` odpowiada na to samo pytanie dla listy i ma jedną wartą
-poznania pułapkę: zwraca `None`, kiedy rola już sięga wszystkiego („nie trzeba
-filtrować”), a **pustą listę** dla kontekstu bez podmiotu. To przeciwieństwa, więc
-pomylenie ich poszerzyłoby listowanie do całej organizacji dokładnie w momencie, w
-którym powinno zostać zawężone do niczego.
+Zastosuj `AuthorizationService.filter_query` do zapytania przed zliczaniem wyników
+lub podziałem na strony. Silnik decyduje, które wiersze są dostępne, a aplikacja
+odpowiada za wyszukiwanie i sortowanie. Filtr organizacji obowiązuje również
+przy dostępie do całej organizacji. Z `visible_resource_ids` korzysta już tylko
+zapasowa ścieżka starej funkcji wsadowej.
 
-`accessible_ids` jest wsadowym odpowiednikiem `resolve_access`: dla wczytanej
+`AuthorizationService.accessible_ids` jest wsadowym odpowiednikiem `authorize`: dla wczytanej
 już strony wierszy zwraca ten podzbiór, na którym wywołujący może skorzystać z
 uprawnienia, stosując tę samą regułę `max(role scope, grant)` na każdym wierszu,
 ale czytając wszystkie granty w jednym odczycie zamiast po jednym na wiersz (i

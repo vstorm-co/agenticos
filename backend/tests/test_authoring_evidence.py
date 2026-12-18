@@ -9,7 +9,7 @@ nobody can find.
 import uuid
 from dataclasses import replace
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -396,7 +396,14 @@ class TestTrainingFeedback:
         newest = _train_row(case_id=case_id, arm=arm, answer="90 days")
         older = _train_row(case_id=case_id, arm=arm, answer="60 days")
         monkeypatch.setattr(
-            authoring_evidence, "accessible_ids", AsyncMock(return_value={evaluated})
+            authoring_evidence.AuthorizationService,
+            "accessible_ids",
+            AsyncMock(return_value={evaluated}),
+        )
+        monkeypatch.setattr(
+            authoring_evidence.PrincipalService,
+            "context_facts",
+            MagicMock(return_value=MagicMock()),
         )
         monkeypatch.setattr(
             authoring_repo, "train_answers", AsyncMock(return_value=[newest, older])
@@ -451,7 +458,14 @@ class TestTrainingFeedback:
             reviewed_by_user_id=None,
         )
         monkeypatch.setattr(
-            authoring_evidence, "accessible_ids", AsyncMock(return_value={evaluated})
+            authoring_evidence.AuthorizationService,
+            "accessible_ids",
+            AsyncMock(return_value={evaluated}),
+        )
+        monkeypatch.setattr(
+            authoring_evidence.PrincipalService,
+            "context_facts",
+            MagicMock(return_value=MagicMock()),
         )
         monkeypatch.setattr(authoring_repo, "train_answers", AsyncMock(return_value=[row]))
         monkeypatch.setattr(eval_run_repo, "list_cases", AsyncMock(return_value=[]))
@@ -529,7 +543,14 @@ class TestTrainingFeedback:
             key_coverage_report_repo, "ready_for_agent", AsyncMock(return_value=[report])
         )
         monkeypatch.setattr(
-            authoring_evidence, "accessible_ids", AsyncMock(return_value={evaluated})
+            authoring_evidence.AuthorizationService,
+            "accessible_ids",
+            AsyncMock(return_value={evaluated}),
+        )
+        monkeypatch.setattr(
+            authoring_evidence.PrincipalService,
+            "context_facts",
+            MagicMock(return_value=MagicMock()),
         )
         monkeypatch.setattr(authoring_repo, "train_answers", AsyncMock(return_value=[row]))
         monkeypatch.setattr(eval_run_repo, "list_cases", AsyncMock(return_value=[]))
@@ -553,7 +574,14 @@ class TestTrainingFeedback:
         baseline = SimpleNamespace(id=uuid.uuid4(), role="baseline")
         row = _train_row(case_id=case_id, arm=arm, answer="90 days")
         monkeypatch.setattr(
-            authoring_evidence, "accessible_ids", AsyncMock(return_value={evaluated})
+            authoring_evidence.AuthorizationService,
+            "accessible_ids",
+            AsyncMock(return_value={evaluated}),
+        )
+        monkeypatch.setattr(
+            authoring_evidence.PrincipalService,
+            "context_facts",
+            MagicMock(return_value=MagicMock()),
         )
         monkeypatch.setattr(authoring_repo, "train_answers", AsyncMock(return_value=[row]))
         monkeypatch.setattr(
@@ -601,7 +629,14 @@ class TestTrainingFeedback:
         arm = SimpleNamespace(id=uuid.uuid4(), eval_run_id=uuid.uuid4(), role="baseline")
         row = _train_row(case_id=case_id, arm=arm, answer="90 days")
         monkeypatch.setattr(
-            authoring_evidence, "accessible_ids", AsyncMock(return_value={evaluated})
+            authoring_evidence.AuthorizationService,
+            "accessible_ids",
+            AsyncMock(return_value={evaluated}),
+        )
+        monkeypatch.setattr(
+            authoring_evidence.PrincipalService,
+            "context_facts",
+            MagicMock(return_value=MagicMock()),
         )
         monkeypatch.setattr(authoring_repo, "train_answers", AsyncMock(return_value=[row]))
         monkeypatch.setattr(eval_run_repo, "list_cases", AsyncMock(return_value=[]))
@@ -630,7 +665,14 @@ class TestTrainingFeedback:
     async def test_training_answers_of_datasets_the_caller_cannot_read_are_never_queried(
         self, monkeypatch, mock_db_session, evaluated
     ):
-        monkeypatch.setattr(authoring_evidence, "accessible_ids", AsyncMock(return_value=set()))
+        monkeypatch.setattr(
+            authoring_evidence.AuthorizationService, "accessible_ids", AsyncMock(return_value=set())
+        )
+        monkeypatch.setattr(
+            authoring_evidence.PrincipalService,
+            "context_facts",
+            MagicMock(return_value=MagicMock()),
+        )
         ctx = SimpleNamespace(organization_id=uuid.uuid4())
 
         packed, feedback = await EvidenceService(mock_db_session)._train(
@@ -643,8 +685,11 @@ class TestTrainingFeedback:
 
 @pytest.mark.security
 class TestImprovementEvidenceRefusals:
-    async def test_reading_a_sessions_evidence_without_runs_view_is_refused(self, mock_db_session):
-        ctx = SimpleNamespace(organization_id=uuid.uuid4(), has=lambda _perm: False)
+    async def test_reading_a_sessions_evidence_without_runs_view_is_refused(
+        self, monkeypatch, mock_db_session
+    ):
+        monkeypatch.setattr(authoring_evidence.PrincipalService, "holds", lambda *_: False)
+        ctx = SimpleNamespace(organization_id=uuid.uuid4())
 
         with pytest.raises(AuthorizationError, match="runs:view"):
             await EvidenceService(mock_db_session).for_improvement(ctx, uuid.uuid4())
@@ -654,7 +699,8 @@ class TestImprovementEvidenceRefusals:
     ):
         lookup = AsyncMock(return_value=None)
         monkeypatch.setattr(improvement_repo, "get_run", lookup)
-        ctx = SimpleNamespace(organization_id=uuid.uuid4(), has=lambda _perm: True)
+        monkeypatch.setattr(authoring_evidence.PrincipalService, "holds", lambda *_: True)
+        ctx = SimpleNamespace(organization_id=uuid.uuid4())
 
         with pytest.raises(NotFoundError, match="Improvement session not found"):
             await EvidenceService(mock_db_session).for_improvement(ctx, uuid.uuid4())
@@ -680,9 +726,10 @@ class TestASessionsEvidenceAsAnalyzed:
         )
         monkeypatch.setattr(improvement_repo, "get_run", AsyncMock(return_value=session))
         monkeypatch.setattr(DatasetService, "get", AsyncMock())
+        monkeypatch.setattr(authoring_evidence.PrincipalService, "holds", lambda *_: True)
         read = AsyncMock(return_value=EvidencePack(runs=[]))
         monkeypatch.setattr(EvidenceService, "for_agent", read)
-        ctx = SimpleNamespace(organization_id=uuid.uuid4(), has=lambda _perm: True)
+        ctx = SimpleNamespace(organization_id=uuid.uuid4())
         service = EvidenceService(mock_db_session)
 
         await service.for_improvement(ctx, uuid.uuid4(), as_analyzed=True)

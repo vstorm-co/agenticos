@@ -30,9 +30,8 @@ from app.schemas.project import (
     ProjectWorkspaceMoveRequest,
     ProjectWorkspaceProgress,
 )
-from app.services.access import PROJECT, resolve_access
 from app.services.api_key import ApiKeyService
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService, ProjectTarget
 from app.services.background_jobs import enqueue
 from app.services.project import ProjectService, _in_platform_folder
 from app.services.project_workspace_guard import workspace_move_read
@@ -47,6 +46,21 @@ from app.worker.jobs import (
 MAX_ENTRIES = 10_000
 MAX_FILE_BYTES = 64 * 1024 * 1024
 MAX_TOTAL_BYTES = 1024 * 1024 * 1024
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: AuthContext,
+    project: Project,
+    perm: Perm = Perm.PROJECTS_EDIT,
+    **_: object,
+) -> bool:
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx),
+        Action.PROJECTS_EDIT,
+        ProjectTarget(project_id=project.id, row=project),
+    )
+    return decision.allowed
 
 
 @dataclass(frozen=True)
@@ -200,9 +214,7 @@ class ProjectWorkspaceTransferService:
         project = await project_repo.get(
             self.db, payload.project_id, organization_id=payload.organization_id
         )
-        if project is None or not await resolve_access(
-            self.db, ctx, project, Perm.PROJECTS_EDIT, resource_type=PROJECT
-        ):
+        if project is None or not await _authorized(self.db, ctx, project):
             raise AuthorizationError(
                 message="You can no longer move this project's files", details={}
             )
@@ -320,9 +332,7 @@ class ProjectWorkspaceTransferService:
             current is None
             or fenced is None
             or current.workspace_move_job_id != job.id
-            or not await resolve_access(
-                self.db, fresh_ctx, current, Perm.PROJECTS_EDIT, resource_type=PROJECT
-            )
+            or not await _authorized(self.db, fresh_ctx, current)
         ):
             raise AlreadyExistsError(message="This transfer no longer owns the project", details={})
         current.backend = payload.target_backend

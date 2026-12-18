@@ -540,7 +540,7 @@ async def test_reconnect_checks_owner_and_edit_access_before_exchanging_a_code(
     callback = await start(setup)
     row = MagicMock(owner_user_id=ctx.user_id)
     monkeypatch.setattr(plan.OrganizationSecretService, "get_usable", AsyncMock(return_value=row))
-    monkeypatch.setattr(plan, "resolve_access", AsyncMock(return_value=True))
+    monkeypatch.setattr(plan, "_authorized", AsyncMock(return_value=True))
     exchange = AsyncMock(return_value=grant())
     monkeypatch.setattr(plan.OpenAIChatGPTOAuthFlow, "exchange_code", exchange)
     update = AsyncMock(return_value=row)
@@ -551,7 +551,7 @@ async def test_reconnect_checks_owner_and_edit_access_before_exchanging_a_code(
     with pytest.raises(NotFoundError):
         await service.reconnect(ctx, uuid4(), callback_url="unused")
     row.owner_user_id = ctx.user_id
-    plan.resolve_access.return_value = False
+    plan._authorized.return_value = False
     with pytest.raises(NotFoundError):
         await service.reconnect(ctx, uuid4(), callback_url="unused")
     assert exchange.await_count == 1
@@ -599,10 +599,10 @@ async def test_shared_profiles_cannot_lend_the_official_owners_grant_to_another_
     ctx, _, _, _ = setup
     row = MagicMock(id=uuid4(), owner_user_id=ctx.user_id, authorization_generation=uuid4())
     monkeypatch.setattr(plan.organization_secret_repo, "get", AsyncMock(return_value=row))
-    monkeypatch.setattr(
-        plan.member_repo, "get_active", AsyncMock(return_value=MagicMock(role="owner"))
-    )
-    monkeypatch.setattr(plan, "resolve_access", AsyncMock(return_value=True))
+    monkeypatch.setattr(plan, "_authorized", AsyncMock(return_value=True))
+    principals = MagicMock()
+    principals.for_member = AsyncMock(return_value=ctx)
+    monkeypatch.setattr(plan, "PrincipalService", MagicMock(return_value=principals))
     source = VaultChatGPTCredentials(
         organization_id=ctx.organization_id,
         secret_id=row.id,
@@ -622,7 +622,7 @@ async def test_shared_profiles_cannot_lend_the_official_owners_grant_to_another_
     row.authorization_generation = uuid4()
     assert not await source.visible_to(ctx.user_id)
     row.authorization_generation = source.generation
-    plan.member_repo.get_active.return_value = None
+    principals.for_member = AsyncMock(return_value=None)
     assert not await source.visible_to(ctx.user_id)
 
 

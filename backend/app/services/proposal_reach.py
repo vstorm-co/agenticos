@@ -26,8 +26,7 @@ from app.repositories import (
 )
 from app.schemas.eval_suite import DependencyKind
 from app.schemas.resource_usage import ReachedAgent
-from app.services.access import AGENT, accessible_ids
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService
 
 
 @dataclass(frozen=True)
@@ -121,8 +120,10 @@ async def reached(
     A suite is named for a reader of runs - eval suites are read under
     `runs:view` - and counted for anybody else.
     """
-    visible = await accessible_ids(
-        db, ctx, [item.agent for item in reaches], Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+    visible = await AuthorizationService(db).accessible_ids(
+        PrincipalService.context_facts(ctx),
+        Action.AGENTS_CONFIGURATION,
+        [item.agent for item in reaches],
     )
     shown = [item for item in reaches if item.agent.id in visible]
     names = (

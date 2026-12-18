@@ -767,8 +767,8 @@ class TestWhereAConnectedAccountHasBeenUsed:
                 new=AsyncMock(return_value=exposed or []),
             ),
             patch(
-                "app.services.channel_link.resolve_access",
-                new=AsyncMock(return_value=may_see),
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=may_see)),
             ),
         ):
             found = await ChannelLinkService(MagicMock()).places(uuid.uuid4(), [identity])

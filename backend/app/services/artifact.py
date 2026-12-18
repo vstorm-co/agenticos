@@ -7,7 +7,7 @@ Four callers, four entry points:
   session, the way the memory store and conversation search are reached: a tool
   must not hold the run's session across a model call.
 - **A member** manages and opens artifacts through :class:`ArtifactService`,
-  with every per-row decision taken by `resolve_access`.
+  with every per-row decision taken by the authz engine.
 - **A browser frame** loads the bytes through :meth:`ArtifactService.content`,
   which authenticates nothing but a signed, short-lived token. The access
   decision was taken when the token was minted - by a grant in
@@ -38,6 +38,7 @@ from uuid import UUID
 from markdown_it import MarkdownIt
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import Select
 
 from app.core.audit import record_audit
 from app.core.background import spawn_after_commit
@@ -131,7 +132,7 @@ from app.schemas.artifact import (
     stored_binding,
 )
 from app.services import artifact_actions, rate_limit
-from app.services.access import ARTIFACT, accessible_ids, resolve_access, visible_resource_ids
+from app.services.access import ARTIFACT
 from app.services.app_task import AppTaskService
 from app.services.artifact_bindings import (
     KEPT,
@@ -198,7 +199,15 @@ from app.services.artifact_requests import (
     void_all,
     widens,
 )
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    ArtifactTarget,
+    AuthorizationService,
+    Empty,
+    PrincipalService,
+    SeeAll,
+)
+from app.services.authz.list_reach import action_for, shareable_list_reach
 from app.services.file_storage import delete_files_best_effort, get_file_storage
 from app.services.notifications import NotificationService
 from app.services.project import ProjectService
@@ -208,6 +217,30 @@ from app.services.virtual_tables import ReadDeadline, TableSource, VirtualTableS
 from app.services.virtual_tables.exceptions import DeadlineReached, InvalidQueryError
 
 logger = logging.getLogger(__name__)
+
+
+async def _authorized(db: AsyncSession, ctx: AuthContext, artifact: Artifact, perm: Perm) -> bool:
+    """Whether `ctx` may exercise `perm` on `artifact` (engine row check)."""
+    action = action_for(ARTIFACT.key, perm)
+    if action is None:
+        raise ValueError(f"No authz action mapped for artifact {perm}")
+    principal = PrincipalService.context_facts(ctx)
+    decision = await AuthorizationService(db).authorize(
+        principal, action, ArtifactTarget(artifact_id=artifact.id, row=artifact)
+    )
+    return decision.allowed
+
+
+async def _accessible_ids(
+    db: AsyncSession, ctx: AuthContext, artifacts: Sequence[Artifact], perm: Perm
+) -> set[UUID]:
+    """Which of `artifacts` `ctx` may exercise `perm` on (engine batch check)."""
+    action = action_for(ARTIFACT.key, perm)
+    if action is None:
+        raise ValueError(f"No authz action mapped for artifact {perm}")
+    principal = PrincipalService.context_facts(ctx)
+    return await AuthorizationService(db).accessible_ids(principal, action, artifacts)
+
 
 _DELETE_LOCK_SECONDS = 2.0
 """Bound source-lock contention before returning a retryable 409, with no writes."""
@@ -1444,9 +1477,7 @@ async def _served_to(
     if user_id == artifact.owner_user_id:
         latest = await artifact_repo.latest_version(db, artifact.id)
         return Served(version=latest, data=latest is not None, latest=True)
-    can_edit = await resolve_access(
-        db, reader, artifact, Perm.ARTIFACTS_EDIT, resource_type=ARTIFACT
-    )
+    can_edit = await _authorized(db, reader, artifact, Perm.ARTIFACTS_EDIT)
     return await served(db, reader, artifact, can_edit=can_edit)
 
 
@@ -1742,10 +1773,16 @@ async def list_for_run_with(
         return ArtifactListing(items=[], total=0)
     see_all, shared_ids = False, []
     if not room:
-        shared = await visible_resource_ids(
-            db, reader, resource_type=ARTIFACT, perm=Perm.ARTIFACTS_VIEW
+        principal = PrincipalService.context_facts(reader)
+        reach = await shareable_list_reach(
+            db, principal, resource_type_key=ARTIFACT.key, perm=Perm.ARTIFACTS_VIEW
         )
-        see_all, shared_ids = shared is None, shared or []
+        if reach is SeeAll:
+            see_all, shared_ids = True, []
+        elif reach is Empty:
+            see_all, shared_ids = False, []
+        else:
+            see_all, shared_ids = False, list(reach)
     items, total = await artifact_repo.list_for_agent(
         db,
         organization_id=organization_id,
@@ -1767,7 +1804,7 @@ async def list_for_run_with(
         else None
     )
     editable = (
-        await accessible_ids(db, editor, items, Perm.ARTIFACTS_EDIT, resource_type=ARTIFACT)
+        await _accessible_ids(db, editor, items, Perm.ARTIFACTS_EDIT)
         if editor is not None
         else set()
     )
@@ -2034,7 +2071,7 @@ async def _subjects_named(
 async def _may(db: AsyncSession, artifact: Artifact, user_id: UUID | None, perm: Perm) -> bool:
     """Whether a run acting for `user_id` may do `perm` to `artifact`.
 
-    Its owner may, and so may anybody `resolve_access` gives `perm` - the rule a
+    Its owner may, and so may anybody the authz engine gives `perm` - the rule a
     person managing it in the console is held to. Both are read from an active
     membership first, so a departed or deactivated member's run keeps no reach,
     their own pages included. A run with nobody behind it reaches only an
@@ -2049,7 +2086,7 @@ async def _may(db: AsyncSession, artifact: Artifact, user_id: UUID | None, perm:
         return False
     if artifact.owner_user_id == user_id:
         return True
-    return await resolve_access(db, ctx, artifact, perm, resource_type=ARTIFACT)
+    return await _authorized(db, ctx, artifact, perm)
 
 
 def archived_hidden(artifact: Artifact, *, can_edit: bool) -> bool:
@@ -2378,7 +2415,7 @@ class ArtifactService:
         if (
             artifact is None
             or (artifact.archived_at is not None and not archived)
-            or not await resolve_access(self.db, ctx, artifact, perm, resource_type=ARTIFACT)
+            or not await _authorized(self.db, ctx, artifact, perm)
         ):
             raise NotFoundError(message="App not found", details={"artifact_id": str(artifact_id)})
         return artifact
@@ -2394,9 +2431,7 @@ class ArtifactService:
         except NotFoundError:
             await self._offer_access_request(ctx, artifact_id)
             raise
-        can_edit = await resolve_access(
-            self.db, ctx, artifact, Perm.ARTIFACTS_EDIT, resource_type=ARTIFACT
-        )
+        can_edit = await _authorized(self.db, ctx, artifact, Perm.ARTIFACTS_EDIT)
         if archived_hidden(artifact, can_edit=can_edit):
             raise NotFoundError(message="App not found", details={"artifact_id": str(artifact_id)})
         return await self._detail(ctx, artifact, can_edit=can_edit)
@@ -2417,8 +2452,8 @@ class ArtifactService:
         )
         if artifact is not None:
             # Only an archived page asks who may edit it.
-            can_edit = artifact.archived_at is None or await resolve_access(
-                self.db, ctx, artifact, Perm.ARTIFACTS_EDIT, resource_type=ARTIFACT
+            can_edit = artifact.archived_at is None or await _authorized(
+                self.db, ctx, artifact, Perm.ARTIFACTS_EDIT
             )
             if not archived_hidden(artifact, can_edit=can_edit):
                 return artifact
@@ -2596,10 +2631,88 @@ class ArtifactService:
 
     async def _visibility(self, ctx: AuthContext) -> tuple[bool, list[UUID]]:
         """Whether the caller's role reaches every artifact, and which ones are shared with it."""
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=ARTIFACT, perm=Perm.ARTIFACTS_VIEW
+        principal = PrincipalService.context_facts(ctx)
+        reach = await shareable_list_reach(
+            self.db, principal, resource_type_key=ARTIFACT.key, perm=Perm.ARTIFACTS_VIEW
         )
-        return shared is None, [] if shared is None else shared
+        if reach is SeeAll:
+            return True, []
+        if reach is Empty:
+            return False, []
+        return False, list(reach)
+
+    async def _listing_query(
+        self,
+        ctx: AuthContext,
+        *,
+        shared_with_me: bool,
+        include_archived: bool,
+        search: str | None,
+        agent_id: UUID | None,
+        only_ids: Sequence[UUID] | None,
+        project_id: UUID | None,
+    ) -> Select[Artifact] | None:
+        """Authorized product select for listing, or `None` when the caller lists nothing."""
+        if ctx.is_anonymous:
+            return None
+        principal = PrincipalService.context_facts(ctx)
+        authz = AuthorizationService(self.db)
+        edit_scope = PrincipalService.scope_for(ctx, Perm.ARTIFACTS_EDIT)
+        edit_ids: list[UUID] = []
+        if include_archived:
+            edit_reach = await shareable_list_reach(
+                self.db,
+                principal,
+                resource_type_key=ARTIFACT.key,
+                perm=Perm.ARTIFACTS_EDIT,
+            )
+            if edit_reach not in (Empty, SeeAll):
+                edit_ids = list(edit_reach)
+        archived_reach = artifact_repo._editable(
+            user_id=ctx.subject_id, scope=edit_scope, grant_ids=edit_ids
+        )
+        grant_ids: list[UUID]
+        if shared_with_me:
+            reach = await shareable_list_reach(
+                self.db,
+                principal,
+                resource_type_key=ARTIFACT.key,
+                perm=Perm.ARTIFACTS_VIEW,
+            )
+            if reach is Empty:
+                return None
+            if reach is SeeAll:
+                grant_ids = await resource_grant_repo.list_shared_ids(
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    subject_user_id=ctx.subject_id,
+                    resource_type=ARTIFACT.key,
+                )
+            else:
+                grant_ids = list(reach)
+            return artifact_repo.listing_select(
+                organization_id=ctx.organization_id,
+                user_id=ctx.subject_id,
+                shared_with_me=True,
+                shared_ids=grant_ids,
+                include_archived=include_archived,
+                archived_reach=archived_reach,
+                search=search,
+                agent_id=agent_id,
+                only_ids=only_ids,
+                project_id=project_id,
+            )
+        q = artifact_repo.listing_select(
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            include_archived=include_archived,
+            archived_reach=archived_reach,
+            search=search,
+            agent_id=agent_id,
+            only_ids=only_ids,
+            project_id=project_id,
+        )
+        return await authz.filter_query(principal, Action.ARTIFACTS_VIEW, q)
 
     async def list_readable(
         self,
@@ -2630,40 +2743,20 @@ class ArtifactService:
         """
         if project_id is not None:
             await ProjectService(self.db).get(ctx, project_id)
-        see_all, grant_ids = await self._visibility(ctx)
-        edit_ids = (
-            await visible_resource_ids(
-                self.db, ctx, resource_type=ARTIFACT, perm=Perm.ARTIFACTS_EDIT
-            )
-            if include_archived
-            else None
-        )
-        if shared_with_me and see_all:
-            grant_ids = await resource_grant_repo.list_shared_ids(
-                self.db,
-                organization_id=ctx.organization_id,
-                subject_user_id=ctx.subject_id,
-                resource_type=ARTIFACT.key,
-            )
-        items, total = await artifact_repo.list_visible(
-            self.db,
-            organization_id=ctx.organization_id,
-            user_id=ctx.subject_id,
-            see_all=see_all,
-            shared_ids=grant_ids,
+        q = await self._listing_query(
+            ctx,
             shared_with_me=shared_with_me,
             include_archived=include_archived,
-            edit_scope=PrincipalService.scope_for(ctx, Perm.ARTIFACTS_EDIT),
-            edit_ids=edit_ids,
             search=search,
             agent_id=agent_id,
             only_ids=await shared_with_group(
                 self.db, ctx, resource_type=ARTIFACT, group_id=group_id
             ),
             project_id=project_id,
-            skip=skip,
-            limit=limit,
         )
+        if q is None:
+            return ArtifactList(items=[], total=0)
+        items, total = await artifact_repo.page_listing(self.db, q, skip=skip, limit=limit)
         current = await served_many(self.db, ctx, items)
         groups = await groups_sharing(
             self.db, ctx, resource_type=ARTIFACT, resource_ids=[item.id for item in items]
@@ -2731,9 +2824,7 @@ class ArtifactService:
 
     async def _served(self, ctx: AuthContext, artifact: Artifact) -> Served:
         """The version `ctx` is served of `artifact`, with whether they may edit it decided here."""
-        can_edit = await resolve_access(
-            self.db, ctx, artifact, Perm.ARTIFACTS_EDIT, resource_type=ARTIFACT
-        )
+        can_edit = await _authorized(self.db, ctx, artifact, Perm.ARTIFACTS_EDIT)
         return await served(self.db, ctx, artifact, can_edit=can_edit)
 
     async def update(
@@ -3561,9 +3652,7 @@ class ArtifactService:
             )
 
     async def _can_edit(self, ctx: AuthContext, artifact: Artifact) -> bool:
-        return await resolve_access(
-            self.db, ctx, artifact, Perm.ARTIFACTS_EDIT, resource_type=ARTIFACT
-        )
+        return await _authorized(self.db, ctx, artifact, Perm.ARTIFACTS_EDIT)
 
     async def kept(self, artifact: Artifact, version_id: UUID) -> ArtifactVersion:
         version = await artifact_repo.get_version(self.db, version_id, artifact_id=artifact.id)
@@ -3828,9 +3917,7 @@ class ArtifactService:
         self, ctx: AuthContext, artifact_id: UUID, version_id: UUID, *, rows: bool = True
     ) -> ArtifactData:
         artifact = await self.get(ctx, artifact_id)
-        can_edit = await resolve_access(
-            self.db, ctx, artifact, Perm.ARTIFACTS_EDIT, resource_type=ARTIFACT
-        )
+        can_edit = await _authorized(self.db, ctx, artifact, Perm.ARTIFACTS_EDIT)
         view = await served(self.db, ctx, artifact, can_edit=can_edit)
         version = await artifact_repo.get_version(self.db, version_id, artifact_id=artifact.id)
         if version is None or not visible_versions(view, [version]):
@@ -4397,9 +4484,7 @@ class ArtifactService:
             artifact = await self.get(reader, artifact.id)
         except NotFoundError:
             return nothing
-        can_edit = await resolve_access(
-            self.db, reader, artifact, Perm.ARTIFACTS_EDIT, resource_type=ARTIFACT
-        )
+        can_edit = await _authorized(self.db, reader, artifact, Perm.ARTIFACTS_EDIT)
         view = await served(self.db, reader, artifact, can_edit=can_edit)
         if view.version is None or view.version.id != version.id:
             return page_data(

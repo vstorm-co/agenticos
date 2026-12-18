@@ -33,10 +33,24 @@ from app.db.session import get_db_context
 from app.repositories import memory_claim as claim_repo
 from app.repositories.memory_claim import ClaimScope
 from app.schemas.decision_episode import DecisionEpisode
-from app.services.access import PROJECT, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService, ProjectTarget
 from app.services.memory import _claims
 from app.services.memory._native import person_still_exists, refuse_if_erased_during_run
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx,
+    project: Project,
+    perm: Perm = Perm.PROJECTS_EDIT,
+    **_: object,
+) -> bool:
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx),
+        Action.PROJECTS_EDIT,
+        ProjectTarget(project_id=project.id, row=project),
+    )
+    return decision.allowed
 
 
 @dataclass(frozen=True)
@@ -177,7 +191,7 @@ async def _may_write_wide(
     project = await db.get(Project, UUID(scope_key.removeprefix(PROJECT_PREFIX)))
     if project is None or project.organization_id != organization_id:
         raise ShareRefused("This conversation is not in a project.")
-    if not await resolve_access(db, member, project, Perm.PROJECTS_EDIT, resource_type=PROJECT):
+    if not await _authorized(db, member, project):
         raise ShareRefused("You may not edit this project.")
 
 

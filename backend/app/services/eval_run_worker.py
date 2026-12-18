@@ -84,10 +84,15 @@ from app.repositories import (
 )
 from app.schemas.eval_run import ProposalCheckRecord
 from app.schemas.scoring import DatasetScoring
-from app.services.access import AGENT, DATASET, resolve_access
 from app.services.agent_registry import Candidate, PublishedCandidate, UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AgentTarget,
+    AuthorizationService,
+    DatasetTarget,
+    PrincipalService,
+)
 from app.services.eval_comparison import Flip, classify, family_flipped
 from app.services.eval_run import (
     EvalRunService,
@@ -484,13 +489,21 @@ class EvalRunWorker:
         org = run.organization_id
         agent = await agent_repo.get(db, run.agent_id, organization_id=org)
         dataset = await dataset_repo.get(db, run.dataset_id, organization_id=org)
-        return (
-            PrincipalService.holds(ctx, Perm.RUNS_VIEW)
-            and agent is not None
-            and dataset is not None
-            and await resolve_access(db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)
-            and await resolve_access(db, ctx, dataset, Perm.DATASETS_RUN, resource_type=DATASET)
-        )
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW) or agent is None or dataset is None:
+            return False
+        authz = AuthorizationService(db)
+        principal = PrincipalService.context_facts(ctx)
+        agent_ok = (
+            await authz.authorize(
+                principal, Action.AGENTS_RUN, AgentTarget(agent_id=agent.id, row=agent)
+            )
+        ).allowed
+        dataset_ok = (
+            await authz.authorize(
+                principal, Action.DATASETS_RUN, DatasetTarget(dataset_id=dataset.id, row=dataset)
+            )
+        ).allowed
+        return agent_ok and dataset_ok
 
     async def _wave(self) -> None:
         drainers = [

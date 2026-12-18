@@ -133,9 +133,10 @@ from app.services import (
     trigger_dedupe,
     trigger_events,
 )
-from app.services.access import AGENT, resolve_access, visible_resource_ids
+from app.services.access import AGENT
 from app.services.agent_registry import AgentRegistryService
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
+from app.services.authz.list_reach import Empty, SeeAll, shareable_list_reach
 from app.services.background_jobs import enqueue
 from app.services.channels.teams_post import in_group_chat, post_to_teams
 from app.services.conversation import ConversationService
@@ -572,8 +573,11 @@ class AgentTriggerService:
             self.db, agent_id=agent.id, organization_id=ctx.organization_id
         )
         rows = [row for row in rows if row.one_shot is not True]
-        can_run = await resolve_access(self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)
-        can_edit = await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT)
+        authz = AuthorizationService(self.db)
+        principal = PrincipalService.context_facts(ctx)
+        target = AgentTarget(agent_id=agent.id, row=agent)
+        can_run = (await authz.authorize(principal, Action.AGENTS_RUN, target)).allowed
+        can_edit = (await authz.authorize(principal, Action.AGENTS_EDIT, target)).allowed
         reads: list[TriggerRead] = []
         for trigger in rows:
             read = TriggerRead.model_validate(trigger)
@@ -683,8 +687,12 @@ class AgentTriggerService:
         resuming would work. Membership is resolved once per creator; each routine
         gets its own identity and execution-mode context.
         """
-        visible = await visible_resource_ids(
-            self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW
+        principal = PrincipalService.context_facts(ctx)
+        reach = await shareable_list_reach(
+            self.db, principal, resource_type_key=AGENT.key, perm=Perm.AGENTS_VIEW
+        )
+        visible: list[UUID] | None = (
+            None if reach is SeeAll else [] if reach is Empty else list(reach)
         )
         rows = await agent_trigger_repo.list_visible_by_ids(
             self.db,
@@ -757,7 +765,7 @@ class AgentTriggerService:
         The org-wide surfaces - the sidebar section, the Activity tab - list
         across agents, so this is a collection read. Access is still per agent,
         not a role gate, and it is exactly the visibility a caller has on the
-        agents themselves: `visible_resource_ids` returns the *extra* agents a
+        agents themselves: grant reach returns the *extra* agents a
         grant shares beyond the caller's scope (`None` when the role sees the
         whole organization), and the repository combines those with the same
         owned-or-org-visible predicate the agent listing uses. Filtering on the
@@ -772,8 +780,12 @@ class AgentTriggerService:
         agent's name - the one field these surfaces need that a bare trigger does
         not carry, resolved by the join rather than a query per row.
         """
-        visible = await visible_resource_ids(
-            self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW
+        principal = PrincipalService.context_facts(ctx)
+        reach = await shareable_list_reach(
+            self.db, principal, resource_type_key=AGENT.key, perm=Perm.AGENTS_VIEW
+        )
+        visible: list[UUID] | None = (
+            None if reach is SeeAll else [] if reach is Empty else list(reach)
         )
         rows, total = await agent_trigger_repo.list_for_organization(
             self.db,
@@ -798,12 +810,15 @@ class AgentTriggerService:
             read.agent_has_avatar = agent.has_avatar
             read.agent_avatar_color = agent.avatar_color
             if agent.id not in can_run:
-                can_run[agent.id] = await resolve_access(
-                    self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT
-                )
-                can_edit[agent.id] = await resolve_access(
-                    self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
-                )
+                authz = AuthorizationService(self.db)
+                principal = PrincipalService.context_facts(ctx)
+                target = AgentTarget(agent_id=agent.id, row=agent)
+                can_run[agent.id] = (
+                    await authz.authorize(principal, Action.AGENTS_RUN, target)
+                ).allowed
+                can_edit[agent.id] = (
+                    await authz.authorize(principal, Action.AGENTS_EDIT, target)
+                ).allowed
             read.can_manage = can_run[agent.id] and (
                 can_edit[agent.id] or trigger.created_by_user_id == ctx.subject_id
             )
@@ -3476,7 +3491,7 @@ class AgentTriggerService:
             agent = await self.agents.get(ctx, trigger.agent_id, perm=Perm.AGENTS_RUN)
         except NotFoundError, AuthorizationError:
             # The grants-aware pre-check, mirroring the run path's own
-            # `resolve_access`. A creator who kept a role with `agents:run` but
+            # the authz engine. A creator who kept a role with `agents:run` but
             # lost the grant on *this* agent is refused here, before a run is
             # opened - not inside execute(), where the refusal would raise and
             # the queue would retry it. Before the source review, which re-reads
@@ -4542,10 +4557,14 @@ class AgentTriggerService:
             raise NotFoundError(
                 message="Trigger not found", details={"trigger_id": str(trigger_id)}
             )
-        if trigger.created_by_user_id != ctx.subject_id and not await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
-        ):
-            raise NotFoundError(
-                message="Trigger not found", details={"trigger_id": str(trigger_id)}
+        if trigger.created_by_user_id != ctx.subject_id:
+            decision = await AuthorizationService(self.db).authorize(
+                PrincipalService.context_facts(ctx),
+                Action.AGENTS_EDIT,
+                AgentTarget(agent_id=agent.id, row=agent),
             )
+            if not decision.allowed:
+                raise NotFoundError(
+                    message="Trigger not found", details={"trigger_id": str(trigger_id)}
+                )
         return trigger

@@ -50,9 +50,8 @@ from app.schemas.dataset import AnswerAs, DatasetCreate, DatasetUpdate
 from app.schemas.dataset_helpers import DatasetHelper, DatasetHelpers
 from app.schemas.resource_grant import as_visibility
 from app.schemas.scoring import DatasetScoring, DatasetScoringUpdate
-from app.services.access import DATASET, resolve_access
 from app.services.agent_registry import AgentRegistryService
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, DatasetTarget, PrincipalService
 from app.services.case_generation import CaseGenerationService
 from app.services.dataset import DatasetService
 from app.services.rag.vectorstore import BaseVectorStore
@@ -270,9 +269,12 @@ class AgentTestSetService:
         for candidate in await dataset_repo.for_agent(
             self.db, agent.id, organization_id=ctx.organization_id
         ):
-            if await resolve_access(
-                self.db, ctx, candidate, Perm.DATASETS_EDIT, resource_type=DATASET
-            ):
+            decision = await AuthorizationService(self.db).authorize(
+                PrincipalService.context_facts(ctx),
+                Action.DATASETS_EDIT,
+                DatasetTarget(dataset_id=candidate.id, row=candidate),
+            )
+            if decision.allowed:
                 return candidate, False
         base = f"{agent.name} - test questions"
         for attempt in range(1, _NAME_TRIES + 1):

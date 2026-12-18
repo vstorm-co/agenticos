@@ -119,7 +119,7 @@ class Rows:
     documents: list[RAGDocument] = field(default_factory=list)
     sources: list[SyncSource] = field(default_factory=list)
     logs: list[SyncLog] = field(default_factory=list)
-    # (user_id, resource_id) -> grant level, read by the resolve_access fallback.
+    # (user_id, resource_id) -> grant level for the shared row policy.
     grants: dict[tuple[uuid.UUID, uuid.UUID], GrantLevel] = field(default_factory=dict)
 
 
@@ -130,7 +130,7 @@ def rows() -> Rows:
 
 @pytest.fixture(autouse=True)
 def _grant_repo(rows: Rows, monkeypatch: pytest.MonkeyPatch) -> None:
-    """`resolve_access` falls back to the grant table; give it these rows'.
+    """Give the shared row policy the grants in this fixture.
 
     Autouse because the predicate functions consult it without going through
     the service fixture - a bare `readable_kb` call on an org row already can.
@@ -190,9 +190,6 @@ def service(rows: Rows, monkeypatch: pytest.MonkeyPatch) -> CollectionAccessServ
     monkeypatch.setattr(
         rag_document_repo, "table_holds_chunks_outside", AsyncMock(return_value=False)
     )
-
-    async def get_accessible(_db: object, **_kwargs: object) -> list[KnowledgeBase]:
-        return rows.accessible
 
     def by_id[T: RAGDocument | SyncSource | SyncLog | KnowledgeBase](
         table: str,
@@ -254,7 +251,6 @@ def service(rows: Rows, monkeypatch: pytest.MonkeyPatch) -> CollectionAccessServ
     monkeypatch.setattr(sync_source_repo, "get_all", sources_by)
     monkeypatch.setattr(sync_source_repo, "list_for_knowledge_bases", list_for_knowledge_bases)
     monkeypatch.setattr(sync_source_repo, "update", update_source)
-    monkeypatch.setattr(knowledge_base_repo, "get_accessible", get_accessible)
     monkeypatch.setattr(rag_document_repo, "is_in_collection_scope", is_in_collection_scope)
     monkeypatch.setattr(knowledge_base_repo, "get_by_id", by_id("collections"))
     monkeypatch.setattr(rag_document_repo, "get_by_id", by_id("documents"))
@@ -264,17 +260,17 @@ def service(rows: Rows, monkeypatch: pytest.MonkeyPatch) -> CollectionAccessServ
     monkeypatch.setattr(
         "app.services.collection_access.hold_name_within", AsyncMock(return_value=True)
     )
-    # A stand-in session whose only job is to carry the advisory-lock execute the
-    # other name holders take (#1355), and the FOR KEY SHARE holds a source change
-    # takes (#2745); every other repository call the tests exercise is patched.
-    return CollectionAccessService(db=MagicMock(execute=AsyncMock()))  # ty: ignore[invalid-argument-type]
+    # SQLAlchemy buffers the result of execute(); scalars().all() is synchronous.
+    result = MagicMock()
+    result.scalars.return_value.all.side_effect = lambda: rows.accessible
+    return CollectionAccessService(db=MagicMock(execute=AsyncMock(return_value=result)))
 
 
 class TestWhoMayReadACollection:
     """`readable_kb`: the rule `/rag` and `/kb` share, scope and grants included."""
 
     async def test_an_org_collection_is_readable_by_a_role_that_sees_the_whole_org(self) -> None:
-        assert await readable_kb(None, _ctx(), _kb("handbook"))
+        assert await readable_kb(MagicMock(), _ctx(), _kb("handbook"))
 
     async def test_a_private_org_collection_is_hidden_from_a_member_who_does_not_own_it(
         self,
@@ -285,14 +281,16 @@ class TestWhoMayReadACollection:
         """
         kb = _kb("handbook", owner_user_id=STRANGER)
 
-        assert not await readable_kb(None, _ctx(role=OrgRoleName.MEMBER.value), kb)
+        assert not await readable_kb(MagicMock(), _ctx(role=OrgRoleName.MEMBER.value), kb)
 
     async def test_a_member_reads_their_own_and_the_org_visible_collections(self) -> None:
         member = _ctx(role=OrgRoleName.MEMBER.value)
 
-        assert await readable_kb(None, member, _kb("mine", owner_user_id=CALLER))
+        assert await readable_kb(MagicMock(), member, _kb("mine", owner_user_id=CALLER))
         assert await readable_kb(
-            None, member, _kb("shared", owner_user_id=STRANGER, visibility=Visibility.ORG.value)
+            MagicMock(),
+            member,
+            _kb("shared", owner_user_id=STRANGER, visibility=Visibility.ORG.value),
         )
 
     async def test_a_grant_lifts_one_collection_into_reach_without_a_promotion(
@@ -301,9 +299,9 @@ class TestWhoMayReadACollection:
         kb = _kb("handbook", owner_user_id=STRANGER)
         viewer = _ctx(role=OrgRoleName.VIEWER.value)
 
-        assert not await readable_kb(None, viewer, kb)
+        assert not await readable_kb(MagicMock(), viewer, kb)
         rows.grants[(CALLER, kb.id)] = GrantLevel.READ
-        assert await readable_kb(None, viewer, kb)
+        assert await readable_kb(MagicMock(), viewer, kb)
 
     async def test_an_organizations_collection_is_not_readable_from_another_organization(
         self,
@@ -311,25 +309,25 @@ class TestWhoMayReadACollection:
         """Even by the user who owns the row - the organization is checked, not the owner."""
         kb = _kb("handbook", organization_id=OTHER_ORG, owner_user_id=CALLER)
 
-        assert not await readable_kb(None, _ctx(), kb)
+        assert not await readable_kb(MagicMock(), _ctx(), kb)
 
     async def test_an_org_collection_with_no_organization_matches_no_caller(self) -> None:
-        assert not await readable_kb(None, _ctx(), _kb("orphan", organization_id=None))
+        assert not await readable_kb(MagicMock(), _ctx(), _kb("orphan", organization_id=None))
 
     async def test_a_personal_collection_is_readable_only_by_its_owner(self) -> None:
         kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=CALLER)
 
-        assert await readable_kb(None, _ctx(), kb)
-        assert not await readable_kb(None, _ctx(user_id=STRANGER), kb)
+        assert await readable_kb(MagicMock(), _ctx(), kb)
+        assert not await readable_kb(MagicMock(), _ctx(user_id=STRANGER), kb)
 
     async def test_a_personal_collection_follows_its_owner_but_an_org_base_does_not(self) -> None:
         personal = _kb(
             "notes", scope=KBScope.PERSONAL, organization_id=OTHER_ORG, owner_user_id=CALLER
         )
-        assert await readable_kb(None, _ctx(), personal)
-        assert not await readable_kb(None, _ctx(user_id=STRANGER), personal)
+        assert await readable_kb(MagicMock(), _ctx(), personal)
+        assert not await readable_kb(MagicMock(), _ctx(user_id=STRANGER), personal)
         organization_base = _kb("handbook", organization_id=OTHER_ORG, owner_user_id=CALLER)
-        assert not await readable_kb(None, _ctx(), organization_base)
+        assert not await readable_kb(MagicMock(), _ctx(), organization_base)
 
     async def test_a_key_reaches_its_issuers_personal_collection_only_within_its_scopes(
         self, monkeypatch: pytest.MonkeyPatch
@@ -350,17 +348,18 @@ class TestWhoMayReadACollection:
                 key_scopes=frozenset(perms),
             )
 
-        assert not await readable_kb(None, key(Perm.AGENTS_VIEW), kb)
-        assert not await writable_kb(None, key(Perm.AGENTS_VIEW), kb)
-        assert await readable_kb(None, key(Perm.COLLECTIONS_VIEW), kb)
-        assert not await writable_kb(None, key(Perm.COLLECTIONS_VIEW), kb)
-        assert await writable_kb(None, key(Perm.COLLECTIONS_EDIT), kb)
+        db = MagicMock()
+        assert not await readable_kb(db, key(Perm.AGENTS_VIEW), kb)
+        assert not await writable_kb(db, key(Perm.AGENTS_VIEW), kb)
+        assert await readable_kb(db, key(Perm.COLLECTIONS_VIEW), kb)
+        assert not await writable_kb(db, key(Perm.COLLECTIONS_VIEW), kb)
+        assert await writable_kb(db, key(Perm.COLLECTIONS_EDIT), kb)
 
     async def test_an_app_collection_is_readable_by_everyone(self) -> None:
         """Deployment-wide by design: created only by a platform admin, for everyone."""
         kb = _kb("templates", scope=KBScope.APP, organization_id=None)
 
-        assert await readable_kb(None, _ctx(user_id=STRANGER, organization_id=OTHER_ORG), kb)
+        assert await readable_kb(MagicMock(), _ctx(user_id=STRANGER, organization_id=OTHER_ORG), kb)
 
 
 class TestWhoMayWriteToACollection:
@@ -374,12 +373,13 @@ class TestWhoMayWriteToACollection:
         kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=CALLER, organization_id=OTHER_ORG)
         elsewhere = _ctx(organization_id=HOME_ORG)
 
-        assert await readable_kb(None, elsewhere, kb)
-        assert not await writable_kb(None, elsewhere, kb)
-        assert active.await_args.kwargs == {"organization_id": OTHER_ORG, "user_id": CALLER}
+        db = MagicMock()
+        assert await readable_kb(db, elsewhere, kb)
+        assert not await writable_kb(db, elsewhere, kb)
+        active.assert_awaited_once_with(db, organization_id=OTHER_ORG, user_id=CALLER)
 
         active.return_value = MagicMock()
-        assert await writable_kb(None, elsewhere, kb)
+        assert await writable_kb(db, elsewhere, kb)
 
     async def test_a_personal_base_whose_owner_was_deleted_has_no_member_behind_it(
         self, monkeypatch: pytest.MonkeyPatch
@@ -389,45 +389,47 @@ class TestWhoMayWriteToACollection:
         monkeypatch.setattr("app.services.collection_policy.member_repo.get_active", active)
         kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=None, organization_id=HOME_ORG)
 
-        assert not await personal_owner_is_member(None, kb)
+        assert not await personal_owner_is_member(MagicMock(), kb)
         active.assert_not_awaited()
 
     async def test_a_personal_base_outside_any_organization_needs_no_membership(self) -> None:
         kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=CALLER, organization_id=None)
-        assert await writable_kb(None, _ctx(), kb)
+        assert await writable_kb(MagicMock(), _ctx(), kb)
 
     async def test_an_owner_role_writes_any_org_collection(self) -> None:
-        assert await writable_kb(None, _ctx(), _kb("handbook"))
+        assert await writable_kb(MagicMock(), _ctx(), _kb("handbook"))
 
     async def test_a_member_writes_their_own_collection_and_not_a_strangers(self) -> None:
         """`collections:edit: own` - and org-wide visibility only shares *reading*."""
         member = _ctx(role=OrgRoleName.MEMBER.value)
 
-        assert await writable_kb(None, member, _kb("mine", owner_user_id=CALLER))
+        assert await writable_kb(MagicMock(), member, _kb("mine", owner_user_id=CALLER))
         assert not await writable_kb(
-            None, member, _kb("shared", owner_user_id=STRANGER, visibility=Visibility.ORG.value)
+            MagicMock(),
+            member,
+            _kb("shared", owner_user_id=STRANGER, visibility=Visibility.ORG.value),
         )
 
     async def test_an_edit_grant_admits_a_caller_whose_role_does_not(self, rows: Rows) -> None:
         kb = _kb("handbook", owner_user_id=STRANGER)
         member = _ctx(role=OrgRoleName.MEMBER.value)
 
-        assert not await writable_kb(None, member, kb)
+        assert not await writable_kb(MagicMock(), member, kb)
         rows.grants[(CALLER, kb.id)] = GrantLevel.EDIT
-        assert await writable_kb(None, member, kb)
+        assert await writable_kb(MagicMock(), member, kb)
 
     async def test_a_read_grant_does_not_admit_a_write(self, rows: Rows) -> None:
         kb = _kb("handbook", owner_user_id=STRANGER)
         rows.grants[(CALLER, kb.id)] = GrantLevel.READ
 
-        assert not await writable_kb(None, _ctx(role=OrgRoleName.MEMBER.value), kb)
+        assert not await writable_kb(MagicMock(), _ctx(role=OrgRoleName.MEMBER.value), kb)
 
     async def test_an_app_collection_is_writable_only_by_a_platform_admin(self) -> None:
         """Everyone reads it, so a single tenant editing it would edit everyone's."""
         kb = _kb("templates", scope=KBScope.APP, organization_id=None)
 
-        assert not await writable_kb(None, _ctx(), kb)
-        assert await writable_kb(None, _ctx(app_admin=True), kb)
+        assert not await writable_kb(MagicMock(), _ctx(), kb)
+        assert await writable_kb(MagicMock(), _ctx(app_admin=True), kb)
 
 
 class TestResolvingACollectionName:

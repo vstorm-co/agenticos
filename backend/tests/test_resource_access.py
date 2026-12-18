@@ -12,15 +12,17 @@ import pytest
 from app.core.exceptions import AuthorizationError
 from app.core.permissions import ROLE_PERMS, AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.resource_grant import GrantLevel, Visibility
-from app.services.access import (
-    AGENT,
-    COLLECTION,
-    TABLE,
-    accessible_ids,
-    resolve_access,
-    visible_resource_ids,
+from app.services.access import AGENT, COLLECTION, TABLE
+from app.services.authz import (
+    AuthorizationService,
+    Empty,
+    PrincipalService,
+    SeeAll,
+    action_and_target,
+    action_for,
 )
-from app.services.authz import PrincipalService
+from app.services.authz.list_reach import shareable_list_reach
+from app.services.authz.shareable import agent_allows, allows_shareable
 
 pytestmark = pytest.mark.security
 
@@ -44,15 +46,58 @@ def _resource(org_id, owner_user_id=None, visibility=Visibility.PRIVATE):
 
 def _no_grant():
     return patch(
-        "app.services.access.resource_grant_repo.get_level",
+        "app.services.authz.shareable.resource_grant_repo.get_level",
         new=AsyncMock(return_value=None),
     )
 
 
 def _grant(level: GrantLevel):
     return patch(
-        "app.services.access.resource_grant_repo.get_level",
+        "app.services.authz.shareable.resource_grant_repo.get_level",
         new=AsyncMock(return_value=level),
+    )
+
+
+def _shared_ids(ids):
+    return patch(
+        "app.services.authz.list_reach.resource_grant_repo.list_shared_ids",
+        new=AsyncMock(return_value=ids),
+    )
+
+
+async def _allows(ctx: AuthContext, resource, perm: Perm, *, resource_type=COLLECTION) -> bool:
+    """Row check via the engine for members; agent grants via shareable predicates."""
+    if ctx.user_id is None:
+        return await allows_shareable(MagicMock(), ctx, resource, perm, resource_type=resource_type)
+    action = action_for(resource_type.key, perm)
+    if action is None:
+        return await allows_shareable(MagicMock(), ctx, resource, perm, resource_type=resource_type)
+    principal = PrincipalService.context_facts(ctx)
+    _, target = action_and_target(resource_type.key, resource, perm)
+    return (await AuthorizationService(MagicMock()).authorize(principal, action, target)).allowed
+
+
+async def _accessible(ctx: AuthContext, resources, perm: Perm, *, resource_type=COLLECTION) -> set:
+    resources = list(resources)
+    if ctx.user_id is None:
+        return {
+            resource.id
+            for resource in resources
+            if agent_allows(ctx, resource, perm, resource_type)
+        }
+    action = action_for(resource_type.key, perm)
+    if action is None:
+        return set()
+    principal = PrincipalService.context_facts(ctx)
+    return await AuthorizationService(MagicMock()).accessible_ids(principal, action, resources)
+
+
+async def _list_reach(ctx: AuthContext, *, resource_type=COLLECTION, perm=Perm.COLLECTIONS_VIEW):
+    if ctx.user_id is None:
+        return Empty
+    principal = PrincipalService.context_facts(ctx)
+    return await shareable_list_reach(
+        MagicMock(), principal, resource_type_key=resource_type.key, perm=perm
     )
 
 
@@ -63,9 +108,7 @@ class TestScopeRules:
         resource = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
 
         with _no_grant():
-            assert await resolve_access(
-                MagicMock(), ctx, resource, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION
-            )
+            assert await _allows(ctx, resource, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION)
 
     @pytest.mark.anyio
     async def test_member_edits_own_resource(self):
@@ -73,9 +116,7 @@ class TestScopeRules:
         resource = _resource(ctx.organization_id, owner_user_id=ctx.user_id)
 
         with _no_grant():
-            assert await resolve_access(
-                MagicMock(), ctx, resource, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION
-            )
+            assert await _allows(ctx, resource, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION)
 
     @pytest.mark.anyio
     async def test_member_cannot_edit_someone_elses(self):
@@ -83,9 +124,7 @@ class TestScopeRules:
         resource = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
 
         with _no_grant():
-            assert not await resolve_access(
-                MagicMock(), ctx, resource, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION
-            )
+            assert not await _allows(ctx, resource, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION)
 
     @pytest.mark.anyio
     async def test_member_cannot_see_a_private_resource_of_another(self):
@@ -93,9 +132,7 @@ class TestScopeRules:
         resource = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
 
         with _no_grant():
-            assert not await resolve_access(
-                MagicMock(), ctx, resource, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION
-            )
+            assert not await _allows(ctx, resource, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION)
 
     @pytest.mark.anyio
     async def test_org_visibility_counts_as_shared_with_everyone(self):
@@ -105,9 +142,7 @@ class TestScopeRules:
         )
 
         with _no_grant():
-            assert await resolve_access(
-                MagicMock(), ctx, resource, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION
-            )
+            assert await _allows(ctx, resource, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION)
 
     @pytest.mark.anyio
     async def test_builder_views_all_but_cannot_edit_a_private_one(self):
@@ -115,12 +150,8 @@ class TestScopeRules:
         resource = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
 
         with _no_grant():
-            assert await resolve_access(
-                MagicMock(), ctx, resource, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION
-            )
-            assert not await resolve_access(
-                MagicMock(), ctx, resource, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION
-            )
+            assert await _allows(ctx, resource, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION)
+            assert not await _allows(ctx, resource, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION)
 
 
 class TestTeamScope:
@@ -143,9 +174,7 @@ class TestTeamScope:
         )
 
         with self._team_lead(), _no_grant():
-            assert await resolve_access(
-                MagicMock(), ctx, resource, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION
-            )
+            assert await _allows(ctx, resource, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION)
 
     @pytest.mark.anyio
     async def test_a_team_scope_still_does_not_reach_another_members_private_resource(self):
@@ -154,9 +183,7 @@ class TestTeamScope:
         resource = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
 
         with self._team_lead(), _no_grant():
-            assert not await resolve_access(
-                MagicMock(), ctx, resource, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION
-            )
+            assert not await _allows(ctx, resource, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION)
 
 
 class TestPermissionsGrantsCannotWiden:
@@ -173,9 +200,7 @@ class TestPermissionsGrantsCannotWiden:
         resource = _resource(ctx.organization_id, owner_user_id=ctx.user_id)
 
         with _grant(GrantLevel.EDIT) as lookup:
-            assert not await resolve_access(
-                MagicMock(), ctx, resource, Perm.RUNS_VIEW, resource_type=COLLECTION
-            )
+            assert not await _allows(ctx, resource, Perm.RUNS_VIEW, resource_type=COLLECTION)
 
         assert lookup.await_count == 0
 
@@ -188,9 +213,7 @@ class TestGrantsWidenAccess:
         resource = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
 
         with _grant(GrantLevel.EDIT):
-            assert await resolve_access(
-                MagicMock(), ctx, resource, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION
-            )
+            assert await _allows(ctx, resource, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION)
 
     @pytest.mark.anyio
     async def test_read_grant_is_not_enough_to_edit(self):
@@ -198,12 +221,8 @@ class TestGrantsWidenAccess:
         resource = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
 
         with _grant(GrantLevel.READ):
-            assert not await resolve_access(
-                MagicMock(), ctx, resource, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION
-            )
-            assert await resolve_access(
-                MagicMock(), ctx, resource, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION
-            )
+            assert not await _allows(ctx, resource, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION)
+            assert await _allows(ctx, resource, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION)
 
 
 class TestAKeyIsNotWidenedByAGrant:
@@ -222,12 +241,8 @@ class TestAKeyIsNotWidenedByAGrant:
         resource = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
 
         with _grant(GrantLevel.EDIT) as lookup:
-            assert not await resolve_access(
-                MagicMock(), ctx, resource, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION
-            )
-            assert await resolve_access(
-                MagicMock(), ctx, resource, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION
-            )
+            assert not await _allows(ctx, resource, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION)
+            assert await _allows(ctx, resource, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION)
         lookup.assert_awaited_once()
 
     @pytest.mark.anyio
@@ -239,12 +254,10 @@ class TestAKeyIsNotWidenedByAGrant:
             key_scopes=frozenset({Perm.AGENTS_VIEW}),
         )
         with patch(
-            "app.services.access.resource_grant_repo.list_shared_ids", new=AsyncMock()
+            "app.services.authz.list_reach.resource_grant_repo.list_shared_ids", new=AsyncMock()
         ) as lookup:
-            result = await visible_resource_ids(
-                MagicMock(), ctx, resource_type=COLLECTION, perm=Perm.COLLECTIONS_VIEW
-            )
-        assert result == []
+            result = await _list_reach(ctx, resource_type=COLLECTION, perm=Perm.COLLECTIONS_VIEW)
+        assert result is Empty
         lookup.assert_not_awaited()
 
 
@@ -255,9 +268,7 @@ class TestTenantBoundary:
         resource = _resource(uuid.uuid4(), owner_user_id=ctx.user_id)
 
         with _grant(GrantLevel.EDIT):
-            assert not await resolve_access(
-                MagicMock(), ctx, resource, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION
-            )
+            assert not await _allows(ctx, resource, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION)
 
 
 class TestListingHelper:
@@ -265,12 +276,10 @@ class TestListingHelper:
     async def test_all_scope_skips_the_grant_lookup(self):
         ctx = _ctx(OrgRoleName.BUILDER)
         with patch(
-            "app.services.access.resource_grant_repo.list_shared_ids", new=AsyncMock()
+            "app.services.authz.list_reach.resource_grant_repo.list_shared_ids", new=AsyncMock()
         ) as lookup:
-            result = await visible_resource_ids(
-                MagicMock(), ctx, resource_type=COLLECTION, perm=Perm.COLLECTIONS_VIEW
-            )
-        assert result is None
+            result = await _list_reach(ctx, resource_type=COLLECTION, perm=Perm.COLLECTIONS_VIEW)
+        assert result is SeeAll
         lookup.assert_not_awaited()
 
     @pytest.mark.anyio
@@ -278,17 +287,15 @@ class TestListingHelper:
         ctx = _ctx(OrgRoleName.MEMBER)
         shared = [uuid.uuid4()]
         with patch(
-            "app.services.access.resource_grant_repo.list_shared_ids",
+            "app.services.authz.list_reach.resource_grant_repo.list_shared_ids",
             new=AsyncMock(return_value=shared),
         ):
-            result = await visible_resource_ids(
-                MagicMock(), ctx, resource_type=COLLECTION, perm=Perm.COLLECTIONS_VIEW
-            )
+            result = await _list_reach(ctx, resource_type=COLLECTION, perm=Perm.COLLECTIONS_VIEW)
         assert result == shared
 
 
 class TestAccessibleIdsBatch:
-    """`accessible_ids` - the batch counterpart of `resolve_access`.
+    """`AuthorizationService.accessible_ids` - the batch counterpart of row authorize.
 
     It answers "which of these rows may the caller touch with this permission"
     for a whole set, applying the same `max(role scope, grant)` rule per row but
@@ -298,10 +305,7 @@ class TestAccessibleIdsBatch:
     """
 
     def _shared(self, ids):
-        return patch(
-            "app.services.access.resource_grant_repo.list_shared_ids",
-            new=AsyncMock(return_value=ids),
-        )
+        return _shared_ids(ids)
 
     @pytest.mark.anyio
     async def test_a_role_that_reaches_everything_admits_all_without_a_grant_query(self):
@@ -309,11 +313,9 @@ class TestAccessibleIdsBatch:
         rows = [_resource(ctx.organization_id, owner_user_id=uuid.uuid4()) for _ in range(3)]
 
         with patch(
-            "app.services.access.resource_grant_repo.list_shared_ids", new=AsyncMock()
+            "app.services.authz.list_reach.resource_grant_repo.list_shared_ids", new=AsyncMock()
         ) as lookup:
-            result = await accessible_ids(
-                MagicMock(), ctx, rows, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION
-            )
+            result = await _accessible(ctx, rows, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION)
 
         assert result == {row.id for row in rows}
         lookup.assert_not_awaited()
@@ -329,8 +331,7 @@ class TestAccessibleIdsBatch:
         private_other = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
 
         with self._shared([]):
-            result = await accessible_ids(
-                MagicMock(),
+            result = await _accessible(
                 ctx,
                 [mine, org_wide, private_other],
                 Perm.COLLECTIONS_VIEW,
@@ -346,8 +347,7 @@ class TestAccessibleIdsBatch:
         theirs = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
 
         with self._shared([]):
-            result = await accessible_ids(
-                MagicMock(),
+            result = await _accessible(
                 ctx,
                 [mine, theirs],
                 Perm.COLLECTIONS_EDIT,
@@ -364,8 +364,7 @@ class TestAccessibleIdsBatch:
         ungranted = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
 
         with self._shared([granted.id]):
-            result = await accessible_ids(
-                MagicMock(),
+            result = await _accessible(
                 ctx,
                 [granted, ungranted],
                 Perm.COLLECTIONS_VIEW,
@@ -380,8 +379,8 @@ class TestAccessibleIdsBatch:
         foreign = _resource(uuid.uuid4(), owner_user_id=ctx.user_id)
 
         with self._shared([foreign.id]):
-            result = await accessible_ids(
-                MagicMock(), ctx, [foreign], Perm.COLLECTIONS_VIEW, resource_type=COLLECTION
+            result = await _accessible(
+                ctx, [foreign], Perm.COLLECTIONS_VIEW, resource_type=COLLECTION
             )
 
         assert result == set()
@@ -392,11 +391,9 @@ class TestAccessibleIdsBatch:
         row = _resource(ctx.organization_id, owner_user_id=None, visibility=Visibility.ORG)
 
         with patch(
-            "app.services.access.resource_grant_repo.list_shared_ids", new=AsyncMock()
+            "app.services.authz.list_reach.resource_grant_repo.list_shared_ids", new=AsyncMock()
         ) as lookup:
-            result = await accessible_ids(
-                MagicMock(), ctx, [row], Perm.COLLECTIONS_VIEW, resource_type=COLLECTION
-            )
+            result = await _accessible(ctx, [row], Perm.COLLECTIONS_VIEW, resource_type=COLLECTION)
 
         assert result == set()
         lookup.assert_not_awaited()
@@ -407,11 +404,9 @@ class TestAccessibleIdsBatch:
         ctx = _ctx(OrgRoleName.MEMBER)
 
         with patch(
-            "app.services.access.resource_grant_repo.list_shared_ids", new=AsyncMock()
+            "app.services.authz.list_reach.resource_grant_repo.list_shared_ids", new=AsyncMock()
         ) as lookup:
-            result = await accessible_ids(
-                MagicMock(), ctx, [], Perm.COLLECTIONS_VIEW, resource_type=COLLECTION
-            )
+            result = await _accessible(ctx, [], Perm.COLLECTIONS_VIEW, resource_type=COLLECTION)
 
         assert result == set()
         lookup.assert_not_awaited()
@@ -453,9 +448,7 @@ class TestARunWithNobodyBehindIt:
         resource = _resource(org_id, owner_user_id=None, visibility=Visibility.ORG)
 
         with _grant(GrantLevel.EDIT):
-            assert not await resolve_access(
-                MagicMock(), ctx, resource, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION
-            )
+            assert not await _allows(ctx, resource, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION)
 
     @pytest.mark.anyio
     async def test_a_subjectless_context_never_asks_the_grant_table(self):
@@ -470,10 +463,8 @@ class TestARunWithNobodyBehindIt:
         resource = _resource(org_id, owner_user_id=None)
         lookup = AsyncMock(return_value=None)
 
-        with patch("app.services.access.resource_grant_repo.get_level", new=lookup):
-            await resolve_access(
-                MagicMock(), ctx, resource, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION
-            )
+        with patch("app.services.authz.shareable.resource_grant_repo.get_level", new=lookup):
+            await _allows(ctx, resource, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION)
 
         lookup.assert_not_called()
 
@@ -490,27 +481,23 @@ class TestARunWithNobodyBehindIt:
         orphaned = _resource(org_id, owner_user_id=None)
 
         with _no_grant():
-            assert not await resolve_access(
-                MagicMock(), ctx, orphaned, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION
-            )
+            assert not await _allows(ctx, orphaned, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION)
 
     @pytest.mark.anyio
     async def test_a_listing_for_a_subjectless_context_is_empty_rather_than_unfiltered(self):
-        """`None` means "the role reaches everything" to every caller of this.
+        """`SeeAll` means "the role reaches everything" to every caller of this.
 
         Returning it for a context with no subject would widen a listing to the
-        whole organization - the opposite of the intent - so the empty list is
-        the only safe answer, and it is reached without a query.
+        whole organization - the opposite of the intent - so `Empty` is the only
+        safe answer, and it is reached without a query.
         """
         ctx = AuthContext(user_id=None, organization_id=uuid.uuid4(), role=OrgRoleName.OWNER.value)
         lookup = AsyncMock(return_value=[uuid.uuid4()])
 
-        with patch("app.services.access.resource_grant_repo.list_shared_ids", new=lookup):
-            visible = await visible_resource_ids(
-                MagicMock(), ctx, resource_type=COLLECTION, perm=Perm.COLLECTIONS_VIEW
-            )
+        with patch("app.services.authz.list_reach.resource_grant_repo.list_shared_ids", new=lookup):
+            visible = await _list_reach(ctx, resource_type=COLLECTION, perm=Perm.COLLECTIONS_VIEW)
 
-        assert visible == []
+        assert visible is Empty
         lookup.assert_not_called()
 
 
@@ -753,11 +740,9 @@ class TestAnAgentPrincipal:
             organization_id=org, agent_id=agent.id
         )
 
-        assert await resolve_access(MagicMock(), ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)
-        assert await resolve_access(MagicMock(), ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT)
-        assert not await resolve_access(
-            MagicMock(), ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
-        )
+        assert await _allows(ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)
+        assert await _allows(ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT)
+        assert not await _allows(ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT)
 
     @pytest.mark.anyio
     async def test_another_agent_is_not_reached(self):
@@ -766,9 +751,7 @@ class TestAnAgentPrincipal:
             organization_id=org, agent_id=uuid.uuid4()
         )
 
-        assert not await resolve_access(
-            MagicMock(), ctx, _resource(org), Perm.AGENTS_RUN, resource_type=AGENT
-        )
+        assert not await _allows(ctx, _resource(org), Perm.AGENTS_RUN, resource_type=AGENT)
 
     @pytest.mark.anyio
     async def test_a_granted_table_is_read_and_never_edited(self):
@@ -780,10 +763,8 @@ class TestAnAgentPrincipal:
             grants=[(TABLE, table.id, GrantLevel.READ)],
         )
 
-        assert await resolve_access(MagicMock(), ctx, table, Perm.TABLES_VIEW, resource_type=TABLE)
-        assert not await resolve_access(
-            MagicMock(), ctx, table, Perm.TABLES_EDIT, resource_type=TABLE
-        )
+        assert await _allows(ctx, table, Perm.TABLES_VIEW, resource_type=TABLE)
+        assert not await _allows(ctx, table, Perm.TABLES_EDIT, resource_type=TABLE)
 
     @pytest.mark.anyio
     async def test_a_grant_of_one_type_does_not_reach_another_type(self):
@@ -799,13 +780,8 @@ class TestAnAgentPrincipal:
             agent_grants=frozenset({("table", shared_id, "edit")}),
         )
 
-        assert not await resolve_access(
-            MagicMock(), ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT
-        )
-        assert (
-            await accessible_ids(MagicMock(), ctx, [agent], Perm.AGENTS_VIEW, resource_type=AGENT)
-            == set()
-        )
+        assert not await _allows(ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT)
+        assert await _accessible(ctx, [agent], Perm.AGENTS_VIEW, resource_type=AGENT) == set()
 
     @pytest.mark.anyio
     async def test_nothing_crosses_an_organization(self):
@@ -815,13 +791,8 @@ class TestAnAgentPrincipal:
             organization_id=org, agent_id=agent.id
         )
 
-        assert not await resolve_access(
-            MagicMock(), ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT
-        )
-        assert (
-            await accessible_ids(MagicMock(), ctx, [agent], Perm.AGENTS_RUN, resource_type=AGENT)
-            == set()
-        )
+        assert not await _allows(ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)
+        assert await _accessible(ctx, [agent], Perm.AGENTS_RUN, resource_type=AGENT) == set()
 
     def test_it_holds_no_role(self):
         ctx = PrincipalService(MagicMock()).for_agent_identity(
@@ -850,13 +821,8 @@ class TestAnAgentPrincipal:
         )
 
         assert ctx.acts_as_agent is False
-        assert not await resolve_access(
-            MagicMock(), ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT
-        )
-        assert (
-            await accessible_ids(MagicMock(), ctx, [agent], Perm.AGENTS_RUN, resource_type=AGENT)
-            == set()
-        )
+        assert not await _allows(ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)
+        assert await _accessible(ctx, [agent], Perm.AGENTS_RUN, resource_type=AGENT) == set()
 
     @pytest.mark.anyio
     async def test_the_batch_check_answers_the_same(self):
@@ -875,16 +841,13 @@ class TestAnAgentPrincipal:
         )
         tables = [read_table, other_org_table, ungranted]
 
-        assert await accessible_ids(
-            MagicMock(), ctx, tables, Perm.TABLES_VIEW, resource_type=TABLE
-        ) == {read_table.id}
-        assert (
-            await accessible_ids(MagicMock(), ctx, tables, Perm.TABLES_EDIT, resource_type=TABLE)
-            == set()
-        )
-        assert await accessible_ids(
-            MagicMock(), ctx, [own, ungranted], Perm.AGENTS_RUN, resource_type=AGENT
-        ) == {own.id}
+        assert await _accessible(ctx, tables, Perm.TABLES_VIEW, resource_type=TABLE) == {
+            read_table.id
+        }
+        assert await _accessible(ctx, tables, Perm.TABLES_EDIT, resource_type=TABLE) == set()
+        assert await _accessible(ctx, [own, ungranted], Perm.AGENTS_RUN, resource_type=AGENT) == {
+            own.id
+        }
 
     @pytest.mark.anyio
     async def test_it_lists_nothing(self):
@@ -892,10 +855,7 @@ class TestAnAgentPrincipal:
             organization_id=uuid.uuid4(), agent_id=uuid.uuid4()
         )
 
-        assert (
-            await visible_resource_ids(MagicMock(), ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW)
-            == []
-        )
+        assert await _list_reach(ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW) is Empty
 
     @pytest.mark.anyio
     async def test_it_never_asks_the_grant_table(self):
@@ -906,10 +866,8 @@ class TestAnAgentPrincipal:
         )
         lookup = AsyncMock(return_value=GrantLevel.EDIT_DATA)
 
-        with patch("app.services.access.resource_grant_repo.get_level", new=lookup):
-            allowed = await resolve_access(
-                MagicMock(), ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
-            )
+        with patch("app.services.authz.shareable.resource_grant_repo.get_level", new=lookup):
+            allowed = await _allows(ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT)
 
         assert allowed is False
         lookup.assert_not_awaited()
@@ -922,6 +880,4 @@ class TestAnAgentPrincipal:
             organization_id=org, agent_id=agent.id
         )
 
-        assert not await resolve_access(
-            MagicMock(), ctx, agent, Perm.CHANNELS_MANAGE, resource_type=AGENT
-        )
+        assert not await _allows(ctx, agent, Perm.CHANNELS_MANAGE, resource_type=AGENT)

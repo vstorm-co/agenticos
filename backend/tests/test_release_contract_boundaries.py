@@ -91,8 +91,8 @@ async def test_workflow_email_polling_checks_current_active_provider_exposures(m
 async def test_managed_table_scope_overrides_broad_visibility_without_cross_tenant_leaks(
     monkeypatch, same_tenant
 ):
-    from app.core.permissions import Perm
-    from app.services import access, task_access
+    from app.services import task_access
+    from app.services.authz import Action, AuthorizationService, PrincipalService
 
     ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
     resource = SimpleNamespace(
@@ -100,12 +100,15 @@ async def test_managed_table_scope_overrides_broad_visibility_without_cross_tena
         organization_id=ctx.organization_id if same_tenant else uuid4(),
         owner_user_id=ctx.user_id,
     )
-    monkeypatch.setattr(access, "visible_resource_ids", AsyncMock(return_value={resource.id}))
+    monkeypatch.setattr(
+        "app.services.authz.list_reach.resource_grant_repo.list_shared_ids",
+        AsyncMock(return_value=[resource.id]),
+    )
     check = AsyncMock(return_value=False)
     monkeypatch.setattr(task_access, "table_access", check)
     assert (
-        await access.accessible_ids(
-            AsyncMock(), ctx, [resource], Perm.TABLES_VIEW, resource_type=access.TABLE
+        await AuthorizationService(AsyncMock()).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.TABLES_VIEW, [resource]
         )
         == set()
     )

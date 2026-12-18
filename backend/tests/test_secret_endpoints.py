@@ -33,6 +33,7 @@ from app.schemas.sandbox_connection import (
     SandboxProbeRequest,
 )
 from app.schemas.secret import SecretCreate, SecretUpdate
+from app.services.authz.types import Decision, Reason
 from app.services.organization_secret import OrganizationSecretService
 from app.services.sandbox_connection import (
     LOCAL_SERVICE_URLS,
@@ -79,9 +80,7 @@ def _vault(row: MagicMock | None, *, visible: bool = True):
             "app.services.organization_secret.organization_secret_repo.get",
             new=AsyncMock(return_value=row),
         ),
-        patch(
-            "app.services.organization_secret.resolve_access", new=AsyncMock(return_value=visible)
-        ),
+        patch("app.services.organization_secret._authorized", new=AsyncMock(return_value=visible)),
     )
 
 
@@ -219,9 +218,7 @@ class TestStoringEndpoints:
                 "app.services.organization_secret.organization_secret_repo.get",
                 new=AsyncMock(return_value=row),
             ),
-            patch(
-                "app.services.organization_secret.resolve_access", new=AsyncMock(return_value=True)
-            ),
+            patch("app.services.organization_secret._authorized", new=AsyncMock(return_value=True)),
             patch(
                 "app.services.organization_secret.organization_secret_repo.update",
                 new=AsyncMock(return_value=row),
@@ -248,9 +245,7 @@ class TestStoringEndpoints:
                 "app.services.organization_secret.organization_secret_repo.get",
                 new=AsyncMock(return_value=row),
             ),
-            patch(
-                "app.services.organization_secret.resolve_access", new=AsyncMock(return_value=True)
-            ),
+            patch("app.services.organization_secret._authorized", new=AsyncMock(return_value=True)),
             patch(
                 "app.services.organization_secret.organization_secret_repo.update",
                 new=AsyncMock(return_value=row),
@@ -539,7 +534,10 @@ def _profiles(key: MagicMock, *, profile: MagicMock | None = None) -> Iterator[S
             "app.services.model_profile.organization_secret_repo.get",
             new=AsyncMock(return_value=key),
         ),
-        patch("app.services.model_profile.resolve_access", new=AsyncMock(return_value=True)),
+        patch(
+            "app.services.model_profile.AuthorizationService.authorize",
+            new=AsyncMock(return_value=Decision(Reason.ALLOWED)),
+        ),
         patch(
             "app.services.model_profile.credential_repo.get_profile",
             new=AsyncMock(return_value=profile),

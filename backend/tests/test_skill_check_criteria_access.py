@@ -86,12 +86,14 @@ async def test_criterion_metadata_requires_all_sources(monkeypatch, denied):
         skill_check.agent_repo, "get_many", AsyncMock(return_value={agent.id: agent})
     )
 
-    async def accessible(_db, _ctx, _rows, permission, **_kwargs):
-        if permission == Perm.AGENTS_VIEW:
+    from app.services.authz import Action
+
+    async def accessible(_self, _principal, action, _rows):
+        if action is Action.AGENTS_VIEW:
             return {agent.id}
         return set() if denied == "dataset" else {dataset.id}
 
-    monkeypatch.setattr(skill_check, "accessible_ids", accessible)
+    monkeypatch.setattr("app.services.authz.engine.AuthorizationService.accessible_ids", accessible)
     monkeypatch.setattr(
         skill_check,
         "readable_criterion_skill_ids",

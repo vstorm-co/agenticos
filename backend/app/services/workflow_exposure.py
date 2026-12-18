@@ -72,8 +72,14 @@ from app.schemas.workflow_exposure import (
     delivery_url,
 )
 from app.services import portal_catalog, portals, rate_limit, trigger_events
-from app.services.access import WORKFLOW, resolve_access
-from app.services.authz import PrincipalService
+from app.services.access import WORKFLOW
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    PrincipalService,
+    WorkflowTarget,
+    action_for,
+)
 from app.services.background_jobs import enqueue
 from app.services.channels.base import IncomingMessage, split_thread
 from app.services.mcp_connection import McpConnectionService
@@ -1821,13 +1827,15 @@ class WorkflowExposureService:
         workflow = await workflow_repo.get(
             self.db, exposure.workflow_id, organization_id=exposure.organization_id
         )
-        if (
-            workflow is None
-            or workflow.status == WorkflowStatus.ARCHIVED.value
-            or not await resolve_access(
-                self.db, ctx, workflow, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW
-            )
-        ):
+        if workflow is None or workflow.status == WorkflowStatus.ARCHIVED.value:
+            return None
+        principal = PrincipalService.context_facts(ctx)
+        decision = await AuthorizationService(self.db).authorize(
+            principal,
+            Action.WORKFLOWS_RUN,
+            WorkflowTarget(workflow_id=workflow.id, row=workflow),
+        )
+        if not decision.allowed:
             return None
         version = await workflow_repo.get_version(
             self.db,
@@ -1884,9 +1892,14 @@ class WorkflowExposureService:
         workflow = await workflow_repo.get(
             self.db, workflow_id, organization_id=ctx.organization_id
         )
-        if workflow is None or not await resolve_access(
-            self.db, ctx, workflow, perm, resource_type=WORKFLOW
-        ):
+        action = action_for(WORKFLOW.key, perm)
+        if workflow is None or action is None:
+            raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
+        principal = PrincipalService.context_facts(ctx)
+        decision = await AuthorizationService(self.db).authorize(
+            principal, action, WorkflowTarget(workflow_id=workflow.id, row=workflow)
+        )
+        if not decision.allowed:
             raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
         return workflow
 
@@ -1897,9 +1910,13 @@ class WorkflowExposureService:
             raise WorkflowArchivedError(
                 workflow_id=workflow.id, message="This workflow is archived"
             )
-        if not await resolve_access(
-            self.db, ctx, workflow, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW
-        ):
+        principal = PrincipalService.context_facts(ctx)
+        decision = await AuthorizationService(self.db).authorize(
+            principal,
+            Action.WORKFLOWS_RUN,
+            WorkflowTarget(workflow_id=workflow.id, row=workflow),
+        )
+        if not decision.allowed:
             raise AuthorizationError(
                 message="A webhook or schedule runs as you, so you need to be able to run it",
                 details={"workflow_id": str(workflow_id)},

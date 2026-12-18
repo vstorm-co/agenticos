@@ -100,9 +100,8 @@ from app.schemas.eval_suite import (
 )
 from app.schemas.scoring import DatasetScoring, ReviewReevaluation
 from app.services import change_feed
-from app.services.access import AGENT, DATASET, accessible_ids, resolve_access
 from app.services.agent_registry import AgentRegistryService, delegation_binding
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
 from app.services.eval_comparison import Attempt
@@ -409,8 +408,10 @@ class EvalSuiteService:
             sorted({suite.agent_id for suite in suites}),
             organization_id=ctx.organization_id,
         )
-        visible = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_VIEW, resource_type=AGENT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_VIEW,
+            list(agents.values()),
         )
         shown = [suite for suite in suites if suite.agent_id in visible]
         return EvalSuiteList(items=await self._reads(ctx, shown), total=len(shown))
@@ -454,8 +455,10 @@ class EvalSuiteService:
         datasets = await eval_run_repo.datasets(
             self.db, sorted(set(dataset_ids)), organization_id=ctx.organization_id
         )
-        return await accessible_ids(
-            self.db, ctx, list(datasets.values()), Perm.DATASETS_VIEW, resource_type=DATASET
+        return await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.DATASETS_VIEW,
+            list(datasets.values()),
         )
 
     async def _suite(self, ctx: AuthContext, agent_id: UUID, suite_id: UUID) -> EvalSuite:
@@ -626,12 +629,15 @@ class EvalSuiteService:
         self._require_runs_view(ctx)
         agent = await self.registry.get(ctx, agent_id, for_update=True)
         refuse_system_agent(agent, action="have eval suites")
-        if not await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
+        authz = AuthorizationService(self.db)
+        principal = PrincipalService.context_facts(ctx)
+        target = AgentTarget(agent_id=agent.id, row=agent)
+        if not (await authz.authorize(principal, Action.AGENTS_EDIT, target)).allowed:
             raise AuthorizationError(
                 message="Setting up eval suites needs edit access to the agent",
                 details={"agent_id": agent.id},
             )
-        if not await resolve_access(self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT):
+        if not (await authz.authorize(principal, Action.AGENTS_RUN, target)).allowed:
             raise AuthorizationError(
                 message="An eval suite runs the agent, which needs permission to run it",
                 details={"agent_id": agent.id},

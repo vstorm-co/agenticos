@@ -330,7 +330,9 @@ groups they are in.
     Sharing one agent with a Viewer works without promoting them, and a
     Builder's org-wide view is not taken away by the absence of a grant.
 
-`resolve_access` in order:
+For a single row, use `AuthorizationService.authorize` with a principal, action
+and typed target. The engine and organization knowledge bases share the row
+policy in `services/authz/shareable.py`. For a person, the rule is:
 
 ```mermaid
 flowchart TD
@@ -394,13 +396,11 @@ copies of an authorization decision is one that gets fixed once.
 
 ### Listings
 
-`visible_resource_ids` answers the same question for a list, and has one trap
-worth knowing: it returns `None` when the role already reaches everything ("no
-filtering needed") and an **empty list** for a context with no subject. Those are
-opposites, so confusing them would widen a listing to the whole organization at
-exactly the moment it should be narrowed to nothing.
+Use `AuthorizationService.filter_query` on the product query before counting
+or paginating. The engine owns which rows are reachable; the product owns
+search and sort. An organization-wide role still gets a tenant predicate.
 
-`accessible_ids` is the batch counterpart of `resolve_access`: given a page of
+`AuthorizationService.accessible_ids` is the batch counterpart of `authorize`: given a page of
 rows already loaded, it returns the subset the caller may exercise a permission
 on, applying the same `max(role scope, grant)` rule per row but reading every
 grant in one lookup rather than one per row (and none at all when the role

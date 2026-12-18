@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import or_, select
+from sqlalchemy import Select, false, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
@@ -77,6 +77,51 @@ async def get_in_organization(
     )
     found = {kb.id: kb for kb in result.scalars()}
     return [found[kb_id] for kb_id in ids if kb_id in found]
+
+
+def accessible_select(
+    *,
+    user_id: UUID,
+    organization_id: UUID | None = None,
+    include_personal: bool = True,
+    shared_with_me: bool = False,
+    shared_org_ids: Sequence[UUID] = (),
+) -> Select[KnowledgeBase]:
+    """Product-only `Select` for KB listing (no visibility / see-all authz).
+
+    Pair with `AuthorizationService.filter_query(principal, Action.COLLECTIONS_VIEW, q)`.
+    `shared_org_ids` applies only when `shared_with_me` is True (grant inputs for that
+    product filter).
+    """
+    if shared_with_me:
+        if organization_id is None:
+            return select(KnowledgeBase).where(false())
+        shared_cond = (
+            (KnowledgeBase.scope == KBScope.ORG.value)
+            & (KnowledgeBase.organization_id == organization_id)
+            & shared_with_caller(
+                KnowledgeBase.owner_user_id,
+                KnowledgeBase.visibility,
+                KnowledgeBase.id,
+                user_id=user_id,
+                shared_ids=shared_org_ids,
+            )
+        )
+        return select(KnowledgeBase).where(shared_cond).order_by(KnowledgeBase.created_at)
+
+    conditions = [KnowledgeBase.scope == KBScope.APP.value]
+    if include_personal:
+        conditions.insert(
+            0,
+            (KnowledgeBase.scope == KBScope.PERSONAL.value)
+            & (KnowledgeBase.owner_user_id == user_id),
+        )
+    if organization_id is not None:
+        conditions.append(
+            (KnowledgeBase.scope == KBScope.ORG.value)
+            & (KnowledgeBase.organization_id == organization_id)
+        )
+    return select(KnowledgeBase).where(or_(*conditions)).order_by(KnowledgeBase.created_at)
 
 
 async def get_accessible(

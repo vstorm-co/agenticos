@@ -75,7 +75,7 @@ async def test_a_session_whose_dataset_the_caller_may_not_read_checks_nothing(
     monkeypatch.setattr(
         dataset_repo, "get", AsyncMock(return_value=SimpleNamespace(id=session.dataset_id))
     )
-    monkeypatch.setattr(improvement_pipeline, "accessible_ids", _readable())
+    monkeypatch.setattr(improvement_pipeline.AuthorizationService, "accessible_ids", _readable())
     monkeypatch.setattr(dataset_repo, "list_cases", cases)
 
     questions = await ImprovementPipelineService(mock_db_session)._questions_of(
@@ -107,7 +107,9 @@ async def test_a_skill_note_is_checked_against_what_the_next_check_may_ask_and_t
         AsyncMock(side_effect=[[newcomer, hidden], [gone]]),
     )
     monkeypatch.setattr(
-        skill_improvement, "accessible_ids", _readable(test_set.id, newcomer.id, gone.id)
+        skill_improvement.AuthorizationService,
+        "accessible_ids",
+        _readable(test_set.id, newcomer.id, gone.id),
     )
     monkeypatch.setattr(
         dataset_repo,

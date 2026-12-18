@@ -41,16 +41,48 @@ from app.api.routes.v1.sharing import (
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.resource_grant import Visibility
-from app.services.access import AGENT, COLLECTION, SECRET, SKILL, resolve_access
+from app.services.access import (
+    AGENT,
+    ARTIFACT,
+    COLLECTION,
+    CONTEXT,
+    DATASET,
+    MCP_CONNECTION,
+    PROJECT,
+    SECRET,
+    SKILL,
+    TABLE,
+    WORKFLOW,
+)
+from app.services.authz import Decision, Reason, action_for
 from app.services.sharing import SharingState
 
-_RESOLVE = "app.api.routes.v1._sharing_loaders.resolve_access"
+_AUTHORIZE = "app.api.routes.v1._sharing_loaders.AuthorizationService.authorize"
+_KINDS = {
+    "agent": AGENT,
+    "collection": COLLECTION,
+    "skill": SKILL,
+    "context": CONTEXT,
+    "secret": SECRET,
+    "dataset": DATASET,
+    "table": TABLE,
+    "workflow": WORKFLOW,
+    "mcp_connection": MCP_CONNECTION,
+    "project": PROJECT,
+    "artifact": ARTIFACT,
+}
 
 
 @pytest.fixture(autouse=True)
 def _caller_can_view():
     """Every caller may view the row unless a test says otherwise; refusals patch over it."""
-    with patch(_RESOLVE, new=AsyncMock(return_value=True)):
+    with (
+        patch(_AUTHORIZE, new=AsyncMock(return_value=Decision(Reason.ALLOWED))),
+        patch(
+            "app.api.routes.v1._sharing_loaders.PrincipalService.context_facts",
+            return_value=MagicMock(),
+        ),
+    ):
         yield
 
 
@@ -162,16 +194,22 @@ class TestResourceLoaders:
         resource_id = uuid.uuid4()
 
         with (
-            patch(_RESOLVE, new=AsyncMock(return_value=False)) as resolve,
+            patch(
+                _AUTHORIZE, new=AsyncMock(return_value=Decision(Reason.NOT_ADMITTED))
+            ) as authorize,
             pytest.raises(NotFoundError) as refused,
         ):
             await loader(db, resource_id, ctx)
 
         assert refused.value.message == message
         assert refused.value.details == {detail_key: str(resource_id)}
-        resource_type = resolve.await_args.kwargs["resource_type"]
-        asked = [call.args[3] for call in resolve.await_args_list]
-        assert asked == list(dict.fromkeys((resource_type.view, resource_type.edit)))
+        resource_type = _KINDS[kind]
+        asked = [call.args[1] for call in authorize.await_args_list]
+        expected = [
+            action_for(resource_type.key, perm)
+            for perm in dict.fromkeys((resource_type.view, resource_type.edit))
+        ]
+        assert asked == expected
 
     @pytest.mark.parametrize(("kind", "loader", "message", "detail_key"), LOADERS)
     @pytest.mark.anyio
@@ -182,11 +220,13 @@ class TestResourceLoaders:
         organization_id = uuid.uuid4()
         row = MagicMock(organization_id=organization_id, archived_at=None, scope="org")
         db = MagicMock(get=AsyncMock(return_value=row))
+        resource_type = _KINDS[kind]
+        edit_action = action_for(resource_type.key, resource_type.edit)
 
-        async def edit_only(db, ctx, resource, perm, *, resource_type):
-            return perm is resource_type.edit
+        async def edit_only(principal, action, target):
+            return Decision(Reason.ALLOWED if action is edit_action else Reason.NOT_ADMITTED)
 
-        with patch(_RESOLVE, new=AsyncMock(side_effect=edit_only)):
+        with patch(_AUTHORIZE, new=AsyncMock(side_effect=edit_only)):
             assert await loader(db, uuid.uuid4(), MagicMock(organization_id=organization_id)) is row
 
     @pytest.mark.anyio
@@ -208,7 +248,9 @@ class TestResourceLoaders:
         )
         db = MagicMock(get=AsyncMock(return_value=row))
 
-        with patch(_RESOLVE, new=resolve_access):
+        from app.services.authz import AuthorizationService
+
+        with patch(_AUTHORIZE, new=AuthorizationService.authorize):
             assert await load_skill(db, row.id, ctx) is row
 
     @pytest.mark.anyio
@@ -239,7 +281,7 @@ class TestResourceLoaders:
                 "app.api.routes.v1._sharing_loaders.ArtifactService.load",
                 new=AsyncMock(return_value=MagicMock(organization_id=organization_id)),
             ),
-            patch(_RESOLVE, new=AsyncMock(return_value=False)),
+            patch(_AUTHORIZE, new=AsyncMock(return_value=Decision(Reason.NOT_ADMITTED))),
             pytest.raises(NotFoundError) as refused,
         ):
             await load_artifact(db, resource_id, ctx)

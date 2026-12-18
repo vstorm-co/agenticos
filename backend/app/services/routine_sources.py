@@ -61,10 +61,9 @@ from app.services.access import (
     TABLE,
     OwnedResource,
     ResourceType,
-    accessible_ids,
 )
 from app.services.agent_registry import AgentRegistryService
-from app.services.authz import PrincipalService
+from app.services.authz import AuthorizationService, PrincipalService, action_for
 from app.services.collection_access import readable_kb
 from app.services.mcp_connection import reviewed_personal_sources
 from app.services.project import ProjectService
@@ -1079,8 +1078,10 @@ class RoutineSourceService:
         self, ctx: AuthContext, rows: Mapping[UUID, Row], resource_type: ResourceType
     ) -> dict[UUID, Row]:
         """The rows `ctx` may view, as the resource's own page decides it."""
-        allowed = await accessible_ids(
-            self.db, ctx, rows.values(), resource_type.view, resource_type=resource_type
+        action = action_for(resource_type.key, resource_type.view)
+        assert action is not None
+        allowed = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), action, rows.values()
         )
         return {identifier: row for identifier, row in rows.items() if row.id in allowed}
 

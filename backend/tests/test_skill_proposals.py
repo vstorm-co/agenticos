@@ -30,7 +30,7 @@ from app.core.exceptions import (
     ConflictError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.skill_proposal import ProposalStatus, SkillProposal
 from app.db.models.skill_version import SkillVersionSource
 from app.repositories import skill_proposal_repo, skill_repo, skill_version_repo
@@ -38,6 +38,8 @@ from app.schemas.resource_usage import ProposalDecision
 from app.services import proposal_reach
 from app.services import skill_proposal as skill_proposal_module
 from app.services import skill_proposal as skill_proposals
+from app.services.authz import Action, Decision
+from app.services.authz.types import Reason
 from app.services.skill_check import SkillCheckService
 from app.services.skill_proposal import SkillProposalService
 from app.services.skill_versions import SkillVersionService
@@ -116,8 +118,16 @@ def _service(monkeypatch) -> SkillProposalService:
     # Who may decide a proposal is the integration tests' question; here everybody may.
     monkeypatch.setattr(skill_repo, "get", AsyncMock(return_value=MagicMock()))
     monkeypatch.setattr(skill_repo, "get_many", AsyncMock(return_value={}))
-    monkeypatch.setattr(skill_proposal_module, "resolve_access", AsyncMock(return_value=True))
-    monkeypatch.setattr(skill_proposal_module, "accessible_ids", AsyncMock(return_value=set()))
+    monkeypatch.setattr(
+        skill_proposal_module.AuthorizationService,
+        "authorize",
+        AsyncMock(return_value=Decision(Reason.ALLOWED)),
+    )
+    monkeypatch.setattr(
+        skill_proposal_module.AuthorizationService,
+        "accessible_ids",
+        AsyncMock(return_value=set()),
+    )
     monkeypatch.setattr(
         proposal_reach,
         "reach",
@@ -535,7 +545,11 @@ class TestListing:
         service = _service(monkeypatch)
         listed = AsyncMock(return_value=[])
         monkeypatch.setattr(skill_proposal_repo, "list_for_organization", listed)
-        monkeypatch.setattr(skill_proposals, "accessible_ids", AsyncMock(return_value=set()))
+        monkeypatch.setattr(
+            skill_proposals.AuthorizationService,
+            "accessible_ids",
+            AsyncMock(return_value=set()),
+        )
         ctx = _ctx()
 
         await service.list_proposals(ctx, status="pending")
@@ -659,13 +673,14 @@ class TestRevision:
         got_many = AsyncMock(return_value=skills)
         monkeypatch.setattr(skill_repo, "get_many", got_many)
         editable = AsyncMock(return_value={mine.skill_id})
-        monkeypatch.setattr(skill_proposals, "accessible_ids", editable)
+        monkeypatch.setattr(skill_proposals.AuthorizationService, "accessible_ids", editable)
         ctx = _ctx()
 
         assert await service.list_proposals(ctx) == [mine, new]
         assert sorted(got_many.await_args.args[1]) == sorted(skills)
+        # accessible_ids(principal, action, resources) — AsyncMock is unbound.
         assert list(editable.await_args.args[2]) == list(skills.values())
-        assert editable.await_args.args[3] is Perm.SKILLS_EDIT
+        assert editable.await_args.args[1] is Action.SKILLS_EDIT
 
     @pytest.mark.parametrize("action", ["get", "apply", "discard"])
     async def test_a_proposal_for_a_skill_the_caller_cannot_edit_reads_as_missing(
@@ -675,8 +690,8 @@ class TestRevision:
         service = _service(monkeypatch)
         proposal = _proposal()
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
-        resolve = AsyncMock(return_value=False)
-        monkeypatch.setattr(skill_proposals, "resolve_access", resolve)
+        resolve = AsyncMock(return_value=Decision(Reason.NOT_ADMITTED))
+        monkeypatch.setattr(skill_proposals.AuthorizationService, "authorize", resolve)
 
         with pytest.raises(NotFoundError) as refused:
             if action == "get":
@@ -687,7 +702,7 @@ class TestRevision:
                 await service.discard(_ctx(), proposal.id, _DECISION)
         assert refused.value.details == {"proposal_id": str(proposal.id)}
 
-        assert resolve.await_args.args[3] is Perm.SKILLS_EDIT
+        assert resolve.await_args.args[1] is Action.SKILLS_EDIT
         service.skills.update.assert_not_called()
 
     async def test_a_proposal_whose_skill_is_gone_reads_as_missing(self, monkeypatch):

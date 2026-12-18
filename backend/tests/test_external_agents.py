@@ -429,7 +429,10 @@ class TestDelegatingToOne:
                 "app.services.agent_registry.organization_secret_repo.get",
                 AsyncMock(return_value=secret),
             ),
-            patch("app.services.agent_registry.resolve_access", AsyncMock(return_value=visible)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                AsyncMock(side_effect=lambda *a, **k: SimpleNamespace(allowed=visible)),
+            ),
         ):
             problems, handles = await service._external_agent_problems(
                 CTX, MagicMock(external_agents=[ref])
@@ -457,7 +460,10 @@ class TestDelegatingToOne:
                 "app.services.agent_registry.organization_secret_repo.get",
                 AsyncMock(return_value=MagicMock()),
             ),
-            patch("app.services.agent_registry.resolve_access", AsyncMock(return_value=True)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
         ):
             problems, _ = await service._external_agent_problems(
                 CTX, MagicMock(external_agents=[ref])

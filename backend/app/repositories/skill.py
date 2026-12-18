@@ -10,7 +10,7 @@ from typing import Any, Literal, NamedTuple
 from uuid import UUID
 
 from pydantic import JsonValue
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import raiseload, selectinload
 
@@ -111,6 +111,127 @@ async def get_many(
         select(Skill).where(Skill.id.in_(skill_ids), Skill.organization_id == organization_id)
     )
     return {skill.id: skill for skill in result.scalars().all()}
+
+
+def _product_where(
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    shared_with_me: bool,
+    shared_org_ids: Sequence[UUID],
+    search: str | None,
+    categories: Sequence[str] | None,
+    only_ids: Sequence[UUID] | None,
+) -> list[ColumnElement[bool]]:
+    """Product filters for skill listing; visibility reach is engine-owned via `filter_query`."""
+    where: list[ColumnElement[bool]] = [Skill.organization_id == organization_id]
+    if shared_with_me:
+        where.append(
+            shared_with_caller(
+                Skill.owner_user_id,
+                Skill.visibility,
+                Skill.id,
+                user_id=user_id,
+                shared_ids=shared_org_ids,
+            )
+        )
+    if search:
+        where.append(
+            or_(
+                contains_ci(Skill.name, search),
+                contains_ci(Skill.description, search),
+            )
+        )
+    if categories:
+        where.append(
+            func.lower(func.trim(Skill.category)).in_(
+                sorted({category.strip().lower() for category in categories})
+            )
+        )
+    if only_ids is not None:
+        where.append(Skill.id.in_(only_ids))
+    return where
+
+
+def listing_select(
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    shared_with_me: bool = False,
+    shared_org_ids: Sequence[UUID] = (),
+    search: str | None = None,
+    categories: Sequence[str] | None = None,
+    only_ids: Sequence[UUID] | None = None,
+    sort: SkillSort = "name",
+) -> Select[Skill]:
+    """Product-only `Select` for skill listing (no see-all / grant authz except `shared_with_me`).
+
+    Pair with `AuthorizationService.filter_query(principal, Action.SKILLS_VIEW, q)`
+    when `shared_with_me` is False.
+    """
+    where = _product_where(
+        organization_id=organization_id,
+        user_id=user_id,
+        shared_with_me=shared_with_me,
+        shared_org_ids=shared_org_ids,
+        search=search,
+        categories=categories,
+        only_ids=only_ids,
+    )
+    return select(Skill).where(*where).order_by(*_order_by(sort))
+
+
+def listing_keys_select(
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    shared_with_me: bool = False,
+    shared_org_ids: Sequence[UUID] = (),
+    search: str | None = None,
+    categories: Sequence[str] | None = None,
+    only_ids: Sequence[UUID] | None = None,
+    sort: SkillSort = "name",
+) -> Select[UUID, str, str | None, str]:
+    """Like `listing_select` but only the columns arranging a listing needs."""
+    where = _product_where(
+        organization_id=organization_id,
+        user_id=user_id,
+        shared_with_me=shared_with_me,
+        shared_org_ids=shared_org_ids,
+        search=search,
+        categories=categories,
+        only_ids=only_ids,
+    )
+    return (
+        select(Skill.id, Skill.name, Skill.category, Skill.visibility)
+        .where(*where)
+        .order_by(*_order_by(sort))
+    )
+
+
+async def page_listing(
+    db: AsyncSession,
+    query: Select[Skill],
+    *,
+    skip: int,
+    limit: int,
+) -> tuple[list[Skill], int]:
+    """Page and count an already-scoped skill listing `Select`."""
+    total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    result = await db.execute(query.offset(skip).limit(limit))
+    return list(result.scalars().all()), total
+
+
+async def list_categories_for_listing(db: AsyncSession, query: Select[Skill]) -> list[str]:
+    """Distinct categories among rows in an already-scoped listing `Select`."""
+    visible = query.subquery()
+    result = await db.execute(
+        select(visible.c.category)
+        .where(visible.c.category.is_not(None))
+        .distinct()
+        .order_by(visible.c.category.asc())
+    )
+    return [category for category in result.scalars().all() if category is not None]
 
 
 async def list_visible(

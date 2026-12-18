@@ -1,13 +1,14 @@
 """Organization admission (`org:act`) and `_admin_bypass` on execution identities."""
 
 from dataclasses import replace
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
 
+from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.user import User
-from app.services.authz import Action, AuthorizationService, OrganizationTarget
+from app.services.authz import Action, AgentTarget, AuthorizationService, OrganizationTarget
 from app.services.authz.engine import AuthorizationService as _Engine
 from app.services.authz.engine import _admin_bypass
 from app.services.authz.principals import PrincipalService
@@ -116,3 +117,64 @@ def test_socket_refresh_facts_match_the_socket_execution() -> None:
 
     assert facts.execution is Execution.SOCKET
     assert facts.credential is Credential.SESSION
+
+
+def _agent_row(*, organization_id=_ORG, agent_id=None):
+    agent_id = agent_id or uuid4()
+    row = MagicMock()
+    row.id = agent_id
+    row.organization_id = organization_id
+    return row
+
+
+async def test_shareable_authorize_refuses_non_member_even_when_org_matches() -> None:
+    """F5: row admission mirrors org:act — membership (or bypass), not org_id alone."""
+    agent_id = uuid4()
+    row = _agent_row(agent_id=agent_id)
+    decision = await AuthorizationService(MagicMock()).authorize(
+        _principal(role=None, app_admin=False),
+        Action.AGENTS_VIEW,
+        AgentTarget(agent_id=agent_id, row=row),
+    )
+    assert not decision.allowed and decision.reason is Reason.NOT_ADMITTED
+
+
+async def test_live_admin_passes_admission_to_the_shareable_policy() -> None:
+    agent_id = uuid4()
+    row = _agent_row(agent_id=agent_id)
+    with patch(
+        "app.services.authz.engine.allows_shareable",
+        new=AsyncMock(return_value=True),
+    ) as policy:
+        decision = await AuthorizationService(MagicMock()).authorize(
+            _principal(role=None, app_admin=True, execution=Execution.REQUEST),
+            Action.AGENTS_VIEW,
+            AgentTarget(agent_id=agent_id, row=row),
+        )
+    policy.assert_awaited_once()
+    assert decision.allowed
+
+
+@pytest.mark.parametrize(("grant", "allowed"), [(None, False), (GrantLevel.READ, True)])
+async def test_shareable_authorize_applies_grants(grant: GrantLevel | None, allowed: bool) -> None:
+    row = _agent_row()
+    row.owner_user_id = uuid4()
+    row.visibility = Visibility.PRIVATE.value
+    with patch("app.repositories.resource_grant_repo.get_level", new=AsyncMock(return_value=grant)):
+        decision = await AuthorizationService(MagicMock()).authorize(
+            _principal(role="viewer"),
+            Action.AGENTS_VIEW,
+            AgentTarget(agent_id=row.id, row=row),
+        )
+    assert decision.allowed is allowed
+
+
+async def test_shareable_authorize_refuses_cross_org_row() -> None:
+    agent_id = uuid4()
+    row = _agent_row(organization_id=uuid4(), agent_id=agent_id)
+    decision = await AuthorizationService(MagicMock()).authorize(
+        _principal(role="owner"),
+        Action.AGENTS_VIEW,
+        AgentTarget(agent_id=agent_id, row=row),
+    )
+    assert not decision.allowed and decision.reason is Reason.NOT_ADMITTED

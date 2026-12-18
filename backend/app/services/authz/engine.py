@@ -1,39 +1,77 @@
 """Policy decisions for migrated actions: gaps, KB, approvals, membership, keys, consent."""
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import replace
-from typing import assert_never
+from typing import Any, assert_never
 from uuid import UUID
 
+from sqlalchemy import false
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import Select
 
 from app.core.permissions import AuthContext, Perm, Scope, assignable_roles
-from app.db.models.knowledge_base import KnowledgeBase
+from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.organization import OrgRole
+from app.db.models.skill import Skill
+from app.services.access import (
+    AGENT,
+    ARTIFACT,
+    CONTEXT,
+    DATASET,
+    EVENT_SOURCE,
+    MCP_CONNECTION,
+    PROJECT,
+    SECRET,
+    SKILL,
+    TABLE,
+    WORKFLOW,
+    ResourceType,
+    _scope_allows,
+    platform_skill_write_allowed,
+)
 from app.services.api_key_policy import may_issue_scopes
 from app.services.approval_policy import answers_as_person, may_approve_call, may_decide_call
-from app.services.authz.policies import app_admin_bypass
+from app.services.authz.list_reach import (
+    LISTABLE,
+    Empty,
+    SeeAll,
+    collections_view_reach,
+    perm_for_action,
+    shareable_list_reach,
+)
+from app.services.authz.policies import app_admin_bypass, current_scope
 from app.services.authz.policies import current_scope as _scope
 from app.services.authz.policies import holds_permission as _holds
 from app.services.authz.principals import PrincipalService
+from app.services.authz.shareable import allows_shareable
 from app.services.authz.types import (
     Action,
+    AgentTarget,
     ApiKeyIssuanceTarget,
     ArtifactConsentTarget,
+    ArtifactTarget,
+    ContextTarget,
     Credential,
+    DatasetTarget,
     Decision,
+    EventSourceTarget,
     Execution,
     KnowledgeBaseTarget,
+    McpConnectionTarget,
     MembershipTarget,
     NotificationContentTarget,
     OrganizationTarget,
     ParkedCallTarget,
     Principal,
+    ProjectTarget,
     Reason,
+    SecretTarget,
+    SkillTarget,
+    TableTarget,
     Target,
+    WorkflowTarget,
 )
 from app.services.collection_policy import allows_kb as policy_allows_kb
-from app.services.collection_policy import listing_view_reach as policy_listing_view_reach
 from app.services.collection_policy import personal_owner_is_member
 from app.services.membership_policy import (
     may_assign_role,
@@ -55,12 +93,36 @@ def _admin_bypass(principal: Principal) -> bool:
     return app_admin_bypass(principal)
 
 
+def _admitted(principal: Principal) -> bool:
+    """Active org member or app-admin bypass (parity with `org:act` row policy)."""
+    return principal.active_member_role is not None or app_admin_bypass(principal)
+
+
+def _shareable_row_admission(principal: Principal, row: Any) -> Decision | None:
+    """`NOT_ADMITTED` when the principal fails tenant/admission; else proceed."""
+    org_id = getattr(row, "organization_id", None)
+    if org_id is not None and org_id != principal.organization_id:
+        return Decision(Reason.NOT_ADMITTED)
+    if not _admitted(principal):
+        return Decision(Reason.NOT_ADMITTED)
+    return None
+
+
+def _kb_row_admission(principal: Principal, kb: KnowledgeBase) -> Decision | None:
+    """Admission for org-scoped KB rows; APP/personal defer to `policy_allows_kb`."""
+    if kb.scope != KBScope.ORG.value:
+        return None
+    if kb.organization_id is not None and kb.organization_id != principal.organization_id:
+        return Decision(Reason.NOT_ADMITTED)
+    if not _admitted(principal):
+        return Decision(Reason.NOT_ADMITTED)
+    return None
+
+
 def _authorize_org_act(principal: Principal, target: OrganizationTarget) -> Decision:
     if target.organization_id != principal.organization_id:
         return Decision(Reason.NOT_ADMITTED)
-    if principal.active_member_role is not None:
-        return Decision(Reason.ALLOWED)
-    if app_admin_bypass(principal):
+    if _admitted(principal):
         return Decision(Reason.ALLOWED)
     return Decision(Reason.NOT_ADMITTED)
 
@@ -326,13 +388,121 @@ class AuthorizationService:
         # key_scopes alone ceilings the credential; KB policy does not read api_key_id.
         return replace(ctx, key_scopes=principal.key_scopes)
 
+    shareable_context = kb_context
+
+    async def _authorize_shareable(
+        self,
+        principal: Principal,
+        target_row: Any,
+        *,
+        id_attr: str,
+        expected_id: UUID,
+        perm: Perm,
+        resource_type: ResourceType,
+    ) -> Decision:
+        row = target_row
+        if row is None or getattr(row, id_attr) != expected_id:
+            return Decision(Reason.NOT_ADMITTED)
+        refused = _shareable_row_admission(principal, row)
+        if refused is not None:
+            return refused
+        assert self.db is not None
+        ctx = self.shareable_context(principal)
+        if not await allows_shareable(self.db, ctx, row, perm, resource_type=resource_type):
+            return Decision(Reason.NOT_ADMITTED)
+        return Decision(Reason.ALLOWED)
+
     async def allows_kb(self, ctx: AuthContext, kb: KnowledgeBase, *, edit: bool) -> bool:
         assert self.db is not None
         return await policy_allows_kb(self.db, ctx, kb, edit=edit)
 
+    async def collections_view_list_reach(
+        self, principal: Principal
+    ) -> tuple[bool, Sequence[UUID]]:
+        """`see_all_org` and grant ids for collections:view (Principal-native)."""
+        assert self.db is not None
+        reach = await collections_view_reach(self.db, principal)
+        if reach is SeeAll:
+            return True, []
+        if reach is Empty:
+            return False, []
+        return False, list(reach)
+
     async def listing_view_reach(self, ctx: AuthContext) -> tuple[bool, Sequence[UUID]]:
         assert self.db is not None
-        return await policy_listing_view_reach(self.db, ctx)
+        if ctx.is_anonymous:
+            return False, []
+        principal = PrincipalService.context_facts(ctx)
+        return await self.collections_view_list_reach(principal)
+
+    async def filter_query(self, principal: Principal, action: Action, query: Select) -> Select:
+        """AND the listable action's reach predicate onto a product `Select`.
+
+        After F5, Scope.ALL / owner paths usually yield a tenant `ColumnElement`
+        from the list predicate (not the `SeeAll` sentinel). `SeeAll` here still
+        means leave the `Select` unchanged when a predicate returns it (rare).
+        """
+        assert self.db is not None
+        predicate = LISTABLE.get(action)
+        if predicate is None:
+            raise ValueError(f"Action {action!s} is not listable")
+        reach = await predicate(self.db, principal)
+        if reach is Empty:
+            return query.where(false())
+        if reach is SeeAll:
+            return query
+        return query.where(reach)
+
+    async def accessible_ids(
+        self,
+        principal: Principal,
+        action: Action,
+        resources: Iterable[Any],
+    ) -> set[UUID]:
+        """Which of `resources` the principal may exercise `action` on (batch twin of row checks)."""
+        assert self.db is not None
+        mapped = perm_for_action(action)
+        if mapped is None:
+            raise ValueError(f"Action {action!s} has no shareable batch mapping")
+        resource_type_key, perm = mapped
+        resources = list(resources)
+        if not resources:
+            return set()
+
+        scope = current_scope(principal, perm)
+        reach = await shareable_list_reach(
+            self.db,
+            principal,
+            resource_type_key=resource_type_key,
+            perm=perm,
+        )
+        granted = set() if reach is SeeAll else set(reach) if reach is not Empty else set()
+        allowed = {
+            resource.id
+            for resource in resources
+            if resource.organization_id == principal.organization_id
+            and (_scope_allows(scope, resource, principal.subject_id) or resource.id in granted)
+        }
+        if resource_type_key == SKILL.key and perm is Perm.SKILLS_EDIT:
+            ctx = self.shareable_context(principal)
+            allowed.difference_update(
+                resource.id
+                for resource in resources
+                if isinstance(resource, Skill)
+                and not platform_skill_write_allowed(ctx, resource.name)
+            )
+        if resource_type_key == TABLE.key:
+            from app.services.task_access import table_access
+
+            ctx = self.shareable_context(principal)
+            for resource in resources:
+                if resource.organization_id == principal.organization_id:
+                    managed = await table_access(self.db, ctx, resource.id, perm)
+                    if managed is True:
+                        allowed.add(resource.id)
+                    elif managed is False:
+                        allowed.discard(resource.id)
+        return allowed
 
     def decide(self, principal: Principal, action: Action, target: Target) -> Decision:
         """Synchronous authorize for policies that need no DB I/O."""
@@ -384,6 +554,34 @@ class AuthorizationService:
             case (
                 Action.COLLECTIONS_VIEW
                 | Action.COLLECTIONS_EDIT
+                | Action.AGENTS_VIEW
+                | Action.AGENTS_CONFIGURATION
+                | Action.AGENTS_EDIT
+                | Action.AGENTS_PUBLISH
+                | Action.AGENTS_RUN
+                | Action.WORKFLOWS_VIEW
+                | Action.WORKFLOWS_EDIT
+                | Action.WORKFLOWS_RUN
+                | Action.SKILLS_VIEW
+                | Action.SKILLS_EDIT
+                | Action.ARTIFACTS_VIEW
+                | Action.ARTIFACTS_EDIT
+                | Action.SECRETS_VIEW
+                | Action.SECRETS_EDIT
+                | Action.DATASETS_VIEW
+                | Action.DATASETS_EDIT
+                | Action.DATASETS_RUN
+                | Action.PROJECTS_VIEW
+                | Action.PROJECTS_EDIT
+                | Action.PROJECTS_USE
+                | Action.CONTEXT_VIEW
+                | Action.CONTEXT_EDIT
+                | Action.EVENT_SOURCES_VIEW
+                | Action.EVENT_SOURCES_EDIT
+                | Action.EVENT_SOURCES_USE
+                | Action.TABLES_VIEW
+                | Action.TABLES_EDIT
+                | Action.MCP_MANAGE
                 | Action.REQUEST_GAP_CLASSIFICATION
                 | Action.CLASSIFY_GAPS
             ):
@@ -399,6 +597,9 @@ class AuthorizationService:
                 kb = target.row
                 if kb is None or kb.id != target.knowledge_base_id:
                     return Decision(Reason.KB_NOT_FOUND)
+                refused = _kb_row_admission(principal, kb)
+                if refused is not None:
+                    return refused
                 ctx = self.kb_context(principal)
                 if not await self.allows_kb(ctx, kb, edit=action is Action.COLLECTIONS_EDIT):
                     return Decision(Reason.KB_NOT_FOUND)
@@ -434,5 +635,313 @@ class AuthorizationService:
                 ):
                     return Decision(Reason.KB_NOT_FOUND)
                 return Decision(Reason.ALLOWED)
+            case Action.AGENTS_VIEW:
+                if not isinstance(target, AgentTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.agent_id,
+                    perm=Perm.AGENTS_VIEW,
+                    resource_type=AGENT,
+                )
+            case Action.AGENTS_CONFIGURATION:
+                if not isinstance(target, AgentTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.agent_id,
+                    perm=Perm.AGENTS_CONFIGURATION,
+                    resource_type=AGENT,
+                )
+            case Action.AGENTS_EDIT:
+                if not isinstance(target, AgentTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.agent_id,
+                    perm=Perm.AGENTS_EDIT,
+                    resource_type=AGENT,
+                )
+            case Action.AGENTS_PUBLISH:
+                if not isinstance(target, AgentTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.agent_id,
+                    perm=Perm.AGENTS_PUBLISH,
+                    resource_type=AGENT,
+                )
+            case Action.AGENTS_RUN:
+                if not isinstance(target, AgentTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.agent_id,
+                    perm=Perm.AGENTS_RUN,
+                    resource_type=AGENT,
+                )
+            case Action.WORKFLOWS_VIEW:
+                if not isinstance(target, WorkflowTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.workflow_id,
+                    perm=Perm.WORKFLOWS_VIEW,
+                    resource_type=WORKFLOW,
+                )
+            case Action.WORKFLOWS_EDIT:
+                if not isinstance(target, WorkflowTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.workflow_id,
+                    perm=Perm.WORKFLOWS_EDIT,
+                    resource_type=WORKFLOW,
+                )
+            case Action.WORKFLOWS_RUN:
+                if not isinstance(target, WorkflowTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.workflow_id,
+                    perm=Perm.WORKFLOWS_RUN,
+                    resource_type=WORKFLOW,
+                )
+            case Action.SKILLS_VIEW:
+                if not isinstance(target, SkillTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.skill_id,
+                    perm=Perm.SKILLS_VIEW,
+                    resource_type=SKILL,
+                )
+            case Action.SKILLS_EDIT:
+                if not isinstance(target, SkillTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.skill_id,
+                    perm=Perm.SKILLS_EDIT,
+                    resource_type=SKILL,
+                )
+            case Action.ARTIFACTS_VIEW:
+                if not isinstance(target, ArtifactTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.artifact_id,
+                    perm=Perm.ARTIFACTS_VIEW,
+                    resource_type=ARTIFACT,
+                )
+            case Action.SECRETS_VIEW:
+                if not isinstance(target, SecretTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.secret_id,
+                    perm=Perm.SECRETS_VIEW,
+                    resource_type=SECRET,
+                )
+            case Action.DATASETS_VIEW:
+                if not isinstance(target, DatasetTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.dataset_id,
+                    perm=Perm.DATASETS_VIEW,
+                    resource_type=DATASET,
+                )
+            case Action.PROJECTS_VIEW:
+                if not isinstance(target, ProjectTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.project_id,
+                    perm=Perm.PROJECTS_VIEW,
+                    resource_type=PROJECT,
+                )
+            case Action.CONTEXT_VIEW:
+                if not isinstance(target, ContextTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.context_id,
+                    perm=Perm.CONTEXT_VIEW,
+                    resource_type=CONTEXT,
+                )
+            case Action.EVENT_SOURCES_VIEW:
+                if not isinstance(target, EventSourceTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.event_source_id,
+                    perm=Perm.EVENT_SOURCES_VIEW,
+                    resource_type=EVENT_SOURCE,
+                )
+            case Action.TABLES_VIEW:
+                if not isinstance(target, TableTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.table_id,
+                    perm=Perm.TABLES_VIEW,
+                    resource_type=TABLE,
+                )
+            case Action.ARTIFACTS_EDIT:
+                if not isinstance(target, ArtifactTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.artifact_id,
+                    perm=Perm.ARTIFACTS_EDIT,
+                    resource_type=ARTIFACT,
+                )
+            case Action.SECRETS_EDIT:
+                if not isinstance(target, SecretTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.secret_id,
+                    perm=Perm.SECRETS_EDIT,
+                    resource_type=SECRET,
+                )
+            case Action.DATASETS_EDIT:
+                if not isinstance(target, DatasetTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.dataset_id,
+                    perm=Perm.DATASETS_EDIT,
+                    resource_type=DATASET,
+                )
+            case Action.DATASETS_RUN:
+                if not isinstance(target, DatasetTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.dataset_id,
+                    perm=Perm.DATASETS_RUN,
+                    resource_type=DATASET,
+                )
+            case Action.PROJECTS_EDIT:
+                if not isinstance(target, ProjectTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.project_id,
+                    perm=Perm.PROJECTS_EDIT,
+                    resource_type=PROJECT,
+                )
+            case Action.PROJECTS_USE:
+                if not isinstance(target, ProjectTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.project_id,
+                    perm=Perm.PROJECTS_USE,
+                    resource_type=PROJECT,
+                )
+            case Action.CONTEXT_EDIT:
+                if not isinstance(target, ContextTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.context_id,
+                    perm=Perm.CONTEXT_EDIT,
+                    resource_type=CONTEXT,
+                )
+            case Action.EVENT_SOURCES_EDIT:
+                if not isinstance(target, EventSourceTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.event_source_id,
+                    perm=Perm.EVENT_SOURCES_EDIT,
+                    resource_type=EVENT_SOURCE,
+                )
+            case Action.EVENT_SOURCES_USE:
+                if not isinstance(target, EventSourceTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.event_source_id,
+                    perm=Perm.EVENT_SOURCES_USE,
+                    resource_type=EVENT_SOURCE,
+                )
+            case Action.TABLES_EDIT:
+                if not isinstance(target, TableTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.table_id,
+                    perm=Perm.TABLES_EDIT,
+                    resource_type=TABLE,
+                )
+            case Action.MCP_MANAGE:
+                if not isinstance(target, McpConnectionTarget):
+                    return Decision(Reason.NOT_ADMITTED)
+                return await self._authorize_shareable(
+                    principal,
+                    target.row,
+                    id_attr="id",
+                    expected_id=target.connection_id,
+                    perm=Perm.MCP_MANAGE,
+                    resource_type=MCP_CONNECTION,
+                )
             case _:
                 return self.decide(principal, action, target)

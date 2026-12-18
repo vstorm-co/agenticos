@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import ApprovalStatus
 from app.db.models.announcement import Announcement
 from app.db.models.knowledge_base import KnowledgeBase
@@ -43,12 +43,14 @@ from app.repositories import project as project_repo
 from app.repositories import workflow as workflow_repo
 from app.schemas.notification import CriterionSources
 from app.services import rate_limit
-from app.services.access import ARTIFACT, PROJECT, WORKFLOW, resolve_access
 from app.services.authz import (
     Action,
+    ArtifactTarget,
     AuthorizationService,
     NotificationContentTarget,
     PrincipalService,
+    ProjectTarget,
+    WorkflowTarget,
 )
 from app.services.collection_access import readable_kb
 from app.services.criterion_access import criterion_source_access, readable_criterion_skill_ids
@@ -988,7 +990,7 @@ class NotificationCenterService:
                 self.db,
                 recipient_id=user_id,
                 organization_id=ctx.organization_id,
-                is_app_admin=ctx.is_app_admin,
+                is_app_admin=PrincipalService.app_admin_bypass_for(ctx),
                 after=cursor,
                 limit=limit,
             )
@@ -1033,7 +1035,7 @@ class NotificationCenterService:
                 self.db,
                 recipient_id=user_id,
                 organization_id=ctx.organization_id,
-                is_app_admin=ctx.is_app_admin,
+                is_app_admin=PrincipalService.app_admin_bypass_for(ctx),
                 after=cursor,
                 cap=_UNREAD_CANDIDATE_CAP,
             )
@@ -1056,7 +1058,7 @@ class NotificationCenterService:
             self.db,
             recipient_id=user_id,
             organization_id=ctx.organization_id,
-            is_app_admin=ctx.is_app_admin,
+            is_app_admin=PrincipalService.app_admin_bypass_for(ctx),
             after=cursor,
             cap=1,
         )
@@ -1078,7 +1080,7 @@ class NotificationCenterService:
             notification_id=notification_id,
             recipient_id=user_id,
             organization_id=ctx.organization_id,
-            is_app_admin=ctx.is_app_admin,
+            is_app_admin=PrincipalService.app_admin_bypass_for(ctx),
         )
         if notification is None:
             raise NotFoundError(
@@ -1177,7 +1179,7 @@ class NotificationCenterService:
                 self.db,
                 recipient_id=user_id,
                 organization_id=ctx.organization_id,
-                is_app_admin=ctx.is_app_admin,
+                is_app_admin=PrincipalService.app_admin_bypass_for(ctx),
                 after=cursor,
                 limit=_DISMISS_CANDIDATE_CAP,
             )
@@ -1214,7 +1216,7 @@ class NotificationCenterService:
             notification_id=notification_id,
             recipient_id=user_id,
             organization_id=ctx.organization_id,
-            is_app_admin=ctx.is_app_admin,
+            is_app_admin=PrincipalService.app_admin_bypass_for(ctx),
         )
         if notification is None or not (await self.gate_for(ctx, notification)).visible:
             raise NotFoundError(
@@ -1359,26 +1361,40 @@ class NotificationCenterService:
             announcement.id: await self._resolve_announcement_visible(ctx, announcement)
             for announcement in announcements
         }
+        authz = AuthorizationService(self.db)
+        principal = PrincipalService.context_facts(ctx)
         artifact_visible_by_id = {
-            artifact.id: await resolve_access(
-                self.db, ctx, artifact, Perm.ARTIFACTS_VIEW, resource_type=ARTIFACT
-            )
+            artifact.id: (
+                await authz.authorize(
+                    principal,
+                    Action.ARTIFACTS_VIEW,
+                    ArtifactTarget(artifact_id=artifact.id, row=artifact),
+                )
+            ).allowed
             for artifact in await artifact_repo.get_by_ids(
                 self.db, sorted(artifact_ids), organization_id=ctx.organization_id
             )
         }
         workflow_visible_by_id = {
-            workflow.id: await resolve_access(
-                self.db, ctx, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
-            )
+            workflow.id: (
+                await authz.authorize(
+                    principal,
+                    Action.WORKFLOWS_VIEW,
+                    WorkflowTarget(workflow_id=workflow.id, row=workflow),
+                )
+            ).allowed
             for workflow in await workflow_repo.get_by_ids(
                 self.db, sorted(workflow_ids), organization_id=ctx.organization_id
             )
         }
         project_visible_by_id = {
-            project.id: await resolve_access(
-                self.db, ctx, project, Perm.PROJECTS_VIEW, resource_type=PROJECT
-            )
+            project.id: (
+                await authz.authorize(
+                    principal,
+                    Action.PROJECTS_VIEW,
+                    ProjectTarget(project_id=project.id, row=project),
+                )
+            ).allowed
             for project in await project_repo.get_many(
                 self.db, sorted(project_ids), organization_id=ctx.organization_id
             )

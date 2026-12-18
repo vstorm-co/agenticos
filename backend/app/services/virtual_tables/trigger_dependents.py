@@ -10,10 +10,10 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext
 from app.repositories import virtual_table_trigger as trigger_repo
 from app.repositories import workflow as workflow_repo
-from app.services.access import WORKFLOW, resolve_access
+from app.services.authz import Action, AuthorizationService, PrincipalService, WorkflowTarget
 from app.services.virtual_tables.dependencies import Dependent, register_dependency_checker
 
 
@@ -46,10 +46,15 @@ async def table_trigger_dependents(
                 db, trigger.workflow_id, organization_id=organization_id
             )
             name = None
-            if workflow is not None and await resolve_access(
-                db, caller, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
-            ):
-                name = workflow.name
+            if workflow is not None:
+                principal = PrincipalService.context_facts(caller)
+                decision = await AuthorizationService(db).authorize(
+                    principal,
+                    Action.WORKFLOWS_VIEW,
+                    WorkflowTarget(workflow_id=workflow.id, row=workflow),
+                )
+                if decision.allowed:
+                    name = workflow.name
             found.append(Dependent(kind="table_trigger", id=trigger.id, name=name))
     return found
 

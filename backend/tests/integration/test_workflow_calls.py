@@ -3,6 +3,7 @@
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -387,8 +388,8 @@ class TestTheLimits:
                     new=AsyncMock(return_value=None),
                 ),
                 "no_access": patch(
-                    "app.workflows.nodes.workflow_run._handler.resolve_access",
-                    new=AsyncMock(return_value=False),
+                    "app.workflows.nodes.workflow_run._handler.AuthorizationService.authorize",
+                    new=AsyncMock(return_value=SimpleNamespace(allowed=False)),
                 ),
             }
             if how == "archived":
@@ -1030,8 +1031,8 @@ async def test_a_waiting_call_rechecks_access_before_returning_the_child_answer(
     child = await _called_run(caller, step)
     assert (await drive(child)).status == "succeeded"
     with patch(
-        "app.workflows.nodes.workflow_run._handler.resolve_access",
-        new=AsyncMock(return_value=False),
+        "app.workflows.nodes.workflow_run._handler.AuthorizationService.authorize",
+        new=AsyncMock(return_value=SimpleNamespace(allowed=False)),
     ):
         ended = await drive(caller)
     assert ended.status == "failed"

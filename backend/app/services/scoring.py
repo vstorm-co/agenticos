@@ -91,15 +91,15 @@ from app.schemas.scoring import (
     SkillCheckAnswer,
 )
 from app.services import rate_limit
-from app.services.access import (
-    AGENT,
-    DATASET,
-    accessible_ids,
-    resolve_access,
-    visible_resource_ids,
-)
+from app.services.access import DATASET
 from app.services.agent_runner import AgentRunnerService
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AgentTarget,
+    AuthorizationService,
+    PrincipalService,
+)
+from app.services.authz.list_reach import Empty, SeeAll, shareable_list_reach
 from app.services.collection_access import readable_kb
 from app.services.dataset import DatasetService
 from app.services.model_outputs import model_outputs
@@ -1116,8 +1116,12 @@ class ScoringService:
         self, ctx: AuthContext, *, skip: int = 0, limit: int = 50
     ) -> ReviewQueue:
         """Scores waiting for a person, across every dataset the caller may see."""
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=DATASET, perm=Perm.DATASETS_VIEW
+        principal = PrincipalService.context_facts(ctx)
+        reach = await shareable_list_reach(
+            self.db, principal, resource_type_key=DATASET.key, perm=Perm.DATASETS_VIEW
+        )
+        shared: list[UUID] | None = (
+            None if reach is SeeAll else [] if reach is Empty else list(reach)
         )
         see_all, shared_ids = shared is None, [] if shared is None else shared
         items, total = await case_score_repo.list_pending(
@@ -1138,8 +1142,8 @@ class ScoringService:
         )
         reads = await self._reads(ctx, [score for score, _ in items])
         held = {dataset.id: dataset for dataset, _, _ in counts}
-        editable = await accessible_ids(
-            self.db, ctx, held.values(), Perm.DATASETS_EDIT, resource_type=DATASET
+        editable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.DATASETS_EDIT, held.values()
         )
         return ReviewQueue(
             items=[
@@ -1158,8 +1162,12 @@ class ScoringService:
         it. Only scores the judge graded to a verdict count, once somebody
         decided them, and only in the datasets the caller may see.
         """
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=DATASET, perm=Perm.DATASETS_VIEW
+        principal = PrincipalService.context_facts(ctx)
+        reach = await shareable_list_reach(
+            self.db, principal, resource_type_key=DATASET.key, perm=Perm.DATASETS_VIEW
+        )
+        shared: list[UUID] | None = (
+            None if reach is SeeAll else [] if reach is Empty else list(reach)
         )
         rows = await case_score_repo.decided_for_judge(
             self.db,
@@ -1266,9 +1274,13 @@ class ScoringService:
             {
                 agent.id
                 for agent in agents.values()
-                if not await resolve_access(
-                    self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT
-                )
+                if not (
+                    await AuthorizationService(self.db).authorize(
+                        PrincipalService.context_facts(ctx),
+                        Action.AGENTS_VIEW,
+                        AgentTarget(agent_id=agent.id, row=agent),
+                    )
+                ).allowed
             }
         )
         return _AnswerAccess(

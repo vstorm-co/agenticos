@@ -75,9 +75,14 @@ from app.schemas.app_task import (
 from app.schemas.artifact import ArtifactActionRunStarted
 from app.schemas.presented_file import PresentedFile, PresentedFileOrigin
 from app.services import artifact_actions
-from app.services.access import PROJECT, resolve_access
+from app.services.access import PROJECT
 from app.services.artifact_consent import as_themselves
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    AuthorizationService,
+    PrincipalService,
+    ProjectTarget,
+    action_for,
+)
 from app.services.file_storage import delete_files_best_effort, get_file_storage
 from app.services.project import ProjectService, project_path
 from app.services.workflow_execution.staged_files import StagedFile, checked_input, input_name
@@ -85,6 +90,25 @@ from app.workflows.contracts.fields import FILE_FIELD_TYPES
 from app.workflows.contracts.io import FileRef, file_refs
 
 logger = logging.getLogger(__name__)
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: AuthContext,
+    project: Project,
+    perm: Perm,
+    **_: object,
+) -> bool:
+    action = action_for(PROJECT.key, perm)
+    if action is None:
+        raise RuntimeError(f"unmapped project permission: {perm}")
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx),
+        action,
+        ProjectTarget(project_id=project.id, row=project),
+    )
+    return decision.allowed
+
 
 INPUTS_FOLDER = "inputs"
 RESULTS_FOLDER = "results"
@@ -204,9 +228,7 @@ class AppTaskService:
     ) -> bool:
         if project is None:
             return as_themselves(ctx) and task.created_by_user_id == ctx.user_id
-        return as_themselves(ctx) and await resolve_access(
-            self.db, ctx, project, perm, resource_type=PROJECT
-        )
+        return as_themselves(ctx) and await _authorized(self.db, ctx, project, perm)
 
     async def _may_delete(self, ctx: AuthContext, task: AppTask, project: Project | None) -> bool:
         return as_themselves(ctx) and (

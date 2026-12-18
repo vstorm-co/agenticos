@@ -88,13 +88,14 @@ from app.schemas.agent_environment import EnvironmentCreate, EnvironmentUpdate
 from app.schemas.api_key import ApiKeyCreate
 from app.schemas.knowledge_base import KnowledgeBaseCreate, KnowledgeBaseUpdate
 from app.schemas.mcp_connection import OrgMcpConnectionCreate, OrgMcpConnectionUpdate
-from app.services.access import AGENT, COLLECTION, SKILL, resolve_access
+from app.services.access import AGENT, COLLECTION, SKILL
 from app.services.agent_chat import ChatAgentRunner
 from app.services.agent_environment import AgentEnvironmentService
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService, month_start
 from app.services.api_key import ApiKeyService
 from app.services.approvals import ApprovalService
+from app.services.authz import Action, AuthorizationService, KnowledgeBaseTarget, PrincipalService
 from app.services.channel_link import ChannelLinkService
 from app.services.channels.mentions import ChannelAgentRouter, UnaddressedMessage
 from app.services.ingestion_config import (
@@ -773,21 +774,27 @@ class TestTenantIsolation:
     async def test_a_collection_in_another_tenant_is_unreachable(
         self, db, estate: TwoTenants
     ) -> None:
-        """Checked through `resolve_access`: every collection read goes through it."""
-        assert await resolve_access(
-            db,
-            estate.home.ctx,
-            estate.home_collection,
-            Perm.COLLECTIONS_VIEW,
-            resource_type=COLLECTION,
-        )
-        assert not await resolve_access(
-            db,
-            estate.home.ctx,
-            estate.other_collection,
-            Perm.COLLECTIONS_VIEW,
-            resource_type=COLLECTION,
-        )
+        """Checked through AuthorizationService: every collection read goes through it."""
+        principal = PrincipalService.context_facts(estate.home.ctx)
+        authz = AuthorizationService(db)
+        assert (
+            await authz.authorize(
+                principal,
+                Action.COLLECTIONS_VIEW,
+                KnowledgeBaseTarget(
+                    knowledge_base_id=estate.home_collection.id, row=estate.home_collection
+                ),
+            )
+        ).allowed
+        assert not (
+            await authz.authorize(
+                principal,
+                Action.COLLECTIONS_VIEW,
+                KnowledgeBaseTarget(
+                    knowledge_base_id=estate.other_collection.id, row=estate.other_collection
+                ),
+            )
+        ).allowed
 
     async def test_run_history_stops_at_the_boundary(self, db, estate: TwoTenants) -> None:
         items, total = await agent_run_repo.list_runs(

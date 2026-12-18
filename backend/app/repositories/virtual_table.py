@@ -31,6 +31,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     Numeric,
+    Select,
     Text,
     and_,
     any_,
@@ -201,6 +202,54 @@ async def get_live_table_by_name(
         )
     )
     return result.scalar_one_or_none()
+
+
+def listing_select(
+    *,
+    organization_id: UUID,
+    excluded_ids: list[UUID] | None = None,
+    include_archived: bool = False,
+    search: str | None = None,
+    sort: Literal["name", "updated_at"] = "name",
+) -> Select[VirtualTable]:
+    """Product-only `Select` for table listing (no shareable VIEW reach).
+
+    Pair with `AuthorizationService.filter_query` (and optional managed-audience
+    widening in the service).
+    """
+    where = [VirtualTable.organization_id == organization_id]
+    if excluded_ids:
+        where.append(VirtualTable.id.not_in(excluded_ids))
+    if not include_archived:
+        where.append(VirtualTable.archived_at.is_(None))
+    if search:
+        where.append(
+            or_(
+                contains_ci(VirtualTable.name, search),
+                contains_ci(VirtualTable.description, search),
+            )
+        )
+    if sort == "updated_at":
+        order_by = (
+            func.coalesce(VirtualTable.updated_at, VirtualTable.created_at).desc(),
+            VirtualTable.id.asc(),
+        )
+    else:
+        order_by = (VirtualTable.name.asc(), VirtualTable.id.asc())
+    return select(VirtualTable).where(*where).order_by(*order_by)
+
+
+async def page_listing(
+    db: AsyncSession,
+    query: Select[VirtualTable],
+    *,
+    skip: int,
+    limit: int,
+) -> tuple[list[VirtualTable], int]:
+    """Page and count an already-scoped table listing `Select`."""
+    total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    result = await db.execute(query.offset(skip).limit(limit))
+    return list(result.scalars().all()), total
 
 
 async def list_tables_visible(

@@ -90,7 +90,6 @@ from app.schemas.dataset_helpers import DatasetHelper
 from app.schemas.skill import SkillCreate, skill_name_refusal
 from app.schemas.skill_improvement import MERGE_ASK, MergeTexts, SkillEdits, SkillProblems
 from app.services import authoring_hunks
-from app.services.access import AGENT, CONTEXT, SKILL, resolve_access
 from app.services.authoring_config import ConfigurationService
 from app.services.authoring_evidence import (
     EvidencePack,
@@ -98,7 +97,14 @@ from app.services.authoring_evidence import (
     PackedRun,
     render_runs,
 )
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AgentTarget,
+    AuthorizationService,
+    ContextTarget,
+    PrincipalService,
+    SkillTarget,
+)
 from app.services.improvement_pipeline import EarlierAttempt, ImprovementPipelineService
 from app.services.skills import SKILL_BODY_CHARS, SkillService
 from app.services.step_failure import failure_code
@@ -717,8 +723,15 @@ class AuthoringRun:
             if agent_id is None
             else await agent_repo.get(self.db, agent_id, organization_id=org)
         )
-        if agent is not None and not await resolve_access(
-            self.db, self.ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
+        if (
+            agent is not None
+            and not (
+                await AuthorizationService(self.db).authorize(
+                    PrincipalService.context_facts(self.ctx),
+                    Action.AGENTS_EDIT,
+                    AgentTarget(agent_id=agent.id, row=agent),
+                )
+            ).allowed
         ):
             raise Stopped("no_edit_agent", "Whoever started this may no longer edit the agent.")
         return agent
@@ -875,9 +888,13 @@ class AuthoringRun:
         )
         if skill is None:
             raise Stopped("skill_gone", "The skill is gone.")
-        if not await resolve_access(
-            self.db, self.ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL
-        ):
+        if not (
+            await AuthorizationService(self.db).authorize(
+                PrincipalService.context_facts(self.ctx),
+                Action.SKILLS_EDIT,
+                SkillTarget(skill_id=skill.id, row=skill),
+            )
+        ).allowed:
             raise Stopped("no_edit_skill", "Whoever started this may no longer edit the skill.")
         pack = await self.evidence.for_skill(
             self.ctx, skill.id, window_days=self.request.window_days
@@ -995,9 +1012,13 @@ class AuthoringRun:
         line = await sessions.line_for_session(self.ctx, session)
         base = await sessions.base_of(session)
         skill = line.skill
-        if not await resolve_access(
-            self.db, self.ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL
-        ):
+        if not (
+            await AuthorizationService(self.db).authorize(
+                PrincipalService.context_facts(self.ctx),
+                Action.SKILLS_EDIT,
+                SkillTarget(skill_id=skill.id, row=skill),
+            )
+        ).allowed:
             raise Stopped("no_edit_skill", "Whoever started this may no longer edit the skill.")
         if session.purpose != SkillImprovementPurpose.IMPROVE.value:
             await self._merge_conflicts(session)
@@ -1153,9 +1174,13 @@ class AuthoringRun:
         )
         if file is None:
             raise Stopped("context_gone", "The context file is gone.")
-        if not await resolve_access(
-            self.db, self.ctx, file, Perm.CONTEXT_EDIT, resource_type=CONTEXT
-        ):
+        if not (
+            await AuthorizationService(self.db).authorize(
+                PrincipalService.context_facts(self.ctx),
+                Action.CONTEXT_EDIT,
+                ContextTarget(context_id=file.id, row=file),
+            )
+        ).allowed:
             raise Stopped(
                 "no_edit_context", "Whoever started this may no longer edit the context file."
             )

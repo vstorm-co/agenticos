@@ -5,10 +5,10 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext
 from app.repositories import agent_repo, member_repo
 from app.schemas.virtual_table import CellValue, ColumnDef
-from app.services.access import AGENT, accessible_ids
+from app.services.authz import Action, AuthorizationService, PrincipalService
 
 PRINCIPAL_TYPES = frozenset({"user", "multi_user", "agent", "multi_agent"})
 
@@ -53,7 +53,11 @@ async def principal_problems(
         else {}
     )
     valid_agents = (
-        await accessible_ids(db, ctx, rows.values(), Perm.AGENTS_VIEW, resource_type=AGENT)
+        await AuthorizationService(db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_VIEW,
+            list(rows.values()),
+        )
         if rows
         else set()
     )

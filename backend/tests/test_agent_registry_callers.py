@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import Agent, AgentStatus
 from app.schemas.agent import AgentPublish
 from app.services import agent_registry
@@ -75,7 +75,10 @@ class _World:
             "get_versions_by_ids",
             AsyncMock(side_effect=self._versions),
         )
-        monkeypatch.setattr(agent_registry, "accessible_ids", AsyncMock(side_effect=self._access))
+        monkeypatch.setattr(
+            "app.services.authz.engine.AuthorizationService.accessible_ids",
+            AsyncMock(side_effect=self._access),
+        )
         monkeypatch.setattr(
             agent_registry.workflow_repo, "get_by_ids", AsyncMock(side_effect=self._workflows)
         )
@@ -124,14 +127,16 @@ class _World:
         known = {self.old.id: self.old, self.new.id: self.new}
         return {version_id: known[version_id] for version_id in version_ids if version_id in known}
 
-    async def _access(self, _db: Any, _ctx: Any, rows: Any, perm: Perm, *, resource_type: Any):
+    async def _access(self, _principal: Any, action: Any, rows: Any):
+        from app.services.authz import Action
+
         ids = {row.id for row in rows}
         allowed = {
-            Perm.AGENTS_VIEW: None,
-            Perm.AGENTS_CONFIGURATION: self.visible,
-            Perm.WORKFLOWS_VIEW: self.visible_workflows,
-            Perm.AGENTS_PUBLISH: self.publishable,
-        }[perm]
+            Action.AGENTS_VIEW: None,
+            Action.AGENTS_CONFIGURATION: self.visible,
+            Action.WORKFLOWS_VIEW: self.visible_workflows,
+            Action.AGENTS_PUBLISH: self.publishable,
+        }[action]
         return ids if allowed is None else ids & allowed
 
     async def _workflows(

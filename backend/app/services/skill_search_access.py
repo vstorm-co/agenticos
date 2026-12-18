@@ -19,8 +19,13 @@ from app.db.models.skill import Skill
 from app.db.models.skill_check import SearchSource
 from app.db.models.skill_improvement import SkillSearchProgress
 from app.repositories import agent_repo, dataset_repo
-from app.services.access import AGENT, SKILL, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AgentTarget,
+    AuthorizationService,
+    PrincipalService,
+    SkillTarget,
+)
 from app.services.dataset import DatasetService
 
 
@@ -45,9 +50,14 @@ async def runs_search_source(db: AsyncSession, ctx: AuthContext, source: SearchS
     """Whether the caller may run the agent and the dataset a search answers from; edit
     access to the skill and `runs:view` are the caller's to have checked already."""
     agent = await agent_repo.get(db, UUID(source["agent_id"]), organization_id=ctx.organization_id)
-    if agent is None or not await resolve_access(
-        db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT
-    ):
+    if agent is None:
+        return False
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx),
+        Action.AGENTS_RUN,
+        AgentTarget(agent_id=agent.id, row=agent),
+    )
+    if not decision.allowed:
         return False
     dataset = await dataset_repo.get(
         db, UUID(source["dataset_id"]), organization_id=ctx.organization_id
@@ -62,8 +72,13 @@ async def may_read_text(
     starting that search, any other always."""
     if source is None:
         return True
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx),
+        Action.SKILLS_EDIT,
+        SkillTarget(skill_id=skill.id, row=skill),
+    )
     return (
         PrincipalService.holds(ctx, Perm.RUNS_VIEW)
-        and await resolve_access(db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL)
+        and decision.allowed
         and await runs_search_source(db, ctx, source)
     )

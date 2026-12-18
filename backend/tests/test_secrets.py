@@ -357,10 +357,24 @@ class TestStoringASecret:
     @pytest.mark.anyio
     async def test_listing_is_scoped_to_the_caller(self):
         ctx = _ctx()
-        with patch(
-            "app.services.organization_secret.organization_secret_repo.list_secrets",
-            new=AsyncMock(return_value=[]),
-        ) as listed:
+        with (
+            patch(
+                "app.services.organization_secret.organization_secret_repo.listing_select",
+                new=MagicMock(return_value="query"),
+            ) as listed,
+            patch(
+                "app.services.organization_secret.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda *_a, **_k: "query"),
+            ),
+            patch(
+                "app.services.organization_secret.organization_secret_repo.fetch_listing",
+                new=AsyncMock(return_value=[]),
+            ),
+            patch(
+                "app.services.organization_secret.AuthorizationService.accessible_ids",
+                new=AsyncMock(return_value=set()),
+            ),
+        ):
             await OrganizationSecretService(_db()).list_secrets(ctx)
 
         assert listed.call_args.kwargs["organization_id"] == ctx.organization_id
@@ -389,14 +403,23 @@ class TestStoringASecret:
         secret.endpoints = endpoints
 
         identity = member_repo.MemberIdentity(email="ada@acme.test", avatar_url=None)
+        editable = set() if managed else {secret.id}
         with (
             patch(
-                "app.services.organization_secret.visible_resource_ids",
-                new=AsyncMock(return_value=None),
+                "app.services.organization_secret.organization_secret_repo.listing_select",
+                new=MagicMock(return_value="query"),
             ),
             patch(
-                "app.services.organization_secret.organization_secret_repo.list_secrets",
+                "app.services.organization_secret.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda *_a, **_k: "query"),
+            ),
+            patch(
+                "app.services.organization_secret.organization_secret_repo.fetch_listing",
                 new=AsyncMock(return_value=[secret]),
+            ),
+            patch(
+                "app.services.organization_secret.AuthorizationService.accessible_ids",
+                new=AsyncMock(return_value=editable),
             ),
             patch(
                 "app.services.organization_secret.member_repo.get_identities_for_users",
@@ -409,6 +432,10 @@ class TestStoringASecret:
             patch(
                 "app.services.organization_secret.organization_secret_repo.agents_using_for_secrets",
                 new=AsyncMock(return_value={}),
+            ),
+            patch(
+                "app.services.organization_secret.credential_repo.custom_priced_secret_ids",
+                new=AsyncMock(return_value=set()),
             ),
         ):
             rows = await OrganizationSecretService(_db()).list_secrets(ctx)
@@ -1016,9 +1043,7 @@ async def test_selected_listing_key_requires_resource_visibility(visible: bool) 
             "app.services.organization_secret.organization_secret_repo.get",
             new=AsyncMock(return_value=secret),
         ) as get,
-        patch(
-            "app.services.organization_secret.resolve_access", new=AsyncMock(return_value=visible)
-        ),
+        patch("app.services.organization_secret._authorized", new=AsyncMock(return_value=visible)),
         patch("app.services.organization_secret.unseal_kind", wraps=unseal_kind) as unseal,
     ):
         if visible:
@@ -1044,7 +1069,7 @@ async def test_selected_listing_key_refuses_wrong_provider_or_kind(purpose: str,
             "app.services.organization_secret.organization_secret_repo.get",
             new=AsyncMock(return_value=secret),
         ),
-        patch("app.services.organization_secret.resolve_access", new=AsyncMock(return_value=True)),
+        patch("app.services.organization_secret._authorized", new=AsyncMock(return_value=True)),
         patch("app.services.organization_secret.unseal_kind") as unseal,
         pytest.raises(BadRequestError),
     ):
@@ -1060,7 +1085,7 @@ async def test_selected_listing_key_refuses_a_missing_or_foreign_tenant_key() ->
             "app.services.organization_secret.organization_secret_repo.get",
             new=AsyncMock(return_value=None),
         ) as get,
-        patch("app.services.organization_secret.resolve_access", new=AsyncMock()) as access,
+        patch("app.services.organization_secret._authorized", new=AsyncMock()) as access,
         patch("app.services.organization_secret.unseal_kind") as unseal,
         pytest.raises(BadRequestError),
     ):
@@ -1143,9 +1168,7 @@ class TestTheKeyPairThatListsBedrock:
                 "app.services.organization_secret.organization_secret_repo.get",
                 new=AsyncMock(return_value=row),
             ) as get,
-            patch(
-                "app.services.organization_secret.resolve_access", new=AsyncMock(return_value=True)
-            ),
+            patch("app.services.organization_secret._authorized", new=AsyncMock(return_value=True)),
             patch(
                 "app.services.bedrock_models.list_bedrock_models",
                 new=AsyncMock(return_value=listed),
@@ -1176,7 +1199,7 @@ class TestTheKeyPairThatListsBedrock:
                 new=AsyncMock(return_value=row),
             ),
             patch(
-                "app.services.organization_secret.resolve_access", new=AsyncMock(return_value=False)
+                "app.services.organization_secret._authorized", new=AsyncMock(return_value=False)
             ),
             patch("app.services.organization_secret.unseal_kind", wraps=unseal_kind) as unseal,
             pytest.raises(BadRequestError, match="not in this organization's vault"),
@@ -1204,9 +1227,7 @@ class TestTheKeyPairThatListsBedrock:
                 "app.services.organization_secret.organization_secret_repo.get",
                 new=AsyncMock(return_value=row),
             ),
-            patch(
-                "app.services.organization_secret.resolve_access", new=AsyncMock(return_value=True)
-            ),
+            patch("app.services.organization_secret._authorized", new=AsyncMock(return_value=True)),
             pytest.raises(BadRequestError, match="Choose AWS credentials"),
         ):
             await OrganizationSecretService(_db()).bedrock_models(ctx, row.id)
@@ -1225,7 +1246,7 @@ async def test_bedrock_listing_refuses_other_aws_purposes_before_unseal(
             "app.services.organization_secret.organization_secret_repo.get",
             new=AsyncMock(return_value=row),
         ),
-        patch("app.services.organization_secret.resolve_access", new=AsyncMock(return_value=True)),
+        patch("app.services.organization_secret._authorized", new=AsyncMock(return_value=True)),
         patch("app.services.organization_secret.unseal_kind", wraps=unseal_kind) as unseal,
         patch(
             "app.services.bedrock_models.list_bedrock_models", new=AsyncMock(return_value=[])

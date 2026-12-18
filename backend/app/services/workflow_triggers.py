@@ -11,13 +11,13 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext
 from app.db.models.workflow import Workflow, WorkflowVersion
 from app.repositories import virtual_table_trigger as table_trigger_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_exposure as workflow_exposure_repo
 from app.schemas.workflow_exposure import WorkflowExposureRead, WorkflowExposureUpdate
-from app.services.access import WORKFLOW, resolve_access
+from app.services.authz import Action, AuthorizationService, PrincipalService, WorkflowTarget
 from app.services.virtual_tables.triggers import TableTriggerService
 from app.services.workflow_authority import require_human_publisher
 from app.services.workflow_exposure import WorkflowExposureService
@@ -82,13 +82,18 @@ class WorkflowTriggerSync:
         unattended = any(node.definition_id in UNATTENDED for node in nodes)
         if unattended:
             require_human_publisher(ctx)
-        if unattended and not await resolve_access(
-            self.db, ctx, workflow, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW
-        ):
-            raise AuthorizationError(
-                message="Publishing unattended triggers requires permission to run this workflow",
-                details={"workflow_id": str(workflow.id)},
+        if unattended:
+            principal = PrincipalService.context_facts(ctx)
+            decision = await AuthorizationService(self.db).authorize(
+                principal,
+                Action.WORKFLOWS_RUN,
+                WorkflowTarget(workflow_id=workflow.id, row=workflow),
             )
+            if not decision.allowed:
+                raise AuthorizationError(
+                    message="Publishing unattended triggers requires permission to run this workflow",
+                    details={"workflow_id": str(workflow.id)},
+                )
         registered: list[WorkflowExposureRead] = []
         secrets: dict[str, str] = {}
         for node in nodes:

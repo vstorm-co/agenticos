@@ -454,13 +454,16 @@ class TestWhoIsChecked:
         lab = await _lab(db)
         FakeEvals().install(monkeypatch)
         hidden = await _run_against(db, lab, lab.c)
-        real = skill_check_module.accessible_ids
+        from app.services.authz import Action
+        from app.services.authz.engine import AuthorizationService
 
-        async def accessible(db, ctx, rows, wanted, **kwargs):
-            found = await real(db, ctx, rows, wanted, **kwargs)
-            return found - {hidden.id} if wanted is Perm.DATASETS_VIEW else found
+        real = AuthorizationService.accessible_ids
 
-        monkeypatch.setattr(skill_check_module, "accessible_ids", accessible)
+        async def accessible(self, principal, action, rows):
+            found = await real(self, principal, action, rows)
+            return found - {hidden.id} if action is Action.DATASETS_VIEW else found
+
+        monkeypatch.setattr(AuthorizationService, "accessible_ids", accessible)
 
         estimate = await SkillCheckService(db).estimate(
             lab.ctx, lab.skill.id, _start(mode="thorough")

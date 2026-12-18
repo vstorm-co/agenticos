@@ -134,6 +134,6 @@ async def test_project_metadata_admission_requires_current_project_use_permissio
     ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
     service = project.ProjectService(AsyncMock())
     service.get = AsyncMock(return_value=MagicMock())
-    monkeypatch.setattr(project, "resolve_access", AsyncMock(return_value=False))
+    monkeypatch.setattr(project, "_authorized", AsyncMock(return_value=False))
     with pytest.raises(AuthorizationError, match="no longer work"):
         await service.source_for_routine(ctx, uuid4())

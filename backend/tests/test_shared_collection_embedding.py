@@ -100,7 +100,7 @@ async def test_bedrock_creation_requires_aws_credentials(service, monkeypatch, k
         "app.repositories.organization_secret_repo.get",
         AsyncMock(return_value=MagicMock(purpose="bedrock", kind=kind.value)),
     )
-    monkeypatch.setattr("app.services.knowledge_base.resolve_access", AsyncMock(return_value=True))
+    monkeypatch.setattr("app.services.knowledge_base._authorized", AsyncMock(return_value=True))
     data = KnowledgeBaseCreate(
         name="Handbook",
         embedding_provider="bedrock",
@@ -320,7 +320,7 @@ def _embedding_key_access(
         "app.services.knowledge_base.organization_secret_repo.get", AsyncMock(return_value=secret)
     )
     access = AsyncMock(return_value=visible)
-    monkeypatch.setattr("app.services.knowledge_base.resolve_access", access)
+    monkeypatch.setattr("app.services.knowledge_base._authorized", access)
     return access
 
 

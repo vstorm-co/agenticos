@@ -60,15 +60,16 @@ from app.schemas.event_source import (
     event_source_webhook_url,
 )
 from app.services import trigger_events
-from app.services.access import (
-    AGENT,
-    EVENT_SOURCE,
-    WORKFLOW,
-    accessible_ids,
-    resolve_access,
-    visible_resource_ids,
+from app.services.access import EVENT_SOURCE
+from app.services.authz import (
+    Action,
+    AgentTarget,
+    AuthorizationService,
+    EventSourceTarget,
+    PrincipalService,
+    WorkflowTarget,
+    action_for,
 )
-from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.event_source_auth import standard_key, verify_source
 from app.services.organization_secret import OrganizationSecretService
@@ -212,9 +213,16 @@ class EventSourceService:
         lock: bool = False,
     ) -> EventSource:
         source = await repo.get(self.db, source_id, organization_id=ctx.organization_id, lock=lock)
-        if source is None or not await resolve_access(
-            self.db, ctx, source, perm, resource_type=EVENT_SOURCE
-        ):
+        if source is None:
+            raise NotFoundError(message="Event source not found")
+        action = action_for("event_source", perm)
+        assert action is not None
+        decision = await AuthorizationService(self.db).authorize(
+            PrincipalService.context_facts(ctx),
+            action,
+            EventSourceTarget(event_source_id=source.id, row=source),
+        )
+        if not decision.allowed:
             raise NotFoundError(message="Event source not found")
         return source
 
@@ -225,14 +233,24 @@ class EventSourceService:
         return await self.get(ctx, source_id, perm=Perm.EVENT_SOURCES_USE, lock=lock)
 
     async def read(self, ctx: AuthContext, source: EventSource) -> EventSourceRead:
+        principal = PrincipalService.context_facts(ctx)
+        authz = AuthorizationService(self.db)
         return self._read(
             source,
-            can_use=await resolve_access(
-                self.db, ctx, source, Perm.EVENT_SOURCES_USE, resource_type=EVENT_SOURCE
-            ),
-            can_edit=await resolve_access(
-                self.db, ctx, source, Perm.EVENT_SOURCES_EDIT, resource_type=EVENT_SOURCE
-            ),
+            can_use=(
+                await authz.authorize(
+                    principal,
+                    Action.EVENT_SOURCES_USE,
+                    EventSourceTarget(event_source_id=source.id, row=source),
+                )
+            ).allowed,
+            can_edit=(
+                await authz.authorize(
+                    principal,
+                    Action.EVENT_SOURCES_EDIT,
+                    EventSourceTarget(event_source_id=source.id, row=source),
+                )
+            ).allowed,
         )
 
     def _read(self, source: EventSource, *, can_use: bool, can_edit: bool) -> EventSourceRead:
@@ -253,24 +271,13 @@ class EventSourceService:
     async def list(self, ctx: AuthContext, *, skip: int = 0, limit: int = 50) -> EventSourceList:
         if ctx.user_id is None:
             return EventSourceList(items=[], total=0)
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=EVENT_SOURCE, perm=Perm.EVENT_SOURCES_VIEW
-        )
-        sources, total = await repo.list_sources(
-            self.db,
-            organization_id=ctx.organization_id,
-            user_id=ctx.user_id,
-            scope=PrincipalService.scope_for(ctx, Perm.EVENT_SOURCES_VIEW),
-            shared_ids=shared,
-            skip=skip,
-            limit=limit,
-        )
-        usable = await accessible_ids(
-            self.db, ctx, sources, Perm.EVENT_SOURCES_USE, resource_type=EVENT_SOURCE
-        )
-        editable = await accessible_ids(
-            self.db, ctx, sources, Perm.EVENT_SOURCES_EDIT, resource_type=EVENT_SOURCE
-        )
+        principal = PrincipalService.context_facts(ctx)
+        authz = AuthorizationService(self.db)
+        q = repo.listing_select(organization_id=ctx.organization_id)
+        q = await authz.filter_query(principal, Action.EVENT_SOURCES_VIEW, q)
+        sources, total = await repo.page_listing(self.db, q, skip=skip, limit=limit)
+        usable = await authz.accessible_ids(principal, Action.EVENT_SOURCES_USE, sources)
+        editable = await authz.accessible_ids(principal, Action.EVENT_SOURCES_EDIT, sources)
         return EventSourceList(
             items=[
                 self._read(source, can_use=source.id in usable, can_edit=source.id in editable)
@@ -432,8 +439,15 @@ class EventSourceService:
                     target_agent = await agent_repo.get(
                         self.db, trigger.agent_id, organization_id=ctx.organization_id
                     )
-                    visible = target_agent is not None and await resolve_access(
-                        self.db, ctx, target_agent, Perm.AGENTS_VIEW, resource_type=AGENT
+                    visible = (
+                        target_agent is not None
+                        and (
+                            await AuthorizationService(self.db).authorize(
+                                PrincipalService.context_facts(ctx),
+                                Action.AGENTS_VIEW,
+                                AgentTarget(agent_id=target_agent.id, row=target_agent),
+                            )
+                        ).allowed
                     )
                     items.append(
                         SourceUsage(
@@ -451,9 +465,13 @@ class EventSourceService:
                         self.db, exposure.workflow_id, organization_id=ctx.organization_id
                     )
                     if workflow:
-                        visible = await resolve_access(
-                            self.db, ctx, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
-                        )
+                        visible = (
+                            await AuthorizationService(self.db).authorize(
+                                PrincipalService.context_facts(ctx),
+                                Action.WORKFLOWS_VIEW,
+                                WorkflowTarget(workflow_id=workflow.id, row=workflow),
+                            )
+                        ).allowed
                         items.append(
                             SourceUsage(
                                 id=sub.id,
@@ -526,10 +544,16 @@ class EventSourceService:
         if trigger is None or trigger.organization_id != ctx.organization_id:
             raise NotFoundError(message="Routine not found")
         agent = await agent_repo.get(self.db, trigger.agent_id, organization_id=ctx.organization_id)
+        authz = AuthorizationService(self.db)
+        principal = PrincipalService.context_facts(ctx)
         if agent is None or not all(
             [
-                await resolve_access(self.db, ctx, agent, perm, resource_type=AGENT)
-                for perm in (Perm.AGENTS_EDIT, Perm.AGENTS_RUN)
+                (
+                    await authz.authorize(
+                        principal, action, AgentTarget(agent_id=agent.id, row=agent)
+                    )
+                ).allowed
+                for action in (Action.AGENTS_EDIT, Action.AGENTS_RUN)
             ]
         ):
             raise AuthorizationError(
@@ -555,10 +579,18 @@ class EventSourceService:
         workflow = await workflow_repo.get(
             self.db, exposure.workflow_id, organization_id=ctx.organization_id
         )
+        authz = AuthorizationService(self.db)
+        principal = PrincipalService.context_facts(ctx)
         if workflow is None or not all(
             [
-                await resolve_access(self.db, ctx, workflow, perm, resource_type=WORKFLOW)
-                for perm in (Perm.WORKFLOWS_EDIT, Perm.WORKFLOWS_RUN)
+                (
+                    await authz.authorize(
+                        principal,
+                        action,
+                        WorkflowTarget(workflow_id=workflow.id, row=workflow),
+                    )
+                ).allowed
+                for action in (Action.WORKFLOWS_EDIT, Action.WORKFLOWS_RUN)
             ]
         ):
             raise AuthorizationError(

@@ -38,7 +38,7 @@ from app.services import rate_limit
 from app.services.artifact import ArtifactService
 from app.services.artifact_bindings import Reason, Unavailable, page_data
 from app.services.artifact_consent import Served
-from app.services.authz import PrincipalService
+from app.services.authz import PrincipalService, SeeAll
 from app.services.virtual_tables.exceptions import DeadlineReached, InvalidQueryError
 
 pytestmark = pytest.mark.anyio
@@ -349,7 +349,7 @@ class TestGet:
         ctx = _ctx(OrgRoleName.VIEWER)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=_artifact(ctx))),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=False)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=False)),
             pytest.raises(NotFoundError),
         ):
             await _service().get(ctx, uuid.uuid4())
@@ -359,7 +359,7 @@ class TestGet:
         artifact = _artifact(ctx)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)) as access,
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)) as access,
             patch(f"{PATH}.artifact_repo.update", new=AsyncMock(return_value=artifact)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=None)),
         ):
@@ -374,7 +374,7 @@ class TestRead:
         version = _version(artifact, number=3)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
         ):
             read = await _service().read(ctx, artifact.id)
@@ -401,7 +401,7 @@ class TestRead:
         version.query_fingerprint = "f" * 64
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
             patch(f"{PATH}.artifact_repo.latest_served", new=AsyncMock(return_value=None)),
             patch(f"{PATH}.member_repo.get_active", new=AsyncMock(return_value=MagicMock())),
@@ -429,7 +429,7 @@ class TestRead:
         artifact = _artifact(ctx)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=None)),
         ):
             read = await _service().read(ctx, artifact.id)
@@ -442,7 +442,7 @@ class TestRead:
         artifact = _artifact(ctx)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(side_effect=[True, False])) as access,
+            patch(f"{PATH}._authorized", new=AsyncMock(side_effect=[True, False])) as access,
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=None)),
         ):
             read = await _service().read(ctx, artifact.id)
@@ -454,7 +454,7 @@ class TestRead:
         artifact = _artifact(ctx)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.update", new=AsyncMock()) as update,
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=None)),
         ):
@@ -467,15 +467,20 @@ class TestListing:
     async def test_a_role_that_reaches_everything_skips_the_grant_filter(self) -> None:
         ctx = _ctx()
         with (
-            patch(f"{PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
             patch(
-                f"{PATH}.artifact_repo.list_visible", new=AsyncMock(return_value=([], 0))
-            ) as listing,
-            patch(f"{PATH}.artifact_repo.latest_versions", new=AsyncMock(return_value={})),
+                f"{PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ) as filtered,
+            patch(f"{PATH}.artifact_repo.listing_select", new=MagicMock(return_value=MagicMock())),
+            patch(f"{PATH}.artifact_repo.page_listing", new=AsyncMock(return_value=([], 0))),
+            patch(f"{PATH}.served_many", new=AsyncMock(return_value={})),
+            patch(f"{PATH}.groups_sharing", new=AsyncMock(return_value={})),
+            patch(f"{PATH}.artifact_repo.environment_names", new=AsyncMock(return_value={})),
         ):
             result = await _service().list_readable(ctx)
         assert result.total == 0
-        assert listing.await_args.kwargs["see_all"] is True
+        filtered.assert_awaited_once()
 
     async def test_a_project_s_apps_are_asked_for_only_once_the_project_is_seen(self) -> None:
         """A project the caller cannot see answers 404, as opening it does, rather
@@ -485,16 +490,22 @@ class TestListing:
         seen = AsyncMock()
         with (
             patch(f"{PATH}.ProjectService") as projects,
-            patch(f"{PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
             patch(
-                f"{PATH}.artifact_repo.list_visible", new=AsyncMock(return_value=([], 0))
-            ) as listing,
-            patch(f"{PATH}.artifact_repo.latest_versions", new=AsyncMock(return_value={})),
+                f"{PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ),
+            patch(
+                f"{PATH}.artifact_repo.listing_select", new=MagicMock(return_value=MagicMock())
+            ) as select,
+            patch(f"{PATH}.artifact_repo.page_listing", new=AsyncMock(return_value=([], 0))),
+            patch(f"{PATH}.served_many", new=AsyncMock(return_value={})),
+            patch(f"{PATH}.groups_sharing", new=AsyncMock(return_value={})),
+            patch(f"{PATH}.artifact_repo.environment_names", new=AsyncMock(return_value={})),
         ):
             projects.return_value.get = seen
             await _service().list_readable(ctx, project_id=project_id)
         seen.assert_awaited_once_with(ctx, project_id)
-        assert listing.await_args.kwargs["project_id"] == project_id
+        assert select.call_args.kwargs["project_id"] == project_id
 
     async def test_shared_with_me_asks_for_grants_even_when_the_role_reaches_everything(
         self,
@@ -502,21 +513,29 @@ class TestListing:
         ctx = _ctx()
         artifact = _artifact(ctx)
         with (
-            patch(f"{PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
             patch(
                 f"{PATH}.resource_grant_repo.list_shared_ids",
                 new=AsyncMock(return_value=[artifact.id]),
             ),
             patch(
-                f"{PATH}.artifact_repo.list_visible", new=AsyncMock(return_value=([artifact], 1))
-            ) as listing,
+                f"{PATH}.artifact_repo.listing_select", new=MagicMock(return_value=MagicMock())
+            ) as select,
             patch(
-                f"{PATH}.artifact_repo.latest_versions",
+                f"{PATH}.artifact_repo.page_listing", new=AsyncMock(return_value=([artifact], 1))
+            ),
+            patch(
+                f"{PATH}.served_many",
                 new=AsyncMock(return_value={artifact.id: _version(artifact)}),
             ),
+            patch(
+                f"{PATH}.groups_sharing",
+                new=AsyncMock(return_value={artifact.id: []}),
+            ),
+            patch(f"{PATH}.artifact_repo.environment_names", new=AsyncMock(return_value={})),
         ):
             result = await _service().list_readable(ctx, shared_with_me=True)
-        assert listing.await_args.kwargs["shared_ids"] == [artifact.id]
+        assert select.call_args.kwargs["shared_ids"] == [artifact.id]
         assert result.items[0].current_version is not None
 
     async def test_versions_are_listed_newest_first(self) -> None:
@@ -525,7 +544,7 @@ class TestListing:
         kept = [_version(artifact, number=2), _version(artifact, number=1)]
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=kept[0])),
             patch(f"{PATH}.artifact_repo.list_versions", new=AsyncMock(return_value=kept)),
         ):
@@ -545,7 +564,7 @@ class TestPublicLink:
 
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.update", new=_update),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=None)),
             patch(f"{PATH}.artifact_repo.latest_served", new=AsyncMock(return_value=None)),
@@ -590,7 +609,7 @@ class TestDelete:
         artifact = _artifact(ctx)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.resource_grant_repo.delete_for_resource", new=AsyncMock()) as grants,
             patch(f"{PATH}.artifact_repo.lock_for_delete", new=AsyncMock()),
             patch(f"{PATH}.artifact_repo.delete_artifact", new=AsyncMock()) as delete,
@@ -618,7 +637,7 @@ class TestDelete:
         failure = DBAPIError("lock", {}, RuntimeError("broken connection"))
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.lock_for_delete", new=AsyncMock(side_effect=failure)),
             patch(f"{PATH}.artifact_repo.delete_artifact", new=AsyncMock()) as delete,
             patch(f"{PATH}.spawn_after_commit") as cleanup,
@@ -637,7 +656,7 @@ class TestView:
         version = _version(artifact, number=4)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
         ):
             view = await _service().view(ctx, artifact.id)
@@ -651,7 +670,7 @@ class TestView:
         with (
             patch.object(artifacts.settings, "ARTIFACT_ORIGIN", "https://content.example.net/"),
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(
                 f"{PATH}.artifact_repo.latest_version",
                 new=AsyncMock(return_value=_version(artifact)),
@@ -665,7 +684,7 @@ class TestView:
         artifact = _artifact(ctx)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(
                 f"{PATH}.artifact_repo.latest_version",
                 new=AsyncMock(return_value=_version(artifact)),
@@ -681,7 +700,7 @@ class TestView:
         version = _version(artifact, number=4, bindings=[_binding()])
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
             patch(f"{PATH}.artifact_repo.get_version", new=AsyncMock(return_value=version)),
         ):
@@ -703,7 +722,7 @@ class TestView:
         version = _version(artifact, number=4, bindings=[_binding()])
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
             patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=ctx)),
         ):
@@ -726,7 +745,7 @@ class TestView:
         version = _version(artifact, number=4, bindings=[_binding()])
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
             patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=None)),
         ):
@@ -742,7 +761,7 @@ class TestView:
         waiting = Served(version=version, data=False, latest=False)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=ctx)),
             patch.object(ArtifactService, "_served", new=AsyncMock(return_value=waiting)),
         ):
@@ -759,7 +778,7 @@ class TestView:
         older = _version(artifact, number=3, bindings=[_binding()])
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=unbound)),
             patch(f"{PATH}.artifact_repo.get_version", new=AsyncMock(return_value=older)),
             patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=None)),
@@ -777,7 +796,7 @@ class TestView:
         latest = _version(artifact, number=4, bindings=[_binding()])
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=latest)),
             patch(f"{PATH}.artifact_repo.get_version", new=AsyncMock(return_value=older)),
         ):
@@ -792,7 +811,7 @@ class TestView:
         version = _version(artifact)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
         ):
             view = await _service().view(ctx, artifact.id)
@@ -1374,7 +1393,7 @@ class TestData:
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
             patch(f"{PATH}.artifact_repo.get_version", new=AsyncMock(return_value=version)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(
                 f"{PATH}.served",
                 new=AsyncMock(
@@ -1701,7 +1720,7 @@ class TestData:
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
             patch(f"{PATH}.artifact_repo.get_version", new=AsyncMock(return_value=version)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
-            patch(f"{PATH}.resolve_access", new=access),
+            patch(f"{PATH}._authorized", new=access),
             patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=owner)),
             patch(f"{PATH}.virtual_table_repo.statement_timeout", new=AsyncMock()),
             patch(f"{PATH}.virtual_table_repo.restore_statement_timeout", new=AsyncMock()),
@@ -1821,7 +1840,7 @@ class TestInjection:
                 if found is NotFoundError
                 else AsyncMock(return_value=artifact),
             ),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(
                 f"{PATH}.served",
                 new=AsyncMock(

@@ -14,6 +14,7 @@ import json
 from contextlib import asynccontextmanager
 from itertools import pairwise
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
@@ -175,8 +176,8 @@ def world(monkeypatch):
     monkeypatch.setattr(PrincipalService, "for_continuation", AsyncMock(return_value=ctx))
     monkeypatch.setattr(module.agent_run_repo, "get_run", AsyncMock(return_value=source_run))
     monkeypatch.setattr(module.agent_repo, "get", AsyncMock(return_value=source_agent))
-    source_access = AsyncMock(return_value=True)
-    monkeypatch.setattr(module, "resolve_access", source_access)
+    source_access = AsyncMock(return_value=SimpleNamespace(allowed=True))
+    monkeypatch.setattr("app.services.authz.engine.AuthorizationService.authorize", source_access)
     monkeypatch.setattr(
         module.conversation_repo, "get_message_by_id", AsyncMock(return_value=message)
     )

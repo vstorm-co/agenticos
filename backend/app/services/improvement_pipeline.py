@@ -148,12 +148,11 @@ from app.schemas.notification import CriterionSources
 from app.schemas.scoring import DatasetScoring
 from app.services import authoring_fields, authoring_hunks, change_feed
 from app.services import improvement_states as rules
-from app.services.access import DATASET, SKILL, accessible_ids
 from app.services.agent_registry import AgentRegistryService
 from app.services.authoring import AuthoringService, refuse_never_accepted
 from app.services.authoring_config import published_spec
 from app.services.authoring_evidence import MAX_EVIDENCE_RUNS, EvidencePack, PackedRun
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.collection_access import readable_kb, writable_kb
 from app.services.criterion_access import criterion_source_access
@@ -1123,8 +1122,8 @@ class ImprovementPipelineService:
             self.db, organization_id=ctx.organization_id, agent_id=agent_id, run_ids=run_ids
         )
         named = await skill_repo.get_many(self.db, list(used), organization_id=ctx.organization_id)
-        visible = await accessible_ids(
-            self.db, ctx, list(named.values()), Perm.SKILLS_VIEW, resource_type=SKILL
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.SKILLS_VIEW, list(named.values())
         )
         found: dict[UUID, list[EvidenceSkill]] = {}
         for skill in sorted(named.values(), key=lambda skill: skill.name):
@@ -3555,9 +3554,12 @@ class ImprovementPipelineService:
         dataset = await dataset_repo.get(
             self.db, run.dataset_id, organization_id=run.organization_id
         )
-        if dataset is None or not await accessible_ids(
-            self.db, ctx, [dataset], Perm.DATASETS_VIEW, resource_type=DATASET
-        ):
+        if dataset is None:
+            return []
+        readable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.DATASETS_VIEW, [dataset]
+        )
+        if not readable:
             return []
         version = await dataset_repo.get_version(
             self.db, run.dataset_id, run.dataset_version, organization_id=run.organization_id

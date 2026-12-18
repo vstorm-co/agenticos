@@ -226,7 +226,7 @@ class TestWhichKeyALevelMayName:
                 new=AsyncMock(return_value=row),
             ),
             patch(
-                "app.services.provider_keys.resolve_access", new=AsyncMock(return_value=access)
+                "app.services.provider_keys._authorized", new=AsyncMock(return_value=access)
             ) as checked,
         ):
             problem = await SpeechToTextSettingsService(MagicMock()).key_problem(

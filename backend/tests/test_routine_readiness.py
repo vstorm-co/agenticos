@@ -277,7 +277,7 @@ async def test_the_service_evaluates_each_visible_routine_as_its_creator(
     shared = uuid.uuid4()
     repo = MagicMock(list_visible_by_ids=AsyncMock(return_value=[first, second, other]))
     monkeypatch.setattr(agent_trigger, "agent_trigger_repo", repo)
-    monkeypatch.setattr(agent_trigger, "visible_resource_ids", AsyncMock(return_value=[shared]))
+    monkeypatch.setattr(agent_trigger, "shareable_list_reach", AsyncMock(return_value=[shared]))
     monkeypatch.setattr(agent_trigger.TriggerRead, "model_validate", lambda row: MagicMock())
 
     async def spent(reads: list[tuple[MagicMock, MagicMock]]) -> None:
@@ -328,7 +328,9 @@ async def test_a_role_that_sees_every_agent_reads_without_a_grant_list(
     service = AgentTriggerService(MagicMock())
     repo = MagicMock(list_visible_by_ids=AsyncMock(return_value=[]))
     monkeypatch.setattr(agent_trigger, "agent_trigger_repo", repo)
-    monkeypatch.setattr(agent_trigger, "visible_resource_ids", AsyncMock(return_value=None))
+    from app.services.authz.list_reach import SeeAll
+
+    monkeypatch.setattr(agent_trigger, "shareable_list_reach", AsyncMock(return_value=SeeAll))
     monkeypatch.setattr(service, "_mark_spend", AsyncMock())
     caller = AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role=OrgRoleName.OWNER)
 

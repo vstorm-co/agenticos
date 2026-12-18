@@ -636,7 +636,7 @@ class TestAProbeOfAConnection:
             AsyncMock(return_value=MagicMock()),
         )
         monkeypatch.setattr(
-            "app.services.service_connection.resolve_access", AsyncMock(return_value=False)
+            "app.services.service_connection._authorized", AsyncMock(return_value=False)
         )
 
         with patch(_EMBED, new=AsyncMock()) as embed, pytest.raises(BadRequestError) as refused:

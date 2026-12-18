@@ -87,14 +87,14 @@ from app.repositories import (
 )
 from app.schemas.resource_grant import as_visibility
 from app.schemas.secret import SecretSummary, SecretUsage
-from app.services.access import (
-    SECRET,
-    OwnedResource,
-    accessible_ids,
-    resolve_access,
-    visible_resource_ids,
+from app.services.access import SECRET, OwnedResource
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    PrincipalService,
+    SecretTarget,
+    action_for,
 )
-from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.dropbox_oauth import DropboxOAuth, PreviousAuthorization, revoke_authorization
 from app.services.notifications import NotificationService
@@ -106,6 +106,26 @@ if TYPE_CHECKING:
     from app.services.email.service import EmailService
     from app.services.integrations.app_auth import ApplicationGrant
     from app.services.model_catalog import CatalogModel
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: AuthContext,
+    secret: OrganizationSecret,
+    perm: Perm,
+    **_: object,
+) -> bool:
+    """Whether `ctx` may exercise `perm` on `secret` via the authz engine."""
+    action = action_for(SECRET.key, perm)
+    if action is None:
+        raise RuntimeError(f"unmapped secret permission: {perm}")
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx),
+        action,
+        SecretTarget(secret_id=secret.id, row=secret),
+    )
+    return decision.allowed
+
 
 # The credentials a connect flow spends: separate kinds even where the fields are
 # identical, because a kind names what a credential is for.
@@ -183,20 +203,14 @@ class OrganizationSecretService:
         grant counts and the agent usage each resolve in one grouped lookup,
         however many secrets the organization has.
         """
-        # `None` is the role already reaching every key; anything else is the
-        # extra ids a grant opened up. One call answers both, so the scope is
-        # never read twice and the two answers cannot disagree.
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=SECRET, perm=Perm.SECRETS_VIEW
+        if ctx.is_anonymous:
+            return []
+        principal = PrincipalService.context_facts(ctx)
+        q = organization_secret_repo.listing_select(
+            organization_id=ctx.organization_id, purposes=purposes
         )
-        secrets = await organization_secret_repo.list_secrets(
-            self.db,
-            organization_id=ctx.organization_id,
-            user_id=ctx.subject_id,
-            see_all=shared is None,
-            shared_ids=[] if shared is None else shared,
-            purposes=purposes,
-        )
+        q = await AuthorizationService(self.db).filter_query(principal, Action.SECRETS_VIEW, q)
+        secrets = await organization_secret_repo.fetch_listing(self.db, q)
         people = await member_repo.get_identities_for_users(
             self.db,
             organization_id=ctx.organization_id,
@@ -225,8 +239,8 @@ class OrganizationSecretService:
             organization_id=ctx.organization_id,
             secret_ids=[secret.id for secret in secrets],
         )
-        editable = await accessible_ids(
-            self.db, ctx, secrets, Perm.SECRETS_EDIT, resource_type=SECRET
+        editable = await AuthorizationService(self.db).accessible_ids(
+            principal, Action.SECRETS_EDIT, secrets
         )
         protected = (
             set()
@@ -622,9 +636,7 @@ class OrganizationSecretService:
         secret = await organization_secret_repo.get(
             self.db, secret_id, organization_id=ctx.organization_id
         )
-        if secret is None or not await resolve_access(
-            self.db, ctx, secret, Perm.SECRETS_VIEW, resource_type=SECRET
-        ):
+        if secret is None or not await _authorized(self.db, ctx, secret, Perm.SECRETS_VIEW):
             raise refused_field("secret_id", "That key is not in this organization's vault")
         if url is not None and not may_send(secret.endpoints, url):
             raise refused_field(field, NOT_STORED_FOR_ADDRESS, reason=NOT_STORED_FOR_ADDRESS_REASON)
@@ -679,9 +691,7 @@ class OrganizationSecretService:
         secret = await organization_secret_repo.get(
             self.db, secret_id, organization_id=ctx.organization_id
         )
-        if secret is None or not await resolve_access(
-            self.db, ctx, secret, Perm.SECRETS_VIEW, resource_type=SECRET
-        ):
+        if secret is None or not await _authorized(self.db, ctx, secret, Perm.SECRETS_VIEW):
             raise BadRequestError(message="That key is not in this organization's vault")
         if secret.purpose != "bedrock" or secret.kind != SecretKind.AWS_CREDENTIALS.value:
             raise BadRequestError(message="Choose AWS credentials for this provider")
@@ -716,9 +726,7 @@ class OrganizationSecretService:
             secret = await organization_secret_repo.get(
                 self.db, secret_id, organization_id=ctx.organization_id
             )
-            if secret is None or not await resolve_access(
-                self.db, ctx, secret, Perm.SECRETS_VIEW, resource_type=SECRET
-            ):
+            if secret is None or not await _authorized(self.db, ctx, secret, Perm.SECRETS_VIEW):
                 raise BadRequestError(message="That key is not in this organization's vault")
             if secret.purpose != provider or secret.kind != SecretKind.API_KEY.value:
                 raise BadRequestError(message="Choose an API key for this provider")
@@ -815,7 +823,7 @@ class OrganizationSecretService:
         )
         if row is None or row.kind != SecretKind.SMTP_ACCOUNT.value:
             return None
-        if not await resolve_access(self.db, ctx, row, Perm.SECRETS_VIEW, resource_type=SECRET):
+        if not await _authorized(self.db, ctx, row, Perm.SECRETS_VIEW):
             return None
         return row
 
@@ -1237,8 +1245,7 @@ class OrganizationSecretService:
         )
         if secret is None:
             raise NotFoundError(message="Secret not found", details={"secret_id": str(secret_id)})
-        allowed = await resolve_access(self.db, ctx, secret, perm, resource_type=SECRET)
-        if not allowed:
+        if not await _authorized(self.db, ctx, secret, perm):
             raise NotFoundError(message="Secret not found", details={"secret_id": str(secret_id)})
         return secret
 

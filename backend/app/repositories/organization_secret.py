@@ -7,7 +7,7 @@ look like an ordinary call (see tests/test_org_scope_regression.py).
 
 from uuid import UUID
 
-from sqlalchemy import bindparam, false, or_, select, text
+from sqlalchemy import Select, bindparam, false, or_, select, text
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -134,6 +134,29 @@ async def get_many(
     return {secret.id: secret for secret in result.scalars().all()}
 
 
+def listing_select(
+    *,
+    organization_id: UUID,
+    purposes: list[str] | None = None,
+) -> Select[OrganizationSecret]:
+    """Product-only `Select` for secret listing (no visibility / see-all authz).
+
+    Pair with `AuthorizationService.filter_query(principal, Action.SECRETS_VIEW, q)`.
+    """
+    where = [OrganizationSecret.organization_id == organization_id]
+    if purposes:
+        where.append(OrganizationSecret.purpose.in_(purposes))
+    return select(OrganizationSecret).where(*where).order_by(OrganizationSecret.name.asc())
+
+
+async def fetch_listing(
+    db: AsyncSession, query: Select[OrganizationSecret]
+) -> list[OrganizationSecret]:
+    """Run an already-scoped secret listing `Select`."""
+    result = await db.execute(query)
+    return list(result.scalars().all())
+
+
 async def list_secrets(
     db: AsyncSession,
     *,
@@ -154,9 +177,7 @@ async def list_secrets(
     here rather than in the caller keeps "which keys exist for X" one query
     instead of a list comprehension over the whole vault.
     """
-    query = select(OrganizationSecret).where(OrganizationSecret.organization_id == organization_id)
-    if purposes:
-        query = query.where(OrganizationSecret.purpose.in_(purposes))
+    query = listing_select(organization_id=organization_id, purposes=purposes)
     if not see_all:
         # The same predicate every shared resource here uses: mine, the
         # organization's, or one explicitly shared with me. A team-visible key
@@ -169,8 +190,7 @@ async def list_secrets(
                 OrganizationSecret.id.in_(shared_ids) if shared_ids else false(),
             )
         )
-    result = await db.execute(query.order_by(OrganizationSecret.name.asc()))
-    return list(result.scalars().all())
+    return await fetch_listing(db, query)
 
 
 async def create(

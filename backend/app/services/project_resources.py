@@ -21,9 +21,8 @@ from app.services.access import (
     TABLE,
     WORKFLOW,
     ResourceType,
-    accessible_ids,
-    resolve_access,
 )
+from app.services.authz import AuthorizationService, PrincipalService, action_and_target, action_for
 from app.services.project import ProjectService
 
 ACCESS: dict[ProjectResourceKind, ResourceType] = {
@@ -52,12 +51,16 @@ class ProjectResourceService:
     ) -> ProjectResourceList:
         await self.projects.get(ctx, project_id)
         items: list[ProjectResourceRead] = []
+        principal = PrincipalService.context_facts(ctx)
+        authz = AuthorizationService(self.db)
         for kind, access in ACCESS.items():
             rows = await resource_repo.list_resources(
                 self.db, organization_id=ctx.organization_id, project_id=project_id, kind=kind
             )
-            visible = await accessible_ids(
-                self.db, ctx, [resource for _, resource in rows], access.view, resource_type=access
+            action = action_for(access.key, access.view)
+            assert action is not None
+            visible = await authz.accessible_ids(
+                principal, action, [resource for _, resource in rows]
             )
             for link, resource in rows:
                 if resource.id not in visible:
@@ -96,9 +99,15 @@ class ProjectResourceService:
                 organization_id=ctx.organization_id,
             )
             access = ACCESS[ref.kind]
-            if resource is None or not await resolve_access(
-                self.db, ctx, resource, access.view, resource_type=access
-            ):
+            if resource is None:
+                raise NotFoundError(
+                    message="Resource not found", details={"resource_id": ref.resource_id}
+                )
+            action, target = action_and_target(access.key, resource, access.view)
+            decision = await AuthorizationService(self.db).authorize(
+                PrincipalService.context_facts(ctx), action, target
+            )
+            if not decision.allowed:
                 raise NotFoundError(
                     message="Resource not found", details={"resource_id": ref.resource_id}
                 )

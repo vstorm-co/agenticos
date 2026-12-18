@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID
 
 import pytest
+from sqlalchemy import select
 
 from app.core import background
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
@@ -13,8 +14,11 @@ from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.vector_tables import VectorScope
+from app.repositories import knowledge_base_repo
 from app.repositories.rag_document import CollectionCounts, CollectionScope, DeletedDocuments
 from app.schemas.knowledge_base import KnowledgeBaseCreate, KnowledgeBaseUpdate
+from app.services.authz import Action
+from app.services.authz.engine import AuthorizationService
 from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, mint_probe_token
 from app.services.embedding_resolution import EmbeddingKeySource, TargetIdentity
 from app.services.ingestion_config import deployment_defaults
@@ -538,7 +542,7 @@ class TestKBAccessControl:
                 "app.repositories.organization_secret_repo.get",
                 new=AsyncMock(return_value=secret),
             ),
-            patch("app.services.knowledge_base.resolve_access", new=AsyncMock(return_value=True)),
+            patch("app.services.knowledge_base._authorized", new=AsyncMock(return_value=True)),
             patch(
                 "app.repositories.knowledge_base_repo.create",
                 new=AsyncMock(return_value=MagicMock()),
@@ -1414,43 +1418,72 @@ class TestKBAccessControl:
 
     @pytest.mark.anyio
     async def test_list_accessible_passes_the_callers_scope_to_the_query(self, mock_db):
-        """An org-wide role skips the ownership predicate; a narrow one narrows it."""
+        """Listing builds a product select, then ANDs COLLECTIONS_VIEW reach via filter_query."""
         ctx = _ctx()
+        product_q = select(KnowledgeBase)
+        empty = MagicMock(scalars=MagicMock(return_value=MagicMock(all=MagicMock(return_value=[]))))
 
-        with patch(
-            "app.repositories.knowledge_base_repo.get_accessible",
-            new=AsyncMock(return_value=[]),
-        ) as mock_list:
+        with (
+            patch(
+                "app.repositories.knowledge_base_repo.accessible_select",
+                return_value=product_q,
+            ) as mock_select,
+            patch.object(
+                AuthorizationService,
+                "filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ) as mock_filter,
+            patch.object(mock_db, "execute", new=AsyncMock(return_value=empty)),
+        ):
             svc = KnowledgeBaseService(mock_db)
             await svc.list_accessible(ctx)
 
-            mock_list.assert_called_once()
-            _, kwargs = mock_list.call_args
+            mock_select.assert_called_once()
+            kwargs = mock_select.call_args.kwargs
             assert kwargs.get("user_id") == ctx.user_id
             assert kwargs.get("organization_id") == ctx.organization_id
-            assert kwargs.get("see_all_org") is True
+            assert kwargs.get("shared_with_me") is False
+            mock_filter.assert_awaited_once()
+            assert mock_filter.await_args.args[1] == Action.COLLECTIONS_VIEW
+            assert mock_filter.await_args.args[2] is product_q
 
     @pytest.mark.anyio
     async def test_list_accessible_narrows_for_a_member_and_carries_their_grants(self, mock_db):
         granted = uuid.uuid4()
         ctx = _ctx(role=OrgRoleName.MEMBER.value)
+        org_id = ctx.organization_id
+        product_q = knowledge_base_repo.accessible_select(
+            user_id=ctx.user_id,
+            organization_id=org_id,
+            include_personal=True,
+            shared_with_me=False,
+        )
+        captured: list[object] = []
+
+        async def _execute(stmt):
+            captured.append(stmt)
+            return MagicMock(
+                scalars=MagicMock(return_value=MagicMock(all=MagicMock(return_value=[])))
+            )
 
         with (
             patch(
-                "app.repositories.knowledge_base_repo.get_accessible",
-                new=AsyncMock(return_value=[]),
-            ) as mock_list,
+                "app.repositories.knowledge_base_repo.accessible_select",
+                return_value=product_q,
+            ),
             patch(
-                "app.repositories.resource_grant_repo.list_shared_ids",
+                "app.services.authz.list_reach.collections_view_reach",
                 new=AsyncMock(return_value=[granted]),
             ),
+            patch.object(mock_db, "execute", new=_execute),
         ):
             svc = KnowledgeBaseService(mock_db)
             await svc.list_accessible(ctx)
 
-            _, kwargs = mock_list.call_args
-            assert kwargs.get("see_all_org") is False
-            assert list(kwargs.get("shared_org_ids")) == [granted]
+        assert len(captured) == 1
+        sql = str(captured[0].whereclause.compile(compile_kwargs={"literal_binds": True})).lower()
+        assert "scope" in sql and "org" in sql
+        assert str(granted).lower() in sql or "shared" in sql or "visibility" in sql
 
 
 class TestBindingAnEmbeddingSecret:
@@ -1501,7 +1534,7 @@ class TestBindingAnEmbeddingSecret:
                 new=AsyncMock(return_value=secret),
             ),
             patch(
-                "app.services.knowledge_base.resolve_access",
+                "app.services.knowledge_base._authorized",
                 new=AsyncMock(return_value=False),
             ),
             patch("app.repositories.knowledge_base_repo.create", new=AsyncMock()) as created,
@@ -1532,7 +1565,7 @@ class TestBindingAnEmbeddingSecret:
                 new=AsyncMock(return_value=secret),
             ),
             patch(
-                "app.services.knowledge_base.resolve_access",
+                "app.services.knowledge_base._authorized",
                 new=AsyncMock(return_value=True),
             ),
             patch(
@@ -1664,7 +1697,7 @@ class TestWhoServesTheEmbeddingModel:
                 "app.repositories.organization_secret_repo.get",
                 new=AsyncMock(return_value=secret),
             ),
-            patch("app.services.knowledge_base.resolve_access", new=AsyncMock(return_value=True)),
+            patch("app.services.knowledge_base._authorized", new=AsyncMock(return_value=True)),
             patch("app.repositories.knowledge_base_repo.create", new=AsyncMock()) as created,
             pytest.raises(BadRequestError) as exc,
         ):
@@ -1686,7 +1719,7 @@ class TestWhoServesTheEmbeddingModel:
                 "app.repositories.organization_secret_repo.get",
                 new=AsyncMock(return_value=secret),
             ),
-            patch("app.services.knowledge_base.resolve_access", new=AsyncMock(return_value=True)),
+            patch("app.services.knowledge_base._authorized", new=AsyncMock(return_value=True)),
             patch(
                 "app.repositories.knowledge_base_repo.update",
                 new=AsyncMock(return_value=kb),

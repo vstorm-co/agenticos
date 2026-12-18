@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, NotFoundError, RateLimitError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext
 from app.db.models.artifact import Artifact, ArtifactVersion
 from app.db.models.workflow import Workflow, WorkflowStatus
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunTrigger
@@ -39,8 +39,8 @@ from app.schemas.artifact import (
 )
 from app.schemas.workflow_run import WorkflowRunRead
 from app.services import rate_limit
-from app.services.access import WORKFLOW, resolve_access
 from app.services.artifact_consent import as_themselves
+from app.services.authz import Action, AuthorizationService, PrincipalService, WorkflowTarget
 from app.services.workflow_execution import WorkflowExecutionService
 from app.services.workflow_execution.exceptions import WorkflowRunNotFoundError
 from app.services.workflow_execution.staged_files import StagedFile
@@ -182,12 +182,19 @@ async def _bound(
         workflow = await workflow_repo.get(db, workflow_id, organization_id=organization_id)
         if workflow is None:
             continue
-        if not (
-            await resolve_access(db, person, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW)
-            and await resolve_access(
-                db, person, workflow, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW
-            )
-        ):
+        principal = PrincipalService.context_facts(person)
+        authz = AuthorizationService(db)
+        view = await authz.authorize(
+            principal,
+            Action.WORKFLOWS_VIEW,
+            WorkflowTarget(workflow_id=workflow.id, row=workflow),
+        )
+        run = await authz.authorize(
+            principal,
+            Action.WORKFLOWS_RUN,
+            WorkflowTarget(workflow_id=workflow.id, row=workflow),
+        )
+        if not (view.allowed and run.allowed):
             continue
         found[workflow.id] = workflow
     return found
@@ -256,10 +263,19 @@ async def _runnable(db: AsyncSession, ctx: AuthContext, workflow_id: UUID) -> Wo
     workflow = await workflow_repo.get(db, workflow_id, organization_id=ctx.organization_id)
     if workflow is None or _problem(workflow) is not None:
         return None
-    if not (
-        await resolve_access(db, ctx, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW)
-        and await resolve_access(db, ctx, workflow, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW)
-    ):
+    principal = PrincipalService.context_facts(ctx)
+    authz = AuthorizationService(db)
+    view = await authz.authorize(
+        principal,
+        Action.WORKFLOWS_VIEW,
+        WorkflowTarget(workflow_id=workflow.id, row=workflow),
+    )
+    run = await authz.authorize(
+        principal,
+        Action.WORKFLOWS_RUN,
+        WorkflowTarget(workflow_id=workflow.id, row=workflow),
+    )
+    if not (view.allowed and run.allowed):
         return None
     return workflow
 

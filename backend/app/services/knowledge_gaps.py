@@ -117,10 +117,11 @@ from app.schemas.knowledge_gap import (
     KnowledgeGapTopicRead,
     TopicStatusLiteral,
 )
-from app.services.access import AGENT, CONTEXT, resolve_access
 from app.services.authz import (
     Action,
+    AgentTarget,
     AuthorizationService,
+    ContextTarget,
     Decision,
     KnowledgeBaseTarget,
     Principal,
@@ -942,8 +943,15 @@ class KnowledgeGapService:
         """
         _require_runs_view(ctx)
         agent = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
-        if agent is None or not await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT
+        if (
+            agent is None
+            or not (
+                await AuthorizationService(self.db).authorize(
+                    PrincipalService.context_facts(ctx),
+                    Action.AGENTS_VIEW,
+                    AgentTarget(agent_id=agent.id, row=agent),
+                )
+            ).allowed
         ):
             raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
         readable = await self._readable_with_misses(ctx, agent_id=agent.id)
@@ -1086,7 +1094,13 @@ class KnowledgeGapService:
         readable = [
             file
             for file in resolved
-            if await resolve_access(self.db, ctx, file, Perm.CONTEXT_VIEW, resource_type=CONTEXT)
+            if (
+                await AuthorizationService(self.db).authorize(
+                    PrincipalService.context_facts(ctx),
+                    Action.CONTEXT_VIEW,
+                    ContextTarget(context_id=file.id, row=file),
+                )
+            ).allowed
         ]
         return readable[:DRAFT_CONTEXT_FILES]
 
@@ -1412,7 +1426,13 @@ class KnowledgeGapService:
         return {
             file_id: file
             for file_id, file in found.items()
-            if await resolve_access(self.db, ctx, file, Perm.CONTEXT_VIEW, resource_type=CONTEXT)
+            if (
+                await AuthorizationService(self.db).authorize(
+                    PrincipalService.context_facts(ctx),
+                    Action.CONTEXT_VIEW,
+                    ContextTarget(context_id=file.id, row=file),
+                )
+            ).allowed
         }
 
     async def _draft_read(
@@ -2082,9 +2102,13 @@ class KnowledgeGapService:
             readable = [
                 file
                 for file in files
-                if await resolve_access(
-                    self.db, ctx, file, Perm.CONTEXT_VIEW, resource_type=CONTEXT
-                )
+                if (
+                    await AuthorizationService(self.db).authorize(
+                        PrincipalService.context_facts(ctx),
+                        Action.CONTEXT_VIEW,
+                        ContextTarget(context_id=file.id, row=file),
+                    )
+                ).allowed
             ]
             sources[version_id] = _AgentSources(
                 name=agent.name,
@@ -2166,7 +2190,13 @@ class KnowledgeGapService:
         return {
             agent_id
             for agent_id, agent in agents.items()
-            if await resolve_access(self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT)
+            if (
+                await AuthorizationService(self.db).authorize(
+                    PrincipalService.context_facts(ctx),
+                    Action.AGENTS_VIEW,
+                    AgentTarget(agent_id=agent.id, row=agent),
+                )
+            ).allowed
         }
 
     async def waiting_to_be_grouped(self) -> list[tuple[UUID, UUID]]:

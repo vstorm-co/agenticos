@@ -85,8 +85,16 @@ from app.schemas.conversation import (
 )
 from app.schemas.conversation_share import AdminConversationList, AdminConversationRead
 from app.services import chat_room
-from app.services.access import AGENT, PROJECT, accessible_ids, resolve_access, visible_resource_ids
-from app.services.authz import PrincipalService
+from app.services.access import AGENT, PROJECT
+from app.services.authz import (
+    Action,
+    AgentTarget,
+    AuthorizationService,
+    PrincipalService,
+    ProjectTarget,
+    action_for,
+)
+from app.services.authz.list_reach import Empty, SeeAll, shareable_list_reach
 from app.services.channels import membership as channel_membership
 from app.services.file_storage import delete_files_best_effort, delete_prefix_best_effort
 from app.services.generated_media import GeneratedMediaService
@@ -1247,8 +1255,12 @@ class ConversationService:
         ctx = reader if reader is not None else await self._member_ctx(organization_id, user_id)
         if ctx is None or not ctx.role:
             return []
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=PROJECT, perm=Perm.PROJECTS_VIEW
+        principal = PrincipalService.context_facts(ctx)
+        reach = await shareable_list_reach(
+            self.db, principal, resource_type_key=PROJECT.key, perm=Perm.PROJECTS_VIEW
+        )
+        shared: list[UUID] | None = (
+            None if reach is SeeAll else [] if reach is Empty else list(reach)
         )
         return await project_repo.visible_ids(
             self.db,
@@ -1313,9 +1325,17 @@ class ConversationService:
         if ctx is None:
             return False
         project = await project_repo.get(self.db, project_id, organization_id=organization_id)
-        return project is not None and await resolve_access(
-            self.db, ctx, project, perm, resource_type=PROJECT
-        )
+        if project is None:
+            return False
+        action = action_for("project", perm)
+        assert action is not None
+        return (
+            await AuthorizationService(self.db).authorize(
+                PrincipalService.context_facts(ctx),
+                action,
+                ProjectTarget(project_id=project.id, row=project),
+            )
+        ).allowed
 
     async def _may_read_trigger_log(
         self, conversation: Conversation, ctx: AuthContext | None
@@ -1347,7 +1367,13 @@ class ConversationService:
         )
         if agent is None:
             return False
-        return await resolve_access(self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT)
+        return (
+            await AuthorizationService(self.db).authorize(
+                PrincipalService.context_facts(ctx),
+                Action.AGENTS_VIEW,
+                AgentTarget(agent_id=agent.id, row=agent),
+            )
+        ).allowed
 
     async def _owns_routine_log(self, conversation: Conversation, user_id: UUID) -> bool:
         if conversation.origin != "routine":
@@ -1583,8 +1609,8 @@ class ConversationService:
         projects = await project_repo.get_many(
             self.db, readable, organization_id=ctx.organization_id
         )
-        usable = await accessible_ids(
-            self.db, ctx, projects, Perm.PROJECTS_USE, resource_type=PROJECT
+        usable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.PROJECTS_USE, projects
         )
         participant_ids = await channel_membership.confirmed_participant_threads(
             self.db, user_id=user_id, organization_id=ctx.organization_id
@@ -1670,8 +1696,12 @@ class ConversationService:
                 and ctx.organization_id == organization_id
                 and PrincipalService.holds(ctx, Perm.RUNS_VIEW)
             ):
-                grants = await visible_resource_ids(
-                    self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW
+                principal = PrincipalService.context_facts(ctx)
+                reach = await shareable_list_reach(
+                    self.db, principal, resource_type_key=AGENT.key, perm=Perm.AGENTS_VIEW
+                )
+                grants: list[UUID] | None = (
+                    None if reach is SeeAll else [] if reach is Empty else list(reach)
                 )
                 routine_access = conversation_repo.RoutineLogAccess(
                     scope=PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW),

@@ -79,8 +79,8 @@ from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_approval as workflow_approval_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.workflow_run import StepChoice
-from app.services.access import WORKFLOW, resolve_access
-from app.services.authz import PrincipalService
+from app.services.access import WORKFLOW
+from app.services.authz import AuthorizationService, PrincipalService, WorkflowTarget, action_for
 from app.services.workflow_execution import (
     admission,
     budget,
@@ -349,11 +349,19 @@ async def _principal_context(db: AsyncSession, run: WorkflowRun) -> AuthContext:
     workflow = await workflow_repo.get(db, run.workflow_id, organization_id=run.organization_id)
     if workflow is None:
         raise PrincipalRevokedError()
+    principal = PrincipalService.context_facts(auth)
+    authz = AuthorizationService(db)
     required = [Perm.WORKFLOWS_RUN]
     if run.mode == WorkflowRunMode.TEST.value:
         required.append(Perm.WORKFLOWS_EDIT)
     for perm in required:
-        if not await resolve_access(db, auth, workflow, perm, resource_type=WORKFLOW):
+        action = action_for(WORKFLOW.key, perm)
+        if action is None:
+            raise PrincipalRevokedError()
+        decision = await authz.authorize(
+            principal, action, WorkflowTarget(workflow_id=workflow.id, row=workflow)
+        )
+        if not decision.allowed:
             raise PrincipalRevokedError()
     parent_node_id = run.parent_node_run_id
     visited = {run.id}
@@ -381,9 +389,15 @@ async def _principal_context(db: AsyncSession, run: WorkflowRun) -> AuthContext:
         if ancestor_workflow is None:
             raise WorkflowParentStoppedError(run_id=run.id)
         for permission in ancestor_permissions:
-            if not await resolve_access(
-                db, auth, ancestor_workflow, permission, resource_type=WORKFLOW
-            ):
+            action = action_for(WORKFLOW.key, permission)
+            if action is None:
+                raise WorkflowParentStoppedError(run_id=run.id)
+            decision = await authz.authorize(
+                principal,
+                action,
+                WorkflowTarget(workflow_id=ancestor_workflow.id, row=ancestor_workflow),
+            )
+            if not decision.allowed:
                 raise WorkflowParentStoppedError(run_id=run.id)
         visited.add(parent.id)
         parent_node_id = parent.parent_node_run_id

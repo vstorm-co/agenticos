@@ -12,6 +12,7 @@ from uuid import UUID
 from pydantic import JsonValue, TypeAdapter
 from sqlalchemy import (
     Float,
+    Select,
     Text,
     and_,
     bindparam,
@@ -41,6 +42,7 @@ from app.db.models.organization_assistant import OrganizationAssistant
 from app.db.models.project import Project
 from app.db.models.resource_grant import Visibility
 from app.db.models.skill import Skill, SkillResource
+from app.repositories._visibility import shared_with_caller
 from app.schemas.agent import PublishedCodingAgent
 
 
@@ -266,23 +268,21 @@ async def list_slugs(db: AsyncSession, *, organization_id: UUID) -> set[str]:
     return set(result.scalars().all())
 
 
-def _visible_clauses(
+def _listing_product_clauses(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
-    shared_ids: list[UUID],
     shared_with_me: bool,
+    shared_ids: Sequence[UUID],
     include_archived: bool,
     kind: AgentKind,
     archive_shared_ids: Sequence[UUID] | None = None,
     archive_owner: bool = True,
 ) -> list[ColumnElement[bool]]:
-    """The rows a member may list, before any discovery filter narrows them.
+    """Product filters for agent listing — no role scope or grant authz.
 
-    Shared by `list_visible` and `list_visible_labels` so the filter's choices
-    can never be drawn from a wider set than the listing they filter. `kind`
-    keeps one kind of agent: the ones people use, or the judges.
+    Pair with `AuthorizationService.filter_query` and `Action.AGENTS_VIEW`;
+    on `shared_with_me`, the product clause alone encodes share semantics.
     """
     # A workflow step's own agent is configured in its workflow, not the catalog.
     where: list[ColumnElement[bool]] = [
@@ -302,16 +302,69 @@ def _visible_clauses(
         )
     if shared_with_me:
         where.append(
-            and_(
-                or_(
-                    Agent.visibility == Visibility.ORG.value,
-                    Agent.id.in_(shared_ids) if shared_ids else false(),
-                ),
-                # IS DISTINCT FROM, not !=: an ownerless row is not the caller's.
-                Agent.owner_user_id.is_distinct_from(user_id),
+            shared_with_caller(
+                Agent.owner_user_id,
+                Agent.visibility,
+                Agent.id,
+                user_id=user_id,
+                shared_ids=shared_ids,
             )
         )
-    elif not see_all:
+    return where
+
+
+def listing_select(
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    shared_with_me: bool = False,
+    shared_ids: Sequence[UUID] = (),
+    include_archived: bool = False,
+    archive_shared_ids: Sequence[UUID] | None = None,
+    archive_owner: bool = True,
+    kind: AgentKind = AgentKind.AGENT,
+) -> Select[Agent]:
+    """Product-only `Select` for agent listing (no visibility / see-all authz)."""
+    return select(Agent).where(
+        *_listing_product_clauses(
+            organization_id=organization_id,
+            user_id=user_id,
+            shared_with_me=shared_with_me,
+            shared_ids=shared_ids,
+            include_archived=include_archived,
+            archive_shared_ids=archive_shared_ids,
+            archive_owner=archive_owner,
+            kind=kind,
+        )
+    )
+
+
+def _visible_clauses(
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    see_all: bool,
+    shared_ids: list[UUID],
+    shared_with_me: bool,
+    include_archived: bool,
+    kind: AgentKind,
+    archive_shared_ids: Sequence[UUID] | None = None,
+    archive_owner: bool = True,
+) -> list[ColumnElement[bool]]:
+    """Legacy visibility predicate for callers not yet on `filter_query`."""
+    where = _listing_product_clauses(
+        organization_id=organization_id,
+        user_id=user_id,
+        shared_with_me=shared_with_me,
+        shared_ids=shared_ids,
+        include_archived=include_archived,
+        archive_shared_ids=archive_shared_ids,
+        archive_owner=archive_owner,
+        kind=kind,
+    )
+    if shared_with_me:
+        return where
+    if not see_all:
         where.append(
             or_(
                 Agent.owner_user_id == user_id,
@@ -320,6 +373,46 @@ def _visible_clauses(
             )
         )
     return where
+
+
+async def paginate_listing(
+    db: AsyncSession,
+    query: Select[Agent],
+    *,
+    categories: Sequence[str] = (),
+    tags: Sequence[str] = (),
+    only_ids: Sequence[UUID] | None = None,
+    skip: int = 0,
+    limit: int = 50,
+) -> tuple[list[Agent], int]:
+    """Page an authorized agent listing `Select` with discovery filters."""
+    if categories:
+        query = query.where(Agent.categories.overlap(list(categories)))
+    if tags:
+        query = query.where(Agent.tags.overlap(list(tags)))
+    if only_ids is not None:
+        query = query.where(Agent.id.in_(only_ids))
+    count_query = select(func.count()).select_from(query.subquery())
+    query = query.order_by(Agent.created_at.desc()).offset(skip).limit(limit)
+    items = list((await db.execute(query)).scalars().all())
+    total = (await db.execute(count_query)).scalar() or 0
+    return items, total
+
+
+async def listing_labels(
+    db: AsyncSession,
+    query: Select[Agent],
+) -> tuple[list[str], list[str]]:
+    """Distinct categories and tags on an authorized listing `Select`."""
+    visible = query.subquery("visible_agents")
+
+    async def distinct(column: str) -> list[str]:
+        col = visible.c[column]
+        labels = select(func.unnest(col).label("label")).select_from(visible).subquery()
+        result = await db.execute(select(labels.c.label).distinct().order_by(labels.c.label.asc()))
+        return list(result.scalars().all())
+
+    return await distinct("categories"), await distinct("tags")
 
 
 async def list_visible(

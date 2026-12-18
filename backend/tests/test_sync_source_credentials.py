@@ -58,11 +58,11 @@ def _service(
 ) -> SyncSourceService:
     """The real service, with the repositories it reaches mocked at the boundary.
 
-    `visible` stands in for `resolve_access`, which is tested on its own and
+    `visible` stands in for `_authorized`, which is tested on its own and
     needs a real row and a real grant table. What matters here is that this
     service *asks* it, and refuses when the answer is no.
     """
-    monkeypatch.setattr(sync_source_module, "resolve_access", AsyncMock(return_value=visible))
+    monkeypatch.setattr(sync_source_module, "_authorized", AsyncMock(return_value=visible))
     monkeypatch.setattr(
         organization_secret_repo, "get", AsyncMock(return_value=secret), raising=False
     )

@@ -9,7 +9,8 @@ import pytest
 from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext
 from app.db.models.mcp_connection import McpConnection
-from app.services.authz import PrincipalService
+from app.services.authz import Action, Decision, PrincipalService
+from app.services.authz.types import Reason
 from app.services.integrations import authority
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -18,13 +19,14 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 async def test_binding_requires_resource_access_and_accepts_an_explicit_grant(monkeypatch):
     ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
     row = McpConnection(id=uuid4(), organization_id=ctx.organization_id, scope="org")
-    access = AsyncMock(return_value=False)
-    monkeypatch.setattr(authority, "resolve_access", access)
+    access = AsyncMock(return_value=Decision(Reason.NOT_ADMITTED))
+    monkeypatch.setattr(authority.AuthorizationService, "authorize", access)
     with pytest.raises(AuthorizationError, match="not available"):
         await authority.authorize(AsyncMock(), row, ctx)
-    access.return_value = True
+    access.return_value = Decision(Reason.ALLOWED)
     await authority.authorize(AsyncMock(), row, ctx)
-    assert access.await_args.args[1:3] == (ctx, row)
+    assert access.await_args.args[1] is Action.MCP_MANAGE
+    assert access.await_args.args[2].row is row
 
 
 @pytest.mark.parametrize("kind", ["agent", "workflow"])
@@ -176,8 +178,8 @@ async def test_odoo_shared_tools_use_authority_before_unsealing_the_key(monkeypa
         "run_author",
         AsyncMock(return_value=AuthContext(user_id=person, organization_id=org, role="builder")),
     )
-    allowed = AsyncMock(return_value=False)
-    monkeypatch.setattr(authority, "resolve_access", allowed)
+    allowed = AsyncMock(return_value=Decision(Reason.NOT_ADMITTED))
+    monkeypatch.setattr(authority.AuthorizationService, "authorize", allowed)
     credential = OdooCredential(
         origin="https://erp.example.com", database="company", api_key="private-key"
     )
@@ -193,7 +195,7 @@ async def test_odoo_shared_tools_use_authority_before_unsealing_the_key(monkeypa
     with pytest.raises(AuthorizationError):
         await service.run("odoo_contacts", "search_contacts", selection, **args)
     opened.assert_not_called()
-    allowed.return_value = True
+    allowed.return_value = Decision(Reason.ALLOWED)
     assert await service.run("odoo_contacts", "search_contacts", selection, **args) == {
         "result": []
     }

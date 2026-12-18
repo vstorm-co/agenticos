@@ -374,7 +374,7 @@ class TestAnUnverifiedMove:
             f"{_AT}.organization_secret_repo.get",
             AsyncMock(return_value=MagicMock(purpose="openrouter")),
         )
-        monkeypatch.setattr(f"{_AT}.resolve_access", AsyncMock(return_value=False))
+        monkeypatch.setattr(f"{_AT}._authorized", AsyncMock(return_value=False))
         monkeypatch.setattr(service, "get_for_write", AsyncMock(return_value=kb))
         monkeypatch.setattr(
             knowledge_base_repo, "list_by_collection_name", AsyncMock(return_value=[kb])

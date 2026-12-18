@@ -416,7 +416,7 @@ class ApprovalService:
     async def _agents_whose_runs_are_hidden(
         self, ctx: AuthContext, agent_ids: set[UUID]
     ) -> set[UUID]:
-        from app.services.access import AGENT, resolve_access
+        from app.services.authz import Action, AgentTarget, AuthorizationService
 
         if not agent_ids:
             return set()
@@ -425,12 +425,20 @@ class ApprovalService:
         agents = await agent_repo.get_many(
             self.db, list(agent_ids), organization_id=ctx.organization_id
         )
-        return {
-            agent_id
-            for agent_id in agent_ids
-            if (agent := agents.get(agent_id)) is None
-            or not await resolve_access(self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT)
-        }
+        authz = AuthorizationService(self.db)
+        principal = PrincipalService.context_facts(ctx)
+        hidden: set[UUID] = set()
+        for agent_id in agent_ids:
+            agent = agents.get(agent_id)
+            if agent is None:
+                hidden.add(agent_id)
+                continue
+            decision = await authz.authorize(
+                principal, Action.AGENTS_VIEW, AgentTarget(agent_id=agent.id, row=agent)
+            )
+            if not decision.allowed:
+                hidden.add(agent_id)
+        return hidden
 
     async def _enforce_parked_decision(
         self,

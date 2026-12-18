@@ -12,6 +12,7 @@ from collections import Counter
 from collections.abc import Iterator
 from datetime import UTC, datetime, time, timedelta
 from itertools import pairwise
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 from zoneinfo import ZoneInfo
@@ -582,8 +583,8 @@ class TestReading:
     ):
         seeded = await self._logged(engine, kinds)
         no_access = patch(
-            "app.services.workflow_execution.facade.resolve_access",
-            new=AsyncMock(return_value=False),
+            "app.services.workflow_execution.facade.AuthorizationService.authorize",
+            new=AsyncMock(return_value=SimpleNamespace(allowed=False)),
         )
         async with seeded.factory() as db:
             service = WorkflowExecutionService(db)

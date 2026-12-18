@@ -34,7 +34,8 @@ from app.schemas.workflow_log_alert import (
     WorkflowLogAlertRead,
     WorkflowLogAlertUpdate,
 )
-from app.services.access import WORKFLOW, resolve_access
+from app.services.access import WORKFLOW
+from app.services.authz import AuthorizationService, PrincipalService, WorkflowTarget, action_for
 from app.services.notifications import NotificationService
 from app.workflows import _registry
 from app.workflows.contracts.policy import ERROR_PORT
@@ -207,9 +208,14 @@ class WorkflowLogAlertService:
     ) -> Workflow:
         read = workflow_repo.get_for_update if lock else workflow_repo.get
         workflow = await read(self.db, workflow_id, organization_id=ctx.organization_id)
-        if workflow is None or not await resolve_access(
-            self.db, ctx, workflow, perm, resource_type=WORKFLOW
-        ):
+        action = action_for(WORKFLOW.key, perm)
+        if workflow is None or action is None:
+            raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
+        principal = PrincipalService.context_facts(ctx)
+        decision = await AuthorizationService(self.db).authorize(
+            principal, action, WorkflowTarget(workflow_id=workflow.id, row=workflow)
+        )
+        if not decision.allowed:
             raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
         return workflow
 

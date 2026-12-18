@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, delete, false, func, or_, select, true
+from sqlalchemy import ColumnElement, Select, and_, delete, false, func, or_, select, true
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,6 +31,7 @@ from app.db.models.conversation import Conversation
 from app.db.models.resource_grant import Visibility
 from app.db.models.workflow_run import WorkflowRun
 from app.repositories._search import contains_ci
+from app.repositories._visibility import shared_with_caller
 
 
 async def get_many(
@@ -150,6 +151,104 @@ def _editable(*, user_id: UUID, scope: Scope, grant_ids: list[UUID]) -> ColumnEl
     return or_(*reach) if reach else false()
 
 
+def _listing_product_clauses(
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    shared_with_me: bool,
+    shared_ids: Sequence[UUID],
+    include_archived: bool,
+    archived_reach: ColumnElement[bool],
+    search: str | None = None,
+    agent_id: UUID | None = None,
+    only_ids: Sequence[UUID] | None = None,
+    project_id: UUID | None = None,
+) -> list[Any]:
+    """Product filters for artifact listing — no role scope or grant authz.
+
+    Pair with `AuthorizationService.filter_query` and `Action.ARTIFACTS_VIEW`;
+    on `shared_with_me`, the product clause alone encodes share semantics.
+    """
+    where: list[Any] = [Artifact.organization_id == organization_id]
+    if not include_archived:
+        where.append(Artifact.archived_at.is_(None))
+    else:
+        where.append(or_(Artifact.archived_at.is_(None), archived_reach))
+    if shared_with_me:
+        where.append(
+            shared_with_caller(
+                Artifact.owner_user_id,
+                Artifact.visibility,
+                Artifact.id,
+                user_id=user_id,
+                shared_ids=shared_ids,
+            )
+        )
+    if search:
+        where.append(or_(contains_ci(Artifact.title, search), contains_ci(Artifact.name, search)))
+    if agent_id is not None:
+        where.append(Artifact.agent_id == agent_id)
+    if only_ids is not None:
+        where.append(Artifact.id.in_(only_ids))
+    if project_id is not None:
+        where.append(
+            Artifact.id.in_(
+                select(ArtifactVersion.artifact_id)
+                .join(AgentRun, AgentRun.id == ArtifactVersion.run_id)
+                .join(Conversation, Conversation.id == AgentRun.conversation_id)
+                .where(Conversation.project_id == project_id)
+            )
+        )
+    return where
+
+
+def listing_select(
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    shared_with_me: bool = False,
+    shared_ids: Sequence[UUID] = (),
+    include_archived: bool = False,
+    archived_reach: ColumnElement[bool] = false(),
+    search: str | None = None,
+    agent_id: UUID | None = None,
+    only_ids: Sequence[UUID] | None = None,
+    project_id: UUID | None = None,
+) -> Select[Artifact]:
+    """Product-only `Select` for artifact listing (no visibility / see-all authz)."""
+    return (
+        select(Artifact)
+        .where(
+            *_listing_product_clauses(
+                organization_id=organization_id,
+                user_id=user_id,
+                shared_with_me=shared_with_me,
+                shared_ids=shared_ids,
+                include_archived=include_archived,
+                archived_reach=archived_reach,
+                search=search,
+                agent_id=agent_id,
+                only_ids=only_ids,
+                project_id=project_id,
+            )
+        )
+        .order_by(Artifact.published_at.desc(), Artifact.name.asc())
+    )
+
+
+async def page_listing(
+    db: AsyncSession,
+    query: Select[Artifact],
+    *,
+    skip: int,
+    limit: int,
+) -> tuple[list[Artifact], int]:
+    """Page and count an already-scoped artifact listing `Select`."""
+    total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    result = await db.execute(query.offset(skip).limit(limit))
+    return list(result.scalars().all()), total
+
+
 def _visible(
     *,
     organization_id: UUID,
@@ -160,27 +259,18 @@ def _visible(
     include_archived: bool = False,
     archived_reach: ColumnElement[bool] = false(),
 ) -> list[Any]:
-    """Which rows one member may see - the predicate the list and its filters share.
-
-    Archived pages only when asked for, and then only those `archived_reach` admits:
-    none of them serves anything, and one exists only for the members who can edit it.
-    """
-    where: list[Any] = [Artifact.organization_id == organization_id]
-    if not include_archived:
-        where.append(Artifact.archived_at.is_(None))
-    else:
-        where.append(or_(Artifact.archived_at.is_(None), archived_reach))
+    """Legacy visibility predicate for callers not yet on `filter_query`."""
+    where = _listing_product_clauses(
+        organization_id=organization_id,
+        user_id=user_id,
+        shared_with_me=shared_with_me,
+        shared_ids=shared_ids,
+        include_archived=include_archived,
+        archived_reach=archived_reach,
+    )
     if shared_with_me:
-        where.append(
-            and_(
-                or_(
-                    Artifact.visibility == Visibility.ORG.value,
-                    Artifact.id.in_(shared_ids) if shared_ids else false(),
-                ),
-                Artifact.owner_user_id.is_distinct_from(user_id),
-            )
-        )
-    elif not see_all:
+        return where
+    if not see_all:
         where.append(
             or_(
                 Artifact.owner_user_id == user_id,
@@ -240,9 +330,6 @@ async def list_visible(
     if only_ids is not None:
         where.append(Artifact.id.in_(only_ids))
     if project_id is not None:
-        # Through the versions, not the artifact: a page is the project's when
-        # any version of it was written there, the way a chat in the project
-        # points at the version its run published.
         where.append(
             Artifact.id.in_(
                 select(ArtifactVersion.artifact_id)

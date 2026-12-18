@@ -50,7 +50,7 @@ from app.services import rate_limit
 from app.services.artifact import ArtifactService
 from app.services.artifact_public_data import ArtifactPublicDataService
 from app.services.artifact_request_service import ArtifactRequestService
-from app.services.authz import PrincipalService
+from app.services.authz import PrincipalService, SeeAll
 from app.services.sharing import Deferred, SharingService
 from app.services.virtual_tables import BoundRows, TableSource, VirtualTableService
 
@@ -211,11 +211,18 @@ class TestMembers:
     ) -> None:
         row = _artifact()
         with (
-            patch(f"{PATH}.artifact_repo.list_visible", new=AsyncMock(return_value=([row], 1))),
             patch(
-                f"{PATH}.artifact_repo.latest_versions",
+                f"{PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ),
+            patch(f"{PATH}.artifact_repo.listing_select", new=MagicMock(return_value=MagicMock())),
+            patch(f"{PATH}.artifact_repo.page_listing", new=AsyncMock(return_value=([row], 1))),
+            patch(
+                f"{PATH}.served_many",
                 new=AsyncMock(return_value={row.id: _version(row, number=3)}),
             ),
+            patch(f"{PATH}.groups_sharing", new=AsyncMock(return_value={row.id: []})),
+            patch(f"{PATH}.artifact_repo.environment_names", new=AsyncMock(return_value={})),
         ):
             async with client() as http:
                 response = await http.get(_url())
@@ -232,15 +239,22 @@ class TestMembers:
         with (
             patch(f"{PATH}.ProjectService") as projects,
             patch(
-                f"{PATH}.artifact_repo.list_visible", new=AsyncMock(return_value=([], 0))
-            ) as listing,
-            patch(f"{PATH}.artifact_repo.latest_versions", new=AsyncMock(return_value={})),
+                f"{PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ),
+            patch(
+                f"{PATH}.artifact_repo.listing_select", new=MagicMock(return_value=MagicMock())
+            ) as select,
+            patch(f"{PATH}.artifact_repo.page_listing", new=AsyncMock(return_value=([], 0))),
+            patch(f"{PATH}.served_many", new=AsyncMock(return_value={})),
+            patch(f"{PATH}.groups_sharing", new=AsyncMock(return_value={})),
+            patch(f"{PATH}.artifact_repo.environment_names", new=AsyncMock(return_value={})),
         ):
             projects.return_value.get = AsyncMock()
             async with client() as http:
                 response = await http.get(_url(f"?project_id={project_id}"))
         assert response.status_code == 200
-        assert listing.await_args.kwargs["project_id"] == project_id
+        assert select.call_args.kwargs["project_id"] == project_id
 
     @pytest.mark.security
     async def test_an_artifact_in_another_organization_is_not_found(
@@ -641,9 +655,20 @@ class TestWhatAPageGained:
                 ),
             ),
             patch(
-                f"{PATH}.artifact_repo.list_visible", new=AsyncMock(return_value=([], 0))
-            ) as listing,
-            patch(f"{PATH}.artifact_repo.latest_versions", new=AsyncMock(return_value={})),
+                f"{PATH}.shareable_list_reach",
+                new=AsyncMock(return_value=SeeAll),
+            ),
+            patch(
+                f"{PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ),
+            patch(
+                f"{PATH}.artifact_repo.listing_select", new=MagicMock(return_value=MagicMock())
+            ) as select,
+            patch(f"{PATH}.artifact_repo.page_listing", new=AsyncMock(return_value=([], 0))),
+            patch(f"{PATH}.served_many", new=AsyncMock(return_value={})),
+            patch(f"{PATH}.groups_sharing", new=AsyncMock(return_value={})),
+            patch(f"{PATH}.artifact_repo.environment_names", new=AsyncMock(return_value={})),
         ):
             async with client() as http:
                 agents = await http.get(_url("/agents"))
@@ -661,7 +686,7 @@ class TestWhatAPageGained:
             ]
         }
         assert filtered.status_code == 200
-        assert listing.await_args.kwargs["agent_id"] == agent_id
+        assert select.call_args.kwargs["agent_id"] == agent_id
 
     async def test_a_kept_version_is_restored(self, client: OpenClient) -> None:
         row = _artifact()
@@ -954,7 +979,7 @@ class TestWhoIsServedAPagesData:
                 f"{PATH}.member_repo.get_active",
                 new=AsyncMock(return_value=MagicMock(id=membership)),
             ),
-            patch(f"{PATH}.resolve_access", new=access),
+            patch(f"{PATH}._authorized", new=access),
             patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=owner)),
             patch(f"{PATH}.virtual_table_repo.statement_timeout", new=AsyncMock()),
             patch(f"{PATH}.virtual_table_repo.restore_statement_timeout", new=AsyncMock()),
@@ -1171,15 +1196,23 @@ class TestArchive:
     async def test_the_listing_asks_for_archived_pages_only_when_told_to(
         self, client: OpenClient
     ) -> None:
-        listed = AsyncMock(return_value=([], 0))
+        select = MagicMock(return_value=MagicMock())
         with (
-            patch(f"{PATH}.artifact_repo.list_visible", new=listed),
-            patch(f"{PATH}.artifact_repo.latest_versions", new=AsyncMock(return_value={})),
+            patch(
+                f"{PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ),
+            patch(f"{PATH}.artifact_repo.listing_select", new=select),
+            patch(f"{PATH}.artifact_repo.page_listing", new=AsyncMock(return_value=([], 0))),
+            patch(f"{PATH}.served_many", new=AsyncMock(return_value={})),
+            patch(f"{PATH}.groups_sharing", new=AsyncMock(return_value={})),
+            patch(f"{PATH}.artifact_repo.environment_names", new=AsyncMock(return_value={})),
+            patch(f"{PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
         ):
             async with client() as http:
                 await http.get(_url())
                 await http.get(_url("?include_archived=true"))
-        assert [call.kwargs["include_archived"] for call in listed.await_args_list] == [False, True]
+        assert [call.kwargs["include_archived"] for call in select.call_args_list] == [False, True]
 
 
 class TestConsentRoutes:
@@ -1234,7 +1267,7 @@ class TestConsentRoutes:
         app.dependency_overrides[deps.get_auth_context] = lambda: editor
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=row)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
         ):
             async with client() as http:
                 response = await http.get(_url(f"/{row.id}/versions/{uuid.uuid4()}/disclosure"))
@@ -1312,7 +1345,7 @@ class TestChangeOwnerRoute:
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=row)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=None)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{self.OWNERSHIP}.artifact_repo.lock", new=AsyncMock(return_value=row)),
             patch(f"{self.OWNERSHIP}.artifact_repo.update", new=_set),
             patch(f"{self.OWNERSHIP}.void_all", new=AsyncMock()),
@@ -1344,7 +1377,7 @@ class TestChangeOwnerRoute:
         app.dependency_overrides[deps.get_auth_context] = lambda: editor
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=row)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
         ):
             async with client() as http:
                 response = await http.put(
@@ -1402,7 +1435,7 @@ class TestShareRequestRoutes:
         row = _artifact()
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=row)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=False)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=False)),
             patch(f"{PATH}.member_repo.get_active", new=AsyncMock(return_value=MagicMock())),
             patch(f"{PATH}.artifact_share_request_repo.pending", new=AsyncMock(return_value=None)),
         ):
@@ -1422,7 +1455,7 @@ class TestShareRequestRoutes:
         row = _artifact()
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=row)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=False)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=False)),
             patch(f"{PATH}.member_repo.get_active", new=AsyncMock(return_value=None)),
         ):
             async with client() as http:
@@ -1658,7 +1691,7 @@ class TestPublicData:
         app.dependency_overrides[deps.get_auth_context] = lambda: _member_context()
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=row)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
         ):
             async with client() as http:
                 response = await http.get(_url(f"/{row.id}/public-data"))
@@ -1717,7 +1750,7 @@ class TestPublicData:
             patch(f"{PATH}.artifact_repo.latest_served", new=AsyncMock(return_value=version)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
             patch(f"{PATH}.artifact_repo.get_version_by_number", new=AsyncMock(return_value=None)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{self.MODULE}.artifact_repo.lock", new=AsyncMock(return_value=row)),
             patch(f"{self.MODULE}.artifact_repo.update", new=_set),
             patch(

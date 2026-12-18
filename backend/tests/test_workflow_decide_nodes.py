@@ -298,7 +298,7 @@ class TestTheKey:
         monkeypatch.setattr(
             _decide.organization_secret_repo, "get", AsyncMock(return_value=rows[row])
         )
-        monkeypatch.setattr(_decide, "resolve_access", AsyncMock(return_value=readable))
+        monkeypatch.setattr(_decide, "_authorized", AsyncMock(return_value=readable))
         ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
 
         problems = await check_key(MagicMock(), ctx, DecisionConfig.model_validate(BASE))

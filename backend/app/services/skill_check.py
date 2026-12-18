@@ -117,8 +117,7 @@ from app.schemas.skill_version import (
     VersionRef,
 )
 from app.services import skill_check_rules as rules
-from app.services.access import AGENT, DATASET, SKILL, accessible_ids
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.criterion_access import readable_criterion_skill_ids
 from app.services.dataset import DatasetService
@@ -468,8 +467,10 @@ class SkillCheckService:
             candidate = replace(candidate, manifest_metadata=base.manifest_metadata or {})
         changed = candidate.description != base.description
         mode = CheckMode.THOROUGH if changed else data.mode
-        runnable = await accessible_ids(
-            self.db, ctx, [user.agent for user in users], Perm.AGENTS_RUN, resource_type=AGENT
+        runnable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_RUN,
+            [user.agent for user in users],
         )
         test_set = await self._test_set(ctx, skill)
         size = rules.sample_size(
@@ -746,8 +747,10 @@ class SkillCheckService:
             )
             if item.case_count and item.skill_id is None
         ]
-        readable = await accessible_ids(
-            self.db, ctx, own, Perm.DATASETS_VIEW, resource_type=DATASET
+        readable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.DATASETS_VIEW,
+            own,
         )
         sessions = await improvement_repo.list_for_agent(
             self.db, organization_id=ctx.organization_id, agent_id=agent_id, limit=1
@@ -1635,8 +1638,10 @@ class SkillCheckService:
             await skill_check_repo.open_skill_ids(self.db, organization_id=ctx.organization_id),
             organization_id=ctx.organization_id,
         )
-        editable = await accessible_ids(
-            self.db, ctx, skills.values(), Perm.SKILLS_EDIT, resource_type=SKILL
+        editable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.SKILLS_EDIT,
+            skills.values(),
         )
         checks = await skill_check_repo.list_open(
             self.db,
@@ -1710,8 +1715,10 @@ class SkillCheckService:
             sorted({check.agent_id for check in checks if check.agent_id is not None}),
             organization_id=ctx.organization_id,
         )
-        shown_agents = await accessible_ids(
-            self.db, ctx, list(moved.values()), Perm.AGENTS_VIEW, resource_type=AGENT
+        shown_agents = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_VIEW,
+            list(moved.values()),
         )
         reads: list[SkillCheckRead] = []
         for check in checks:
@@ -1850,12 +1857,16 @@ class SkillCheckService:
         agents = await agent_repo.get_many(
             self.db, sorted({row.agent_id for row in rows}), organization_id=ctx.organization_id
         )
-        visible = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_VIEW, resource_type=AGENT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_VIEW,
+            list(agents.values()),
         )
         datasets = {stage.dataset.id: stage.dataset for found in stages.values() for stage in found}
-        readable = await accessible_ids(
-            self.db, ctx, list(datasets.values()), Perm.DATASETS_VIEW, resource_type=DATASET
+        readable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.DATASETS_VIEW,
+            list(datasets.values()),
         )
         owners = await readable_criterion_skill_ids(
             self.db,
@@ -2107,8 +2118,10 @@ class SkillCheckService:
         changed += list(gone.values())
         if not changed:
             return None
-        visible = await accessible_ids(
-            self.db, ctx, changed, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_CONFIGURATION,
+            changed,
         )
         return ConcurrentChangeError(
             message=(
@@ -2345,13 +2358,17 @@ class SkillCheckService:
         agents = await agent_repo.get_many(
             self.db, [row.agent_id for row in worse], organization_id=ctx.organization_id
         )
-        publishable = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_PUBLISH, resource_type=AGENT
+        publishable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_PUBLISH,
+            list(agents.values()),
         )
         refused = [agents[row.agent_id] for row in worse if row.agent_id not in publishable]
         if refused:
-            visible = await accessible_ids(
-                self.db, ctx, refused, Perm.AGENTS_VIEW, resource_type=AGENT
+            visible = await AuthorizationService(self.db).accessible_ids(
+                PrincipalService.context_facts(ctx),
+                Action.AGENTS_VIEW,
+                refused,
             )
             raise AuthorizationError(
                 message=(
@@ -2432,8 +2449,10 @@ class SkillCheckService:
         agents = await agent_repo.get_many(
             self.db, [row.agent_id for row in chosen], organization_id=ctx.organization_id
         )
-        editable = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_EDIT, resource_type=AGENT
+        editable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_EDIT,
+            list(agents.values()),
         )
         if data.agent_ids is not None and (
             refused := [row.agent_id for row in chosen if row.agent_id not in editable]
@@ -2516,8 +2535,10 @@ class SkillCheckService:
         agents = await agent_repo.get_many(
             self.db, [row.agent_id for row in rows], organization_id=ctx.organization_id
         )
-        visible = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_VIEW, resource_type=AGENT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_VIEW,
+            list(agents.values()),
         )
         return [row for row in rows if row.agent_id in visible]
 
@@ -2634,8 +2655,10 @@ class SkillCheckService:
             raise NotFoundError(
                 message="This skill has no test questions yet", details={"skill_id": skill.id}
             )
-        if not await accessible_ids(
-            self.db, ctx, [dataset], Perm.DATASETS_VIEW, resource_type=DATASET
+        if not await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.DATASETS_VIEW,
+            [dataset],
         ):
             raise AuthorizationError(
                 message="This skill's test questions are in a dataset you may not open",

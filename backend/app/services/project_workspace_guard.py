@@ -11,8 +11,23 @@ from app.db.models.project import Project
 from app.repositories import background_job as job_repo
 from app.repositories import project_repo
 from app.schemas.project import ProjectWorkspaceMoveRead, ProjectWorkspaceProgress
-from app.services.access import PROJECT, resolve_access
+from app.services.authz import Action, AuthorizationService, PrincipalService, ProjectTarget
 from app.worker.jobs import MoveProjectWorkspacePayload, project_move_generation
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: AuthContext,
+    project: Project,
+    perm: Perm = Perm.PROJECTS_USE,
+    **_: object,
+) -> bool:
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx),
+        Action.PROJECTS_USE,
+        ProjectTarget(project_id=project.id, row=project),
+    )
+    return decision.allowed
 
 
 async def require_available(db: AsyncSession, project: Project) -> None:
@@ -34,9 +49,7 @@ async def project_for_workspace(
     project = await project_repo.get(
         db, project_id, organization_id=ctx.organization_id, for_update=True
     )
-    if project is None or not await resolve_access(
-        db, ctx, project, Perm.PROJECTS_USE, resource_type=PROJECT
-    ):
+    if project is None or not await _authorized(db, ctx, project):
         raise NotFoundError(message="Project not found", details={"project_id": str(project_id)})
     await require_available(db, project)
     return project

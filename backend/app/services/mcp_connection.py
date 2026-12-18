@@ -120,8 +120,8 @@ from app.schemas.mcp_connection import (
 from app.schemas.resource_grant import AudienceChoice
 from app.schemas.resource_usage import AgentUsage
 from app.services import portal_catalog, portals
-from app.services.access import MCP_CONNECTION, accessible_ids, resolve_access
-from app.services.authz import PrincipalService
+from app.services.access import MCP_CONNECTION
+from app.services.authz import Action, AuthorizationService, McpConnectionTarget, PrincipalService
 from app.services.impersonation import refuse_binding_while_impersonating
 from app.services.integrations import IntegrationSetup, slack_oauth
 from app.services.mcp_catalog import get_entry
@@ -541,6 +541,16 @@ GRANT_REVOKED = (
     "The account no longer grants access - reconnect it, then turn its triggers back on."
 )
 """What a polled grant's card says once the provider has refused it for good."""
+
+
+async def _mcp_authorized(db, ctx, connection) -> bool:
+    principal = PrincipalService.context_facts(ctx)
+    decision = await AuthorizationService(db).authorize(
+        principal,
+        Action.MCP_MANAGE,
+        McpConnectionTarget(connection_id=connection.id, row=connection),
+    )
+    return decision.allowed
 
 
 @dataclass(frozen=True)
@@ -2143,9 +2153,7 @@ class McpConnectionService:
             )
         ):
             raise NotFoundError(message="Connected account not found")
-        if for_organization and not await resolve_access(
-            self.db, ctx, account, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
-        ):
+        if for_organization and not await _mcp_authorized(self.db, ctx, account):
             raise NotFoundError(message="Connected account not found")
         if account.auth_type != auth_type:
             raise BadRequestError(
@@ -3334,13 +3342,7 @@ class McpConnectionService:
                     or not PrincipalService.holds(authority, Perm.MCP_MANAGE)
                     or (
                         payload.account_reconnect_id is not None
-                        and not await resolve_access(
-                            self.db,
-                            authority,
-                            connection,
-                            Perm.MCP_MANAGE,
-                            resource_type=MCP_CONNECTION,
-                        )
+                        and not await _mcp_authorized(self.db, authority, connection)
                     )
                 ):
                     raise OAuthError(
@@ -3579,8 +3581,8 @@ class McpConnectionService:
             self.db, organization_id=ctx.organization_id
         )
         narrowed = [row for row in rows if row.visibility != Visibility.ORG.value]
-        reached = await accessible_ids(
-            self.db, ctx, narrowed, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
+        reached = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.MCP_MANAGE, narrowed
         )
         kept = [row for row in rows if row.visibility == Visibility.ORG.value or row.id in reached]
         return kept, len(kept)
@@ -4103,9 +4105,7 @@ class McpConnectionService:
         # reaching a portal grant without managing servers at all.
         if db_connection is None or (
             db_connection.visibility != Visibility.ORG.value
-            and not await resolve_access(
-                self.db, ctx, db_connection, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
-            )
+            and not await _mcp_authorized(self.db, ctx, db_connection)
         ):
             raise NotFoundError(
                 message="MCP connection not found",

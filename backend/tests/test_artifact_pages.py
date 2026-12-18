@@ -318,7 +318,7 @@ class TestLoadingForSharing:
         access = AsyncMock(return_value=may_edit)
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)) as get,
-            patch(f"{PATH}.resolve_access", new=access),
+            patch(f"{PATH}._authorized", new=access),
         ):
             loaded = await _service().load(ctx, uuid.uuid4())
         assert get.await_args.kwargs["organization_id"] == ctx.organization_id
@@ -390,14 +390,14 @@ class TestMay:
             )
 
     @pytest.mark.security
-    async def test_a_member_is_decided_by_resolve_access_with_the_permission_asked(self) -> None:
+    async def test_a_member_is_decided_by_authorize_with_the_permission_asked(self) -> None:
         with (
             patch.object(
                 PrincipalService,
                 "for_member",
                 new=AsyncMock(return_value=_ctx(OrgRoleName.MEMBER)),
             ),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)) as access,
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)) as access,
         ):
             assert await artifacts._may(
                 MagicMock(), _artifact(_ctx()), uuid.uuid4(), Perm.ARTIFACTS_VIEW
@@ -521,7 +521,7 @@ class TestRestore:
         with (
             patch(f"{PATH}.get_file_storage", return_value=storage),
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)) as access,
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)) as access,
             patch(f"{PATH}.artifact_repo.lock", new=AsyncMock(return_value=artifact)),
             patch(f"{PATH}.artifact_repo.get_version", new=AsyncMock(return_value=source)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=latest)),
@@ -593,7 +593,7 @@ class TestRestoringBindings:
         with (
             patch(f"{PATH}.get_file_storage", return_value=storage),
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.lock", new=AsyncMock(return_value=artifact)),
             patch(f"{PATH}.artifact_repo.get_version", new=AsyncMock(return_value=source)),
             patch(
@@ -749,7 +749,7 @@ class TestPublicLinkSettings:
                 f"{PATH}.get_file_storage",
                 return_value=MagicMock(exists=AsyncMock(return_value=True)),
             ),
-            patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.update", new=_apply),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=None)),
             patch(
@@ -1360,7 +1360,10 @@ class TestAgentFilter:
         agent_id = uuid.uuid4()
         shared = [uuid.uuid4()]
         with (
-            patch(f"{PATH}.visible_resource_ids", new=AsyncMock(return_value=shared)),
+            patch(
+                f"{PATH}.shareable_list_reach",
+                new=AsyncMock(return_value=shared),
+            ),
             patch(
                 f"{PATH}.artifact_repo.publishing_agents",
                 new=AsyncMock(
@@ -1390,18 +1393,25 @@ class TestAgentFilter:
         artifact = _artifact(ctx, environment_id=environment_id)
         agent_id = uuid.uuid4()
         with (
-            patch(f"{PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
             patch(
-                f"{PATH}.artifact_repo.list_visible", new=AsyncMock(return_value=([artifact], 1))
-            ) as listing,
-            patch(f"{PATH}.artifact_repo.latest_versions", new=AsyncMock(return_value={})),
+                f"{PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ),
+            patch(
+                f"{PATH}.artifact_repo.listing_select", new=MagicMock(return_value=MagicMock())
+            ) as select,
+            patch(
+                f"{PATH}.artifact_repo.page_listing", new=AsyncMock(return_value=([artifact], 1))
+            ),
+            patch(f"{PATH}.served_many", new=AsyncMock(return_value={})),
+            patch(f"{PATH}.groups_sharing", new=AsyncMock(return_value={artifact.id: []})),
             patch(
                 f"{PATH}.artifact_repo.environment_names",
                 new=AsyncMock(return_value={environment_id: "staging"}),
             ),
         ):
             result = await _service().list_readable(ctx, agent_id=agent_id)
-        assert listing.await_args.kwargs["agent_id"] == agent_id
+        assert select.call_args.kwargs["agent_id"] == agent_id
         assert result.items[0].environment_name == "staging"
 
 

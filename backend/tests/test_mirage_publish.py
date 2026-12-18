@@ -70,7 +70,10 @@ async def _problems(ctx, config, *, secrets=None, access=True, account=None, hos
             "app.services.agent_registry.organization_secret_repo.get",
             new=AsyncMock(side_effect=lambda db, secret_id, organization_id: stored.get(secret_id)),
         ),
-        patch("app.services.agent_registry.resolve_access", new=AsyncMock(return_value=access)),
+        patch(
+            "app.services.authz.engine.AuthorizationService.authorize",
+            new=AsyncMock(side_effect=lambda *a, **k: SimpleNamespace(allowed=access)),
+        ),
         patch(
             "app.services.agent_registry.mcp_connection_repo.get_account",
             new=AsyncMock(return_value=account),

@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities import REGISTRY, load_builtins
 from app.agents.capabilities.budget import price_request
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext
 from app.db.models.authoring import HunkKind, HunkOrigin, SpecProposalHunk
 from app.repositories import (
     agent_repo,
@@ -36,9 +36,9 @@ from app.repositories import (
 from app.schemas.authoring import FieldChange, Rejection
 from app.schemas.token_pricing import TokenPricing
 from app.services import authoring_fields
-from app.services.access import CONTEXT, MCP_CONNECTION, accessible_ids
 from app.services.agent_registry import AgentRegistryService
 from app.services.authoring_evidence import EvidencePack
+from app.services.authz import Action, AuthorizationService, PrincipalService
 from app.services.context import ContextService
 from app.services.currency import CurrencyService
 from app.services.knowledge_base import KnowledgeBaseService
@@ -271,8 +271,8 @@ class ConfigurationService:
         files = await context_repo.get_many(
             self.db, _uuids(ids), organization_id=ctx.organization_id
         )
-        visible = await accessible_ids(
-            self.db, ctx, list(files.values()), Perm.CONTEXT_VIEW, resource_type=CONTEXT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.CONTEXT_VIEW, list(files.values())
         )
         return {str(key): file.name for key, file in files.items() if key in visible}
 
@@ -280,8 +280,8 @@ class ConfigurationService:
         connections = await mcp_connection_repo.get_org_scoped_by_ids(
             self.db, connection_ids=_uuids(ids), organization_id=ctx.organization_id
         )
-        visible = await accessible_ids(
-            self.db, ctx, list(connections.values()), Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.MCP_MANAGE, list(connections.values())
         )
         return {str(key): row.name for key, row in connections.items() if key in visible}
 

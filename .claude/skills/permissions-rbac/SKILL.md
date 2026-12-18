@@ -1,6 +1,6 @@
 ---
 name: permissions-rbac
-description: Gate a route or a service on who may do it — add a permission, wire a role, decide between require() and resolve_access, share a resource with a grant, or debug "this user can see something they should not" and "a Viewer with an edit grant is being refused". Use for any authorization work, any new org-scoped route, and any review of one. There is no UserRole, RoleChecker or CurrentAdmin in this project.
+description: Gate a route or a service on who may do it — add a permission, wire a role, decide between require() and AuthorizationService.authorize, share a resource with a grant, or debug "this user can see something they should not" and "a Viewer with an edit grant is being refused". Use for any authorization work, any new org-scoped route, and any review of one. There is no UserRole, RoleChecker or CurrentAdmin in this project.
 ---
 
 # Permissions — three layers, and one rule people get wrong
@@ -20,10 +20,10 @@ editing an endpoint.
 | Route shape | Gate |
 |---|---|
 | `GET /agents`, `POST /agents`, `GET /agents/capabilities` | `dependencies=[Depends(require(Perm.AGENTS_EDIT))]` |
-| `GET/PATCH/DELETE /agents/{id}`, `POST /agents/{id}/publish` | **No route gate.** The service calls `resolve_access` |
+| `GET/PATCH/DELETE /agents/{id}`, `POST /agents/{id}/publish` | **No route gate.** The service calls `AuthorizationService.authorize` |
 
 A role gate cannot see the grants on a row. Put one on a per-resource route and it
-refuses a Viewer holding an explicit `edit` grant *before* `resolve_access` ever
+refuses a Viewer holding an explicit `edit` grant *before* `authorize` ever
 widens their access — which directly contradicts the platform's own promise that a
 grant widens what a role allows and never narrows it.
 
@@ -38,17 +38,18 @@ added a gate, the gate is the bug.
 async def create_agent(ctx: Auth, service: AgentSvc) -> Any: ...
 
 # One row — in the service, never as a route gate.
-if not await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
+decision = await AuthorizationService(self.db).authorize(
+    PrincipalService.context_facts(ctx),
+    Action.AGENTS_EDIT,
+    AgentTarget(agent_id=agent.id, row=agent),
+)
+if not decision.allowed:
     raise AuthorizationError(message="...")
 ```
 
-Listings need the third call, or shared rows silently vanish:
-
-```python
-extra = await visible_resource_ids(db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW)
-# None means the role already reaches everything — skip the grant lookup.
-# An empty list is NOT the same as None; a context with no subject gets [].
-```
+Listings use `AuthorizationService.filter_query` (or `shareable_list_reach` /
+`accessible_ids` for batch flags). See `docs/permissions.md` and the
+`authz-engine-migration` skill.
 
 ## The three layers
 
@@ -121,7 +122,7 @@ yourself; a new origin is a new method there, built through `_context`, the one 
 ## Depth
 
 `references/catalog.md` — the permission list, the role matrix, and how
-`resolve_access` decides.
+`AuthorizationService.authorize` decides.
 
 
 ## External deployment administration

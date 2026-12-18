@@ -62,8 +62,13 @@ from app.schemas.skill_version import (
     VersionResourceRead,
     VersionResourceSummary,
 )
-from app.services.access import AGENT, SKILL, accessible_ids, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    PrincipalService,
+    SkillTarget,
+    action_for,
+)
 from app.services.resource_usage import in_use_by
 
 ARCHIVE_AFTER = timedelta(days=30)
@@ -258,9 +263,16 @@ class SkillVersionService:
         """The skill, or 404 - for a missing one and one the caller may not `perm` alike."""
         read = skill_repo.get if include_resources else skill_repo.get_metadata
         skill = await read(self.db, skill_id, organization_id=ctx.organization_id)
-        if skill is None or not await resolve_access(
-            self.db, ctx, skill, perm, resource_type=SKILL
-        ):
+        if skill is None:
+            raise NotFoundError(message="Skill not found", details={"skill_id": skill_id})
+        action = action_for("skill", perm)
+        assert action is not None
+        decision = await AuthorizationService(self.db).authorize(
+            PrincipalService.context_facts(ctx),
+            action,
+            SkillTarget(skill_id=skill.id, row=skill),
+        )
+        if not decision.allowed:
             raise NotFoundError(message="Skill not found", details={"skill_id": skill_id})
         return skill
 
@@ -728,8 +740,8 @@ class SkillVersionService:
         fork = await self._fork(ctx, skill, fork_id, lock=True)
         using = await SkillAgentService(self.db).fork_users(skill, fork.id)
         if fork.archived_at is None and using:
-            visible = await accessible_ids(
-                self.db, ctx, using, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+            visible = await AuthorizationService(self.db).accessible_ids(
+                PrincipalService.context_facts(ctx), Action.AGENTS_CONFIGURATION, using
             )
             named = [agent for agent in using if agent.id in visible]
             raise InUseError(

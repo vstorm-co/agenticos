@@ -34,15 +34,14 @@ from app.core.exceptions import (
     NotFoundError,
     SystemAgentUnavailableError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.credential import ModelProfile
 from app.db.models.resource_grant import Visibility
 from app.repositories import agent_repo, credential_repo, member_repo
 from app.schemas.agent import SystemAgentCreate
-from app.services.access import AGENT, resolve_access
 from app.services.agent_registry import AgentRegistryService
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
 from app.services.model_profile import choosable_for_others
 
 logger = logging.getLogger(__name__)
@@ -287,9 +286,14 @@ class SystemAgentService:
             budget=BudgetSpec(monthly_usd=definition.monthly_usd),
         )
         agent = await self.registry.create(ctx, spec, visibility=visibility)
-        publishes = model_profile_id is not None and await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_PUBLISH, resource_type=AGENT
-        )
+        publishes = False
+        if model_profile_id is not None:
+            decision = await AuthorizationService(self.db).authorize(
+                PrincipalService.context_facts(ctx),
+                Action.AGENTS_PUBLISH,
+                AgentTarget(agent_id=agent.id, row=agent),
+            )
+            publishes = decision.allowed
         # Published before it takes its kind, which puts changes behind org:settings:
         # making one is its creator's, and a dataset's judge left a draft grades nothing.
         agent = await self._publish(ctx, agent, published=publishes, note="Created")

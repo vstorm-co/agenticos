@@ -437,10 +437,17 @@ async def test_getting_a_version_of_a_cross_tenant_workflow_is_a_404(owner_clien
 async def test_listing_workflows_answers_the_paginated_envelope(owner_client: OpenClient):
     with (
         patch(
-            f"{REGISTRY_PATH}.visible_resource_ids",
-            new=AsyncMock(return_value=None),
+            f"{REGISTRY_PATH}.workflow_repo.listing_select", new=MagicMock(return_value=object())
         ),
-        patch(f"{REGISTRY_PATH}.workflow_repo.list_visible", new=AsyncMock(return_value=([], 0))),
+        patch(
+            f"{REGISTRY_PATH}.AuthorizationService.filter_query",
+            new=AsyncMock(side_effect=lambda _p, _a, q: q),
+        ),
+        patch(f"{REGISTRY_PATH}.workflow_repo.page_listing", new=AsyncMock(return_value=([], 0))),
+        patch(f"{REGISTRY_PATH}.WorkflowTriggerSync.states", new=AsyncMock(return_value={})),
+        patch(
+            f"{REGISTRY_PATH}.workflow_run_repo.last_run_of_each", new=AsyncMock(return_value={})
+        ),
     ):
         async with owner_client() as http:
             response = await http.get(_url())

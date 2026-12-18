@@ -10,7 +10,6 @@ so sharing a single agent with a Viewer works without promoting them, and a
 Builder's org-wide view is not taken away by the absence of a grant.
 """
 
-from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
@@ -18,11 +17,9 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import AuthContext, Perm, Scope
-from app.db.models.resource_grant import GRANT_ORDER, GrantLevel, Visibility
-from app.db.models.skill import Skill
+from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.workflow_run import WorkflowRun
 from app.repositories import project as project_repo
-from app.repositories import resource_grant_repo
 
 
 def _principal_service():
@@ -36,7 +33,7 @@ class OwnedResource(Protocol):
 
     `organization_id` is optional because one of the tables that satisfies this
     protocol has it nullable - `knowledge_bases`, inherited from the generator.
-    Nothing here treats `None` as a wildcard: `resolve_access` compares it to the
+    Nothing here treats `None` as a wildcard: row checks compare it to the
     caller's organization, and a row with no organization matches no caller and
     is refused. Declaring it non-optional would only mean the one resource type
     that needs checking most could not be passed in.
@@ -165,100 +162,6 @@ def platform_skill_write_allowed(ctx: AuthContext, name: str) -> bool:
     return not protected or _principal_service().scope_for(ctx, Perm.AGENTS_EDIT) is Scope.ALL
 
 
-def _agent_allows(
-    ctx: AuthContext, resource: OwnedResource, perm: Perm, resource_type: ResourceType
-) -> bool:
-    """Whether an agent principal's grants reach this row at the level `perm` needs.
-
-    Everything else with no subject is refused: only a context built by
-    :meth:`PrincipalService.for_agent_identity` carries `principal_agent_id`, and its grants are matched
-    on the resource type as well as the id, so a grant on one kind of row never
-    reaches another kind that happens to share the id. A role is never consulted.
-    """
-    if ctx.principal_agent_id is None or resource.organization_id != ctx.organization_id:
-        return False
-    required = _PERM_MIN_GRANT.get(perm)
-    if required is None:
-        return False
-    return any(
-        kind == resource_type.key
-        and resource_id == resource.id
-        and GRANT_ORDER[GrantLevel(level)] >= GRANT_ORDER[required]
-        for kind, resource_id, level in ctx.agent_grants
-    )
-
-
-async def resolve_access(
-    db: AsyncSession,
-    ctx: AuthContext,
-    resource: OwnedResource,
-    perm: Perm,
-    *,
-    resource_type: ResourceType,
-) -> bool:
-    """Whether `ctx` may exercise `perm` on this specific resource.
-
-    Checks the role scope first (no query in the common case), then falls back
-    to an explicit grant. A grant can lift access the role does not give -
-    that is the point of sharing - but it never applies across organizations:
-    a resource from another tenant is refused before either check runs.
-
-    A context with no subject reaches nothing at all, and is refused before the
-    grant table is consulted - except an agent principal, which reaches the rows in
-    its own grants (:func:`_agent_allows`) and still never touches the table.
-    Both halves matter. Scopes and grants are answers
-    to "what may *this person* do", and there is no person here - an anonymous
-    visitor's access comes from the exposure that admitted them, not from this
-    function. And a lookup keyed on a `NULL` subject asks the database a
-    question whose answer depends on what rows happen to exist rather than on
-    the invariant, so it is never asked.
-    """
-    subject = ctx.user_id
-    if subject is None:
-        return _agent_allows(ctx, resource, perm, resource_type)
-
-    if resource.organization_id != ctx.organization_id:
-        return False
-
-    if (
-        resource_type is SKILL
-        and perm is Perm.SKILLS_EDIT
-        and isinstance(resource, Skill)
-        and not platform_skill_write_allowed(ctx, resource.name)
-    ):
-        return False
-
-    if resource_type is TABLE:
-        from app.services.task_access import table_access
-
-        managed = await table_access(db, ctx, resource.id, perm)
-        if managed is not None:
-            return managed
-
-    if _scope_allows(_principal_service().scope_for(ctx, perm), resource, subject):
-        return True
-
-    required = _PERM_MIN_GRANT.get(perm)
-    if required is None or not _principal_service().key_allows(ctx, perm):
-        return False
-
-    granted = await resource_grant_repo.get_level(
-        db,
-        organization_id=ctx.organization_id,
-        subject_user_id=subject,
-        resource_type=resource_type.key,
-        resource_id=resource.id,
-        **(
-            {"excluded_levels": frozenset({GrantLevel.READ})}
-            if resource_type is AGENT and perm is Perm.AGENTS_RUN
-            else {}
-        ),
-    )
-    if granted is None or (perm is Perm.AGENTS_RUN and granted is GrantLevel.READ):
-        return False
-    return GRANT_ORDER[granted] >= GRANT_ORDER[required]
-
-
 async def can_read_workflow_task(db: AsyncSession, ctx: AuthContext, run: WorkflowRun) -> bool:
     """Apply the App task's access rules after checking access to the workflow."""
     if not run.for_app_task:
@@ -270,114 +173,13 @@ async def can_read_workflow_task(db: AsyncSession, ctx: AuthContext, run: Workfl
     if run.project_id is None:
         return ctx.user_id is not None and run.execution_principal_user_id == ctx.user_id
     project = await project_repo.get(db, run.project_id, organization_id=ctx.organization_id)
-    return project is not None and await resolve_access(
-        db, ctx, project, Perm.PROJECTS_VIEW, resource_type=PROJECT
+    if project is None:
+        return False
+    from app.services.authz import Action, AuthorizationService, PrincipalService, ProjectTarget
+
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx),
+        Action.PROJECTS_VIEW,
+        ProjectTarget(project_id=project.id, row=project),
     )
-
-
-async def accessible_ids(
-    db: AsyncSession,
-    ctx: AuthContext,
-    resources: Iterable[OwnedResource],
-    perm: Perm,
-    *,
-    resource_type: ResourceType,
-) -> set[UUID]:
-    """Which of `resources` the caller may exercise `perm` on, in one grant query.
-
-    The batch counterpart to :func:`resolve_access`, and it applies the same
-    `effective = max(role scope, grant on this resource)` rule to a whole set:
-    a resource is in when the role scope alone reaches it, or when an explicit
-    grant on that specific row does. What it does not do is ask the grant table
-    once per row - it reads every grant the caller holds on this resource type in
-    a single :func:`visible_resource_ids` lookup, so listing twenty agents costs
-    one query rather than twenty. When the role already reaches everything that
-    lookup answers `None` and no query is issued at all.
-
-    A context with no subject reaches nothing, the same as `resolve_access`, and
-    is answered with the empty set before any lookup - except an agent principal,
-    answered row by row from its own grants. An empty `resources` is
-    answered the same way, because there is nothing to admit and no reason to pay
-    for a grant query to prove it.
-
-    Tenancy is enforced per row exactly as `resolve_access` enforces it: a
-    resource whose `organization_id` is not the caller's is excluded before
-    either the scope or the grant is consulted, so a stray cross-tenant row in
-    the input can never be returned.
-    """
-    subject = ctx.user_id
-    resources = list(resources)
-    if subject is None:
-        return {
-            resource.id
-            for resource in resources
-            if _agent_allows(ctx, resource, perm, resource_type)
-        }
-    if not resources:
-        return set()
-
-    scope = _principal_service().scope_for(ctx, perm)
-    shared = await visible_resource_ids(db, ctx, resource_type=resource_type, perm=perm)
-    granted = set(shared) if shared is not None else set()
-    allowed = {
-        resource.id
-        for resource in resources
-        if resource.organization_id == ctx.organization_id
-        and (_scope_allows(scope, resource, subject) or resource.id in granted)
-    }
-    if resource_type is SKILL and perm is Perm.SKILLS_EDIT:
-        allowed.difference_update(
-            resource.id
-            for resource in resources
-            if isinstance(resource, Skill) and not platform_skill_write_allowed(ctx, resource.name)
-        )
-    if resource_type is TABLE:
-        from app.services.task_access import table_access
-
-        for resource in resources:
-            if resource.organization_id == ctx.organization_id:
-                managed = await table_access(db, ctx, resource.id, perm)
-                if managed is True:
-                    allowed.add(resource.id)
-                elif managed is False:
-                    allowed.discard(resource.id)
-    return allowed
-
-
-async def visible_resource_ids(
-    db: AsyncSession,
-    ctx: AuthContext,
-    *,
-    resource_type: ResourceType,
-    perm: Perm,
-) -> list[UUID] | None:
-    """Extra resource ids a listing must include beyond the scope predicate.
-
-    Returns `None` when the role already reaches everything, so the caller can
-    skip the grant lookup entirely.
-
-    A context with no subject gets the empty list, never `None`. The two are
-    opposites here - every caller reads `None` as "no filtering needed" - so
-    returning it for an anonymous visitor would widen a listing to the whole
-    organization at the exact moment it should be narrowed to nothing.
-    """
-    subject = ctx.user_id
-    if subject is None:
-        return []
-    if _principal_service().scope_for(ctx, perm) is Scope.ALL:
-        return None
-    if not _principal_service().key_allows(ctx, perm):
-        return []
-    required = _PERM_MIN_GRANT.get(perm, GrantLevel.READ)
-    return await resource_grant_repo.list_shared_ids(
-        db,
-        organization_id=ctx.organization_id,
-        subject_user_id=subject,
-        resource_type=resource_type.key,
-        minimum_level=required,
-        **(
-            {"excluded_levels": frozenset({GrantLevel.READ})}
-            if resource_type is AGENT and perm is Perm.AGENTS_RUN
-            else {}
-        ),
-    )
+    return decision.allowed

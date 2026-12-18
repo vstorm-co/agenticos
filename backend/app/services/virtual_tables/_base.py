@@ -10,9 +10,21 @@ from app.db.models.virtual_table import VirtualTable
 from app.repositories import virtual_table_repo
 from app.schemas.resource_grant import as_visibility
 from app.schemas.virtual_table import ColumnDef, TableRead
-from app.services.access import TABLE, resolve_access
+from app.services.authz import AuthorizationService, PrincipalService, TableTarget
+from app.services.authz.list_reach import action_for
 from app.services.virtual_tables.deadline import ReadDeadline, arm_if_set
 from app.services.virtual_tables.exceptions import TableArchivedError
+
+
+async def _authorized(db, ctx, table, perm) -> bool:
+    action = action_for("table", perm)
+    if action is None:
+        raise ValueError(f"No authz action mapped for table {perm}")
+    principal = PrincipalService.context_facts(ctx)
+    decision = await AuthorizationService(db).authorize(
+        principal, action, TableTarget(table_id=table.id, row=table)
+    )
+    return decision.allowed
 
 
 class Operations:
@@ -49,9 +61,7 @@ class Operations:
             for_share=share,
         )
         await arm_if_set(self.db, deadline)
-        if table is None or not await resolve_access(
-            self.db, ctx, table, perm, resource_type=TABLE
-        ):
+        if table is None or not await _authorized(self.db, ctx, table, perm):
             raise NotFoundError(message="Table not found", details={"table_id": table_id})
         return table
 
@@ -70,7 +80,7 @@ class Operations:
         """
         if table.archived_at is not None:
             return False
-        return await resolve_access(self.db, ctx, table, Perm.TABLES_EDIT, resource_type=TABLE)
+        return await _authorized(self.db, ctx, table, Perm.TABLES_EDIT)
 
     async def _can_restore(self, ctx: AuthContext, table: VirtualTable) -> bool:
         """Whether this table is archived and this caller may restore it.
@@ -80,8 +90,8 @@ class Operations:
         """
         if table.archived_at is None:
             return False
-        return await resolve_access(
-            self.db, ctx, table, Perm.TABLES_EDIT, resource_type=TABLE
+        return await _authorized(
+            self.db, ctx, table, Perm.TABLES_EDIT
         ) and await self._manages_board(ctx, table)
 
     async def _board_manager(self, ctx: AuthContext, table: VirtualTable) -> bool | None:

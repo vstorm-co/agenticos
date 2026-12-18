@@ -126,14 +126,13 @@ from app.schemas.eval_run import (
 from app.schemas.eval_threshold import EvalSuiteCheck, EvalSuiteCheckRead, EvalSuiteJudged
 from app.schemas.scoring import CaseScoreRead, DatasetScoring, ReviewReevaluation
 from app.services import authoring_hunks, rate_limit
-from app.services.access import AGENT, DATASET, accessible_ids, resolve_access
 from app.services.agent_registry import (
     AgentRegistryService,
     PublishedCandidate,
     UnpublishedCandidate,
     delegation_binding,
 )
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
 from app.services.eval_comparison import (
@@ -1157,7 +1156,12 @@ class EvalRunService:
             return ArmSource.EXPLICIT, None, candidate_spec
         if request.candidate == "draft":
             # The draft is the editors' work in progress; running it is reading it.
-            if not await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
+            decision = await AuthorizationService(self.db).authorize(
+                PrincipalService.context_facts(ctx),
+                Action.AGENTS_EDIT,
+                AgentTarget(agent_id=agent.id, row=agent),
+            )
+            if not decision.allowed:
                 raise AuthorizationError(
                     message="Running the draft needs edit access to the agent",
                     details={"agent_id": agent.id},
@@ -2080,7 +2084,12 @@ class EvalRunService:
         run = await self._readable(ctx, run_id)
         if run.created_by_user_id != ctx.user_id:
             agent = await self.registry.get(ctx, run.agent_id, perm=Perm.AGENTS_VIEW)
-            if not await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT):
+            decision = await AuthorizationService(self.db).authorize(
+                PrincipalService.context_facts(ctx),
+                Action.AGENTS_EDIT,
+                AgentTarget(agent_id=agent.id, row=agent),
+            )
+            if not decision.allowed:
                 raise AuthorizationError(
                     message="Only whoever started this eval, or an editor of the agent, can stop it",
                     details={"eval_run_id": run.id},
@@ -2268,9 +2277,12 @@ class EvalRunService:
         if arm is None:
             raise NotFoundError(message="Arm not found", details={"arm_id": arm_id})
         agent = await self.registry.get(ctx, run.agent_id, perm=Perm.AGENTS_VIEW)
-        if not await self.registry.may_view_configuration(ctx, agent) or not await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
-        ):
+        decision = await AuthorizationService(self.db).authorize(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_EDIT,
+            AgentTarget(agent_id=agent.id, row=agent),
+        )
+        if not await self.registry.may_view_configuration(ctx, agent) or not decision.allowed:
             raise AuthorizationError(
                 message="Reading what a run tested needs configuration and edit access to the agent",
                 details={"agent_id": agent.id},
@@ -2356,8 +2368,10 @@ class EvalRunService:
             self.db, organization_id=org, dataset_id=dataset.id
         )
         agents = await agent_repo.get_many(self.db, sorted(agent_ids), organization_id=org)
-        visible = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_VIEW, resource_type=AGENT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_VIEW,
+            list(agents.values()),
         )
         runs, total = await eval_run_repo.list_for_dataset(
             self.db,
@@ -2379,8 +2393,10 @@ class EvalRunService:
         agents = await agent_repo.get_many(
             self.db, sorted(agent_ids), organization_id=ctx.organization_id
         )
-        visible_agents = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_VIEW, resource_type=AGENT
+        visible_agents = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_VIEW,
+            list(agents.values()),
         )
         readable = await self._readable_datasets(ctx, dataset_ids)
         runs, total = await eval_run_repo.list_recent(
@@ -2500,8 +2516,10 @@ class EvalRunService:
         rows = await eval_run_repo.datasets(
             self.db, sorted(dataset_ids), organization_id=ctx.organization_id
         )
-        return await accessible_ids(
-            self.db, ctx, list(rows.values()), Perm.DATASETS_VIEW, resource_type=DATASET
+        return await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.DATASETS_VIEW,
+            list(rows.values()),
         )
 
     async def _reads(

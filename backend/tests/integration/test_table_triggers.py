@@ -16,6 +16,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from itertools import pairwise
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -896,7 +897,10 @@ async def test_a_publisher_who_may_not_run_the_workflow_cannot_make_it_run_as_th
     world: _World,
 ):
     with (
-        patch("app.services.workflow_triggers.resolve_access", new=AsyncMock(return_value=False)),
+        patch(
+            "app.services.workflow_triggers.AuthorizationService.authorize",
+            new=AsyncMock(return_value=SimpleNamespace(allowed=False)),
+        ),
         pytest.raises(AuthorizationError, match="permission to run this workflow"),
     ):
         await world.trigger()
@@ -1007,8 +1011,8 @@ async def test_a_trigger_in_a_workflow_the_caller_cannot_open_blocks_without_a_n
     async with world.factory() as db:
         with (
             patch(
-                "app.services.virtual_tables.trigger_dependents.resolve_access",
-                new=AsyncMock(return_value=False),
+                "app.services.virtual_tables.trigger_dependents.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=False)),
             ),
             pytest.raises(SchemaDependencyError) as refused,
         ):
@@ -1466,13 +1470,17 @@ async def test_a_resume_after_a_pause_it_read_too_early_still_switches_it_on(wor
 async def test_resuming_from_the_table_needs_the_right_to_run_the_workflow(world):
     trigger_id = await world.trigger()
     await world.pause(trigger_id)
-    real = triggers.resolve_access
+    real = triggers.AuthorizationService.authorize
 
-    async def without_run(db, ctx, resource, perm, **kwargs):
-        return perm is not Perm.WORKFLOWS_RUN and await real(db, ctx, resource, perm, **kwargs)
+    async def without_run(self, principal, action, target):
+        from app.services.authz import Action
+
+        if action is Action.WORKFLOWS_RUN:
+            return SimpleNamespace(allowed=False)
+        return await real(self, principal, action, target)
 
     with (
-        patch.object(triggers, "resolve_access", new=without_run),
+        patch.object(triggers.AuthorizationService, "authorize", new=without_run),
         pytest.raises(AuthorizationError),
     ):
         await world.pause(trigger_id, active=True)

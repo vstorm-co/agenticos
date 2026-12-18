@@ -49,9 +49,8 @@ from app.services.access import (
     CONTEXT,
     MCP_CONNECTION,
     SKILL,
-    accessible_ids,
 )
-from app.services.authz import PrincipalService
+from app.services.authz import AuthorizationService, PrincipalService, action_for
 from app.services.monetary import MonetaryService
 
 
@@ -347,26 +346,28 @@ class GroupService:
         files = await context_repo.get_many(self.db, ids(CONTEXT.key), organization_id=org)
         apps = await artifact_repo.get_many(self.db, ids(ARTIFACT.key), organization_id=org)
         names: dict[UUID, str] = {}
+        principal = PrincipalService.context_facts(ctx)
+        authz = AuthorizationService(self.db)
         for rows, resource_type in (
             (agents, AGENT),
             (collections, COLLECTION),
             (skills, SKILL),
             (files, CONTEXT),
         ):
-            reachable = await accessible_ids(
-                self.db, ctx, rows.values(), resource_type.view, resource_type=resource_type
-            )
+            action = action_for(resource_type.key, resource_type.view)
+            assert action is not None
+            reachable = await authz.accessible_ids(principal, action, rows.values())
             names.update({key: row.name for key, row in rows.items() if key in reachable})
-        reachable_apps = await accessible_ids(
-            self.db, ctx, apps.values(), ARTIFACT.view, resource_type=ARTIFACT
-        )
+        artifact_action = action_for(ARTIFACT.key, ARTIFACT.view)
+        assert artifact_action is not None
+        reachable_apps = await authz.accessible_ids(principal, artifact_action, apps.values())
         names.update({key: app.title for key, app in apps.items() if key in reachable_apps})
         servers = await mcp_connection_repo.get_org_scoped_by_ids(
             self.db, connection_ids=ids(MCP_CONNECTION.key), organization_id=org
         )
-        reachable_servers = await accessible_ids(
-            self.db, ctx, servers.values(), MCP_CONNECTION.view, resource_type=MCP_CONNECTION
-        )
+        mcp_action = action_for(MCP_CONNECTION.key, MCP_CONNECTION.view)
+        assert mcp_action is not None
+        reachable_servers = await authz.accessible_ids(principal, mcp_action, servers.values())
         names.update(
             {
                 key: server.label or server.name

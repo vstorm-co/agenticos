@@ -5,6 +5,7 @@ from collections import Counter
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -204,11 +205,22 @@ class TestRetryingARun:
         self, engine: AsyncEngine, kinds, denied: Perm
     ):
         seeded, _nodes = await _failed_run(engine, kinds)
-        access = AsyncMock(side_effect=lambda _db, _ctx, _resource, perm, **_kwargs: perm != denied)
+        from app.services.access import WORKFLOW
+        from app.services.authz import action_for
+
+        denied_action = action_for(WORKFLOW.key, denied)
+
+        async def _authorize(_self, _principal, action, _target):
+            return SimpleNamespace(allowed=action is not denied_action)
+
+        access = AsyncMock(side_effect=_authorize)
 
         async with seeded.factory() as db:
             with (
-                patch("app.services.workflow_execution.facade.resolve_access", new=access),
+                patch(
+                    "app.services.workflow_execution.facade.AuthorizationService.authorize",
+                    new=access,
+                ),
                 pytest.raises(AuthorizationError, match="You may not retry this run"),
             ):
                 await WorkflowExecutionService(db).retry(seeded.ctx, seeded.run.id)

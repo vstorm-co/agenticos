@@ -65,7 +65,11 @@ def client(
         "get_many",
         AsyncMock(return_value={sign_in.id: sign_in}),
     )
-    monkeypatch.setattr(agent_registry, "resolve_access", AsyncMock(return_value=False))
+    monkeypatch.setattr(
+        AgentRegistryService,
+        "_authorized",
+        AsyncMock(return_value=False),
+    )
 
     app.dependency_overrides[deps.get_db_session] = lambda: mock_db_session
     app.dependency_overrides[deps.get_redis] = lambda: mock_redis

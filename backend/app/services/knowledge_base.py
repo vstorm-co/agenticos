@@ -14,6 +14,7 @@ from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import NOT_STORED_FOR_ADDRESS, SecretKind, may_send
 from app.db.locks import LockScope, hold_name
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
+from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import Visibility
 from app.db.models.service_connection import ServiceConnectionKind
 from app.db.vector_tables import MAX_COLLECTION_NAME_LENGTH
@@ -34,9 +35,10 @@ from app.schemas.knowledge_base import (
     KnowledgeBaseRead,
     KnowledgeBaseUpdate,
 )
-from app.services.access import COLLECTION, SECRET, resolve_access
-from app.services.authz import PrincipalService
+from app.services.access import COLLECTION
+from app.services.authz import Action, Empty, PrincipalService, SeeAll, collections_view_reach
 from app.services.authz.engine import AuthorizationService
+from app.services.authz.types import SecretTarget
 from app.services.collection_access import CollectionAccessService, readable_kb, writable_kb
 from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, read_probe_token
 from app.services.embedding_resolution import EmbeddingSettings, TargetIdentity, identify_target
@@ -54,6 +56,21 @@ from app.services.sharing import SharingService
 from app.worker.jobs import BasePurge
 
 logger = logging.getLogger(__name__)
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: AuthContext,
+    secret: OrganizationSecret,
+    perm: Perm = Perm.SECRETS_VIEW,
+    **_: object,
+) -> bool:
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx),
+        Action.SECRETS_VIEW,
+        SecretTarget(secret_id=secret.id, row=secret),
+    )
+    return decision.allowed
 
 
 _DERIVED_SUFFIX_BYTES = 3
@@ -239,27 +256,48 @@ class KnowledgeBaseService:
         shared with the caller - org-visible or explicitly granted, and not
         their own; personal and app-scope rows were never shared with anybody.
         """
-        see_all_org, grant_ids = await AuthorizationService(self.db).listing_view_reach(ctx)
-        if shared_with_me and see_all_org:
-            # A role that reaches everything never looks its grants up - but
-            # "shared with me" is a question about grants and visibility, not
-            # reach, and without them the answer would degenerate into "the
-            # whole organization minus mine".
-            grant_ids = await resource_grant_repo.list_shared_ids(
-                self.db,
+        # Anonymous has no subject_id; legacy get_accessible could not list either.
+        if ctx.is_anonymous:
+            return []
+        principal = PrincipalService.context_facts(ctx)
+        include_personal = PrincipalService.key_allows(ctx, Perm.COLLECTIONS_VIEW)
+        authz = AuthorizationService(self.db)
+        if shared_with_me:
+            reach = await collections_view_reach(self.db, principal)
+            if reach is Empty:
+                return []
+            if reach is SeeAll:
+                # A role that reaches everything never looks its grants up - but
+                # "shared with me" is a question about grants and visibility, not
+                # reach, and without them the answer would degenerate into "the
+                # whole organization minus mine".
+                grant_ids = await resource_grant_repo.list_shared_ids(
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    subject_user_id=ctx.subject_id,
+                    resource_type=COLLECTION.key,
+                )
+            else:
+                grant_ids = list(reach)
+            q = knowledge_base_repo.accessible_select(
+                user_id=ctx.subject_id,
                 organization_id=ctx.organization_id,
-                subject_user_id=ctx.subject_id,
-                resource_type=COLLECTION.key,
+                include_personal=include_personal,
+                shared_with_me=True,
+                shared_org_ids=grant_ids,
             )
-        return await knowledge_base_repo.get_accessible(
-            self.db,
+            # Product `shared_with_caller` already encodes share authz; filter_query would drop org rows on Empty→non-org.
+            result = await self.db.execute(q)
+            return list(result.scalars().all())
+        q = knowledge_base_repo.accessible_select(
             user_id=ctx.subject_id,
             organization_id=ctx.organization_id,
-            see_all_org=see_all_org,
-            shared_org_ids=grant_ids,
-            shared_with_me=shared_with_me,
-            include_personal=PrincipalService.key_allows(ctx, Perm.COLLECTIONS_VIEW),
+            include_personal=include_personal,
+            shared_with_me=False,
         )
+        q = await authz.filter_query(principal, Action.COLLECTIONS_VIEW, q)
+        result = await self.db.execute(q)
+        return list(result.scalars().all())
 
     async def counts_for(self, bases: list[KnowledgeBase]) -> dict[UUID, CollectionCounts]:
         """What each of these knowledge bases holds, keyed by base id.
@@ -1028,9 +1066,7 @@ class KnowledgeBaseService:
         row = await organization_secret_repo.get(
             self.db, secret_id, organization_id=organization_id
         )
-        if row is None or not await resolve_access(
-            self.db, ctx, row, Perm.SECRETS_VIEW, resource_type=SECRET
-        ):
+        if row is None or not await _authorized(self.db, ctx, row, Perm.SECRETS_VIEW):
             raise BadRequestError(
                 message="That key is not in this organization's vault",
                 details={"embedding_secret_id": str(secret_id)},

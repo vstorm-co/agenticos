@@ -16,7 +16,7 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import AuthorizationError, ValidationError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName
 from app.repositories.agent_run import WindowAggregates, WindowBreakdown
 from app.services.stats import StatsService, plan_timeline, resolve_window
 
@@ -773,11 +773,13 @@ class TestWhoNeedsAttention:
             "app.services.stats.agent_repo.get_many", AsyncMock(return_value=agents)
         )
         # Everything visible may be viewed; only the clerk may be edited.
+        from app.services.authz import Action
+
         monkeypatch.setattr(
-            "app.services.stats.accessible_ids",
+            "app.services.authz.engine.AuthorizationService.accessible_ids",
             AsyncMock(
-                side_effect=lambda _db, _ctx, _rows, perm, **_k: (
-                    visible if perm is Perm.AGENTS_VIEW else {clerk}
+                side_effect=lambda _principal, action, _rows: (
+                    visible if action is Action.AGENTS_VIEW else {clerk}
                 )
             ),
         )

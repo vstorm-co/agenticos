@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.redis import RedisClient
 from app.core.exceptions import AppException, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext
 from app.db.models.workflow import Workflow, WorkflowStatus
 from app.repositories import workflow as workflow_repo
 from app.schemas.workflow_exposure import (
@@ -32,7 +32,7 @@ from app.schemas.workflow_exposure import (
     WebhookTestListening,
 )
 from app.services import trigger_events
-from app.services.access import WORKFLOW, resolve_access
+from app.services.authz import Action, AuthorizationService, PrincipalService, WorkflowTarget
 from app.services.workflow_execution.exceptions import (
     WorkflowArchivedError,
     WorkflowRunInputTooLargeError,
@@ -165,9 +165,15 @@ class WorkflowWebhookTestService:
         workflow = await workflow_repo.get(
             self.db, workflow_id, organization_id=ctx.organization_id
         )
-        if workflow is None or not await resolve_access(
-            self.db, ctx, workflow, Perm.WORKFLOWS_EDIT, resource_type=WORKFLOW
-        ):
+        if workflow is None:
+            raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
+        principal = PrincipalService.context_facts(ctx)
+        decision = await AuthorizationService(self.db).authorize(
+            principal,
+            Action.WORKFLOWS_EDIT,
+            WorkflowTarget(workflow_id=workflow.id, row=workflow),
+        )
+        if not decision.allowed:
             raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
         if workflow.status == WorkflowStatus.ARCHIVED.value:
             raise WorkflowArchivedError(

@@ -36,8 +36,12 @@ from app.db.models.resource_grant import Visibility
 from app.db.session import get_db_context
 from app.repositories import chatgpt_registration as registrations
 from app.repositories import member_repo, organization_secret_repo
-from app.services.access import SECRET, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    PrincipalService,
+    SecretTarget,
+)
 from app.services.organization_secret import OrganizationSecretService
 from app.services.personal_model_key import personal_connection_owner
 
@@ -46,6 +50,24 @@ if TYPE_CHECKING:
 
 
 PURPOSE = "openai_chatgpt"
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: AuthContext,
+    secret: OrganizationSecret,
+    perm: Perm,
+    **_: object,
+) -> bool:
+    action = Action.SECRETS_EDIT if perm is Perm.SECRETS_EDIT else Action.SECRETS_VIEW
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx),
+        action,
+        SecretTarget(secret_id=secret.id, row=secret),
+    )
+    return decision.allowed
+
+
 _PREFIX = "chatgpt-plan:sign-in:"
 _TTL = 900
 
@@ -255,8 +277,8 @@ class ChatGPTPlanService:
         row = await OrganizationSecretService(self.db).get_usable(
             ctx, secret_id, kind=SecretKind.OPENAI_CHATGPT
         )
-        if row.owner_user_id != personal_connection_owner(ctx) or not await resolve_access(
-            self.db, ctx, row, Perm.SECRETS_EDIT, resource_type=SECRET
+        if row.owner_user_id != personal_connection_owner(ctx) or not await _authorized(
+            self.db, ctx, row, Perm.SECRETS_EDIT
         ):
             raise NotFoundError(message="ChatGPT grant not found")
 
@@ -321,7 +343,7 @@ class VaultChatGPTCredentials(OpenAIChatGPTCredentialSource):
             )
             if ctx is None:
                 return False
-            return await resolve_access(db, ctx, row, Perm.SECRETS_VIEW, resource_type=SECRET)
+            return await _authorized(db, ctx, row, Perm.SECRETS_VIEW)
 
     async def assert_current(self) -> None:
         async with get_db_context() as db:

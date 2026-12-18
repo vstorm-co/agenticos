@@ -70,8 +70,12 @@ from app.repositories import (
 from app.schemas.currency import CurrencyContext
 from app.schemas.model_profile import ModelProfileUpdate, NativeRuntimeAvailability
 from app.schemas.token_pricing import TokenPricing
-from app.services.access import AGENT, SECRET, accessible_ids, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    PrincipalService,
+    SecretTarget,
+)
 from app.services.currency import CurrencyService
 from app.services.model_catalog import CUSTOM_LISTINGS, CatalogModel, models_for
 from app.services.model_outputs import model_outputs, not_chat_refusal
@@ -534,8 +538,15 @@ class ModelProfileService:
         secret = await organization_secret_repo.get(
             self.db, secret_id, organization_id=ctx.organization_id
         )
-        if secret is None or not await resolve_access(
-            self.db, ctx, secret, Perm.SECRETS_VIEW, resource_type=SECRET
+        if (
+            secret is None
+            or not (
+                await AuthorizationService(self.db).authorize(
+                    PrincipalService.context_facts(ctx),
+                    Action.SECRETS_VIEW,
+                    SecretTarget(secret_id=secret.id, row=secret),
+                )
+            ).allowed
         ):
             raise BadRequestError(
                 message="That key is not in this organization's vault",
@@ -742,8 +753,8 @@ class ModelProfileService:
             self.db, organization_id=ctx.organization_id, profile_id=profile_id
         )
         if users:
-            visible = await accessible_ids(
-                self.db, ctx, users, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+            visible = await AuthorizationService(self.db).accessible_ids(
+                PrincipalService.context_facts(ctx), Action.AGENTS_CONFIGURATION, users
             )
             named = [agent for agent in users if agent.id in visible]
             hidden = len(users) - len(named)

@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -225,7 +226,10 @@ class TestTheInboxChecksAgain:
                 f"{CENTER}.artifact_repo.get_by_ids",
                 new=AsyncMock(return_value=[] if artifact is None else [artifact]),
             ),
-            patch(f"{CENTER}.resolve_access", new=AsyncMock(return_value=readable)),
+            patch(
+                f"{CENTER}.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=readable)),
+            ),
         ):
             gate = await NotificationCenterService(MagicMock()).gate_for(self._ctx(), notice)
         return gate.visible

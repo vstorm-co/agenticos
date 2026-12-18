@@ -23,8 +23,8 @@ from app.repositories import agent_environment_repo, agent_repo, group_repo, res
 from app.repositories.agent import BoundResourceField
 from app.schemas.eval_suite import DependencyKind
 from app.schemas.resource_usage import AgentUsage
-from app.services.access import AGENT, ResourceType, accessible_ids
-from app.services.authz import PrincipalService
+from app.services.access import ResourceType
+from app.services.authz import Action, AuthorizationService, PrincipalService
 
 
 async def agents_using(
@@ -79,8 +79,10 @@ async def _visible_usage(
     db: AsyncSession, ctx: AuthContext, found: dict[UUID, list[Agent]]
 ) -> dict[UUID, list[AgentUsage]]:
     agents = {agent.id: agent for bound in found.values() for agent in bound}
-    visible = await accessible_ids(
-        db, ctx, agents.values(), Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+    visible = await AuthorizationService(db).accessible_ids(
+        PrincipalService.context_facts(ctx),
+        Action.AGENTS_CONFIGURATION,
+        list(agents.values()),
     )
     return {
         resource_id: [_usage(agent) for agent in bound if agent.id in visible]
@@ -266,12 +268,10 @@ async def skill_bindings(
         for agent in live.values()
         if (bound := _bound_skills(agent.draft_spec) & wanted)
     }
-    visible = await accessible_ids(
-        db,
-        ctx,
+    visible = await AuthorizationService(db).accessible_ids(
+        PrincipalService.context_facts(ctx),
+        Action.AGENTS_CONFIGURATION,
         [live[agent_id] for agent_id in serving.keys() | drafting.keys()],
-        Perm.AGENTS_CONFIGURATION,
-        resource_type=AGENT,
     )
     return SkillBindings(
         serving={key: frozenset(ids) for key, ids in serving.items() if key in visible},

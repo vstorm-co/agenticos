@@ -7,8 +7,7 @@ import pytest
 
 from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.resource_grant import GrantLevel, Visibility
-from app.services.access import TABLE, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService, TableTarget
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -28,8 +27,18 @@ def _table(ctx: AuthContext, *, owner: uuid.UUID | None = None):
 
 def _grant(level: GrantLevel | None):
     return patch(
-        "app.services.access.resource_grant_repo.get_level", new=AsyncMock(return_value=level)
+        "app.services.authz.shareable.resource_grant_repo.get_level",
+        new=AsyncMock(return_value=level),
     )
+
+
+async def _allows(ctx: AuthContext, table, action: Action) -> bool:
+    decision = await AuthorizationService(MagicMock()).authorize(
+        PrincipalService.context_facts(ctx),
+        action,
+        TableTarget(table_id=table.id, row=table),
+    )
+    return decision.allowed
 
 
 def test_creating_a_table_is_a_global_permission_and_not_every_role_holds_it():
@@ -54,24 +63,18 @@ def test_a_viewer_and_an_operator_never_edit_a_table_by_role():
 async def test_a_member_edits_their_own_table_but_not_a_colleagues():
     ctx = _ctx(OrgRoleName.MEMBER)
     with _grant(None):
-        assert await resolve_access(
-            MagicMock(), ctx, _table(ctx, owner=ctx.user_id), Perm.TABLES_EDIT, resource_type=TABLE
-        )
-        assert not await resolve_access(
-            MagicMock(), ctx, _table(ctx), Perm.TABLES_EDIT, resource_type=TABLE
-        )
+        assert await _allows(ctx, _table(ctx, owner=ctx.user_id), Action.TABLES_EDIT)
+        assert not await _allows(ctx, _table(ctx), Action.TABLES_EDIT)
 
 
 async def test_an_edit_grant_widens_a_viewer_on_one_table_and_a_read_grant_does_not():
     ctx = _ctx(OrgRoleName.VIEWER)
     table = _table(ctx)
     with _grant(GrantLevel.EDIT):
-        assert await resolve_access(MagicMock(), ctx, table, Perm.TABLES_EDIT, resource_type=TABLE)
+        assert await _allows(ctx, table, Action.TABLES_EDIT)
     with _grant(GrantLevel.READ):
-        assert await resolve_access(MagicMock(), ctx, table, Perm.TABLES_VIEW, resource_type=TABLE)
-        assert not await resolve_access(
-            MagicMock(), ctx, table, Perm.TABLES_EDIT, resource_type=TABLE
-        )
+        assert await _allows(ctx, table, Action.TABLES_VIEW)
+        assert not await _allows(ctx, table, Action.TABLES_EDIT)
 
 
 async def test_another_organizations_table_is_refused_even_to_an_owner():
@@ -79,13 +82,12 @@ async def test_another_organizations_table_is_refused_even_to_an_owner():
     table = _table(ctx)
     table.organization_id = uuid.uuid4()
     with _grant(GrantLevel.EDIT):
-        assert not await resolve_access(
-            MagicMock(), ctx, table, Perm.TABLES_VIEW, resource_type=TABLE
-        )
+        assert not await _allows(ctx, table, Action.TABLES_VIEW)
 
 
 @pytest.fixture(autouse=True)
 def ordinary_tables_only(monkeypatch):
     from unittest.mock import AsyncMock
 
+    # Managed-table short-circuit in shareable: None means ordinary shareable rules.
     monkeypatch.setattr("app.repositories.task.for_table", AsyncMock(return_value=None))

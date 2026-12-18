@@ -56,8 +56,7 @@ from app.schemas.stats import (
     UsageStats,
     VersionUsageRow,
 )
-from app.services.access import AGENT, accessible_ids
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -656,12 +655,11 @@ class StatsService:
             ).items()
             if agent.kind == AgentKind.AGENT
         }
-        visible = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_VIEW, resource_type=AGENT
-        )
-        editable = await accessible_ids(
-            self.db, ctx, list(agents.values()), Perm.AGENTS_EDIT, resource_type=AGENT
-        )
+        principal = PrincipalService.context_facts(ctx)
+        authz = AuthorizationService(self.db)
+        candidates = list(agents.values())
+        visible = await authz.accessible_ids(principal, Action.AGENTS_VIEW, candidates)
+        editable = await authz.accessible_ids(principal, Action.AGENTS_EDIT, candidates)
         items = [
             AgentAttention(
                 agent_id=agent.id,

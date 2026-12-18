@@ -37,7 +37,9 @@ from app.schemas.workflow_stats import (
     WorkflowStatsStep,
     WorkflowSummaryRow,
 )
-from app.services.access import WORKFLOW, resolve_access, visible_resource_ids
+from app.services.access import WORKFLOW
+from app.services.authz import Action, AuthorizationService, PrincipalService, WorkflowTarget
+from app.services.authz.list_reach import Empty, SeeAll, shareable_list_reach
 from app.services.workflow_execution.limits import month_start
 from app.workflows.graph.model import NodeInstance, WorkflowGraph
 
@@ -59,9 +61,15 @@ class WorkflowStatsService:
         workflow = await workflow_repo.get(
             self.db, workflow_id, organization_id=ctx.organization_id
         )
-        if workflow is None or not await resolve_access(
-            self.db, ctx, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
-        ):
+        if workflow is None:
+            raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
+        principal = PrincipalService.context_facts(ctx)
+        decision = await AuthorizationService(self.db).authorize(
+            principal,
+            Action.WORKFLOWS_VIEW,
+            WorkflowTarget(workflow_id=workflow.id, row=workflow),
+        )
+        if not decision.allowed:
             raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
         now = datetime.now(UTC)
         nodes = {node.id: node for node in (await self._graph(workflow)).nodes}
@@ -104,8 +112,12 @@ class WorkflowStatsService:
     async def summary(self, ctx: AuthContext, *, first: date, last: date) -> WorkflowsSummary:
         """The real runs of every workflow this caller may see, admitted on the UTC days
         from `first` to `last`, and how many of their runs wait for a person now."""
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=WORKFLOW, perm=Perm.WORKFLOWS_VIEW
+        principal = PrincipalService.context_facts(ctx)
+        reach = await shareable_list_reach(
+            self.db, principal, resource_type_key=WORKFLOW.key, perm=Perm.WORKFLOWS_VIEW
+        )
+        shared: list[UUID] | None = (
+            None if reach is SeeAll else [] if reach is Empty else list(reach)
         )
         rows = await workflow_run_repo.runs_by_workflow(
             self.db,
@@ -151,8 +163,12 @@ class WorkflowStatsService:
         """The approval outcomes of every workflow this caller may see, for requests
         asked on the UTC days from `first` to `last`; the five with the most requests
         are named. Counts and times only: no request text is read."""
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=WORKFLOW, perm=Perm.WORKFLOWS_VIEW
+        principal = PrincipalService.context_facts(ctx)
+        reach = await shareable_list_reach(
+            self.db, principal, resource_type_key=WORKFLOW.key, perm=Perm.WORKFLOWS_VIEW
+        )
+        shared: list[UUID] | None = (
+            None if reach is SeeAll else [] if reach is Empty else list(reach)
         )
         scope: dict[str, Any] = {
             "organization_id": ctx.organization_id,

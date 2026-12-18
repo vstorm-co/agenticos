@@ -9,7 +9,7 @@ fact rather than a convention every caller has to remember.
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, false, func, or_, select
+from sqlalchemy import ColumnElement, Select, false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only
 
@@ -96,6 +96,34 @@ def visible_to(*, user_id: UUID, shared_ids: list[UUID]) -> ColumnElement[bool]:
         Workflow.visibility == Visibility.ORG.value,
         Workflow.id.in_(shared_ids) if shared_ids else false(),
     )
+
+
+def listing_select(
+    *,
+    organization_id: UUID,
+    only_ids: list[UUID] | None = None,
+) -> Select[Workflow]:
+    """Product-only `Select` for workflow listing (no visibility / see-all authz).
+
+    Pair with `AuthorizationService.filter_query(principal, Action.WORKFLOWS_VIEW, q)`.
+    """
+    where = [Workflow.organization_id == organization_id]
+    if only_ids is not None:
+        where.append(Workflow.id.in_(only_ids))
+    return select(Workflow).where(*where).order_by(Workflow.created_at.desc(), Workflow.id)
+
+
+async def page_listing(
+    db: AsyncSession,
+    query: Select[Workflow],
+    *,
+    skip: int,
+    limit: int,
+) -> tuple[list[Workflow], int]:
+    """Page and count an already-scoped workflow listing `Select`."""
+    total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    result = await db.execute(query.offset(skip).limit(limit))
+    return list(result.scalars().all()), total
 
 
 async def list_visible(

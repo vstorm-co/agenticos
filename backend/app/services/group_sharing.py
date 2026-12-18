@@ -37,9 +37,8 @@ from app.services.access import (
     SKILL,
     OwnedResource,
     ResourceType,
-    accessible_ids,
-    visible_resource_ids,
 )
+from app.services.authz import Action, AuthorizationService, PrincipalService, action_for
 from app.services.sharing import SharingService
 
 _KINDS: dict[str, ResourceType] = {
@@ -77,9 +76,13 @@ class GroupSharingService:
             )
         }
         offered: list[GroupResource] = []
+        principal = PrincipalService.context_facts(ctx)
+        authz = AuthorizationService(self.db)
         for key, rows in (await self._candidates(ctx)).items():
             kind = _KINDS[key]
-            editable = await accessible_ids(self.db, ctx, rows, kind.edit, resource_type=kind)
+            action = action_for(kind.key, kind.edit)
+            assert action is not None
+            editable = await authz.accessible_ids(principal, action, rows)
             offered.extend(
                 GroupResource.model_validate(
                     {"kind": key, "id": row.id, "name": _name(row), "level": "use"}
@@ -130,46 +133,24 @@ class GroupSharingService:
         if user_id is None:
             return {}
 
-        async def reach(kind: ResourceType) -> tuple[bool, list[UUID]]:
-            shared = await visible_resource_ids(self.db, ctx, resource_type=kind, perm=kind.view)
-            return shared is None, shared or []
+        principal = PrincipalService.context_facts(ctx)
+        authz = AuthorizationService(self.db)
 
-        see_all, shared = await reach(AGENT)
-        agents, _ = await agent_repo.list_visible(
-            self.db,
-            organization_id=org,
-            user_id=user_id,
-            see_all=see_all,
-            shared_ids=shared,
-            limit=_OFFERED,
-        )
-        see_all, shared = await reach(SKILL)
-        skills, _ = await skill_repo.list_visible(
-            self.db,
-            organization_id=org,
-            user_id=user_id,
-            see_all=see_all,
-            shared_ids=shared,
-            limit=_OFFERED,
-        )
-        see_all, shared = await reach(CONTEXT)
-        files, _ = await context_repo.list_visible(
-            self.db,
-            organization_id=org,
-            user_id=user_id,
-            see_all=see_all,
-            shared_ids=shared,
-            limit=_OFFERED,
-        )
-        see_all, shared = await reach(ARTIFACT)
-        apps, _ = await artifact_repo.list_visible(
-            self.db,
-            organization_id=org,
-            user_id=user_id,
-            see_all=see_all,
-            shared_ids=shared,
-            limit=_OFFERED,
-        )
+        q = agent_repo.listing_select(organization_id=org, user_id=user_id)
+        q = await authz.filter_query(principal, Action.AGENTS_VIEW, q)
+        agents, _ = await agent_repo.paginate_listing(self.db, q, limit=_OFFERED)
+
+        q = skill_repo.listing_select(organization_id=org, user_id=user_id)
+        q = await authz.filter_query(principal, Action.SKILLS_VIEW, q)
+        skills, _ = await skill_repo.page_listing(self.db, q, skip=0, limit=_OFFERED)
+
+        q = context_repo.listing_select(organization_id=org, user_id=user_id)
+        q = await authz.filter_query(principal, Action.CONTEXT_VIEW, q)
+        files, _ = await context_repo.page_listing(self.db, q, skip=0, limit=_OFFERED)
+
+        q = artifact_repo.listing_select(organization_id=org, user_id=user_id)
+        q = await authz.filter_query(principal, Action.ARTIFACTS_VIEW, q)
+        apps, _ = await artifact_repo.page_listing(self.db, q, skip=0, limit=_OFFERED)
         servers, _ = await mcp_connection_repo.list_org_scoped(self.db, organization_id=org)
         return {
             AGENT.key: agents,

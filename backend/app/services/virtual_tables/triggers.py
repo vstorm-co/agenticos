@@ -60,8 +60,13 @@ from app.schemas.virtual_table_trigger import (
     TableTriggerRead,
     TableTriggerUpdate,
 )
-from app.services.access import TABLE, WORKFLOW, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    PrincipalService,
+    TableTarget,
+    WorkflowTarget,
+)
 from app.services.virtual_tables._base import Operations
 from app.services.virtual_tables.presentation import readable
 from app.services.virtual_tables.types import COLUMN_TYPES, CellProblem, validate_filter
@@ -286,9 +291,18 @@ class TableTriggerService(Operations):
         workflow = await workflow_repo.get_for_update(
             self.db, trigger.workflow_id, organization_id=ctx.organization_id
         )
-        if workflow is None or not await resolve_access(
-            self.db, ctx, workflow, Perm.WORKFLOWS_EDIT, resource_type=WORKFLOW
-        ):
+        if workflow is None:
+            raise NotFoundError(
+                message="Workflow not found", details={"workflow_id": trigger.workflow_id}
+            )
+        principal = PrincipalService.context_facts(ctx)
+        authz = AuthorizationService(self.db)
+        edit = await authz.authorize(
+            principal,
+            Action.WORKFLOWS_EDIT,
+            WorkflowTarget(workflow_id=workflow.id, row=workflow),
+        )
+        if not edit.allowed:
             raise NotFoundError(
                 message="Workflow not found", details={"workflow_id": trigger.workflow_id}
             )
@@ -297,9 +311,12 @@ class TableTriggerService(Operations):
                 workflow_id=workflow.id,
                 message="This workflow is archived, so its trigger cannot be resumed",
             )
-        if not await resolve_access(
-            self.db, ctx, workflow, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW
-        ):
+        run = await authz.authorize(
+            principal,
+            Action.WORKFLOWS_RUN,
+            WorkflowTarget(workflow_id=workflow.id, row=workflow),
+        )
+        if not run.allowed:
             raise AuthorizationError(
                 message="This trigger runs as its publisher, so you need to be able to run it",
                 details={"workflow_id": workflow.id},
@@ -726,14 +743,19 @@ class TableTriggerConsumer:
         workflow = await workflow_repo.get(
             self.db, trigger.workflow_id, organization_id=trigger.organization_id
         )
-        if (
-            workflow is None
-            or workflow.status == WorkflowStatus.ARCHIVED.value
-            or not await resolve_access(self.db, ctx, table, Perm.TABLES_VIEW, resource_type=TABLE)
-            or not await resolve_access(
-                self.db, ctx, workflow, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW
-            )
-        ):
+        if workflow is None or workflow.status == WorkflowStatus.ARCHIVED.value:
+            return None
+        principal = PrincipalService.context_facts(ctx)
+        authz = AuthorizationService(self.db)
+        table_view = await authz.authorize(
+            principal, Action.TABLES_VIEW, TableTarget(table_id=table.id, row=table)
+        )
+        workflow_run = await authz.authorize(
+            principal,
+            Action.WORKFLOWS_RUN,
+            WorkflowTarget(workflow_id=workflow.id, row=workflow),
+        )
+        if not table_view.allowed or not workflow_run.allowed:
             return None
         # The pinned version's foreign key cascades, so it is there while the trigger is.
         version = cast(

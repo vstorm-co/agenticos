@@ -42,13 +42,13 @@ from app.core.exceptions import (
     SystemAgentRunError,
     SystemAgentUnavailableError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.repositories import agent_repo, agent_run_repo
-from app.services.access import AGENT, resolve_access
 from app.services.agent_registry import PublishedCandidate
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
 from app.services.model_profile import ModelProfileService
 from app.services.system_agents import SystemAgentService
 
@@ -299,7 +299,12 @@ class SystemAgentRunner:
                 key=key,
                 reason="unpublished",
             )
-        if not await resolve_access(self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT):
+        decision = await AuthorizationService(self.db).authorize(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_RUN,
+            AgentTarget(agent_id=agent.id, row=agent),
+        )
+        if not decision.allowed:
             raise SystemAgentUnavailableError(
                 message=f"You may not run '{agent.name}'. Ask for access to it.",
                 key=key,
@@ -313,9 +318,14 @@ class SystemAgentRunner:
     async def _picked(self, ctx: AuthContext, *, key: str, agent_id: UUID) -> Agent:
         definition = system_agent(key)
         agent = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
-        if agent is None or not await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT
-        ):
+        if agent is None or ctx.user_id is None:
+            raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
+        decision = await AuthorizationService(self.db).authorize(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_VIEW,
+            AgentTarget(agent_id=agent.id, row=agent),
+        )
+        if not decision.allowed:
             raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
         if agent.kind != definition.kind.value:
             raise SystemAgentUnavailableError(

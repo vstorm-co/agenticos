@@ -239,6 +239,15 @@ class TestForAgentTool:
         assert ctx is not None
         assert (ctx.user_id, ctx.role) == (_USER, "admin")
 
+    async def test_tools_never_get_app_admin_bypass(self) -> None:
+        """Q7-A: agent tools act as the member; account admin does not bypass."""
+        with _rows(user=_user(app_admin=True), active=_member("viewer")):
+            ctx = await _service().for_agent_tool(_ORG, str(_USER))
+
+        assert ctx is not None
+        assert (ctx.role, ctx.is_app_admin) == ("viewer", False)
+        assert PrincipalService.app_admin_bypass_for(ctx) is False
+
     async def test_a_departed_person_stops_acting(self) -> None:
         with _rows(user=_user(), active=None):
             assert await _service().for_agent_tool(_ORG, str(_USER)) is None

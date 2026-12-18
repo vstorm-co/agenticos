@@ -28,7 +28,8 @@ from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
 from app.db.vector_tables import validate_collection_name
-from app.services.access import SECRET, resolve_access
+from app.db.models.organization_secret import OrganizationSecret
+from app.services.authz import Action, AuthorizationService, PrincipalService, SecretTarget
 from app.services.background_jobs import enqueue
 from app.services.organization_secret import OrganizationSecretService
 from app.services.rag.connectors import CONNECTOR_REGISTRY, BaseSyncConnector, ConnectionCheck
@@ -40,7 +41,6 @@ from app.repositories import sync_log as sync_log_repo
 from app.repositories import sync_source as sync_source_repo
 from app.schemas.rag import RAGSyncLogList
 from app.services.rag_sync import as_log_item, sync_run_live
-from app.services.authz import PrincipalService
 from app.schemas.sync_source import (
     ConnectorInfo,
     ConnectorList,
@@ -66,6 +66,21 @@ _CHECK_SECONDS = 20
 _RETIRED_CREDENTIAL_FIELDS = frozenset(
     {"service_account_json", "access_key_id", "secret_access_key"}
 )
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: AuthContext,
+    secret: OrganizationSecret,
+    perm: Perm = Perm.SECRETS_VIEW,
+    **_: object,
+) -> bool:
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx),
+        Action.SECRETS_VIEW,
+        SecretTarget(secret_id=secret.id, row=secret),
+    )
+    return decision.allowed
 
 
 async def _refuse_a_credential_in_the_config(config: dict, connector_type: str) -> None:
@@ -579,19 +594,18 @@ class SyncSourceService:
         shared-secret visibility could otherwise post the id of another member's
         private credential and have the worker unseal it. That is #918 in this
         table, and `AgentRegistryService._binding_problems` is the shape of the
-        answer: `resolve_access(..., Perm.SECRETS_VIEW, resource_type=SECRET)`,
-        with the refusal phrased as a miss so it cannot enumerate the vault.
+        answer: engine `authorize` with `Action.SECRETS_VIEW`, with the
+        refusal phrased as a miss so it cannot enumerate the vault.
 
         The kind is asked because a connector cannot use the wrong one: an S3
         source given a service account fails at sync time, in a worker, with the
         reason in a log rather than on the form that chose it.
 
         **A context with no subject is checked for the tenant only**, because
-        there is nobody to evaluate: `resolve_access` refuses a subjectless
-        context outright, and the one caller that has none is `rag-source-add`,
-        run by whoever has a shell on the deployment. The vault's visibility
-        model is about members of an organization, not about the operator hosting
-        it.
+        there is nobody to evaluate: the engine refuses a subjectless context
+        outright, and the one caller that has none is `rag-source-add`, run by
+        whoever has a shell on the deployment. The vault's visibility model is
+        about members of an organization, not about the operator hosting it.
 
         Answers the vault's four-character hint so a reader can tell which
         credential a source uses without being shown it.
@@ -606,9 +620,7 @@ class SyncSourceService:
         missing = refused_field("secret_id", "No such credential in this organization's vault")
         if row is None:
             raise missing
-        if ctx.user_id is not None and not await resolve_access(
-            self.db, ctx, row, Perm.SECRETS_VIEW, resource_type=SECRET
-        ):
+        if ctx.user_id is not None and not await _authorized(self.db, ctx, row):
             raise missing
         required = CONNECTOR_REGISTRY[connector_type].SECRET_KIND
         if row.kind != required.value:

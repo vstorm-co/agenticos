@@ -16,6 +16,7 @@ from app.core.exceptions import AlreadyExistsError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.resource_grant import Visibility
 from app.schemas.context import ContextFileUpdate
+from app.services.authz import SeeAll
 from app.services.context import ContextService, _summary
 
 pytestmark = pytest.mark.anyio
@@ -100,7 +101,7 @@ class TestGet:
         service = _service()
         with (
             patch(f"{CONTEXT_PATH}.context_repo.get", new=AsyncMock(return_value=_file())),
-            patch(f"{CONTEXT_PATH}.resolve_access", new=AsyncMock(return_value=False)),
+            patch(f"{CONTEXT_PATH}._authorized", new=AsyncMock(return_value=False)),
             pytest.raises(NotFoundError),
         ):
             await service.get(_ctx(role=OrgRoleName.VIEWER), uuid.uuid4())
@@ -111,7 +112,7 @@ class TestGet:
         file = _file(ctx=ctx)
         with (
             patch(f"{CONTEXT_PATH}.context_repo.get", new=AsyncMock(return_value=file)),
-            patch(f"{CONTEXT_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{CONTEXT_PATH}._authorized", new=AsyncMock(return_value=True)),
         ):
             assert await service.get(ctx, file.id) is file
 
@@ -171,35 +172,62 @@ class TestListing:
         service = _service()
         mine = _file("mine")
         with (
-            patch(f"{CONTEXT_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
             patch(
-                f"{CONTEXT_PATH}.context_repo.list_visible",
+                f"{CONTEXT_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ) as filtered,
+            patch(
+                f"{CONTEXT_PATH}.context_repo.listing_select",
+                new=MagicMock(return_value=MagicMock()),
+            ),
+            patch(
+                f"{CONTEXT_PATH}.context_repo.page_listing",
                 new=AsyncMock(return_value=([mine], 1)),
-            ) as list_visible,
+            ),
             patch(f"{CONTEXT_PATH}.resource_grant_repo.list_shared_ids", new=AsyncMock()) as grants,
+            patch(
+                f"{CONTEXT_PATH}.agents_using",
+                new=AsyncMock(return_value={mine.id: []}),
+            ),
+            patch(
+                f"{CONTEXT_PATH}.groups_sharing",
+                new=AsyncMock(return_value={mine.id: []}),
+            ),
+            patch(
+                f"{CONTEXT_PATH}.AuthorizationService.accessible_ids",
+                new=AsyncMock(return_value={mine.id}),
+            ),
         ):
             result = await service.list_readable(_ctx())
         assert result.total == 1
         assert [item.name for item in result.items] == ["mine"]
-        assert list_visible.call_args.kwargs["see_all"] is True
+        filtered.assert_awaited_once()
         grants.assert_not_called()
 
     async def test_a_scoped_role_lists_its_own_and_what_was_shared(self):
         service = _service()
-        shared_id = uuid.uuid4()
         with (
             patch(
-                f"{CONTEXT_PATH}.visible_resource_ids",
-                new=AsyncMock(return_value=[shared_id]),
+                f"{CONTEXT_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ) as filtered,
+            patch(
+                f"{CONTEXT_PATH}.context_repo.listing_select",
+                new=MagicMock(return_value=MagicMock()),
             ),
             patch(
-                f"{CONTEXT_PATH}.context_repo.list_visible",
+                f"{CONTEXT_PATH}.context_repo.page_listing",
                 new=AsyncMock(return_value=([], 0)),
-            ) as list_visible,
+            ),
+            patch(f"{CONTEXT_PATH}.agents_using", new=AsyncMock(return_value={})),
+            patch(f"{CONTEXT_PATH}.groups_sharing", new=AsyncMock(return_value={})),
+            patch(
+                f"{CONTEXT_PATH}.AuthorizationService.accessible_ids",
+                new=AsyncMock(return_value=set()),
+            ),
         ):
             await service.list_readable(_ctx(role=OrgRoleName.MEMBER))
-        assert list_visible.call_args.kwargs["see_all"] is False
-        assert list_visible.call_args.kwargs["shared_ids"] == [shared_id]
+        filtered.assert_awaited_once()
 
     async def test_shared_with_me_asks_for_grants_even_when_the_role_reaches_all(self):
         """ "Shared with me" is a question about grants and visibility, not reach,
@@ -207,20 +235,30 @@ class TestListing:
         service = _service()
         granted = uuid.uuid4()
         with (
-            patch(f"{CONTEXT_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{CONTEXT_PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
             patch(
                 f"{CONTEXT_PATH}.resource_grant_repo.list_shared_ids",
                 new=AsyncMock(return_value=[granted]),
             ) as grants,
             patch(
-                f"{CONTEXT_PATH}.context_repo.list_visible",
+                f"{CONTEXT_PATH}.context_repo.listing_select",
+                new=MagicMock(return_value=MagicMock()),
+            ) as select,
+            patch(
+                f"{CONTEXT_PATH}.context_repo.page_listing",
                 new=AsyncMock(return_value=([], 0)),
-            ) as list_visible,
+            ),
+            patch(f"{CONTEXT_PATH}.agents_using", new=AsyncMock(return_value={})),
+            patch(f"{CONTEXT_PATH}.groups_sharing", new=AsyncMock(return_value={})),
+            patch(
+                f"{CONTEXT_PATH}.AuthorizationService.accessible_ids",
+                new=AsyncMock(return_value=set()),
+            ),
         ):
             await service.list_readable(_ctx(), shared_with_me=True)
         grants.assert_awaited_once()
-        assert list_visible.call_args.kwargs["shared_ids"] == [granted]
-        assert list_visible.call_args.kwargs["shared_with_me"] is True
+        assert select.call_args.kwargs["shared_org_ids"] == [granted]
+        assert select.call_args.kwargs["shared_with_me"] is True
 
 
 class TestCreate:
@@ -260,7 +298,7 @@ class TestUpdate:
         file = _file(ctx=ctx)
         with (
             patch(f"{CONTEXT_PATH}.context_repo.get", new=AsyncMock(return_value=file)),
-            patch(f"{CONTEXT_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{CONTEXT_PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{CONTEXT_PATH}.context_repo.update", new=AsyncMock(return_value=file)),
             patch(f"{CONTEXT_PATH}.record_audit", new=AsyncMock()) as audit,
             patch(f"{SUITE_PATH}.dependency_changed", new=AsyncMock()) as changed,
@@ -280,7 +318,7 @@ class TestUpdate:
         file = _file(ctx=ctx)
         with (
             patch(f"{CONTEXT_PATH}.context_repo.get", new=AsyncMock(return_value=file)),
-            patch(f"{CONTEXT_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{CONTEXT_PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(f"{CONTEXT_PATH}.context_repo.update", new=AsyncMock(return_value=file)),
             patch(f"{CONTEXT_PATH}.record_audit", new=AsyncMock()),
             patch(f"{SUITE_PATH}.dependency_changed", new=AsyncMock()) as changed,
@@ -296,7 +334,7 @@ class TestDelete:
         file = _file(ctx=ctx)
         with (
             patch(f"{CONTEXT_PATH}.context_repo.get", new=AsyncMock(return_value=file)),
-            patch(f"{CONTEXT_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{CONTEXT_PATH}._authorized", new=AsyncMock(return_value=True)),
             patch(
                 f"{CONTEXT_PATH}.resource_grant_repo.delete_for_resource", new=AsyncMock()
             ) as clear,

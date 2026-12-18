@@ -150,11 +150,10 @@ class PrincipalService:
         """The member a run acts for, with the role they hold now - or `None` when the run
         acts for no member, or they are no longer an active one.
 
-        :meth:`for_member` for a run's own identifiers, which arrive as text, or not at
-        all: a capability that acts in the organization on a member's behalf - a table
-        write, a workflow started, a page bound to data - acts as who they are at the
-        moment of the call, so someone removed mid-conversation stops acting through it
-        at once.
+        Run identifiers arrive as text (or not at all). Routes through
+        :meth:`for_tool_member` so tools never get `app_admin_bypass` (Q7-A):
+        capabilities act as the member (role + grants + key ceiling) at the
+        moment of the call, and someone removed mid-conversation stops at once.
         """
         if organization_id is None or user_id is None:
             return None
@@ -162,7 +161,7 @@ class PrincipalService:
             member_id = UUID(user_id)
         except ValueError:
             return None
-        return await self.for_member(organization_id=organization_id, user_id=member_id)
+        return await self.for_tool_member(organization_id=organization_id, user_id=member_id)
 
     async def for_deferred_member(
         self, *, organization_id: UUID, user_id: UUID
@@ -207,11 +206,12 @@ class PrincipalService:
         )
 
     async def for_tool_member(self, *, organization_id: UUID, user_id: UUID) -> AuthContext | None:
-        """Member context for agent-tool / non-keyboard reads (Q7).
+        """Member context for agent tools and non-keyboard reads (Q7-A).
 
-        Active membership only; account-admin fact is forced off so tool-driven
-        project/chat reads never inherit deployment-admin bypass. Prefer this
-        over :meth:`for_member` when no person is at the keyboard.
+        Active membership only; account-admin fact is forced off so tool paths
+        never inherit `app_admin_bypass`. :meth:`for_agent_tool` delegates here;
+        live sockets/console keep bypass via :meth:`for_socket_member` /
+        :meth:`for_member`.
         """
         member = await member_repo.get_active(
             self.db, organization_id=organization_id, user_id=user_id

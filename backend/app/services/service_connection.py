@@ -56,8 +56,7 @@ from app.schemas.service_connection import (
     ServiceConnectionTestResult,
     ServiceConnectionUpdate,
 )
-from app.services.access import SECRET, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService, SecretTarget
 from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, read_probe_token
 from app.services.embedding_resolution import identify_connection, public_address
 from app.services.rag import docling, embedding_providers
@@ -67,6 +66,22 @@ logger = logging.getLogger(__name__)
 
 OCR_PROVIDER = "liteparse"
 """The one parser that sends pages to an OCR server, and so the one `ocr` provider."""
+
+
+async def _authorized(
+    db: AsyncSession,
+    ctx: AuthContext,
+    secret: OrganizationSecret,
+    perm: Perm = Perm.SECRETS_VIEW,
+    **_: object,
+) -> bool:
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx),
+        Action.SECRETS_VIEW,
+        SecretTarget(secret_id=secret.id, row=secret),
+    )
+    return decision.allowed
+
 
 DOCLING_PROVIDER = "docling"
 """The one provider a `document_parser` connection names."""
@@ -280,9 +295,7 @@ class ServiceConnectionService:
         enumerate another member's private secrets.
         """
         row = await organization_secret_repo.get(self.db, secret_id, organization_id=owner)
-        if row is None or not await resolve_access(
-            self.db, ctx, row, Perm.SECRETS_VIEW, resource_type=SECRET
-        ):
+        if row is None or not await _authorized(self.db, ctx, row):
             raise BadRequestError(
                 message="That key is not in this organization's vault",
                 details={"secret_id": str(secret_id)},

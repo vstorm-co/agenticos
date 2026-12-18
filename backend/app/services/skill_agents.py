@@ -52,13 +52,12 @@ from app.schemas.skill_version import (
     VersionNumberRef,
     VersionRef,
 )
-from app.services.access import AGENT, accessible_ids
 from app.services.agent_registry import (
     DELEGATION_CAPABILITY_ID,
     AgentRegistryService,
     delegation_binding,
 )
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService
 from app.services.skill_versions import SkillVersionService, changes_since
 
 
@@ -354,8 +353,10 @@ class SkillAgentService:
         skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_VIEW)
         uses = await self._uses(skill)
         everyone = [use.agent for use in uses]
-        visible = await accessible_ids(
-            self.db, ctx, everyone, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_CONFIGURATION,
+            everyone,
         )
         shown = [use for use in uses if use.agent.id in visible]
         items = await self._rows(ctx, skill, shown)
@@ -370,9 +371,15 @@ class SkillAgentService:
         self, ctx: AuthContext, skill: Skill, uses: Sequence[_Uses]
     ) -> list[SkillAgentUsage]:
         agents = [use.agent for use in uses]
-        editable = await accessible_ids(self.db, ctx, agents, Perm.AGENTS_EDIT, resource_type=AGENT)
-        publishable = await accessible_ids(
-            self.db, ctx, agents, Perm.AGENTS_PUBLISH, resource_type=AGENT
+        editable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_EDIT,
+            agents,
+        )
+        publishable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_PUBLISH,
+            agents,
         )
         lines = [line for use in uses for _, _, served in use.served for line in served]
         lines += [line for use in uses for line in use.draft]
@@ -542,8 +549,10 @@ class SkillAgentService:
             published is None
             or skill.id not in published.skill_ids
             or agent.id
-            not in await accessible_ids(
-                self.db, ctx, [agent], Perm.AGENTS_PUBLISH, resource_type=AGENT
+            not in await AuthorizationService(self.db).accessible_ids(
+                PrincipalService.context_facts(ctx),
+                Action.AGENTS_PUBLISH,
+                [agent],
             )
         ):
             problems = await self.registry.skill_problems(
@@ -597,17 +606,25 @@ class SkillAgentService:
                 promotion moves it, and that is its owner's decision. `details`
                 names each, beside the agents and hidden count a plain refusal gives.
         """
-        visible = await accessible_ids(
-            self.db, ctx, using, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+        visible = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_CONFIGURATION,
+            using,
         )
-        editable = await accessible_ids(self.db, ctx, using, Perm.AGENTS_EDIT, resource_type=AGENT)
+        editable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_EDIT,
+            using,
+        )
         named = [agent for agent in using if agent.id in visible]
         hidden = len(using) - len(named)
         blocked = [agent for agent in named if agent.id not in editable]
         if hidden or blocked:
             raise _cannot_remove(skill, named, hidden, blocked, [])
-        publishable = await accessible_ids(
-            self.db, ctx, named, Perm.AGENTS_PUBLISH, resource_type=AGENT
+        publishable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx),
+            Action.AGENTS_PUBLISH,
+            named,
         )
         removals: list[_Removal] = []
         waiting: list[tuple[Agent, list[str]]] = []

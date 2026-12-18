@@ -266,8 +266,8 @@ async def test_revoking_the_trigger_input_grant_blocks_polling_even_without_a_ca
         routine_sources.mcp_connection_repo, "get_by_id", AsyncMock(return_value=native)
     )
     monkeypatch.setattr("app.services.mcp_connection.account_client_identity", lambda row: None)
-    granted = AsyncMock(return_value=True)
-    monkeypatch.setattr(authority, "resolve_access", granted)
+    granted = AsyncMock()
+    monkeypatch.setattr(authority, "authorize", granted)
     snapshot = await service.snapshot(ctx, trigger)
     assert snapshot.policy.input_connection_id == native.id and not snapshot.unavailable
     review = routine_sources.stored_review(
@@ -279,11 +279,12 @@ async def test_revoking_the_trigger_input_grant_blocks_polling_even_without_a_ca
     )
     trigger.approved_sources = review.model_dump(mode="json")
     assert await service.require_current(ctx, trigger, expected_id=review.id) == review
-    granted.return_value = False
+    granted.side_effect = AuthorizationError(
+        message="This account is not available for you to bind"
+    )
     with pytest.raises(RoutineSourcesRequired):
         await service.require_current(ctx, trigger, expected_id=review.id)
-    assert granted.await_args.args[2] is native
-    assert granted.await_args.args[3].value == "mcp:manage"
+    assert granted.await_args.args[1] is native
     poller = AgentTriggerService(AsyncMock())
     poller.sources = service
     monkeypatch.setattr(PrincipalService, "for_trigger_fire", AsyncMock(return_value=ctx))

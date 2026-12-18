@@ -75,13 +75,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
 from app.core.field_errors import field_problems
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext
 from app.repositories import virtual_table_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_file as workflow_file_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.virtual_table import ColumnDef
-from app.services.access import TABLE, WORKFLOW, can_read_workflow_task, resolve_access
+from app.services.access import can_read_workflow_task
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    PrincipalService,
+    TableTarget,
+    WorkflowTarget,
+)
 from app.workflows import _registry
 from app.workflows.contracts.definition import TRIGGER_CATEGORY, NodeDefinition, Port
 from app.workflows.contracts.io import (
@@ -720,13 +727,20 @@ async def file_binding_problems(
             if run is not None
             else None
         )
+        workflow_ok = False
+        if workflow is not None:
+            workflow_ok = (
+                await AuthorizationService(db).authorize(
+                    PrincipalService.context_facts(ctx),
+                    Action.WORKFLOWS_VIEW,
+                    WorkflowTarget(workflow_id=workflow.id, row=workflow),
+                )
+            ).allowed
         if (
             run is None
             or workflow is None
             or (ctx.api_key_id is not None and not run.public_origin)
-            or not await resolve_access(
-                db, ctx, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
-            )
+            or not workflow_ok
             or not await can_read_workflow_task(db, ctx, run)
         ):
             problems.append((field, "This file does not exist or is not accessible"))
@@ -745,7 +759,16 @@ async def table_ref_problems(
     table = await virtual_table_repo.get_table(
         db, ref.table_id, organization_id=ctx.organization_id
     )
-    if table is None or not await resolve_access(db, ctx, table, TABLE.view, resource_type=TABLE):
+    table_ok = False
+    if table is not None:
+        table_ok = (
+            await AuthorizationService(db).authorize(
+                PrincipalService.context_facts(ctx),
+                Action.TABLES_VIEW,
+                TableTarget(table_id=table.id, row=table),
+            )
+        ).allowed
+    if table is None or not table_ok:
         return [(field, "This table does not exist or is not accessible")]
     if table.schema_version != ref.schema_version:
         return [(field, "This table's schema has changed since this binding was made")]

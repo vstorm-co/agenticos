@@ -229,7 +229,7 @@ class TestRegistering:
 
 _SECRET_ID = uuid.uuid4()
 _KEY = "app.services.service_connection.organization_secret_repo.get"
-_ACCESS = "app.services.service_connection.resolve_access"
+_ACCESS = "app.services.service_connection._authorized"
 _AUDIT = "app.services.service_connection.record_audit"
 
 

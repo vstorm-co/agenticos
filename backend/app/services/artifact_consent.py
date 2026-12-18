@@ -41,9 +41,9 @@ from app.db.models.artifact import Artifact, ArtifactVersion, ConsentState
 from app.db.models.resource_grant import GrantLevel
 from app.repositories import artifact_repo, member_repo, resource_grant_repo
 from app.schemas.artifact import ArtifactBinding, StoredBinding, WorkflowLogBinding, stored_binding
-from app.services.access import ARTIFACT, accessible_ids
+from app.services.access import ARTIFACT
 from app.services.artifact_log_bindings import workflow_of
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService
 from app.services.virtual_tables import VirtualTableService
 
 PAGE_ROLES: tuple[str, ...] = tuple(
@@ -282,7 +282,7 @@ async def served_many(
     """The version each page is served to `ctx`, in a few queries for a whole listing.
 
     The pages it sees the latest of are decided in one grant query rather than one
-    `resolve_access` per page; a page with nothing available to `ctx` is left out.
+    authorize per page; a page with nothing available to `ctx` is left out.
     Same log downgrade as :func:`served` (F-239): `tables:view` ALL alone is not
     enough for a page whose latest version reads a workflow log.
     """
@@ -293,8 +293,8 @@ async def served_many(
         if reads_every_table(ctx):
             latest_for = {artifact.id for artifact in artifacts}
         else:
-            editable = await accessible_ids(
-                db, ctx, artifacts, Perm.ARTIFACTS_EDIT, resource_type=ARTIFACT
+            editable = await AuthorizationService(db).accessible_ids(
+                PrincipalService.context_facts(ctx), Action.ARTIFACTS_EDIT, artifacts
             )
             latest_for = editable | {
                 artifact.id for artifact in artifacts if artifact.owner_user_id == ctx.user_id
@@ -319,12 +319,10 @@ async def served_many(
             maybe_edit = demoted - owned
             editable: set[UUID] = set()
             if maybe_edit:
-                editable = await accessible_ids(
-                    db,
-                    ctx,
+                editable = await AuthorizationService(db).accessible_ids(
+                    PrincipalService.context_facts(ctx),
+                    Action.ARTIFACTS_EDIT,
                     [artifact for artifact in artifacts if artifact.id in maybe_edit],
-                    Perm.ARTIFACTS_EDIT,
-                    resource_type=ARTIFACT,
                 )
             demoted -= owned | editable
             latest_for -= demoted

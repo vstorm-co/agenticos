@@ -5,17 +5,21 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext
 from app.db.models.mcp_connection import McpConnection
 from app.repositories import agent_repo, agent_run_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_run as workflow_run_repo
-from app.services.access import MCP_CONNECTION, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, McpConnectionTarget, PrincipalService
 
 
 async def authorize(db: AsyncSession, account: McpConnection, ctx: AuthContext) -> None:
-    if not await resolve_access(db, ctx, account, Perm.MCP_MANAGE, resource_type=MCP_CONNECTION):
+    decision = await AuthorizationService(db).authorize(
+        PrincipalService.context_facts(ctx),
+        Action.MCP_MANAGE,
+        McpConnectionTarget(connection_id=account.id, row=account),
+    )
+    if not decision.allowed:
         raise AuthorizationError(message="This account is not available for you to bind")
 
 

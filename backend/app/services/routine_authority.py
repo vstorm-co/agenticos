@@ -35,7 +35,7 @@ from app.agents.mcp import (
 from app.agents.routine_actions import RoutineToolDecision, RoutineToolsOff
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext
 from app.db.models.agent import AgentStatus
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.agent_trigger import AgentTrigger
@@ -63,7 +63,7 @@ from app.schemas.routine_tool_keys import (
     RoutineToolSettingValue,
 )
 from app.schemas.watch_sources import WatchSources
-from app.services.access import AGENT, resolve_access
+from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
 from app.services.project import ProjectService
 from app.services.routine_access import (
     allow_holds,
@@ -541,7 +541,6 @@ class RoutineAuthority:
             raise _refused()
 
     async def _actor_in(self, db: AsyncSession, agent_id: UUID) -> None:
-        from app.services.authz import PrincipalService
 
         current = await PrincipalService(db).for_deferred_member(
             organization_id=self.organization_id, user_id=self.user_id
@@ -559,10 +558,14 @@ class RoutineAuthority:
                 raise _refused()
             # A published parent lends its pinned delegates, as _resolve_delegate
             # does. Requiring a new direct grant would change that contract.
-            if identifier == self.root_agent_id and not await resolve_access(
-                db, current, agent, Perm.AGENTS_RUN, resource_type=AGENT
-            ):
-                raise _refused()
+            if identifier == self.root_agent_id:
+                decision = await AuthorizationService(db).authorize(
+                    PrincipalService.context_facts(current),
+                    Action.AGENTS_RUN,
+                    AgentTarget(agent_id=agent.id, row=agent),
+                )
+                if not decision.allowed:
+                    raise _refused()
 
     async def action_policy(
         self,

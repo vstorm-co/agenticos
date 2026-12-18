@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 
 from pydantic import TypeAdapter
 from pydantic import ValidationError as PydanticValidationError
+from sqlalchemy import or_
 
 from app.core.audit import record_audit
 from app.core.exceptions import (
@@ -39,8 +40,10 @@ from app.schemas.virtual_table import (
     TableSummary,
     TableUpdate,
 )
-from app.services.access import TABLE, accessible_ids, visible_resource_ids
-from app.services.authz import PrincipalService
+from app.services.access import TABLE
+from app.services.authz import AuthorizationService, PrincipalService
+from app.services.authz.list_reach import Empty, SeeAll, shareable_list_predicate
+from app.services.authz.types import Action
 from app.services.sharing import SharingService
 from app.services.task_access import table_audience
 from app.services.virtual_tables._base import Operations
@@ -185,29 +188,39 @@ class TableOperations(Operations):
         limit: int = 50,
     ) -> TableList:
         """The tables this caller may see: their own, the org-visible ones and those shared."""
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=TABLE, perm=Perm.TABLES_VIEW
-        )
+        if ctx.is_anonymous:
+            return TableList(items=[], total=0)
+        principal = PrincipalService.context_facts(ctx)
         managed, excluded = await table_audience(self.db, ctx)
-        items, total = await virtual_table_repo.list_tables_visible(
-            self.db,
+        q = virtual_table_repo.listing_select(
             organization_id=ctx.organization_id,
-            user_id=ctx.subject_id,
-            see_all=shared is None,
-            shared_ids=shared or [],
-            managed_ids=managed,
             excluded_ids=excluded,
             include_archived=include_archived,
             search=search,
             sort=sort,
-            skip=skip,
-            limit=limit,
         )
+        if managed:
+            reach = await shareable_list_predicate(
+                self.db,
+                principal,
+                model=VirtualTable,
+                resource_type_key=TABLE.key,
+                perm=Perm.TABLES_VIEW,
+            )
+            if reach is Empty:
+                q = q.where(VirtualTable.id.in_(managed))
+            elif reach is not SeeAll:
+                q = q.where(or_(reach, VirtualTable.id.in_(managed)))
+        else:
+            q = await AuthorizationService(self.db).filter_query(principal, Action.TABLES_VIEW, q)
+        items, total = await virtual_table_repo.page_listing(self.db, q, skip=skip, limit=limit)
         # One grant query for the whole page rather than one per row: `_can_edit`
         # is right for a single table, but a page of fifty would cost fifty
         # queries for a caller whose role alone does not already reach
         # `TABLES_EDIT` on every one of them.
-        editable = await accessible_ids(self.db, ctx, items, Perm.TABLES_EDIT, resource_type=TABLE)
+        editable = await AuthorizationService(self.db).accessible_ids(
+            PrincipalService.context_facts(ctx), Action.TABLES_EDIT, items
+        )
         # What each holds, the same way: a query for the page, not one per card.
         records = await virtual_table_repo.record_counts(
             self.db, organization_id=ctx.organization_id, table_ids=[item.id for item in items]

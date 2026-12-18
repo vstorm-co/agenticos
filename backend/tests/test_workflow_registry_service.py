@@ -757,19 +757,30 @@ class TestPublish:
 
 class TestListAndVersions:
     async def test_list_asks_the_repository_with_the_resolved_visibility(self):
+        from app.services.authz import Action
+
         ctx = _ctx(OrgRoleName.OWNER.value)
         with (
             patch(
-                "app.services.workflow_registry.visible_resource_ids",
-                new=AsyncMock(return_value=None),
+                f"{REGISTRY_PATH}.workflow_repo.listing_select",
+                new=MagicMock(return_value=object()),
             ),
             patch(
-                f"{REGISTRY_PATH}.workflow_repo.list_visible", new=AsyncMock(return_value=([], 0))
-            ) as list_visible,
+                f"{REGISTRY_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, action, q: q),
+            ) as filter_query,
+            patch(
+                f"{REGISTRY_PATH}.workflow_repo.page_listing", new=AsyncMock(return_value=([], 0))
+            ),
+            patch(f"{REGISTRY_PATH}.WorkflowTriggerSync.states", new=AsyncMock(return_value={})),
+            patch(
+                f"{REGISTRY_PATH}.workflow_run_repo.last_run_of_each",
+                new=AsyncMock(return_value={}),
+            ),
         ):
             result = await WorkflowRegistryService(_db()).list(ctx, skip=0, limit=10)
         assert result.total == 0
-        assert list_visible.call_args.kwargs["see_all"] is True
+        assert filter_query.await_args.args[1] is Action.WORKFLOWS_VIEW
 
     async def test_list_versions_returns_every_published_version(self):
         ctx = _ctx(OrgRoleName.OWNER.value)

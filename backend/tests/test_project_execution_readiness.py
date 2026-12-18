@@ -44,7 +44,7 @@ def readiness(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(module, "ConversationService", lambda _: services.conversations)
     monkeypatch.setattr(module, "SandboxConnectionService", lambda _: services.connections)
     monkeypatch.setattr(module, "SandboxWorkspaceService", lambda _: services.workspaces)
-    monkeypatch.setattr(module, "resolve_access", services.access)
+    monkeypatch.setattr(module, "_authorized", services.access)
     monkeypatch.setattr(module, "sandbox_config", lambda _: config)
     return SimpleNamespace(
         ctx=ctx,

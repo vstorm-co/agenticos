@@ -16,6 +16,7 @@ the run history keeps saying what was actually live at the time.
 
 import uuid
 from collections.abc import Iterator
+from types import SimpleNamespace
 from unittest.mock import ANY, AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -524,7 +525,10 @@ class TestMetadata:
                 f"{REGISTRY_PATH}.agent_exposure_repo.active_surfaces_for_agents",
                 new=AsyncMock(return_value={}),
             ),
-            patch(f"{REGISTRY_PATH}.accessible_ids", new=AsyncMock(return_value=set())),
+            patch(
+                "app.services.authz.engine.AuthorizationService.accessible_ids",
+                new=AsyncMock(return_value=set()),
+            ),
         ):
             rows, _total = await AgentRegistryService(_db()).list_agents(ctx)
 
@@ -5492,7 +5496,10 @@ class TestAgentTemplates:
             patch(f"{REGISTRY_PATH}.skill_library.gallery_get", return_value=entry),
             patch(f"{REGISTRY_PATH}.SkillService") as skills,
             patch(f"{REGISTRY_PATH}.skill_repo.get_by_name", new=AsyncMock(return_value=row)),
-            patch(f"{REGISTRY_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch.object(
                 AgentRegistryService, "create", new=AsyncMock(return_value=created)
             ) as create,
@@ -5581,7 +5588,10 @@ class TestAgentTemplates:
             patch(
                 f"{REGISTRY_PATH}.skill_repo.get_by_name", new=AsyncMock(return_value=row)
             ) as by_name,
-            patch(f"{REGISTRY_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
+            ),
             patch.object(
                 AgentRegistryService, "create", new=AsyncMock(return_value=created)
             ) as create,
@@ -5615,14 +5625,19 @@ class TestAgentTemplates:
             patch(f"{REGISTRY_PATH}.agent_templates.get", return_value=template),
             patch(f"{REGISTRY_PATH}.SkillService"),
             patch(f"{REGISTRY_PATH}.skill_repo.get_by_name", new=AsyncMock(return_value=row)),
-            patch(f"{REGISTRY_PATH}.resolve_access", new=AsyncMock(return_value=False)) as access,
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(return_value=SimpleNamespace(allowed=False)),
+            ) as access,
             patch.object(
                 AgentRegistryService, "create", new=AsyncMock(return_value=created)
             ) as create,
         ):
             result = await AgentRegistryService(_db()).install_template(_ctx(), "general/agenticos")
 
-        assert access.await_args.args[3] is Perm.SKILLS_VIEW
+        from app.services.authz import Action
+
+        assert access.await_args.args[1] is Action.SKILLS_VIEW
         assert create.await_args.args[1].skill_ids == []
         assert result.skills_installed == []
 
@@ -6189,7 +6204,10 @@ class TestTheAssistantIsSettings:
     @staticmethod
     def _service(monkeypatch: pytest.MonkeyPatch, agent: MagicMock) -> AgentRegistryService:
         monkeypatch.setattr(f"{REGISTRY_PATH}.agent_repo.get", AsyncMock(return_value=agent))
-        monkeypatch.setattr(f"{REGISTRY_PATH}.resolve_access", AsyncMock(return_value=True))
+        monkeypatch.setattr(
+            "app.services.authz.engine.AuthorizationService.authorize",
+            AsyncMock(return_value=SimpleNamespace(allowed=True)),
+        )
         monkeypatch.setattr(
             f"{REGISTRY_PATH}.organization_assistant_repo.for_agent",
             AsyncMock(return_value=MagicMock()),
@@ -6235,7 +6253,10 @@ class TestUndoingADraft:
         before.current_version_id = None
         lookup = AsyncMock(side_effect=[before, agent])
         monkeypatch.setattr(f"{REGISTRY_PATH}.agent_repo.get", lookup)
-        monkeypatch.setattr(f"{REGISTRY_PATH}.resolve_access", AsyncMock(return_value=True))
+        monkeypatch.setattr(
+            "app.services.authz.engine.AuthorizationService.authorize",
+            AsyncMock(return_value=SimpleNamespace(allowed=True)),
+        )
         delete = AsyncMock()
         monkeypatch.setattr(f"{REGISTRY_PATH}.agent_repo.delete", delete)
 
@@ -6257,7 +6278,10 @@ class TestUndoingADraft:
         db = _db()
         db.refresh = AsyncMock()
         monkeypatch.setattr(f"{REGISTRY_PATH}.agent_repo.get", AsyncMock(return_value=agent))
-        monkeypatch.setattr(f"{REGISTRY_PATH}.resolve_access", AsyncMock(return_value=True))
+        monkeypatch.setattr(
+            "app.services.authz.engine.AuthorizationService.authorize",
+            AsyncMock(return_value=SimpleNamespace(allowed=True)),
+        )
         monkeypatch.setattr(
             "app.services.agent_trigger.AgentTriggerService.deregister_agent_webhooks", AsyncMock()
         )
@@ -6301,7 +6325,10 @@ class TestSwitchingOnACapabilityFromTheChat:
             version.spec = published_spec
         patches = (
             patch(f"{REGISTRY_PATH}.agent_repo.get_version", new=AsyncMock(return_value=version)),
-            patch(f"{REGISTRY_PATH}.resolve_access", new=AsyncMock(return_value=may_publish)),
+            patch(
+                "app.services.authz.engine.AuthorizationService.authorize",
+                new=AsyncMock(side_effect=lambda *a, **k: SimpleNamespace(allowed=may_publish)),
+            ),
         )
         return service, patches
 
@@ -6483,7 +6510,10 @@ async def test_mutation_rechecks_the_resource_after_waiting_for_its_lock(deleted
             f"{REGISTRY_PATH}.agent_repo.get",
             AsyncMock(side_effect=[agent, None if deleted else agent]),
         ) as lookup,
-        patch(f"{REGISTRY_PATH}.resolve_access", AsyncMock(side_effect=[True, False])) as access,
+        patch(
+            "app.services.authz.engine.AuthorizationService.authorize",
+            AsyncMock(side_effect=[SimpleNamespace(allowed=True), SimpleNamespace(allowed=False)]),
+        ) as access,
         pytest.raises(NotFoundError),
     ):
         await AgentRegistryService(_db()).get(ctx, agent.id, perm=Perm.AGENTS_EDIT, for_update=True)
@@ -6715,7 +6745,10 @@ async def test_a_template_refuses_a_same_named_bundled_skill_without_an_installa
     row.name = "artifact-pages"
     with (
         patch(f"{REGISTRY_PATH}.skill_repo.get_by_name", AsyncMock(return_value=row)),
-        patch(f"{REGISTRY_PATH}.resolve_access", AsyncMock(return_value=True)),
+        patch(
+            "app.services.authz.engine.AuthorizationService.authorize",
+            AsyncMock(return_value=SimpleNamespace(allowed=True)),
+        ),
         patch(f"{REGISTRY_PATH}.SkillService.trusted_template_copy", AsyncMock(return_value=False)),
         pytest.raises(BadRequestError, match="trusted installation receipt"),
     ):
@@ -6898,7 +6931,10 @@ async def test_pins_allow_both_personal_and_organization_model_modes(personal: b
     with (
         patch(f"{REGISTRY_PATH}.agent_repo.get_many", AsyncMock(return_value={child.id: child})),
         patch(f"{REGISTRY_PATH}.agent_repo.get_version", AsyncMock(return_value=version)),
-        patch(f"{REGISTRY_PATH}.resolve_access", AsyncMock(return_value=True)),
+        patch(
+            "app.services.authz.engine.AuthorizationService.authorize",
+            AsyncMock(return_value=SimpleNamespace(allowed=True)),
+        ),
     ):
         resolved = await service._resolve_pins(
             ctx, [SubagentRef(agent_id=child.id, agent_version_id=version.id)]

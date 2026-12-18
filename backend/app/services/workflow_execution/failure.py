@@ -20,13 +20,11 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import Perm
 from app.db.models.workflow import WorkflowStatus
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunMode, WorkflowRunTrigger
 from app.repositories import workflow as workflow_repo
 from app.schemas.workflow import StoredWorkflowSettings
-from app.services.access import WORKFLOW, resolve_access
-from app.services.authz import PrincipalService
+from app.services.authz import Action, AuthorizationService, PrincipalService, WorkflowTarget
 from app.services.workflow_execution.exceptions import (
     WorkflowAdmissionQuotaError,
     WorkflowBudgetReachedError,
@@ -75,12 +73,19 @@ async def start_error_workflow(
     ctx = await PrincipalService(db).for_deferred_member(
         organization_id=run.organization_id, user_id=settings.error_workflow_run_as
     )
-    if (
-        target is None
-        or version is None
-        or ctx is None
-        or not await resolve_access(db, ctx, target, Perm.WORKFLOWS_RUN, resource_type=WORKFLOW)
-    ):
+    if target is None or version is None or ctx is None:
+        logger.warning(
+            "workflow_error_workflow_not_started",
+            extra={"run_id": str(run.id), "error_workflow_id": str(settings.error_workflow_id)},
+        )
+        return
+    principal = PrincipalService.context_facts(ctx)
+    decision = await AuthorizationService(db).authorize(
+        principal,
+        Action.WORKFLOWS_RUN,
+        WorkflowTarget(workflow_id=target.id, row=target),
+    )
+    if not decision.allowed:
         logger.warning(
             "workflow_error_workflow_not_started",
             extra={"run_id": str(run.id), "error_workflow_id": str(settings.error_workflow_id)},

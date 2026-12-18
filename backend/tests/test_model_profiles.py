@@ -55,6 +55,7 @@ from app.core.secret_kinds import (
 )
 from app.core.vault import VaultScope
 from app.schemas.model_profile import ModelProfileRead, ModelProfileUpdate
+from app.services.authz.types import Decision, Reason
 from app.services.chatgpt_plan import VaultChatGPTCredentials
 from app.services.model_catalog import CatalogModel
 from app.services.model_profile import (
@@ -902,7 +903,7 @@ class TestAModelInUseIsNotDeleted:
                 new=AsyncMock(return_value=users),
             ),
             patch(
-                "app.services.model_profile.accessible_ids",
+                "app.services.model_profile.AuthorizationService.accessible_ids",
                 new=AsyncMock(return_value={agent.id for agent in visible}),
             ),
             patch("app.services.model_profile.credential_repo.delete_profile") as delete,
@@ -1044,7 +1045,12 @@ class TestEditingAProfileInPlace:
                 new=AsyncMock(return_value=secret),
             ),
             patch(
-                "app.services.model_profile.resolve_access", new=AsyncMock(return_value=visible)
+                "app.services.model_profile.AuthorizationService.authorize",
+                new=AsyncMock(
+                    return_value=Decision(Reason.ALLOWED)
+                    if visible
+                    else Decision(Reason.NOT_ADMITTED)
+                ),
             ) as access,
             patch(
                 "app.services.model_profile.credential_repo.update_profile",
@@ -2923,7 +2929,7 @@ async def test_otari_profile_metadata_never_forwards_a_builders_hidden_organizat
                 new=AsyncMock(return_value=[hidden, selected]),
             ) as enumerate_keys,
             patch(
-                "app.services.organization_secret.resolve_access",
+                "app.services.organization_secret._authorized",
                 new=AsyncMock(
                     side_effect=lambda _db, _ctx, row, *_args, **_kwargs: row.id == selected.id
                 ),
