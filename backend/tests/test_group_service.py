@@ -317,6 +317,71 @@ async def test_a_key_without_members_manage_cannot_change_a_group_even_for_its_l
         await GroupService(_db()).add_member(ORG, uuid.uuid4(), uuid.uuid4(), key)
 
 
+@pytest.mark.security
+@pytest.mark.parametrize("role", ["owner", "admin"])
+@pytest.mark.parametrize("offered", ["member", "builder", "operator"])
+async def test_directory_mapping_key_checks_the_assigners_membership(
+    role: str, offered: str
+) -> None:
+    ctx = AuthContext(
+        user_id=CALLER,
+        organization_id=ORG,
+        role=role,
+        api_key_id=uuid.uuid4(),
+        key_scopes=frozenset({Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE}),
+    )
+    mapping = DirectoryGroupMapping(
+        id=uuid.uuid4(), organization_id=ORG, external_group="g", role=offered
+    )
+    service = DirectoryMappingService(_db())
+    with (
+        patch("app.services.directory.mappings.directory_mapping_repo") as mappings,
+        patch(
+            "app.services.directory.mappings.organization_repo.get_by_id",
+            new=AsyncMock(return_value=MagicMock(is_personal=False)),
+        ),
+        patch("app.services.directory.mappings.record_audit", new=AsyncMock()),
+    ):
+        mappings.get_by_external_group = AsyncMock(return_value=None)
+        mappings.create = AsyncMock(return_value=mapping)
+        mappings.get = AsyncMock(return_value=mapping)
+        mappings.delete_mapping = AsyncMock()
+        await service.create(ctx, DirectoryMappingCreate(external_group="g", role=offered))
+        assert mappings.create.await_args.kwargs["role"] == offered
+        await service.delete(ctx, mapping.id)
+        mappings.delete_mapping.assert_awaited_once_with(service.db, mapping)
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    ("scopes", "offered"),
+    [
+        ({Perm.MEMBERS_MANAGE}, "member"),
+        ({Perm.ROLES_MANAGE}, "member"),
+        ({Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE}, "admin"),
+    ],
+)
+async def test_directory_key_needs_both_scopes_and_a_lower_role(
+    scopes: set[Perm], offered: str
+) -> None:
+    ctx = AuthContext(
+        user_id=CALLER,
+        organization_id=ORG,
+        role="admin",
+        api_key_id=uuid.uuid4(),
+        key_scopes=frozenset(scopes),
+    )
+    service = DirectoryMappingService(_db())
+    with patch("app.services.directory.mappings.directory_mapping_repo") as mappings:
+        mappings.get = AsyncMock(return_value=DirectoryGroupMapping(role=offered))
+        with pytest.raises(AuthorizationError):
+            await service.create(ctx, DirectoryMappingCreate(external_group="g", role=offered))
+        with pytest.raises(AuthorizationError):
+            await service.delete(ctx, uuid.uuid4())
+        mappings.create.assert_not_called()
+        mappings.delete_mapping.assert_not_called()
+
+
 class TestDirectoryMappingRefusals:
     @pytest.mark.security
     async def test_reading_the_mappings_takes_members_manage(self):
