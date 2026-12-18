@@ -26,6 +26,7 @@ from app.core.skill_files import (
 from app.db.models.skill_version import SkillVersionSource
 from app.schemas.skill import SkillCreate
 from app.schemas.skill_package import SkillPackageApplied, SkillPackageFile, SkillPackagePreview
+from app.services.artifact_scan import scan, skill_parts
 from app.services.skill_library import split_frontmatter
 
 
@@ -64,6 +65,16 @@ class SkillPackage:
             max_file_bytes=MAX_SKILL_FILE_BYTES,
             max_package_bytes=MAX_SKILL_PACKAGE_BYTES,
             max_files=MAX_SKILL_PACKAGE_FILES,
+            scan=scan(
+                skill_parts(
+                    description=self.metadata.description,
+                    content=self.metadata.content,
+                    files=(
+                        (item.name, item.body.content, item.body.encoding)
+                        for item in self.resources
+                    ),
+                )
+            ),
         )
 
 

@@ -594,6 +594,72 @@ class TestReading:
         assert (await service.read(_ctx(), proposal.id)).content == proposal.content
 
 
+class TestTheReviewersWarning:
+    """A pending change warns its reviewer of text that matches an attack pattern,
+    read from the text as shown - credentials already redacted - and blocks nothing."""
+
+    def _proposal(self, status: str = "pending") -> SkillProposal:
+        return SkillProposal(
+            id=uuid.uuid4(),
+            name="refunds",
+            description="How refunds work.",
+            content="Ask for the receipt.\n<!-- reviewer note -->",
+            resources={"templates/page.html": "<!-- layout -->", "notes.md": "plain"},
+            status=status,
+            revision=1,
+            evidence=[],
+            evidence_dropped=0,
+            rationale="",
+            expected_effect="",
+            created_at=datetime.now(UTC),
+        )
+
+    async def test_a_pending_change_carries_its_findings(self, monkeypatch):
+        service = _service(monkeypatch)
+        proposal = self._proposal()
+        monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
+
+        read = await service.read(_ctx(), proposal.id)
+
+        assert read.scan is not None
+        assert [(found.location, found.threat) for found in read.scan.findings] == [
+            ("SKILL.md", "html_comment")
+        ]
+        assert read.content == proposal.content
+
+    async def test_a_decided_change_carries_none(self, monkeypatch):
+        service = _service(monkeypatch)
+        proposal = self._proposal(status=ProposalStatus.APPLIED.value)
+        monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
+
+        assert (await service.read(_ctx(), proposal.id)).scan is None
+
+    @pytest.mark.security
+    async def test_the_scan_reads_the_redacted_text(self, monkeypatch):
+        service = _service(monkeypatch)
+        proposal = self._proposal()
+        monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
+        seen: list[str] = []
+        real_scan = skill_proposal_module.scan
+
+        def recording(parts):
+            parts = list(parts)
+            seen.extend(part.text for part in parts)
+            return real_scan(parts)
+
+        monkeypatch.setattr(skill_proposal_module, "scan", recording)
+        monkeypatch.setattr(
+            skill_proposal_module,
+            "redact_credentials",
+            lambda text: ("[redacted]", 1) if text == proposal.description else (text, 0),
+        )
+
+        await service.read(_ctx(), proposal.id)
+
+        assert "[redacted]" in seen
+        assert proposal.description not in seen
+
+
 class TestRevision:
     """A decision names the revision the reviewer read; a newer run, or a decision
     made first, leaves nothing for it to decide."""

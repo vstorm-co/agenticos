@@ -24,6 +24,7 @@ from pathlib import PurePosixPath
 
 from pydantic_ai_harness import ArtifactScanner
 
+from app.core.skill_files import ResourceEncoding
 from app.schemas.artifact_scan import ArtifactFindingRead, ArtifactScanRead
 
 MAX_SCANNED_CHARS = 256 * 1024
@@ -51,6 +52,20 @@ class ScannedPart:
 
     location: str
     text: str
+
+
+def skill_parts(
+    *, description: str, content: str, files: Iterable[tuple[str, str, ResourceEncoding]]
+) -> list[ScannedPart]:
+    """A skill as its reviewer reads it: description, body as `SKILL.md`, then its text files.
+
+    A base64 file is binary - an image, a workbook - and is not read.
+    """
+    return [
+        ScannedPart("description", description),
+        ScannedPart("SKILL.md", content),
+        *(ScannedPart(name, text) for name, text, encoding in files if encoding == "utf8"),
+    ]
 
 
 def scan(parts: Iterable[ScannedPart]) -> ArtifactScanRead:
