@@ -1,5 +1,5 @@
 ---
-source_sha: "234c14093c1f"
+source_sha: "0e92c3868fc0"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1149,6 +1149,26 @@ Un servidor que no está en ninguna de las dos listas sigue siendo alcanzable:
     anuncia miles de integraciones: ese número casi siempre es un endpoint de este
     tipo, no miles de servidores que alguien revisó. Las dos formas son útiles, y no
     son la misma afirmación.
+
+### Aplicar restricciones de acceso a servidores { #enforce-server-access }
+
+Las preferencias de la galería controlan la visibilidad. Para limitar el uso, configure `MCP_SERVER_POLICY_FILE` en cada proceso de API y de trabajo. Monte el mismo directorio en modo de solo lectura y reemplace el archivo JSON de forma atómica. La siguiente comprobación leerá las reglas nuevas incluso en chats abiertos. Si falta el archivo, no es válido o supera 1 MiB, se bloquea el acceso. Sin esta opción se conserva el comportamiento actual.
+
+```json
+{
+  "deployment": {"mode": "allow-list", "keys": ["notion", "linear"]},
+  "personal": {"mode": "allow-list", "keys": []},
+  "organizations": {
+    "5faca47a-18d2-4856-a476-07359600fa43": {"mode": "allow-list", "keys": ["notion"]}
+  }
+}
+```
+
+Cada conexión debe cumplir `deployment`. La regla del UUID de la organización puede restringirla más. Los espacios personales sin regla propia y las solicitudes sin organización usan `personal` cuando existe. Aquí la organización indicada solo puede usar Notion. Otras organizaciones compartidas también pueden usar Linear. Los espacios personales no pueden usar ninguno.
+
+Cada regla admite `mode` con `all` (predeterminado) o `allow-list` con claves del catálogo en `keys`. Las direcciones propias requieren una coincidencia exacta en `custom_urls` o `allow_custom: true`. Esta opción con `all` permite todos los servidores. Con restricciones, la URL debe coincidir con la del catálogo. Para entradas variables o privadas, asigne a cada clave su URL exacta en `endpoints` en el nivel superior. Omita las credenciales.
+
+La comprobación cubre creación, inicio de sesión, pruebas, publicación de agentes, llamadas de flujos, MCP Apps y herramientas de agentes en chat y API. Las conexiones bloqueadas conservan sus credenciales y se pueden eliminar. Los permisos y controles de red siguen vigentes. El servidor interno de la plataforma y las cuentas nativas conectadas funcionan por separado.
 
 ### Cómo se mantiene el catálogo { #how-the-catalog-is-kept }
 
