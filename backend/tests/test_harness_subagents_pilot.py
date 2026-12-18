@@ -19,7 +19,7 @@ import pytest
 from pydantic_ai import Agent
 from pydantic_ai import Agent as PydanticAgent
 from pydantic_ai.agent import WrapperAgent
-from pydantic_ai.exceptions import UsageLimitExceeded
+from pydantic_ai.exceptions import ApprovalRequired, UsageLimitExceeded
 from pydantic_ai.messages import (
     ModelMessage,
     ModelMessagesTypeAdapter,
@@ -32,6 +32,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults
 from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai_harness.sub_agents import SubAgent, SubAgents
+from subagents_pydantic_ai import TaskHandle, TaskManager
 
 from app.agents.capabilities.approval import ApprovalGranted, ApprovalPending, ApprovalRequest
 from app.agents.capabilities.budget import SpendLedger
@@ -42,6 +43,7 @@ from app.agents.capabilities.subagents._harness import (
     PausedStateStore,
     _TaskShaped,
 )
+from app.agents.capabilities.subagents._journal import DelegationJournal
 from app.agents.deps import AgentDeps
 from app.agents.spec import AgentSpec, CapabilityBindingSpec, OrgMcpServerRef
 from app.agents.subagent_events import SubagentEvent
@@ -261,6 +263,7 @@ class _Turn:
     messages: list[ModelMessage]
     stash: DelegationStash
     frames: list[SubagentEvent]
+    deps: AgentDeps
 
 
 def _engine_runtime(
@@ -308,7 +311,7 @@ async def _turn(
         message_history=history,
         deferred_tool_results=results,
     )
-    return _Turn(result.output, result.all_messages(), stash, sink.frames)
+    return _Turn(result.output, result.all_messages(), stash, sink.frames, deps)
 
 
 def _paused(turn: _Turn, decides: _Decides, engine: DelegationEngine) -> PausedRunState:
@@ -428,6 +431,29 @@ class TestBothEnginesBehaveAlike:
         assert {frame.task_id for frame in resumed.frames} == opened, "one panel across the park"
         assert state.delegation_engine == engine
 
+    @pytest.mark.parametrize("engine", ["library", "harness"])
+    async def test_a_continued_delegate_goes_on_from_what_it_had_counted(
+        self, engine: DelegationEngine
+    ) -> None:
+        _, state, _, _, seen = await _park_and_resume(engine)
+
+        (frame,) = state.delegations
+        assert frame.run_counts is not None
+        assert frame.run_counts.requests == 1, "the delegate asked once before it stopped"
+        (continued,) = seen
+        assert continued.carried_counts == frame.run_counts
+
+    @pytest.mark.parametrize("engine", ["library", "harness"])
+    async def test_a_delegate_runs_on_its_own_copy_of_the_runs_deps(
+        self, engine: DelegationEngine
+    ) -> None:
+        _, _, resumed, _, seen = await _park_and_resume(engine)
+
+        (delegates,) = seen
+        assert delegates.organization_id == resumed.deps.organization_id
+        assert delegates.delegated and not resumed.deps.delegated
+        assert delegates.metadata is not resumed.deps.metadata
+
     async def test_only_the_harness_engine_keeps_a_stored_child_state(self) -> None:
         _, library, _, _, _ = await _park_and_resume("library")
         _, harness, resumed, _, _ = await _park_and_resume("harness")
@@ -532,6 +558,7 @@ class TestBothEnginesFailAlike:
         assert status == "failed"
         assert error is not None
         assert error.startswith("usage limit exceeded: ")
+        assert "request_limit of 2" in error, "the delegate's own max_steps, not the run's"
 
 
 @pytest.mark.anyio
@@ -735,3 +762,31 @@ class TestTheRunnerCarriesTheEngineAcrossAPark:
         assert assemble.await_args is not None
         assert assemble.await_args.kwargs["delegation_engine"] == "harness"
         assert assemble.await_args.kwargs["harness_states"] == {"state-1": b"child state"}
+
+
+class TestWhatAParkForwards:
+    @pytest.mark.parametrize(
+        ("engine", "forwarded"),
+        [("library", None), ("harness", {"sub_agent_run": {"state_id": "s-1"}})],
+    )
+    def test_only_the_harness_engine_keeps_the_signals_approval_metadata(
+        self, engine: DelegationEngine, forwarded: dict[str, Any] | None
+    ) -> None:
+        runtime = replace(a_runtime(a_delegate()), engine=engine)
+        journal = DelegationJournal(runtime=runtime, mode="sync", max_fanout=3, depth=0)
+        journal.tasks = TaskManager()
+        delegation = journal.begin(
+            delegate=runtime.named("researcher"),
+            name="researcher",
+            prompt="x",
+            tool_args={},
+            tool_call_id="the-task-call",
+        )
+        handle = TaskHandle(task_id="4f2a1b8c", subagent_name="researcher", description="x")
+        journal.tasks.handles[handle.task_id] = handle
+        delegation.task_id = handle.task_id
+
+        journal.park(delegation, ApprovalRequired(metadata={"sub_agent_run": {"state_id": "s-1"}}))
+
+        (parked,) = runtime.stash.parked
+        assert parked.forwarded == forwarded

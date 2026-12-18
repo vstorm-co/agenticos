@@ -8227,8 +8227,7 @@ class AgentRunnerService:
             workspace=workspace,
             agent_id=ref.agent_id,
             agent_version_id=ref.agent_version_id,
-            read_only=nested_config is None
-            and _reads_only(runnable, workspace, mcp_tools=bool(toolsets)),
+            read_only=_reads_only(runnable, workspace, mcp_tools=bool(toolsets)),
             # Beside the agent as well as inside its deps, because the library
             # replaces those deps with a clone of the parent's - see
             # `ResolvedSubagent.collection_names`.
