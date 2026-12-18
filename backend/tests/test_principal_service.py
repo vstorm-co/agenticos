@@ -699,7 +699,11 @@ async def test_absent_members_never_receive_tool_authority() -> None:
         reads["user"].assert_not_awaited()
 
 
-@pytest.mark.parametrize(("org", "user"), [(None, str(_USER)), (_ORG, None), (_ORG, "invalid")])
+@pytest.mark.parametrize(
+    ("org", "user"),
+    [(None, str(_USER)), (_ORG, None), (_ORG, "invalid")],
+    ids=["missing-organization", "missing-user", "malformed-user"],
+)
 async def test_deferred_tools_refuse_missing_or_malformed_identity(
     org: UUID | None, user: str | None
 ) -> None:
