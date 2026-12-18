@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: 78574826a4
+  commit: 878e35b668
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -2225,9 +2225,11 @@ entries:
       granted rows. Managed table IDs also count as grants.
       Delegation candidates use agents:run scope. Scoring uses dataset visibility.
       Workflow logs and statistics apply workflow visibility before aggregation.
+      Visible vault rows expose the owner and creator only with members:view.
     finding_ids: []
     existing_tests:
       - backend/tests/integration/test_datasets.py::test_custom_view_scope_limits_rows_counts_and_shared_tabs
+      - backend/tests/test_secrets.py::TestStoringASecret::test_the_listing_preserves_author_identity_and_endpoint_allowlist
     filled_by: agent:scope-integration
     status: verified
     verified_by: agent:data_layer-verifier
@@ -2279,6 +2281,10 @@ entries:
         shows: "The context file listing uses visible_to_caller."
       - ref: "backend/app/repositories/organization_secret.py:161"
         shows: "The secret listing applies reached_by_scope."
+      - ref: "backend/app/services/organization_secret.py:188"
+        shows: "Only callers with members:view trigger the directory lookup."
+      - ref: "backend/app/services/organization_secret.py:248"
+        shows: "The same permission controls the owner and creator IDs."
       - ref: "backend/app/repositories/virtual_table.py:317"
         shows: "The table listing adds managed_ids to the granted ids."
       - ref: "backend/app/repositories/workflow.py:90"
@@ -2730,7 +2736,7 @@ entries:
     name: OrganizationSecretService custom-priced key rotation
     location:
       file: backend/app/services/organization_secret.py
-      line: 369
+      line: 358
       symbol: OrganizationSecretService.update
       anchor: "async def update("
     area: request
@@ -2752,11 +2758,11 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/services/organization_secret.py:429"
+      - ref: "backend/app/services/organization_secret.py:418"
         shows: "secrets:edit on the row is resolved first through _get."
-      - ref: "backend/app/services/organization_secret.py:450"
+      - ref: "backend/app/services/organization_secret.py:439"
         shows: "Without budgets:manage, a custom-priced key's value change raises AuthorizationError."
-      - ref: "backend/app/services/organization_secret.py:232"
+      - ref: "backend/app/services/organization_secret.py:221"
         shows: "The listing marks custom-priced keys not rotatable for a caller without budgets:manage."
   - id: R-068
     name: ApiKeyService.create (personal MCP delegation)

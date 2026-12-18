@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 78574826a4
+  commit: 878e35b668
   scope: 'Runs and conversations: reading a run, its transcript and manifest, parked calls (read, stop, resume), routine logs, exports; a member deactivated mid-run'
   prefix: RUN
   not_pinned:
@@ -1512,7 +1512,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/organization_secret.py:929
+      - ref: backend/app/services/organization_secret.py:918
         shows: The vault key export reads the membership with member_repo.get, not get_active.
   - id: M-RUN-083
     principal: P-DEACTIVATED
@@ -1531,9 +1531,9 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/organization_secret.py:1089
+      - ref: backend/app/services/organization_secret.py:1078
         shows: "The vault key export reads the membership with get_active."
-      - ref: backend/app/services/organization_secret.py:1093
+      - ref: backend/app/services/organization_secret.py:1082
         shows: "No active membership is a not_found."
   - id: M-RUN-084
     principal: P-REMOVED-MIDRUN
@@ -1549,7 +1549,7 @@ entries:
     status: verified
     verified_by: agent:runs-matrix-verifier
     evidence:
-      - ref: backend/app/services/organization_secret.py:933
+      - ref: backend/app/services/organization_secret.py:922
         shows: A removed member has no membership row and is refused.
   - id: M-RUN-085
     principal: P-MEMBER

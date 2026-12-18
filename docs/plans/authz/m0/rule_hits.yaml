@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: 78574826a4
+  commit: 878e35b668
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -603,14 +603,14 @@ entries:
         shows: Reading shared memory requires at least SHARED scope on context:view.
   - search: S-11
     file: backend/app/services/organization_secret.py
-    line: 196
+    line: 184
     disposition: rule
     rule_id: R-054
     filled_by: agent:request-filler
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/services/organization_secret.py:196"
+      - ref: "backend/app/services/organization_secret.py:184"
         shows: "The secret listing uses secrets:view scope and explicit grants to select visible summaries."
   - search: S-11
     file: backend/app/services/personal_policy.py

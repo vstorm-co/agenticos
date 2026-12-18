@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 78574826a4
+  commit: 878e35b668
   scope: "Knowledge bases: personal, org and app scope; read and write (plan section 4.1)"
   prefix: KB
 # Read README.md before adding a case.

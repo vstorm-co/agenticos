@@ -1,7 +1,7 @@
 meta:
   kind: findings
   schema_version: 1
-  commit: 78574826a4
+  commit: 878e35b668
   scope: "One suspicious behaviour, to be filed as a GitHub issue and fixed in a separate PR"
 # Read README.md before adding an entry.
 entries:
@@ -286,7 +286,7 @@ entries:
       - ref: backend/app/repositories/member.py:77
         shows: >-
           The repository documents that get alone answers with the authority of a deactivated account.
-      - ref: backend/app/services/organization_secret.py:1089
+      - ref: backend/app/services/organization_secret.py:1078
         shows: The vault key export read the membership with member_repo.get; it now reads get_active.
       - ref: backend/app/services/chat_participants.py:37
         shows: The participant service read the membership with member_repo.get; it now reads get_active.
