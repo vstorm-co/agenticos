@@ -22799,7 +22799,7 @@
       },
       "outlook_message_mark": {
         "name": "Marcar uma mensagem",
-        "description": "Adicionar categorias a uma mensagem na caixa do Outlook da organização, marcá-la como lida ou movê-la para uma pasta."
+        "description": "Adicionar categorias a uma mensagem na caixa do Outlook da organização, marcá-la como lida ou não lida ou movê-la para uma pasta."
       },
       "slack_channels_find": {
         "name": "Encontrar canais",
@@ -24939,6 +24939,10 @@
           },
           "mark_read": {
             "title": "Marcar como lida"
+          },
+          "mark_unread": {
+            "title": "Marcar como não lida",
+            "description": "Desative primeiro a opção «Marcar como lida». Deixe ambas as opções desativadas para manter o estado de leitura atual."
           },
           "move_to_folder": {
             "title": "Mover para a pasta",

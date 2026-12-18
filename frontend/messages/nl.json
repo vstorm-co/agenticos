@@ -22799,7 +22799,7 @@
       },
       "outlook_message_mark": {
         "name": "Een bericht markeren",
-        "description": "Categorieën toevoegen aan een bericht in de Outlook-mailbox van de organisatie, het als gelezen markeren of naar een map verplaatsen."
+        "description": "Categorieën toevoegen aan een bericht in de Outlook-mailbox van de organisatie, het als gelezen of ongelezen markeren of naar een map verplaatsen."
       },
       "slack_channels_find": {
         "name": "Kanalen zoeken",
@@ -24939,6 +24939,10 @@
           },
           "mark_read": {
             "title": "Als gelezen markeren"
+          },
+          "mark_unread": {
+            "title": "Als ongelezen markeren",
+            "description": "Zet eerst ‘Als gelezen markeren’ uit. Laat beide opties uit om de huidige leesstatus te behouden."
           },
           "move_to_folder": {
             "title": "Naar map verplaatsen",

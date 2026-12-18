@@ -20,6 +20,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import httpx
 import pytest
+from pydantic import ValidationError
 
 from app.core.permissions import AuthContext
 from app.services import mcp_connection as mcp_connection_module
@@ -236,6 +237,44 @@ class TestTheMerge:
 
         assert _code(result) == "OUTLOOK_CALL_FAILED"
         assert len(graph.sent("PATCH")) == 3
+
+    async def test_mark_unread_before_move_preserves_categories(self, graph: _Graph):
+        graph.is_read = True
+        graph.categories = ["Finance"]
+        result = await _mark(mark_unread=True, mailbox=SHARED, move_to_folder="Inbox/Done")
+        assert isinstance(result, Completed)
+        assert result.output.message_id == MOVED
+        assert result.output.categories == ["Finance"]
+        assert graph.is_read is False
+        writes = [r for r in graph.requests if r.method in {"PATCH", "POST"}]
+        assert [r.method for r in writes] == ["PATCH", "POST"]
+        assert json.loads(writes[0].content) == {"isRead": False}
+
+    async def test_unread_retry_leaves_unread_mail_untouched(self, graph: _Graph):
+        assert isinstance(await _mark(mark_unread=True), Completed)
+        assert graph.is_read is False
+        assert not graph.sent("PATCH")
+
+    @pytest.mark.parametrize("options", [{}, {"mark_read": False}])
+    async def test_existing_workflows_keep_read_mail_read(
+        self, graph: _Graph, options: dict[str, bool]
+    ):
+        graph.is_read = True
+        assert isinstance(await _mark(move_to_folder="Inbox/Done", **options), Completed)
+        assert graph.is_read is True
+        assert not graph.sent("PATCH")
+
+    async def test_conflicting_read_states_fail_before_graph(self, graph: _Graph):
+        with pytest.raises(ValidationError, match="Choose either"):
+            await _mark(mark_unread=True, mark_read=True)
+        assert not graph.requests
+
+    async def test_refused_move_reports_unread(self, graph: _Graph):
+        graph.is_read = True
+        graph.move_fail = 403
+        result = await _mark(mark_unread=True, move_to_folder="archive")
+        assert isinstance(result, Failed)
+        assert result.error.details["applied"] == ["unread"]
 
     async def test_mark_read_patches_the_read_state(self, graph: _Graph):
         result = await _mark(mark_read=True)

@@ -22919,7 +22919,7 @@
       },
       "outlook_message_mark": {
         "name": "Mark a message",
-        "description": "Add categories to a message in the organization's Outlook mailbox, mark it read, or move it to a folder."
+        "description": "Add categories to a message in the organization's Outlook mailbox, mark it read or unread, or move it to a folder."
       },
       "slack_channels_find": {
         "name": "Find channels",
@@ -25078,6 +25078,10 @@
           },
           "mark_read": {
             "title": "Mark as read"
+          },
+          "mark_unread": {
+            "title": "Mark as unread",
+            "description": "Turn off Mark as read first. Leave both off to preserve the current state."
           },
           "move_to_folder": {
             "title": "Move to folder",
