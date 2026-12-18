@@ -25,8 +25,16 @@ Two things are versioned separately from this file and worth knowing about:
   server wrote. Each id is stored with a short suffix from its response, so a
   server that numbers every response's calls from `call_0` can no longer make
   two calls share an id. Other providers still have a reused id renamed
-  `call_0~2`. See
+  `call_0_r2`. See
   [Your own endpoint](docs/models.md#your-own-endpoint). (#3560)
+
+### Fixed
+
+- A run that falls back to Anthropic or Bedrock, or a parked run resumed on
+  one of them, is no longer refused for a tool call id they do not accept. A
+  reused id is renamed `call_0_r2` instead of `call_0~2`, and ids already stored
+  with other characters, or longer than Bedrock allows, are replaced in what
+  those providers are sent. Stored histories keep their ids. (#4232)
 
 ## [1.127.0] - 2026-12-18
 
