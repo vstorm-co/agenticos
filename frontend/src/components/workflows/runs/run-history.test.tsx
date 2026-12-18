@@ -1,3 +1,5 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import type { ReactNode } from "react";
 import { fireEvent, render as renderRaw, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -8,11 +10,14 @@ import type { WorkflowRunRead } from "@/lib/workflows/types";
 import { RunHistory } from "./run-history";
 
 function render(ui: ReactNode) {
-  const result = renderRaw(ui);
+  const client = new QueryClient();
+  const result = renderRaw(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
   const filters = screen.queryByRole("button", { name: /^Filters/ });
   if (filters?.getAttribute("aria-expanded") === "false") fireEvent.click(filters);
   return result;
 }
+
+vi.mock("@/lib/api-client", () => ({ apiClient: { post: vi.fn() } }));
 
 const push = vi.fn();
 vi.mock("next/navigation", async (original) => ({
@@ -27,6 +32,7 @@ const history = vi.hoisted(() => ({
   error: null as Error | null,
   refetch: vi.fn(),
   query: vi.fn(),
+  isPlaceholderData: false,
 }));
 vi.mock("@/hooks", () => ({
   useUrlState: (key: string) => [
@@ -39,6 +45,7 @@ vi.mock("@/hooks", () => ({
       runs: history.runs,
       total: history.total,
       isLoading: false,
+      isPlaceholderData: history.isPlaceholderData,
       error: history.error,
       refetch: history.refetch,
     };
@@ -95,6 +102,52 @@ describe("RunHistory", () => {
     expect(screen.getByText("retry")).toBeTruthy();
     await userEvent.click(screen.getAllByText("Lead intake")[0] as HTMLElement);
     expect(push).toHaveBeenCalledWith("/workflows/wf/runs/r1");
+  });
+
+  it.each([undefined, "wf"])(
+    "cancels the chosen live row without opening it (%s)",
+    async (workflowId) => {
+      const selected = run({ id: "selected", status: "waiting_for_user", can_cancel: true });
+      history.runs = [
+        run({ id: "other", status: "running", can_cancel: true }),
+        selected,
+        run({ id: "denied", status: "running" }),
+        run({ id: "ended", can_cancel: true }),
+      ];
+      history.total = 4;
+      vi.mocked(apiClient.post)
+        .mockClear()
+        .mockResolvedValue({ ...selected, status: "cancelled" });
+      render(<RunHistory workflowId={workflowId} />);
+      expect(screen.getAllByRole("button", { name: "Cancel run" })).toHaveLength(2);
+      const cancelButtonForRun = (runId: string) =>
+        within(
+          screen.getByText(runId, { selector: "code" }).closest("tr") as HTMLElement,
+        ).getByRole("button", {
+          name: "Cancel run",
+        });
+
+      const user = userEvent.setup();
+      cancelButtonForRun("selected").focus();
+      await user.keyboard(workflowId === undefined ? "{Enter}" : " ");
+      expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/workflow-runs/selected/cancel");
+      expect(push).not.toHaveBeenCalled();
+      await user.click(cancelButtonForRun("other"));
+      expect(apiClient.post).toHaveBeenLastCalledWith("/workflow-runs/other/cancel");
+      expect(push).not.toHaveBeenCalled();
+    },
+  );
+
+  it("offers no cancellation on the previous rows while a new filter or page loads", () => {
+    history.runs = [run({ id: "live", status: "running", can_cancel: true })];
+    history.total = 1;
+    history.isPlaceholderData = true;
+    try {
+      render(<RunHistory workflowId="wf" />);
+      expect(screen.queryByRole("button", { name: "Cancel run" })).not.toBeInTheDocument();
+    } finally {
+      history.isPlaceholderData = false;
+    }
   });
 
   it("shows an eight-character run ID and copies the full UUID without activating the row", async () => {

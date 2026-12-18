@@ -15,6 +15,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.agents.capabilities.skills import SAFE_SKILL_TOOLS, SkillBody, Skills
+from app.agents.spec import SkillBindingSpec
 from app.core.exceptions import AlreadyExistsError, BadRequestError, InUseError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.resource_grant import GrantLevel, Visibility
@@ -27,6 +28,7 @@ from app.services.skills import (
     MAX_RESOURCE_BYTES,
     SUGGESTED_CATEGORIES,
     SkillService,
+    UnavailableSkill,
     _clean_resource_path,
     _encode_resource,
 )
@@ -231,6 +233,58 @@ class TestAgentBinding:
             resolved = await SkillService(_db()).resolve_for_agent(ctx, [present.id, missing_id])
 
         assert resolved == [present]
+
+    @pytest.mark.anyio
+    async def test_a_deleted_skill_is_reported_by_id_alone(self, caplog):
+        """The id is already in the caller's own spec; a row from another tenant
+        leaves the same absence as a deleted one, so neither is described."""
+        ctx = _ctx()
+        missing_id = uuid.uuid4()
+
+        with patch(f"{SKILLS_PATH}.skill_repo.get_many", new=AsyncMock(return_value={})):
+            unavailable: list[UnavailableSkill] = []
+            served = await SkillService(_db()).resolve_for_agent(
+                ctx, [missing_id], unavailable=unavailable
+            )
+
+        assert served == []
+        assert unavailable == [UnavailableSkill(skill_id=missing_id, reason="deleted")]
+        [record] = [r for r in caplog.records if r.message == "bound_skill_unavailable"]
+        assert record.__dict__["reason"] == "deleted"
+        assert record.__dict__["organization_id"] == str(ctx.organization_id)
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("binding", "reason"),
+        [({"version": 3}, "version_deleted"), ({"fork_id": uuid.uuid4()}, "fork_deleted")],
+    )
+    async def test_a_pin_whose_version_or_fork_is_gone_is_reported_with_its_skill(
+        self, binding, reason
+    ):
+        """And not served from main instead: a pin promises one text, and main's
+        newest is a different one."""
+        ctx = _ctx()
+        skill = _skill(ctx=ctx)
+
+        with (
+            patch(
+                f"{SKILLS_PATH}.skill_repo.get_many", new=AsyncMock(return_value={skill.id: skill})
+            ),
+            patch(
+                f"{SKILLS_PATH}.skill_version_repo.get_by_numbers", new=AsyncMock(return_value={})
+            ),
+            patch(f"{SKILLS_PATH}.skill_version_repo.get_fork", new=AsyncMock(return_value=None)),
+        ):
+            unavailable: list[UnavailableSkill] = []
+            served = await SkillService(_db()).resolve_for_agent(
+                ctx,
+                [skill.id],
+                bindings=[SkillBindingSpec(skill_id=skill.id, **binding)],
+                unavailable=unavailable,
+            )
+
+        assert served == []
+        assert unavailable == [UnavailableSkill(skill_id=skill.id, reason=reason, skill=skill)]
 
     @pytest.mark.anyio
     async def test_a_run_reads_a_skill_the_runner_could_not_reach_themselves(self):

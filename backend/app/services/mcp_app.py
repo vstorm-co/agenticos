@@ -73,11 +73,13 @@ from app.repositories import conversation as conversation_repo
 from app.repositories import mcp_connection as mcp_connection_repo
 from app.schemas.mcp_app import McpAppApprovalRead
 from app.services.access import AGENT, decider_context, resolve_access
+from app.services.agent_registry import AgentRegistryService
 from app.services.artifact import content_address
 from app.services.conversation import ConversationService
 from app.services.mcp_app_approval import approval_status, authorize_app_action
 from app.services.mcp_app_policy import page_policy
 from app.services.mcp_connection import resolve_auth_headers
+from app.services.tool_visibility import shown_as
 
 logger = logging.getLogger(__name__)
 
@@ -184,6 +186,8 @@ class McpAppService:
             include_favourite=False,
             ctx=context,
         )
+        if await self._hidden_from(context, call):
+            raise NotFoundError(message=_GONE)
         connection = await self._connection(
             record, user_id=user_id, organization_id=organization_id
         )
@@ -451,12 +455,25 @@ class McpAppService:
         record = stored_record(call.mcp_app) if call is not None else None
         if call is None or record is None or ctx.user_id is None:
             raise NotFoundError(message=_GONE)
+        if await self._hidden_from(ctx, call):
+            raise NotFoundError(message=_GONE)
         if for_write:
             await self._authorize_source_agent(ctx, call, record)
         connection = await self._connection(
             record, user_id=ctx.user_id, organization_id=ctx.organization_id
         )
         return call, record, connection
+
+    async def _hidden_from(self, ctx: AuthContext, call: ToolCall) -> bool:
+        """Whether the agent's author hid this call's page from this reader.
+
+        A page is its call's result, which a redacted call does not show either.
+        """
+        if shown_as(call.ui_visibility) is None:
+            return False
+        message = await conversation_repo.get_message_by_id(self.db, call.message_id)
+        agent_id = message.agent_id if message is not None else None
+        return not await AgentRegistryService(self.db).may_see_hidden_calls(ctx, agent_id)
 
     async def _authorize_source_agent(
         self, ctx: AuthContext, call: ToolCall, record: McpAppRecord

@@ -6751,6 +6751,28 @@ describe("useChat - coming back to a turn still being written", () => {
     );
   });
 
+  it("warns of each bound skill the turn could not load, naming only what the person may see", () => {
+    renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+
+    receive("skills_unavailable", {
+      skills: [
+        { name: "refunds", reason: "version_deleted" },
+        { name: null, reason: "fork_deleted" },
+        { name: null, reason: "deleted" },
+      ],
+    });
+
+    expect(vi.mocked(toast.warning).mock.calls).toEqual([
+      [
+        "The skill refunds is unavailable: the version this agent is pinned to was deleted. The agent answers without it.",
+      ],
+      [
+        "A skill this agent uses is unavailable: the fork it follows was deleted. The agent answers without it.",
+      ],
+      ["A skill this agent uses is unavailable: it was deleted. The agent answers without it."],
+    ]);
+  });
+
   it("says who else is typing here, until a while after their last keystroke", () => {
     vi.useFakeTimers();
     try {

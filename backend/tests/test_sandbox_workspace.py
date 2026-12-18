@@ -29,7 +29,7 @@ from pydantic_ai import Agent
 from pydantic_ai.capabilities import AbstractCapability, CombinedCapability
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
-from pydantic_ai.toolsets import FunctionToolset
+from pydantic_ai.toolsets import FunctionToolset, WrapperToolset
 from pydantic_ai.toolsets.abstract import ToolsetTool
 from pydantic_ai.workspaces import (
     CommandResult,
@@ -628,8 +628,9 @@ def _console_tools(built: list[AbstractCapability[Any]]) -> dict[str, ToolsetToo
     assert isinstance(combined, CombinedCapability)
     (console,) = [c for c in combined.capabilities if isinstance(c, ConsoleCapability)]
     toolset = console.get_toolset()
-    assert isinstance(toolset, FunctionToolset)
-    return toolset.tools
+    assert isinstance(toolset, WrapperToolset)
+    assert isinstance(toolset.wrapped, FunctionToolset)
+    return toolset.wrapped.tools
 
 
 class TestBuildingTheCapability:
