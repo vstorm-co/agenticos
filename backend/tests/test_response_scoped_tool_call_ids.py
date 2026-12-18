@@ -378,6 +378,7 @@ async def test_a_server_repeating_its_response_id_is_still_kept_apart_by_the_bac
     assert second_id == f"{first_id}~2"
 
 
+@pytest.mark.security
 @pytest.mark.parametrize("stream", [False, True])
 async def test_an_approval_parks_and_resumes_the_call_it_was_asked_about(
     stream: bool, server: RepeatingServer
