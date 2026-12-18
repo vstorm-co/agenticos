@@ -283,7 +283,9 @@ yet, so **Apply** creates it at once.
 
 Workspace proposals use the same metadata limits as stored skills: a name of
 1–64 characters and a description up to 500 characters. A change outside these
-limits is skipped with a warning; its original workspace files stay intact.
+limits is skipped with a warning; its original workspace files stay intact. A
+file the workspace lists but cannot read is left out with a warning, and the
+other skills' changes still come back.
 Proposal writes run in a savepoint, so a refused proposal cannot roll back the
 turn or prevent its status and spend from being recorded.
 
@@ -1079,8 +1081,16 @@ The alternative is worse in two specific ways:
   with the difference visible nowhere.
 
 Skills have no separate enabled switch: an agent can use the skills bound to it.
-Remove a binding and publish the agent to stop using that skill. A skill deleted
-after publish is skipped with a warning rather than failing the run.
+Remove a binding and publish the agent to stop using that skill.
+
+A bound skill that is deleted after publish, or whose pinned version or followed
+fork is deleted, does not fail the run. The agent answers without it, and its
+instructions say which skill is missing and why, so it tells the person rather
+than improvising the procedure. In chat, a notice says the same. It names the
+skill only to a person who may view it; anyone else reads that a skill of the
+agent is unavailable, and why. API, widget and channel runs get the instructions
+and a `bound_skill_unavailable` log entry. Publish the agent again to remove the
+binding, or bind another version.
 
 ## Recap
 
