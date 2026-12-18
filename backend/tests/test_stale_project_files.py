@@ -340,16 +340,23 @@ class TestAcrossRuns:
         assert await continued.stale_shared_files() is None
         assert setup.service.open_project.await_count == opened
 
-    async def test_a_delegate_checks_what_its_parent_read(self, setup: SimpleNamespace) -> None:
+    async def test_a_delegate_starts_from_its_parents_record_and_keeps_its_own(
+        self, setup: SimpleNamespace
+    ) -> None:
         await setup.selector.select(uuid4())
         await setup.project.write_text("a.md", "one")
         await setup.selector.read_file("a.md")
-        setup.selector.snapshot_for_delegate()
-        delegate = setup.selector._lifecycle_owner
+        delegate = setup.selector.snapshot_for_delegate()
+        assert isinstance(delegate, RunProjectWorkspace) and delegate is not setup.selector
 
         await setup.project.write_text("a.md", "changed")
+        inherited = await delegate.stale_shared_files()
+        await delegate.read_file("a.md")
 
-        stale = await delegate.stale_shared_files()
+        assert inherited is not None and inherited.changed == ("a.md",)
+
+        assert await delegate.stale_shared_files() is None
+        stale = await setup.selector.stale_shared_files()
         assert stale is not None and stale.changed == ("a.md",)
 
 
