@@ -10,7 +10,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 from uuid import UUID, uuid4
 
 import pytest
@@ -155,6 +155,11 @@ class TestForApiKey:
 
 
 class TestForMember:
+    async def test_a_deactivation_between_membership_and_account_read_stops_access(self) -> None:
+        with _rows(user=_user(active=False), active=_member()) as reads:
+            assert await _service().for_member(organization_id=_ORG, user_id=_USER) is None
+            reads["user"].assert_awaited_once_with(ANY, _USER, refresh=True)
+
     async def test_an_active_member_acts_with_their_current_role_and_flag(self) -> None:
         with _rows(user=_user(app_admin=True), active=_member("viewer")):
             ctx = await _service().for_member(organization_id=_ORG, user_id=_USER)

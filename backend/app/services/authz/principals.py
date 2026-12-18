@@ -162,8 +162,12 @@ class PrincipalService:
         member = await member_repo.get_active(
             self.db, organization_id=organization_id, user_id=user_id
         )
-        user = await user_repo.get_by_id(self.db, user_id) if member is not None else None
-        if member is None or user is None:
+        user = (
+            await user_repo.get_by_id(self.db, user_id, refresh=True)
+            if member is not None
+            else None
+        )
+        if member is None or user is None or not user.is_active:
             return None
         return self._context(
             user_id=user_id,
@@ -205,8 +209,12 @@ class PrincipalService:
         member = await member_repo.get_active(
             self.db, organization_id=organization_id, user_id=user_id
         )
-        user = await user_repo.get_by_id(self.db, user_id) if member is not None else None
-        if member is None or user is None:
+        user = (
+            await user_repo.get_by_id(self.db, user_id, refresh=True)
+            if member is not None
+            else None
+        )
+        if member is None or user is None or not user.is_active:
             return None
         return self._context(
             user_id=user_id,

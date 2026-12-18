@@ -2722,7 +2722,7 @@ class TestFiringAnEvent:
         activations = (uuid.uuid4(), uuid.uuid4())
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo"),
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_runner.AgentRunnerService") as runner_cls,
@@ -4600,7 +4600,7 @@ class TestRunningAsTheCreator:
         acting_admin = uuid.uuid4() if through == "impersonation" else None
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.current_impersonator", return_value=acting_admin),
+            patch("app.services.personal_policy.current_impersonator", return_value=acting_admin),
             pytest.raises(AuthorizationError),
         ):
             repo.create = AsyncMock()
@@ -4991,6 +4991,10 @@ class TestDeliveringTheAnswerToItsPerson:
         primary = uuid.uuid4()
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                new=AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+            ),
             _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo") as conversations,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
@@ -5102,6 +5106,10 @@ class TestDeliveringTheAnswerToItsPerson:
         service = _service(agent)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                new=AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+            ),
             _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo") as conversations,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
@@ -5682,8 +5690,12 @@ async def test_a_completed_routine_does_not_post_after_source_chat_access_is_rev
             new=AsyncMock(return_value=trigger),
         ),
         patch(
-            "app.services.agent_trigger.member_repo.get_active",
+            "app.services.authz.principals.member_repo.get_active",
             new=AsyncMock(return_value=MagicMock(role="member")),
+        ),
+        patch(
+            "app.services.authz.principals.user_repo.get_by_id",
+            new=AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
         ),
         patch("app.services.agent_trigger.ConversationService") as access,
         patch(
@@ -5707,6 +5719,7 @@ async def test_a_completed_routine_does_not_post_after_source_chat_access_is_rev
     options = access.return_value.get_conversation.call_args.kwargs
     assert options["ctx"].role == "member"
     assert options["ctx"].subject_is_publisher_fallback is False
+    assert options["ctx"].execution == "job"
     assert options["for_write"] and options["turn"]
 
 
@@ -6929,6 +6942,24 @@ async def test_lease_renewal_error_propagates_after_independent_cleanup(monkeypa
     repo.clear_fire_marker.assert_awaited_once_with(
         cleanup, trigger_id=trigger.id, claimed_at=ticket
     )
+
+
+@pytest.mark.security
+async def test_delivery_refuses_a_recipient_changed_after_admission() -> None:
+    trigger = _trigger(answer_to="primary")
+    current = _trigger(id=trigger.id, answer_to="primary", created_by_user_id=uuid.uuid4())
+    with (
+        patch(
+            "app.services.agent_trigger.agent_trigger_repo.get_by_id",
+            new=AsyncMock(return_value=current),
+        ),
+        patch(
+            "app.services.agent_trigger.PrincipalService.for_deferred_member", new=AsyncMock()
+        ) as lookup,
+    ):
+        result = await _service()._deliver(trigger, agent=_agent(), run=MagicMock(), answer="Done")
+    assert result.status == "unavailable"
+    lookup.assert_not_awaited()
 
 
 async def test_delivery_does_not_apply_a_result_mode_changed_after_admission():

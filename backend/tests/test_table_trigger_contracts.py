@@ -118,12 +118,13 @@ async def test_background_authority_refuses_a_user_lost_after_membership_read(mo
 
     module = importlib.import_module("app.services.virtual_tables.triggers")
     monkeypatch.setattr(
-        module.member_repo,
-        "get_active",
+        "app.services.authz.principals.member_repo.get_active",
         AsyncMock(return_value=SimpleNamespace(role="viewer", role_perms=None)),
     )
     user = None if active is None else SimpleNamespace(is_active=False, is_app_admin=True)
-    monkeypatch.setattr(module.user_repo, "get_by_id", AsyncMock(return_value=user))
+    monkeypatch.setattr(
+        "app.services.authz.principals.user_repo.get_by_id", AsyncMock(return_value=user)
+    )
     exposure = SimpleNamespace(
         execution_principal_user_id=uuid.uuid4(), organization_id=uuid.uuid4()
     )

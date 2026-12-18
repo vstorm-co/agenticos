@@ -4321,7 +4321,8 @@ class AgentTriggerService:
         # Runs admitted before chat modes retain their recorded delivery contract.
         if trigger.answer_to == "run_log" or trigger.result_mode == "inbox":
             return AnswerDelivery(TriggerDeliveryStatus.RUN_LOG)
-        if trigger.created_by_user_id is None:
+        recipient_id = trigger.created_by_user_id
+        if recipient_id is None:
             return AnswerDelivery(TriggerDeliveryStatus.UNAVAILABLE)
         opened = False
         try:
@@ -4330,6 +4331,7 @@ class AgentTriggerService:
                 current = await agent_trigger_repo.get_by_id(self.db, trigger.id, fresh=True)
                 if (
                     current is None
+                    or current.created_by_user_id != recipient_id
                     or not current.is_active
                     or (current.ends_at is not None and current.ends_at <= datetime.now(UTC))
                 ):
@@ -4337,7 +4339,10 @@ class AgentTriggerService:
                 admitted_mode = (run.routine_policy or {}).get("result_mode", "report")
                 if (trigger.result_mode == "inbox") != (admitted_mode == "inbox"):
                     return AnswerDelivery(TriggerDeliveryStatus.UNAVAILABLE)
-                ctx = await PrincipalService(self.db).for_trigger_fire(trigger)
+                # Delivery checks the recipient's access, independently of who ran the trigger.
+                ctx = await PrincipalService(self.db).for_deferred_member(
+                    organization_id=current.organization_id, user_id=recipient_id
+                )
                 if ctx is None:
                     return AnswerDelivery(TriggerDeliveryStatus.UNAVAILABLE)
                 accessible_agent = await self.agents.get(ctx, agent.id, perm=Perm.AGENTS_RUN)
@@ -4347,7 +4352,7 @@ class AgentTriggerService:
                 if trigger.answer_to == "primary":
                     target = await PrimaryConversationService(self.db).ensure(
                         organization_id=trigger.organization_id,
-                        user_id=trigger.created_by_user_id,
+                        user_id=recipient_id,
                         agent_id=agent.id,
                         title=agent.name,
                     )
@@ -4362,13 +4367,13 @@ class AgentTriggerService:
                     conversation is None
                     or conversation.is_archived
                     or conversation.organization_id != trigger.organization_id
-                    or conversation.user_id != trigger.created_by_user_id
+                    or conversation.user_id != recipient_id
                 ):
                     return AnswerDelivery(TriggerDeliveryStatus.UNAVAILABLE)
                 await ConversationService(self.db).get_conversation(
                     target,
                     organization_id=trigger.organization_id,
-                    user_id=trigger.created_by_user_id,
+                    user_id=recipient_id,
                     for_write=True,
                     turn=True,
                     include_favourite=False,
@@ -4389,7 +4394,7 @@ class AgentTriggerService:
                 )
                 self._announce_answer(
                     organization_id=trigger.organization_id,
-                    owner_user_id=trigger.created_by_user_id,
+                    owner_user_id=recipient_id,
                     agent_id=agent.id,
                     conversation_id=target,
                 )
