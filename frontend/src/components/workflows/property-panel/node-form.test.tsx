@@ -2623,3 +2623,58 @@ it("retains invalid monetary input and explicitly clears a valid optional node l
     monetary_inputs: {},
   });
 });
+
+describe("Teams Adaptive Card inputs", () => {
+  function cardStep(id: string) {
+    return makeDefinition({
+      id,
+      input_schema: {
+        type: "object",
+        properties: {
+          text: { type: "string", title: "Message" },
+          card_title: { anyOf: [{ type: "string" }, { type: "null" }] },
+          card_label_1: { type: "string" },
+          card_value_1: { type: "string" },
+          card_completed: { type: "boolean", default: false },
+          card_details: { type: "string" },
+          card_link_url: { type: "string" },
+        },
+        required: ["text"],
+      },
+    });
+  }
+  it.each(["teams.message.send", "teams.message.update"])(
+    "keeps %s text-only until fields are bound",
+    async (id) => {
+      const { upsertBinding } = renderForm({ definition: cardStep(id), folded: true });
+      const section = screen.getByText("Teams Adaptive Card");
+      expect(section.closest("details")).not.toHaveAttribute("open");
+      await userEvent.click(section);
+      await userEvent.type(screen.getByLabelText("Card title"), "A");
+      expect(upsertBinding).toHaveBeenLastCalledWith({
+        target_node_id: "N",
+        target_field: "card_title",
+        source: { kind: "literal", value: "A" },
+      });
+      expect(screen.getByLabelText("Label 1")).toBeVisible();
+      expect(screen.getByLabelText("Value 1")).toBeVisible();
+      expect(screen.getByLabelText("Link URL")).toBeVisible();
+      expect(screen.getByText("Show as completed")).toBeVisible();
+    },
+  );
+  it("reveals configured cards and keeps the original title binding", () => {
+    renderForm({
+      definition: cardStep("teams.message.update"),
+      bindings: [
+        {
+          target_node_id: "N",
+          target_field: "card_title",
+          source: { kind: "literal", value: "Closed" },
+        },
+      ],
+      disabled: true,
+    });
+    expect(screen.getByText("Teams Adaptive Card").closest("details")).toHaveAttribute("open");
+    expect(screen.getByLabelText("Card title")).toHaveValue("Closed");
+  });
+});

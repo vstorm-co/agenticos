@@ -18,7 +18,7 @@ register(
         version=1,
         name="Send a message",
         category="teams",
-        description="Post a message to a Teams channel, or a thread in it, as one of your bots, "
+        description="Post text or an Adaptive Card to a Teams channel or thread as a bot, "
         "and get its id back.",
         kind="action",
         config_schema=for_platform(ChannelBotConfig, "teams"),

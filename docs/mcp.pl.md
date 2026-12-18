@@ -1,5 +1,5 @@
 ---
-source_sha: "234c14093c1f"
+source_sha: "0e92c3868fc0"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -1106,6 +1106,26 @@ przyjmuje dowolny URL i w ogóle nie potrzebuje wpisu w katalogu.
     reklamującym tysiące integracji: ta liczba to prawie zawsze jeden endpoint
     tego rodzaju, a nie tysiące serwerów, które ktoś przejrzał. Oba kształty są
     użyteczne i nie są tym samym twierdzeniem.
+
+### Egzekwowanie dostępu do serwerów { #enforce-server-access }
+
+Preferencje galerii określają widoczność. Aby ograniczyć użycie, ustaw `MCP_SERVER_POLICY_FILE` w każdym procesie API i workera. Zamontuj ten sam katalog tylko do odczytu i atomowo zastępuj w nim plik JSON. Następna kontrola odczyta nowe reguły także w otwartym czacie. Brak pliku, błąd lub przekroczenie 1 MiB blokuje dostęp. Bez ustawienia zachowanie pozostaje bez zmian.
+
+```json
+{
+  "deployment": {"mode": "allow-list", "keys": ["notion", "linear"]},
+  "personal": {"mode": "allow-list", "keys": []},
+  "organizations": {
+    "5faca47a-18d2-4856-a476-07359600fa43": {"mode": "allow-list", "keys": ["notion"]}
+  }
+}
+```
+
+Każde połączenie musi spełniać regułę `deployment`. Reguła dla UUID organizacji może ją zawęzić. Osobiste przestrzenie bez własnej reguły i żądania bez organizacji korzystają z `personal`, jeśli ją ustawiono. W przykładzie wskazana organizacja ma dostęp tylko do Notion, pozostałe wspólne organizacje także do Linear, a przestrzenie osobiste do żadnego z tych serwerów.
+
+Każda reguła przyjmuje `mode` o wartości `all` (domyślnie) lub `allow-list` z kluczami katalogu `keys`. Własne adresy wymagają dokładnego wpisu w `custom_urls` lub `allow_custom: true`. Ta druga opcja z `all` dopuszcza wszystkie serwery. Przy ograniczeniach adres musi być identyczny z katalogowym. Dla zmiennych i prywatnych wpisów podaj w głównym polu `endpoints` mapę kluczy katalogu na dokładne adresy URL. Pomiń dane logowania.
+
+Kontrola obejmuje tworzenie połączeń, logowanie, testy, publikację agentów, wywołania workflow, MCP Apps oraz narzędzia agentów w czacie i API. Zablokowane połączenie zachowuje dane logowania i można je usunąć. Nadal obowiązują uprawnienia i kontrole ruchu wychodzącego. Wbudowany serwer platformy i natywne połączone konta działają osobno.
 
 ### Jak katalog jest utrzymywany { #how-the-catalog-is-kept }
 

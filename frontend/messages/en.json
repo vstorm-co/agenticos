@@ -13689,6 +13689,21 @@
     "dataSourceWhole": "everything it hands on",
     "dataSourceInsert": "Insert data from an earlier step into {field}",
     "dataSourceRead": "Take {field} from an earlier step",
+    "teamsCard": {
+      "section": "Teams Adaptive Card",
+      "hint": "Enter a title to enable the card. Pair each label with a value. Use public HTTPS URLs. To keep a link on update, bind it again.",
+      "title": "Card title",
+      "completed": "Show as completed",
+      "status": "Status",
+      "subtitle": "Subtitle",
+      "logo": "Logo URL",
+      "label": "Label {index}",
+      "value": "Value {index}",
+      "linkLabel": "Link button text",
+      "linkUrl": "Link URL",
+      "details": "Expandable details",
+      "toggle": "Details button text"
+    },
     "messageButtons": {
       "title": "Buttons",
       "label": "Button label",
@@ -22968,11 +22983,11 @@
       },
       "teams_message_send": {
         "name": "Send a message",
-        "description": "Post a message to a Teams channel, or a thread in it, as one of your bots, and get its id back."
+        "description": "Post text or an Adaptive Card to a Teams channel or thread as a bot, and get its id back."
       },
       "teams_message_update": {
         "name": "Update a message",
-        "description": "Replace the text of a message one of your Teams bots posted."
+        "description": "Replace a Teams bot message with text or an Adaptive Card using its ID."
       },
       "telegram_members_list": {
         "name": "List administrators",
@@ -25542,6 +25557,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Card title"
+          },
+          "card_completed": {
+            "title": "Show as completed"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Subtitle"
+          },
+          "card_logo_url": {
+            "title": "Logo URL"
+          },
+          "card_link_label": {
+            "title": "Link label"
+          },
+          "card_link_url": {
+            "title": "Link URL"
+          },
+          "card_details": {
+            "title": "Details"
+          },
+          "card_details_label": {
+            "title": "Details button label"
+          },
+          "card_label_1": {
+            "title": "Label 1"
+          },
+          "card_value_1": {
+            "title": "Value 1"
+          },
+          "card_label_2": {
+            "title": "Label 2"
+          },
+          "card_value_2": {
+            "title": "Value 2"
+          },
+          "card_label_3": {
+            "title": "Label 3"
+          },
+          "card_value_3": {
+            "title": "Value 3"
+          },
           "conversation_id": {
             "title": "Teams channel",
             "description": "The channel's id as GET /channels/teams-conversations lists it"
@@ -25579,6 +25639,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Card title"
+          },
+          "card_completed": {
+            "title": "Show as completed"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Subtitle"
+          },
+          "card_logo_url": {
+            "title": "Logo URL"
+          },
+          "card_link_label": {
+            "title": "Link label"
+          },
+          "card_link_url": {
+            "title": "Link URL"
+          },
+          "card_details": {
+            "title": "Details"
+          },
+          "card_details_label": {
+            "title": "Details button label"
+          },
+          "card_label_1": {
+            "title": "Label 1"
+          },
+          "card_value_1": {
+            "title": "Value 1"
+          },
+          "card_label_2": {
+            "title": "Label 2"
+          },
+          "card_value_2": {
+            "title": "Value 2"
+          },
+          "card_label_3": {
+            "title": "Label 3"
+          },
+          "card_value_3": {
+            "title": "Value 3"
+          },
           "conversation_id": {
             "title": "Teams channel",
             "description": "The channel's id as GET /channels/teams-conversations lists it"

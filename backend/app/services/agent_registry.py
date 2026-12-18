@@ -161,6 +161,7 @@ from app.services import (
     agent_templates,
     authoring_fields,
     mcp_catalog,
+    mcp_policy,
     provider_keys,
     realtime_models,
     skill_library,
@@ -3625,6 +3626,9 @@ class AgentRegistryService:
                 problems.extend(_platform_tool_approval_problems(ref))
                 continue
             if isinstance(ref, PersonalMcpServerRef):
+                if not await mcp_policy.allowed(self.db, ctx.organization_id, key=ref.catalog_key):
+                    problems.append(mcp_policy.DENIED)
+                    continue
                 owner = mcp_catalog.template_owner(ref.catalog_key)
                 known = (
                     owner == ctx.organization_id
@@ -3674,6 +3678,9 @@ class AgentRegistryService:
                     "never a member's personal one - bind the service to each person's own "
                     "account instead if that is what you want."
                 )
+                continue
+            if not await mcp_policy.connection_allowed(self.db, connection, ctx.organization_id):
+                problems.append(mcp_policy.DENIED)
                 continue
             prefixed.append((connection.name, f"the connection {connection.name!r}"))
             presented.setdefault(

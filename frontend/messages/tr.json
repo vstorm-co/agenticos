@@ -1650,6 +1650,21 @@
     "dataSourceWhole": "aktardığı her şey",
     "dataSourceInsert": "Önceki bir adımdan {field} alanına veri ekle",
     "dataSourceRead": "{field} değerini önceki bir adımdan al",
+    "teamsCard": {
+      "section": "Teams Uyarlamalı Kartı",
+      "hint": "Kartı etkinleştirmek için başlık girin. Her etikete bir değer verin. Genel HTTPS adresleri kullanın. Güncellemede bağlantıyı korumak için yeniden bağlayın.",
+      "title": "Kart başlığı",
+      "completed": "Tamamlandı olarak göster",
+      "status": "Durum",
+      "subtitle": "Alt başlık",
+      "logo": "Logo adresi",
+      "label": "Etiket {index}",
+      "value": "Değer {index}",
+      "linkLabel": "Bağlantı düğmesi metni",
+      "linkUrl": "Bağlantı adresi",
+      "details": "Açılır ayrıntılar",
+      "toggle": "Ayrıntı düğmesi metni"
+    },
     "messageButtons": {
       "title": "Düğmeler",
       "label": "Düğme etiketi",
@@ -17741,11 +17756,11 @@
       },
       "teams_message_send": {
         "name": "Mesaj gönder",
-        "description": "Botlarınızdan biri olarak bir Teams kanalına veya içindeki bir ileti dizisine mesaj gönderin ve kimliğini geri alın."
+        "description": "Bot olarak bir Teams kanalına veya ileti dizisine metin ya da uyarlamalı kart gönderin ve mesaj kimliğini alın."
       },
       "teams_message_update": {
         "name": "Mesajı güncelle",
-        "description": "Teams botlarınızdan birinin gönderdiği bir mesajın metnini değiştirin."
+        "description": "Mesaj kimliğini kullanarak Teams botunun mesajını metin veya uyarlamalı kartla değiştirin."
       },
       "telegram_members_list": {
         "name": "Yöneticileri listele",
@@ -20315,6 +20330,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Kart başlığı"
+          },
+          "card_completed": {
+            "title": "Tamamlandı olarak göster"
+          },
+          "card_status": {
+            "title": "Durum"
+          },
+          "card_subtitle": {
+            "title": "Alt başlık"
+          },
+          "card_logo_url": {
+            "title": "Logo adresi"
+          },
+          "card_link_label": {
+            "title": "Bağlantı düğmesi metni"
+          },
+          "card_link_url": {
+            "title": "Bağlantı adresi"
+          },
+          "card_details": {
+            "title": "Açılır ayrıntılar"
+          },
+          "card_details_label": {
+            "title": "Ayrıntı düğmesi metni"
+          },
+          "card_label_1": {
+            "title": "Etiket 1"
+          },
+          "card_value_1": {
+            "title": "Değer 1"
+          },
+          "card_label_2": {
+            "title": "Etiket 2"
+          },
+          "card_value_2": {
+            "title": "Değer 2"
+          },
+          "card_label_3": {
+            "title": "Etiket 3"
+          },
+          "card_value_3": {
+            "title": "Değer 3"
+          },
           "conversation_id": {
             "title": "Teams kanalı",
             "description": "GET /channels/teams-conversations tarafından listelenen kanal kimliği"
@@ -20352,6 +20412,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Kart başlığı"
+          },
+          "card_completed": {
+            "title": "Tamamlandı olarak göster"
+          },
+          "card_status": {
+            "title": "Durum"
+          },
+          "card_subtitle": {
+            "title": "Alt başlık"
+          },
+          "card_logo_url": {
+            "title": "Logo adresi"
+          },
+          "card_link_label": {
+            "title": "Bağlantı düğmesi metni"
+          },
+          "card_link_url": {
+            "title": "Bağlantı adresi"
+          },
+          "card_details": {
+            "title": "Açılır ayrıntılar"
+          },
+          "card_details_label": {
+            "title": "Ayrıntı düğmesi metni"
+          },
+          "card_label_1": {
+            "title": "Etiket 1"
+          },
+          "card_value_1": {
+            "title": "Değer 1"
+          },
+          "card_label_2": {
+            "title": "Etiket 2"
+          },
+          "card_value_2": {
+            "title": "Değer 2"
+          },
+          "card_label_3": {
+            "title": "Etiket 3"
+          },
+          "card_value_3": {
+            "title": "Değer 3"
+          },
           "conversation_id": {
             "title": "Teams kanalı",
             "description": "GET /channels/teams-conversations tarafından listelenen kanal kimliği"

@@ -13289,6 +13289,21 @@
     "dataSourceWhole": "alles, was er weitergibt",
     "dataSourceInsert": "Daten aus einem früheren Schritt in {field} einfügen",
     "dataSourceRead": "{field} aus einem früheren Schritt übernehmen",
+    "teamsCard": {
+      "section": "Adaptive Teams-Karte",
+      "hint": "Ein Titel aktiviert die Karte. Gib zu jeder Beschriftung einen Wert an. Verwende öffentliche HTTPS-Adressen. Binde den Link beim Aktualisieren erneut ein, um ihn zu behalten.",
+      "title": "Kartentitel",
+      "completed": "Als erledigt anzeigen",
+      "status": "Status",
+      "subtitle": "Untertitel",
+      "logo": "Logo-URL",
+      "label": "Beschriftung {index}",
+      "value": "Wert {index}",
+      "linkLabel": "Text der Linkschaltfläche",
+      "linkUrl": "Link-URL",
+      "details": "Ausklappbare Details",
+      "toggle": "Text der Detailschaltfläche"
+    },
     "messageButtons": {
       "title": "Schaltflächen",
       "label": "Beschriftung",
@@ -22286,11 +22301,11 @@
       },
       "teams_message_send": {
         "name": "Nachricht senden",
-        "description": "Eine Nachricht als einer Ihrer Bots in einem Teams-Kanal oder einem Thread darin posten und ihre ID zurückerhalten."
+        "description": "Als Bot Text oder eine adaptive Karte in einem Teams-Kanal oder Thread veröffentlichen und die Nachrichten-ID erhalten."
       },
       "teams_message_update": {
         "name": "Nachricht aktualisieren",
-        "description": "Den Text einer Nachricht ersetzen, die einer Ihrer Teams-Bots gepostet hat."
+        "description": "Eine Teams-Botnachricht anhand ihrer ID durch Text oder eine adaptive Karte ersetzen."
       },
       "telegram_members_list": {
         "name": "Administratoren auflisten",
@@ -24860,6 +24875,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Kartentitel"
+          },
+          "card_completed": {
+            "title": "Als erledigt anzeigen"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Untertitel"
+          },
+          "card_logo_url": {
+            "title": "Logo-URL"
+          },
+          "card_link_label": {
+            "title": "Text der Linkschaltfläche"
+          },
+          "card_link_url": {
+            "title": "Link-URL"
+          },
+          "card_details": {
+            "title": "Ausklappbare Details"
+          },
+          "card_details_label": {
+            "title": "Text der Detailschaltfläche"
+          },
+          "card_label_1": {
+            "title": "Beschriftung 1"
+          },
+          "card_value_1": {
+            "title": "Wert 1"
+          },
+          "card_label_2": {
+            "title": "Beschriftung 2"
+          },
+          "card_value_2": {
+            "title": "Wert 2"
+          },
+          "card_label_3": {
+            "title": "Beschriftung 3"
+          },
+          "card_value_3": {
+            "title": "Wert 3"
+          },
           "conversation_id": {
             "title": "Teams-Kanal",
             "description": "Die ID des Kanals, wie GET /channels/teams-conversations sie auflistet"
@@ -24897,6 +24957,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Kartentitel"
+          },
+          "card_completed": {
+            "title": "Als erledigt anzeigen"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Untertitel"
+          },
+          "card_logo_url": {
+            "title": "Logo-URL"
+          },
+          "card_link_label": {
+            "title": "Text der Linkschaltfläche"
+          },
+          "card_link_url": {
+            "title": "Link-URL"
+          },
+          "card_details": {
+            "title": "Ausklappbare Details"
+          },
+          "card_details_label": {
+            "title": "Text der Detailschaltfläche"
+          },
+          "card_label_1": {
+            "title": "Beschriftung 1"
+          },
+          "card_value_1": {
+            "title": "Wert 1"
+          },
+          "card_label_2": {
+            "title": "Beschriftung 2"
+          },
+          "card_value_2": {
+            "title": "Wert 2"
+          },
+          "card_label_3": {
+            "title": "Beschriftung 3"
+          },
+          "card_value_3": {
+            "title": "Wert 3"
+          },
           "conversation_id": {
             "title": "Teams-Kanal",
             "description": "Die ID des Kanals, wie GET /channels/teams-conversations sie auflistet"

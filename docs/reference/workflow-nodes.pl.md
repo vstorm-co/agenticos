@@ -1,5 +1,5 @@
 ---
-source_sha: "fb645448f772"
+source_sha: "f6d7a5308104"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -826,6 +826,12 @@ kanał.
 W kroku **Wyślij wiadomość** dla Teams, Slacka, Telegrama lub WhatsAppa dodaj do trzech przycisków. Link otwiera adres HTTPS. Przyciski odpowiedzi wstrzymują krok do pierwszego wyboru na czacie. W następnym kroku odczytaj z `choice` wartość lub etykietę, jeśli nie podasz wartości. Każdy uczestnik może odpowiedzieć. Do autoryzacji użyj kroku zatwierdzania.
 
 Same linki nie wstrzymują działania. Po 24 godzinach bez odpowiedzi krok kończy się błędem `CHANNEL_CHOICE_TIMEOUT`. W `whatsapp.message.send` wpisz w `channel_id` identyfikator użytkownika klienta przypisany do firmy i pozostaw wątek pusty. Bez otwartego okna 24 godzin krok zwraca `CHANNEL_WINDOW_CLOSED`. Każdy link przychodzi osobno.
+
+**Karty adaptacyjne Teams.** W obu krokach Teams podaj `card_title`, aby wyświetlić wymagany `text` na karcie. Możesz powiązać `card_status`, `card_subtitle`, `card_logo_url` i do trzech par od `card_label_1` i `card_value_1` po `card_label_3` i `card_value_3`. Porównaj na przykład *Plan* (12 sztuk) z *Wynikiem* (15 sztuk). Teams określa wygląd. Użyj publicznych adresów HTTPS bez danych logowania. Teams pobiera logo.
+
+Wpisz dodatkowy tekst w `card_details` i opcjonalnie etykietę przycisku w `card_details_label`. Każdy odbiorca otrzymuje także ukryty tekst. Po rozwinięciu szczegółów lub otwarciu linku przepływ nadal czeka na odpowiedź. Ważne informacje umieść w `text` dla klientów bez tej funkcji.
+
+Po wyborze powiąż trzy identyfikatory wysłanej wiadomości z krokiem aktualizacji. Aby uzyskać krótkie potwierdzenie, włącz `card_completed`, wpisz krótki tytuł i tekst i pomiń porównanie. Aktualizacja zastępuje całą wiadomość i pokazuje ✅ przy tytule. Powiąż ponownie `card_link_label` i `card_link_url`, aby zachować link. Aktualizacja nie obsługuje przycisków odpowiedzi. Karta powyżej 24 000 bajtów po serializacji powoduje błąd `CHANNEL_CARD_TOO_LARGE` przed wysyłką.
 
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
