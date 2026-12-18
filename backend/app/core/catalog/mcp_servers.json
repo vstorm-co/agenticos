@@ -55,6 +55,17 @@
     "icon": "logbrew"
   },
   {
+    "key": "frappe",
+    "name": "Frappe Framework",
+    "description": "Find DocTypes, read and update documents, and call permitted methods on a Frappe site, including ERPNext.",
+    "category": "data",
+    "auth": "token",
+    "url": "",
+    "docs_url": "https://docs.frappe.io/framework/guides-integration/mcp",
+    "token_hint": "Enable MCP in System Settings → AI Agents. Enter your site URL ending in /api/v2/mcp and paste a Frappe OAuth 2 access token with the mcp scope. An API key and secret use a different authentication scheme.",
+    "icon": "frappe"
+  },
+  {
     "key": "postgres",
     "name": "PostgreSQL",
     "description": "Query your own database over a Postgres MCP server you run. Not hosted by anybody.",
