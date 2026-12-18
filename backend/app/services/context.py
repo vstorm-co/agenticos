@@ -25,11 +25,13 @@ from app.repositories import context_repo, resource_grant_repo
 from app.repositories.context import ContextSort
 from app.schemas.context import (
     ContextFileList,
+    ContextFileRead,
     ContextFileSummary,
     ContextFileUpdate,
     ContextModeLiteral,
 )
 from app.services.access import CONTEXT, accessible_ids, resolve_access, visible_resource_ids
+from app.services.artifact_scan import ScannedPart, scan
 from app.services.resource_usage import agents_using, groups_sharing, shared_with_group
 from app.services.sharing import SharingService
 
@@ -72,6 +74,17 @@ class ContextService:
                 message="Context file not found", details={"context_id": str(context_id)}
             )
         return file
+
+    async def read(self, ctx: AuthContext, file: ContextFile) -> ContextFileRead:
+        """A context file as its page reads it, warned of flagged text if the caller may edit it."""
+        read = ContextFileRead.model_validate(file)
+        if not await resolve_access(self.db, ctx, file, Perm.CONTEXT_EDIT, resource_type=CONTEXT):
+            return read
+        parts = [
+            ScannedPart("description", file.description or ""),
+            ScannedPart("content", file.content),
+        ]
+        return read.model_copy(update={"scan": scan(parts)})
 
     async def list_context(
         self,

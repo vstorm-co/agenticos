@@ -44,6 +44,7 @@ from app.schemas.context_proposal import ContextProposalList, ContextProposalRea
 from app.schemas.resource_usage import AgentUsage, ProposalDecision, ReachedAgent
 from app.services import proposal_reach, skill_library
 from app.services.access import CONTEXT, accessible_ids, resolve_access
+from app.services.artifact_scan import ScannedPart, scan
 from app.services.context import ContextService
 from app.services.dataset import redact_credentials
 from app.services.notifications import NotificationService
@@ -178,6 +179,9 @@ class ContextProposalService:
         visible = await accessible_ids(
             self.db, ctx, list(files.values()), Perm.CONTEXT_VIEW, resource_type=CONTEXT
         )
+        editable = await accessible_ids(
+            self.db, ctx, list(files.values()), Perm.CONTEXT_EDIT, resource_type=CONTEXT
+        )
         used = await agents_using(self.db, ctx, field="context_ids", resource_ids=sorted(visible))
         waiting = sorted(
             {
@@ -196,6 +200,7 @@ class ContextProposalService:
                 files[proposal.context_id],
                 used[proposal.context_id],
                 await self._reached(ctx, proposal, reaches),
+                may_apply=proposal.context_id in editable,
             )
             for proposal in proposals
             if proposal.context_id in visible
@@ -208,8 +213,15 @@ class ContextProposalService:
         reaches = await proposal_reach.reach(
             self.db, organization_id=ctx.organization_id, kind="context", resource_ids=[file.id]
         )
+        may_apply = await resolve_access(
+            self.db, ctx, file, Perm.CONTEXT_EDIT, resource_type=CONTEXT
+        )
         return self._read(
-            proposal, file, used[file.id], await self._reached(ctx, proposal, reaches)
+            proposal,
+            file,
+            used[file.id],
+            await self._reached(ctx, proposal, reaches),
+            may_apply=may_apply,
         )
 
     async def _reached(
@@ -229,14 +241,19 @@ class ContextProposalService:
         file: ContextFile,
         used: list[AgentUsage],
         reached: tuple[list[ReachedAgent], int],
+        *,
+        may_apply: bool,
     ) -> ContextProposalRead:
         """One proposal for a caller authorized to read its derived evidence."""
+        description = redact_credentials(proposal.description)[0]
+        content = redact_credentials(proposal.content)[0] or proposal.content
+        warned = may_apply and proposal.status == ProposalStatus.PENDING.value
         return ContextProposalRead(
             id=proposal.id,
             context_id=proposal.context_id,
             context_name=file.name,
-            description=redact_credentials(proposal.description)[0],
-            content=redact_credentials(proposal.content)[0] or proposal.content,
+            description=description,
+            content=content,
             contains_credential=context_quotes_credential(proposal),
             current_description=file.description,
             current_content=file.content,
@@ -262,6 +279,11 @@ class ContextProposalService:
             revision=proposal.revision,
             reaches=reached[0],
             reaches_hidden=reached[1],
+            scan=scan(
+                [ScannedPart("description", description or ""), ScannedPart("content", content)]
+            )
+            if warned
+            else None,
             created_at=proposal.created_at,
             updated_at=proposal.updated_at,
         )
@@ -420,7 +442,7 @@ class ContextProposalService:
             },
         )
         used = await agents_using(self.db, ctx, field="context_ids", resource_ids=[file.id])
-        return self._read(proposal, file, used[file.id], ([], 0))
+        return self._read(proposal, file, used[file.id], ([], 0), may_apply=True)
 
 
 def _changed(proposal: ContextProposal) -> ConcurrentChangeError:
