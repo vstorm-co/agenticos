@@ -349,7 +349,7 @@ function skillDialogSteps(page: string, requires?: string): FlowStep[] {
       id: "flow-skill-field-name",
       page,
       target: "skill-dialog-name",
-      permission: Perm.skillsEdit,
+      permission: Perm.skillsCreate,
       inOverlay: true,
       blockSubmit: "skill-dialog-create",
       requires,
@@ -358,7 +358,7 @@ function skillDialogSteps(page: string, requires?: string): FlowStep[] {
       id: "flow-skill-field-description",
       page,
       target: "skill-dialog-description",
-      permission: Perm.skillsEdit,
+      permission: Perm.skillsCreate,
       inOverlay: true,
       blockSubmit: "skill-dialog-create",
       requires,
@@ -367,7 +367,7 @@ function skillDialogSteps(page: string, requires?: string): FlowStep[] {
       id: "flow-skill-field-source",
       page,
       target: "skill-dialog-editor",
-      permission: Perm.skillsEdit,
+      permission: Perm.skillsCreate,
       inOverlay: true,
       blockSubmit: "skill-dialog-create",
       requires,
@@ -376,7 +376,7 @@ function skillDialogSteps(page: string, requires?: string): FlowStep[] {
       id: "flow-skill-field-create",
       page,
       target: "skill-dialog-create",
-      permission: Perm.skillsEdit,
+      permission: Perm.skillsCreate,
       inOverlay: true,
       signal: { kind: "created", resource: "skill" },
       requires,
@@ -390,7 +390,7 @@ function kbDialogSteps(page: string, requires?: string): FlowStep[] {
       id: "flow-kb-field-name",
       page,
       target: "kb-dialog-name",
-      permission: Perm.collectionsEdit,
+      permission: Perm.collectionsCreate,
       inOverlay: true,
       blockSubmit: "kb-dialog-create",
       requires,
@@ -399,7 +399,7 @@ function kbDialogSteps(page: string, requires?: string): FlowStep[] {
       id: "flow-kb-field-scope",
       page,
       target: "kb-dialog-scope",
-      permission: Perm.collectionsEdit,
+      permission: Perm.collectionsCreate,
       inOverlay: true,
       blockSubmit: "kb-dialog-create",
       requires,
@@ -408,7 +408,7 @@ function kbDialogSteps(page: string, requires?: string): FlowStep[] {
       id: "flow-kb-field-embeddings",
       page,
       target: "kb-dialog-embeddings",
-      permission: Perm.collectionsEdit,
+      permission: Perm.collectionsCreate,
       inOverlay: true,
       blockSubmit: "kb-dialog-create",
       requires,
@@ -417,7 +417,7 @@ function kbDialogSteps(page: string, requires?: string): FlowStep[] {
       id: "flow-kb-field-create",
       page,
       target: "kb-dialog-create",
-      permission: Perm.collectionsEdit,
+      permission: Perm.collectionsCreate,
       inOverlay: true,
       signal: { kind: "created", resource: "kb" },
       requires,
@@ -503,13 +503,13 @@ function testable(state: OrgState, can: (permission: Permission) => boolean): bo
 export const FLOWS: Record<FlowId, CreationFlow> = {
   "create-agent": {
     id: "create-agent",
-    permission: Perm.agentsEdit,
+    permission: Perm.agentsCreate,
     steps: [
       {
         id: "flow-agent-create",
         page: ROUTES.AGENTS,
         target: "agents-new",
-        permission: Perm.agentsEdit,
+        permission: Perm.agentsCreate,
         signal: { kind: "created", resource: "agent" },
       },
       {
@@ -545,10 +545,8 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         page: AGENT_BUILDER,
         target: "agent-model-picker",
         activate: "agent-tab-build",
-        // Selecting an existing model is part of editing the agent, which the
-        // flow's own `agents:edit` gate already implies; it needs no
-        // `models:manage`.
-        permission: Perm.agentsView,
+        // Selecting an existing model changes the newly created draft.
+        permission: Perm.agentsEdit,
         include: (state) => state.hasRunnableModel,
         // The step will not pass until a model is on the draft: an agent with none
         // cannot be published, so letting the reader skip here is the leak that
@@ -580,7 +578,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         include: (state) => state.hasKnowledgeBase,
       },
       // Knowledge, with none: ask, and only to a caller who could create one —
-      // pointing someone without `collections:edit` at a create they cannot do is
+      // pointing someone without `collections:create` at a create they cannot do is
       // the 403-as-tutorial this gate exists to avoid, and there is nothing to
       // attach either, so the section drops for them entirely.
       {
@@ -589,7 +587,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         // it first so the question ("create one?") lands where the answer happens,
         // and a yes is already where the New button is.
         page: ROUTES.RAG,
-        permission: Perm.collectionsEdit,
+        permission: Perm.collectionsCreate,
         include: (state) => !state.hasKnowledgeBase,
         question: true,
       },
@@ -597,7 +595,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         id: "flow-agent-knowledge-create",
         page: ROUTES.RAG,
         target: "knowledge-new",
-        permission: Perm.collectionsEdit,
+        permission: Perm.collectionsCreate,
         signal: { kind: "opened" },
         requires: "flow-agent-knowledge-ask",
       },
@@ -639,7 +637,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         id: "flow-agent-skills-ask",
         // Same as knowledge: cross to the Skills screen, then ask there.
         page: ROUTES.SKILLS,
-        permission: Perm.skillsEdit,
+        permission: Perm.skillsCreate,
         include: (state) => !state.hasSkill,
         question: true,
       },
@@ -647,7 +645,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         id: "flow-agent-skills-create",
         page: ROUTES.SKILLS,
         target: "skills-new",
-        permission: Perm.skillsEdit,
+        permission: Perm.skillsCreate,
         signal: { kind: "opened" },
         requires: "flow-agent-skills-ask",
       },
@@ -802,13 +800,13 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
   },
   "create-skill": {
     id: "create-skill",
-    permission: Perm.skillsEdit,
+    permission: Perm.skillsCreate,
     steps: [
       {
         id: "flow-skill-create",
         page: ROUTES.SKILLS,
         target: "skills-new",
-        permission: Perm.skillsEdit,
+        permission: Perm.skillsCreate,
         signal: { kind: "opened" },
       },
       ...skillDialogSteps(ROUTES.SKILLS),
@@ -816,13 +814,13 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
   },
   "create-kb": {
     id: "create-kb",
-    permission: Perm.collectionsEdit,
+    permission: Perm.collectionsCreate,
     steps: [
       {
         id: "flow-kb-create",
         page: ROUTES.RAG,
         target: "knowledge-new",
-        permission: Perm.collectionsEdit,
+        permission: Perm.collectionsCreate,
         signal: { kind: "opened" },
       },
       ...kbDialogSteps(ROUTES.RAG),
@@ -942,7 +940,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
   // whichever door it came through.
   "import-project": {
     id: "import-project",
-    permission: Perm.projectsEdit,
+    permission: Perm.projectsCreate,
     steps: [
       {
         id: "projects-import",
@@ -960,7 +958,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
   },
   "create-project-tracker": {
     id: "create-project-tracker",
-    permission: Perm.agentsEdit,
+    permission: Perm.agentsCreate,
     steps: [
       {
         id: "flow-project-tracker-create",
@@ -1027,13 +1025,13 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
   // owns and needs no new creatable-resource count in the coach's snapshot.
   "create-event-source": {
     id: "create-event-source",
-    permission: Perm.eventSourcesEdit,
+    permission: Perm.eventSourcesCreate,
     steps: [
       {
         id: "flow-event-source-create",
         page: ROUTES.EVENT_SOURCES,
         target: "event-sources-create",
-        permission: Perm.eventSourcesEdit,
+        permission: Perm.eventSourcesCreate,
         signal: { kind: "opened" },
       },
     ],
@@ -1330,8 +1328,8 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
       {
         id: "flow-chat-needs-agent",
         page: ROUTES.CHAT,
-        permission: Perm.agentsEdit,
-        // Publish as well as edit, through `include` because a step carries one
+        permission: Perm.agentsCreate,
+        // Publish as well as create, through `include` because a step carries one
         // `permission`. `create-agent`'s publish step and the whole chat tail after
         // it are gated on `agents:publish`, which the built-in Member role does not
         // hold - so a Member accepting this hand-off built a draft, lost the tail to

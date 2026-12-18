@@ -29,6 +29,7 @@ export function SourceManager() {
   const permissions = usePermissions();
   const { can } = permissions;
   const canView = can(Perm.eventSourcesView);
+  const canCreate = can(Perm.eventSourcesCreate);
   const sources = useEventSources(canView);
   const loadError = permissions.error || sources.error;
   const [editing, setEditing] = useState<EventSource | "new" | null>(null);
@@ -40,7 +41,7 @@ export function SourceManager() {
           title={t("title")}
           description={t("description")}
           actions={
-            can(Perm.eventSourcesCreate) ? (
+            canCreate ? (
               <Button data-tour="event-sources-create" onClick={() => setEditing("new")}>
                 <Plus className="size-4" aria-hidden />
                 {t("createNew")}
@@ -72,7 +73,7 @@ export function SourceManager() {
             description={canView ? t("emptyDescription") : undefined}
             // An empty list leads to its first source rather than pointing up.
             cta={
-              canView && can(Perm.eventSourcesEdit)
+              canView && canCreate
                 ? { label: t("createNew"), onClick: () => setEditing("new") }
                 : undefined
             }

@@ -227,9 +227,8 @@ describe("event source management", () => {
     expect(screen.queryByRole("button", { name: "Create new source" })).toBeNull();
   });
 
-  it("starts the first source from the empty list, only for an editor", async () => {
-    // Round 3: an empty list leads to its first item instead of pointing up.
-    permissions = ["event_sources:view", "event_sources:edit"];
+  it("starts the first source from the empty list, only with creation permission", async () => {
+    permissions = ["event_sources:view", "event_sources:create"];
     items = [];
     const { unmount } = render(<SourceManager />, { wrapper });
     await screen.findByText("No event sources yet");
@@ -239,7 +238,7 @@ describe("event source management", () => {
     expect(screen.getByRole("group", { name: "Create new source" })).toBeVisible();
     unmount();
 
-    permissions = ["event_sources:view"];
+    permissions = ["event_sources:view", "event_sources:edit"];
     render(<SourceManager />, { wrapper });
     await screen.findByText("No event sources yet");
     expect(screen.queryByRole("button", { name: "Create new source" })).toBeNull();

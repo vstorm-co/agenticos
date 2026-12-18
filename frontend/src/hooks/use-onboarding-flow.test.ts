@@ -753,7 +753,7 @@ describe("useOnboardingFlow", () => {
     rig.can = (permission) =>
       permission === Perm.agentsEdit ||
       permission === Perm.agentsCreate ||
-      permission === Perm.collectionsEdit;
+      permission === Perm.collectionsCreate;
     rig.kbs = [];
     nav.pathname = "/rag";
     const { result } = renderHook(() => useOnboardingFlow());
