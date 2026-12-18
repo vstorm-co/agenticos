@@ -16,9 +16,16 @@ and an HTTP client resolves dot segments, which would climb out of that route
 into the rest of sandboxd's API. The maintenance switch closes preview hosts
 too.
 
-Before forwarding, the proxy drops `Cookie`, `Authorization`, hop-by-hop and
-`X-Sandbox-*` headers. On the way back it drops cookies scoped beyond the
-preview's own host or named like its own, and refuses redirects to other sites.
+A request or WebSocket whose `Origin` is another site is refused: previews
+framed in one console share its cookie partition, so one preview's page could
+otherwise reach another preview with that preview's cookie. A streamed response
+is rechecked like a WebSocket, and ends when the browser leaves.
+
+Before forwarding, the proxy drops `Cookie`, `Authorization`, the API key
+header, hop-by-hop and `X-Sandbox-*` headers. sandboxd's own redirects are
+never followed: they would carry the sandbox token to wherever they point. On
+the way back it drops cookies scoped beyond the preview's own host or named
+like its own, and refuses redirects to other sites.
 """
 
 import html
@@ -90,6 +97,13 @@ _RESERVED_CLOSE = frozenset({1005, 1006, 1015})
 
 class _BodyTooLarge(Exception):
     pass
+
+
+class _connect_without_redirects(connect):
+    """`connect`, refusing a redirect: a followed one keeps `X-Sandbox-Token`."""
+
+    def process_redirect(self, exc: Exception) -> Exception:
+        return exc
 
 
 def _header(scope: Scope, name: bytes) -> str | None:
@@ -172,11 +186,18 @@ def _location(value: str, own_origin: str) -> str | None:
     # Browsers read a backslash in a URL as a slash, so `/\evil.example` leaves.
     value = value.replace("\\", "/")
     parts = urlsplit(value)
-    if not parts.scheme and not parts.netloc:
-        return value
-    if (parts.hostname or "") in _LOOPBACK or f"{parts.scheme}://{parts.netloc}" == own_origin:
-        return urlunsplit(("", "", parts.path or "/", parts.query, parts.fragment))
-    return None
+    if parts.scheme or parts.netloc:
+        if (parts.hostname or "") not in _LOOPBACK and (
+            f"{parts.scheme}://{parts.netloc}" != own_origin
+        ):
+            return None
+        path = parts.path or "/"
+    else:
+        path = parts.path
+    # A path starting `//` would be read as another host by the browser.
+    if path.startswith("//"):
+        path = "/" + path.lstrip("/")
+    return urlunsplit(("", "", path, parts.query, parts.fragment))
 
 
 def _response_headers(response: httpx.Response, own_origin: str) -> list[tuple[bytes, bytes]] | str:
@@ -221,6 +242,12 @@ class SandboxPreviewProxy:
                 if _climbs(scope):
                     await self._refuse(
                         scope, receive, send, 400, "This preview address is not allowed."
+                    )
+                    return
+                origin = _header(scope, b"origin")
+                if origin is not None and origin.lower() != preview_origin(preview_id):
+                    await self._refuse(
+                        scope, receive, send, 403, "Another site cannot reach this preview."
                     )
                     return
                 if scope["type"] == "http":
@@ -273,7 +300,7 @@ class SandboxPreviewProxy:
         if isinstance(result, str):
             await _page(send, 403, result)
             return
-        await self._relay(scope, receive, send, result[1].upstream, preview_origin(preview_id))
+        await self._relay(scope, receive, send, result[1].upstream, token, preview_id)
 
     async def _enter(self, scope: Scope, send: Send, preview_id: UUID) -> None:
         """Exchange a one-minute entry token for this host's own cookie."""
@@ -314,14 +341,21 @@ class SandboxPreviewProxy:
         await send({"type": "http.response.body", "body": b""})
 
     async def _relay(
-        self, scope: Scope, receive: Receive, send: Send, upstream: PreviewUpstream, origin: str
+        self,
+        scope: Scope,
+        receive: Receive,
+        send: Send,
+        upstream: PreviewUpstream,
+        token: str,
+        preview_id: UUID,
     ) -> None:
         raw_path = (scope.get("raw_path") or scope["path"].encode()).decode("latin-1")
         url = upstream.http_url(raw_path, scope["query_string"].decode("latin-1"))
+        dropped = _DROP_REQUEST | {settings.API_KEY_HEADER.lower()}
         headers = [
             (key, value)
             for key, value in scope["headers"]
-            if (name := key.decode("latin-1").lower()) not in _DROP_REQUEST
+            if (name := key.decode("latin-1").lower()) not in dropped
             and not name.startswith("x-sandbox-")
         ]
         headers.append((b"x-sandbox-token", upstream.token.encode("latin-1")))
@@ -363,21 +397,47 @@ class SandboxPreviewProxy:
                     send, 502, f"This preview is {refusal}. Ask the agent to open it again."
                 )
                 return
-            kept = _response_headers(response, origin)
+            kept = _response_headers(response, preview_origin(preview_id))
             if isinstance(kept, str):
                 await _page(send, 502, kept)
                 return
             await send(
                 {"type": "http.response.start", "status": response.status_code, "headers": kept}
             )
+            await self._stream(receive, send, response, token, preview_id)
+        finally:
+            await response.aclose()
+
+    async def _stream(
+        self,
+        receive: Receive,
+        send: Send,
+        response: httpx.Response,
+        token: str,
+        preview_id: UUID,
+    ) -> None:
+        """Pass the body on, rechecked like a socket: an event stream can last hours."""
+        async with anyio.create_task_group() as group:
+
+            async def browser_leaves() -> None:
+                while (await receive())["type"] != "http.disconnect":
+                    pass
+                group.cancel_scope.cancel()
+
+            group.start_soon(browser_leaves)
+            checked = monotonic()
             try:
                 async for chunk in response.aiter_raw():
+                    if monotonic() - checked >= RECHECK_SECONDS:
+                        result = await self._authorize(token, "session", preview_id, fresh=True)
+                        if isinstance(result, str):
+                            break
+                        checked = monotonic()
                     await send({"type": "http.response.body", "body": chunk, "more_body": True})
             except httpx.HTTPError:
                 logger.info("sandbox preview response ended early", exc_info=True)
             await send({"type": "http.response.body", "body": b""})
-        finally:
-            await response.aclose()
+            group.cancel_scope.cancel()
 
     async def _websocket(
         self, scope: Scope, receive: Receive, send: Send, preview_id: UUID
@@ -396,7 +456,7 @@ class SandboxPreviewProxy:
         upstream = result[1].upstream
         raw_path = (scope.get("raw_path") or scope["path"].encode()).decode("latin-1")
         try:
-            connection = await connect(
+            connection = await _connect_without_redirects(
                 upstream.ws_url(raw_path, scope["query_string"].decode("latin-1")),
                 subprotocols=scope.get("subprotocols") or None,
                 additional_headers=upstream.headers,

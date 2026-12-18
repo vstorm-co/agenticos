@@ -12,6 +12,7 @@ preview that is gone.
 
 import asyncio
 from dataclasses import dataclass, field
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 from typing import Literal
 from urllib.parse import quote
 
@@ -102,7 +103,14 @@ def relay_client() -> httpx.AsyncClient:
     global _relay_client, _relay_loop
     loop = asyncio.get_running_loop()
     if _relay_client is None or _relay_client.is_closed or _relay_loop is not loop:
-        _relay_client = httpx.AsyncClient(timeout=_RELAY_TIMEOUT, follow_redirects=False)
+        _relay_client = httpx.AsyncClient(
+            timeout=_RELAY_TIMEOUT,
+            follow_redirects=False,
+            # Shared by every preview, so it must keep no cookie: httpx stores a
+            # response's cookies in the client and sends them on the next request,
+            # whichever preview or organization that is for.
+            cookies=CookieJar(policy=DefaultCookiePolicy(allowed_domains=[])),
+        )
         _relay_loop = loop
     return _relay_client
 

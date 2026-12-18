@@ -354,6 +354,16 @@ class TestUpstream:
         assert second is not first
         await second.aclose()
 
+    async def test_the_relay_client_keeps_no_cookies(self) -> None:
+        # One client serves every tenant's preview; a kept cookie would reach the next.
+        client = remote.relay_client()
+        request = httpx.Request("GET", "http://sandboxd:8080/sessions/s/previews/r/http/")
+        client.cookies.extract_cookies(
+            httpx.Response(200, headers={"set-cookie": "sid=tenant-a; Path=/"}, request=request)
+        )
+        assert len(client.cookies.jar) == 0
+        await client.aclose()
+
 
 @pytest.fixture
 def world(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
@@ -586,6 +596,51 @@ class TestListAndRecord:
             include_favourite=False,
             ctx=ctx,
         )
+
+    async def test_listing_asks_sandboxd_for_each_open_preview(self, world) -> None:
+        # A server that answered after the tool stopped waiting would otherwise
+        # show as starting until the preview was opened.
+        conversation_id = uuid4()
+        starting = _row(conversation_id=conversation_id, state="starting")
+        closed = _row(conversation_id=conversation_id, closed_at=datetime.now(UTC), state="closed")
+        world.list_for_conversation.return_value = [starting, closed]
+        world.workspace.return_value = _workspace(conversation_id)
+        listed = await SandboxPreviewService(MagicMock()).list(_ctx(), conversation_id)
+        assert [item.state for item in listed.items] == ["ready", "closed"]
+        world.inspect.assert_awaited_once()
+
+    async def test_a_preview_sandboxd_has_forgotten_is_stopped(self, world) -> None:
+        conversation_id = uuid4()
+        world.list_for_conversation.return_value = [_row(conversation_id=conversation_id)]
+        world.workspace.return_value = _workspace(conversation_id)
+        world.inspect.return_value = None
+        listed = await SandboxPreviewService(MagicMock()).list(_ctx(), conversation_id)
+        assert listed.items[0].state == "stopped"
+        assert listed.items[0].reason == "The sandbox ended the preview."
+
+    async def test_the_last_state_stands_when_sandboxd_cannot_be_asked(self, world) -> None:
+        conversation_id = uuid4()
+        world.list_for_conversation.return_value = [
+            _row(conversation_id=conversation_id, state="starting")
+        ]
+        world.workspace.return_value = _workspace(conversation_id)
+        world.connections.resolve.side_effect = BadRequestError(message="gone")
+        listed = await SandboxPreviewService(MagicMock()).list(_ctx(), conversation_id)
+        assert listed.items[0].state == "starting"
+        world.set_state.assert_not_awaited()
+
+    @pytest.mark.parametrize("action", ["list", "close"])
+    async def test_an_impersonation_cannot_list_or_close(
+        self, world, monkeypatch, action: str
+    ) -> None:
+        monkeypatch.setattr(service, "current_impersonation", lambda: object())
+        previews = SandboxPreviewService(MagicMock())
+        with pytest.raises(AuthorizationError, match="your own sign-in"):
+            if action == "list":
+                await previews.list(_ctx(), uuid4())
+            else:
+                await previews.close(_ctx(), uuid4(), uuid4())
+        world.conversations.get_conversation.assert_not_awaited()
 
     @pytest.mark.parametrize(
         "changes",
@@ -931,6 +986,30 @@ class TestRunPort:
             group.start_soon(lambda: port.open_preview(5173, path="/", title=None))
             group.start_soon(lambda: port.open_preview(3000, path="/", title=None))
         assert run.register.await_count == 2 and not overlapped
+
+    @pytest.mark.parametrize("fails", ["settle", "record"])
+    async def test_a_registration_no_row_names_is_closed(
+        self, run, monkeypatch, fails: str
+    ) -> None:
+        close = AsyncMock()
+        monkeypatch.setattr(run_port.remote, "close", close)
+        run.settle.return_value = RemotePreview(id="r", state="ready")
+        if fails == "settle":
+            run.settle.side_effect = BadRequestError(message="The sandbox went away.")
+        else:
+            run.previews.record.side_effect = BadRequestError(message="The sandbox went away.")
+        assert await _port().open_preview(5173, path="/", title=None) == "The sandbox went away."
+        close.assert_awaited_once_with(run.target.connection, session_id="s", remote_id="r")
+
+    async def test_a_failed_close_is_logged_and_the_first_error_stands(
+        self, run, monkeypatch, caplog
+    ) -> None:
+        monkeypatch.setattr(
+            run_port.remote, "close", AsyncMock(side_effect=BadRequestError(message="down"))
+        )
+        run.settle.side_effect = BadRequestError(message="The sandbox went away.")
+        assert await _port().open_preview(5173, path="/", title=None) == "The sandbox went away."
+        assert "registration r left open: down" in caplog.text
 
     async def test_a_concurrent_open_is_retried_by_the_agent(self, run) -> None:
         run.settle.return_value = RemotePreview(id="r", state="ready")

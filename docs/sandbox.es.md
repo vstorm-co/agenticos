@@ -1,5 +1,5 @@
 ---
-source_sha: "b1ee4bc911b9"
+source_sha: "d01ecf50d1c3"
 ---
 
 # La sandbox { #the-sandbox }
@@ -801,15 +801,18 @@ cookie propia, válida solo en ese host. Cada petición con esa cookie vuelve a
 comprobar que la persona sigue siendo miembro con un inicio de sesión vigente y
 sigue teniendo la conversación, y que la vista previa sigue abierta. Una
 comprobación positiva se reutiliza durante cinco segundos, porque la primera
-carga de un servidor de desarrollo son cientos de peticiones, y un WebSocket
-abierto se vuelve a comprobar cada 30 segundos. Una clave API no puede abrir una
-vista previa, y una sesión de suplantación tampoco.
+carga de un servidor de desarrollo son cientos de peticiones. Un WebSocket
+abierto, y una respuesta que todavía fluye, como un flujo de eventos, se vuelven
+a comprobar cada 30 segundos. Una clave API no puede abrir una vista previa, y
+una sesión de suplantación no puede abrirla, listarla ni cerrarla.
 
 **Qué recibe la aplicación y qué no.** Cada vista previa tiene un host propio en
 el sitio de vistas previas, así que dos vistas previas nunca comparten cookies ni
 almacenamiento, y ninguna los comparte con la consola. Antes de que una petición
 llegue al servidor de desarrollo, la API le quita las cabeceras `Cookie` y
-`Authorization` y todo lo dirigido a `sandboxd`. De la respuesta quita las
+`Authorization`, la cabecera de la clave API y todo lo dirigido a `sandboxd`, y
+rechaza una petición o un WebSocket que inició la página de otro sitio. De la
+respuesta quita las
 cookies fijadas para un dominio más amplio, y rechaza una redirección a otro
 sitio. Solo la consola puede enmarcar la aplicación.
 

@@ -8,6 +8,7 @@ dev server to answer must not hold a database connection.
 """
 
 import json
+import logging
 from datetime import timedelta
 from typing import Literal, Protocol
 from urllib.parse import quote
@@ -23,7 +24,14 @@ from app.core.permissions import AuthContext
 from app.db.session import get_db_context
 from app.schemas.sandbox_preview import SandboxPreviewRead
 from app.services.sandbox_preview import remote
-from app.services.sandbox_preview.service import READY_WAIT_SECONDS, SandboxPreviewService, settle
+from app.services.sandbox_preview.service import (
+    READY_WAIT_SECONDS,
+    PreviewTarget,
+    SandboxPreviewService,
+    settle,
+)
+
+logger = logging.getLogger(__name__)
 
 _MAX_PATH = 2048
 _MAX_TITLE = 200
@@ -51,6 +59,13 @@ def clean_path(path: str) -> str | None:
     ):
         return None
     return quote(path, safe=_URL_SAFE)
+
+
+async def _forget(target: PreviewTarget, remote_id: str) -> None:
+    try:
+        await remote.close(target.connection, session_id=target.session_id, remote_id=remote_id)
+    except AppException as error:
+        logger.warning("sandbox preview registration %s left open: %s", remote_id, error.message)
 
 
 def _message(preview: SandboxPreviewRead) -> str:
@@ -123,19 +138,24 @@ class RunSandboxPreview:
             registered = await remote.register(
                 target.connection, session_id=target.session_id, port=port
             )
-            settled = await settle(target, registered)
-            async with get_db_context() as db:
-                preview = await SandboxPreviewService(db).record(
-                    self.ctx,
-                    target,
-                    settled,
-                    conversation_id=self.conversation_id,
-                    created_by_id=self.created_by_id,
-                    port=port,
-                    path=cleaned,
-                    title=name,
-                    ttl=timedelta(seconds=settings.SANDBOX_PREVIEW_TTL_SECONDS),
-                )
+            try:
+                settled = await settle(target, registered)
+                async with get_db_context() as db:
+                    preview = await SandboxPreviewService(db).record(
+                        self.ctx,
+                        target,
+                        settled,
+                        conversation_id=self.conversation_id,
+                        created_by_id=self.created_by_id,
+                        port=port,
+                        path=cleaned,
+                        title=name,
+                        ttl=timedelta(seconds=settings.SANDBOX_PREVIEW_TTL_SECONDS),
+                    )
+            except Exception:
+                # No row will name this registration, so nothing else could close it.
+                await _forget(target, registered.id)
+                raise
         except AppException as error:
             return error.message
         except IntegrityError:

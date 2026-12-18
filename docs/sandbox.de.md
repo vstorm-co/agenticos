@@ -1,5 +1,5 @@
 ---
-source_sha: "b1ee4bc911b9"
+source_sha: "d01ecf50d1c3"
 ---
 
 # Der Sandbox { #the-sandbox }
@@ -820,15 +820,18 @@ eigenes Cookie tauscht, gültig auf genau diesem einen Host. Jede Anfrage mit
 diesem Cookie prüft erneut, dass die Person noch Mitglied mit einer aktiven
 Anmeldung ist und das Gespräch noch hat und dass die Vorschau noch offen ist.
 Eine positive Prüfung wird fünf Sekunden lang wiederverwendet, weil der erste
-Ladevorgang eines Entwicklungsservers Hunderte Anfragen umfasst, und ein offener
-WebSocket wird alle 30 Sekunden erneut geprüft. Ein API-Schlüssel kann keine
-Vorschau öffnen, eine Impersonation-Session ebenso wenig.
+Ladevorgang eines Entwicklungsservers Hunderte Anfragen umfasst. Ein offener
+WebSocket und eine Antwort, die noch fließt, etwa ein Event-Stream, werden alle
+30 Sekunden erneut geprüft. Ein API-Schlüssel kann keine Vorschau öffnen, und
+eine Impersonation-Session kann keine öffnen, auflisten oder schließen.
 
 **Was die App bekommt und was nicht.** Jede Vorschau hat einen eigenen Host auf
 der Vorschau-Site, sodass zwei Vorschauen nie Cookies oder Speicher teilen und
 keine sie mit der Konsole teilt. Bevor eine Anfrage den Entwicklungsserver
-erreicht, entfernt die API ihre Header `Cookie` und `Authorization` und alles,
-was an `sandboxd` adressiert ist. Aus der Antwort entfernt sie Cookies, die für
+erreicht, entfernt die API ihre Header `Cookie` und `Authorization`, den
+API-Key-Header und alles, was an `sandboxd` adressiert ist, und lehnt eine
+Anfrage oder einen WebSocket ab, den die Seite einer anderen Site gestartet hat.
+Aus der Antwort entfernt sie Cookies, die für
 eine weitere Domain gesetzt sind, und lehnt eine Weiterleitung auf eine andere
 Site ab. Die App kann nur von der Konsole eingebettet werden.
 

@@ -279,13 +279,53 @@ class SandboxPreviewService:
         return to_read(row, datetime.now(UTC))
 
     async def list(self, ctx: AuthContext, conversation_id: UUID) -> SandboxPreviewList:
-        """The conversation's previews, newest first, as last reported."""
+        """The conversation's previews, newest first.
+
+        A preview still running is asked of sandboxd, so a server that started
+        after the tool stopped waiting shows as ready, and one that stopped shows
+        its reason. This is what the console polls while a preview starts. When
+        sandboxd cannot be asked, the last reported state stands.
+        """
         await self._conversation(ctx, conversation_id)
         rows = await preview_repo.list_for_conversation(
             self.db, organization_id=ctx.organization_id, conversation_id=conversation_id
         )
+        refreshed: list[SandboxPreview] = []
+        for row in rows:
+            if effective_state(row, datetime.now(UTC))[0] not in _ENDED:
+                try:
+                    row = await self._refresh(ctx, row)
+                except AppException as error:
+                    logger.info("sandbox preview %s state not refreshed: %s", row.id, error.message)
+            refreshed.append(row)
         now = datetime.now(UTC)
-        return SandboxPreviewList(items=[to_read(row, now) for row in rows], total=len(rows))
+        return SandboxPreviewList(
+            items=[to_read(row, now) for row in refreshed], total=len(refreshed)
+        )
+
+    async def _refresh(self, ctx: AuthContext, row: SandboxPreview) -> SandboxPreview:
+        """The row with what sandboxd says now about its registration."""
+        container = _usable_workspace(
+            await agent_workspace_repo.get(
+                self.db, row.agent_workspace_id, organization_id=ctx.organization_id
+            ),
+            row.conversation_id,
+        )
+        connection = await SandboxConnectionService(self.db).resolve(
+            ctx, container.connection_id, ensure_default=False
+        )
+        inspected = await remote.inspect(
+            connection, session_id=container.session_id, remote_id=row.remote_id
+        )
+        if inspected is None:
+            inspected = RemotePreview(
+                id=row.remote_id, state="stopped", reason="The sandbox ended the preview."
+            )
+        if (inspected.state, inspected.reason) != (row.state, row.reason):
+            row = await preview_repo.set_state(
+                self.db, row, state=inspected.state, reason=inspected.reason
+            )
+        return row
 
     async def entry(
         self,
@@ -302,43 +342,15 @@ class SandboxPreviewService:
         here, with its reason, rather than as a blank frame.
 
         Raises:
-            AuthorizationError: The request acts as another member (impersonation).
             NotFoundError: No such conversation or preview for this person.
             ConflictError: The preview is closed, expired, stopped or failed.
         """
         user_id = self._person(ctx)
-        impersonation = current_impersonation()
-        if impersonation is not None:
-            # The preview host checks an ordinary sign-in on every request, and an
-            # administrator acting as someone is not one.
-            raise AuthorizationError(
-                message="A live preview opens under your own sign-in, not while acting as another member.",
-                details={"preview_id": str(preview_id)},
-            )
         await self._conversation(ctx, conversation_id)
         row = await self._row(ctx, conversation_id, preview_id)
         state, reason = effective_state(row, datetime.now(UTC))
         if state not in _ENDED:
-            container = _usable_workspace(
-                await agent_workspace_repo.get(
-                    self.db, row.agent_workspace_id, organization_id=ctx.organization_id
-                ),
-                conversation_id,
-            )
-            connection = await SandboxConnectionService(self.db).resolve(
-                ctx, container.connection_id, ensure_default=False
-            )
-            inspected = await remote.inspect(
-                connection, session_id=container.session_id, remote_id=row.remote_id
-            )
-            if inspected is None:
-                inspected = RemotePreview(
-                    id=row.remote_id, state="stopped", reason="The sandbox ended the preview."
-                )
-            if (inspected.state, inspected.reason) != (row.state, row.reason):
-                row = await preview_repo.set_state(
-                    self.db, row, state=inspected.state, reason=inspected.reason
-                )
+            row = await self._refresh(ctx, row)
             state, reason = effective_state(row, datetime.now(UTC))
         if state not in ("starting", "ready"):
             raise ConflictError(
@@ -454,6 +466,14 @@ class SandboxPreviewService:
         ):
             raise AuthorizationError(
                 message="A live preview is opened by a signed-in person.",
+                details={"organization_id": str(ctx.organization_id)},
+            )
+        if current_impersonation() is not None:
+            # The preview host checks an ordinary sign-in on every request, and an
+            # administrator acting as someone is not one; listing or closing that
+            # person's previews is not part of acting as them either.
+            raise AuthorizationError(
+                message="Live previews are used under your own sign-in, not while acting as another member.",
                 details={"organization_id": str(ctx.organization_id)},
             )
         return ctx.user_id

@@ -753,16 +753,19 @@ link, which the preview host exchanges for a cookie of its own, valid on that
 one host. Every request through that cookie checks again that the person is
 still a member with a live sign-in and still has the conversation, and that the
 preview is still open. A positive check is reused for five seconds, because a
-dev server's first load is hundreds of requests, and an open WebSocket is
-checked again every 30 seconds. An API key cannot open a preview, and neither
-can an impersonation session.
+dev server's first load is hundreds of requests. An open WebSocket, and a
+response still streaming, such as an event stream, is checked again every 30
+seconds. An API key cannot open a preview, and an impersonation session cannot
+open, list or close one.
 
 **What the app gets, and what it does not.** Each preview has a host of its own
 on the preview site, so two previews never share cookies or storage, and none
 share them with the console. Before a request reaches the dev server, the API
-removes its `Cookie` and `Authorization` headers and anything addressed to
-`sandboxd`. From the answer it removes cookies set for a wider domain, and it
-refuses a redirect to another site. The app can be framed only by the console.
+removes its `Cookie` and `Authorization` headers, the API key header and
+anything addressed to `sandboxd`, and it refuses a request or WebSocket that
+another site's page started. From the answer it removes cookies set for a wider
+domain, and it refuses a redirect to another site. The app can be framed only by
+the console.
 
 ## How long anything survives
 

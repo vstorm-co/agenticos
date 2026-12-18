@@ -1,5 +1,5 @@
 ---
-source_sha: "b1ee4bc911b9"
+source_sha: "d01ecf50d1c3"
 ---
 
 # Sandbox { #the-sandbox }
@@ -778,16 +778,18 @@ który host podglądu wymienia na własne cookie, ważne tylko na tym jednym ho�
 Każde żądanie z tym cookie sprawdza ponownie, czy osoba nadal jest członkiem z
 aktywnym logowaniem i nadal ma dostęp do rozmowy oraz czy podgląd jest nadal
 otwarty. Pozytywny wynik sprawdzenia jest używany ponownie przez pięć sekund, bo
-pierwsze ładowanie serwera deweloperskiego to setki żądań, a otwarty WebSocket
-jest sprawdzany ponownie co 30 sekund. Klucz API nie może otworzyć podglądu,
-podobnie jak sesja impersonacji.
+pierwsze ładowanie serwera deweloperskiego to setki żądań. Otwarty WebSocket
+oraz odpowiedź, która nadal płynie, na przykład strumień zdarzeń, są sprawdzane
+ponownie co 30 sekund. Klucz API nie może otworzyć podglądu, a sesja
+impersonacji nie może go otworzyć, wyświetlić na liście ani zamknąć.
 
 **Co aplikacja dostaje, a czego nie.** Każdy podgląd ma własny host w witrynie
 podglądów, więc dwa podglądy nigdy nie dzielą cookies ani pamięci przeglądarki, a
 żaden nie dzieli ich z konsolą. Zanim żądanie dotrze do serwera deweloperskiego,
-API usuwa z niego nagłówki `Cookie` i `Authorization` oraz wszystko, co jest
-adresowane do `sandboxd`. Z odpowiedzi usuwa cookies ustawione dla szerszej
-domeny i odrzuca przekierowanie do innej witryny. Aplikację może osadzić w ramce
+API usuwa z niego nagłówki `Cookie` i `Authorization`, nagłówek klucza API oraz
+wszystko, co jest adresowane do `sandboxd`, i odrzuca żądanie lub WebSocket
+rozpoczęte przez stronę innej witryny. Z odpowiedzi usuwa cookies ustawione dla
+szerszej domeny i odrzuca przekierowanie do innej witryny. Aplikację może osadzić w ramce
 tylko konsola.
 
 ## Jak długo cokolwiek przeżywa { #how-long-anything-survives }

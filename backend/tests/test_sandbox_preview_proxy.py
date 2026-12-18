@@ -10,6 +10,7 @@ import json
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from http import HTTPStatus
 from typing import Any, Literal
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
@@ -230,7 +231,11 @@ async def _asgi(
     }
 
     async def receive() -> Message:
-        return next(messages)
+        # A server holds the connection open once the request is read.
+        for message in messages:
+            return message
+        await anyio.sleep_forever()
+        raise AssertionError  # pragma: no cover
 
     async def send(message: Message) -> None:
         sent.append(dict(message))
@@ -351,6 +356,7 @@ class TestRelay:
                     "Authorization": "Bearer console",
                     "X-Forwarded-For": "1.2.3.4",
                     "X-Sandbox-Token": "forged",
+                    settings.API_KEY_HEADER: "sk-console",
                     "Accept": "text/javascript",
                 },
             )
@@ -362,7 +368,7 @@ class TestRelay:
         )
         assert sent.headers["x-sandbox-token"] == "sandbox-secret"
         assert sent.headers["accept"] == "text/javascript"
-        for dropped in ("authorization", "cookie", "x-forwarded-for"):
+        for dropped in ("authorization", "cookie", "x-forwarded-for", settings.API_KEY_HEADER):
             assert dropped not in sent.headers
         assert "x-sandbox-session" not in response.headers
         assert response.headers.get_list("set-cookie") == ["theme=dark; Path=/"]
@@ -423,6 +429,8 @@ class TestRelay:
             ("http://localhost:5173/login?next=1", "/login?next=1"),
             ("http://0.0.0.0:3000", "/"),
             ("PREVIEW/home", "/home"),
+            # A path starting `//` is read as a host by the browser.
+            ("http://localhost:5173//evil.example/x", "/evil.example/x"),
         ],
     )
     async def test_a_redirect_stays_on_the_preview(
@@ -483,6 +491,49 @@ class TestRelay:
             response = await browser.get("/", headers={"Cookie": f"{COOKIE}={_token(preview_id)}"})
         assert response.content == b"partial"
 
+    @pytest.mark.parametrize(("origin", "status"), [("https://evil.example", 403), (None, 204)])
+    async def test_another_site_cannot_call_the_preview(
+        self, access: Access, sandboxd, origin: str | None, status: int
+    ) -> None:
+        # The cookie is SameSite=None, so a page elsewhere could send it.
+        sandboxd(lambda _: _answer(204))
+        preview_id = uuid4()
+        headers = {
+            "Cookie": f"{COOKIE}={_token(preview_id)}",
+            "Origin": origin or f"https://{preview_id.hex}.preview.example.net",
+        }
+        async with _browser(preview_id) as browser:
+            response = await browser.post("/api", headers=headers)
+        assert response.status_code == status
+        if status == 403:
+            assert "Another site" in response.text and access.calls == 0
+
+    @pytest.mark.parametrize("allowed", [True, False])
+    async def test_a_long_response_is_rechecked(
+        self, access: Access, sandboxd, monkeypatch: pytest.MonkeyPatch, allowed: bool
+    ) -> None:
+        # An event stream can outlive the preview; it stops once access is gone.
+        monkeypatch.setattr(proxy, "RECHECK_SECONDS", 0)
+
+        class Chunks(httpx.AsyncByteStream):
+            async def __aiter__(self) -> AsyncIterator[bytes]:
+                yield b"a"
+                yield b"b"
+
+        def answer(_: httpx.Request) -> httpx.Response:
+            if not allowed:
+                access.refusal = "This preview was closed."
+            return httpx.Response(200, stream=Chunks())
+
+        sandboxd(answer)
+        preview_id = uuid4()
+        async with _browser(preview_id) as browser:
+            response = await browser.get(
+                "/events", headers={"Cookie": f"{COOKIE}={_token(preview_id)}"}
+            )
+        assert response.content == (b"ab" if allowed else b"")
+        assert access.calls == (3 if allowed else 2)
+
     async def test_the_apps_own_cookies_do_not_hide_the_proxys(
         self, access: Access, sandboxd
     ) -> None:
@@ -508,7 +559,8 @@ class TestRelay:
         sent: list[dict[str, Any]] = []
 
         async def receive() -> dict[str, Any]:
-            return next(messages)
+            # A server repeats the disconnect to every later read.
+            return next(messages, {"type": "http.disconnect"})
 
         async def send(message: dict[str, Any]) -> None:
             sent.append(message)
@@ -558,10 +610,18 @@ class TestRelay:
 class Socket:
     """One browser WebSocket, driven against the proxy through ASGI messages."""
 
-    def __init__(self, preview_id: UUID, cookie: str | None, subprotocols: list[str]) -> None:
+    def __init__(
+        self,
+        preview_id: UUID,
+        cookie: str | None,
+        subprotocols: list[str],
+        origin: bytes | None = None,
+    ) -> None:
         headers = [(b"host", f"{preview_id.hex}.preview.example.net".encode())]
         if cookie is not None:
             headers.append((b"cookie", f"{COOKIE}={cookie}".encode()))
+        if origin is not None:
+            headers.append((b"origin", origin))
         self.scope = {
             "type": "websocket",
             "path": "/__vite_hmr",
@@ -635,6 +695,44 @@ class TestWebSocket:
             "path": "/sessions/sess/previews/reg/ws/__vite_hmr?token=abc",
             "token": "sandbox-secret",
         }
+
+    async def test_a_redirect_from_the_sandbox_is_not_followed(self, access: Access) -> None:
+        # A followed redirect would carry X-Sandbox-Token to wherever it points.
+        reached: list[str | None] = []
+
+        async def record(connection: ServerConnection) -> None:
+            assert connection.request is not None
+            reached.append(connection.request.headers.get("X-Sandbox-Token"))
+
+        async with serve(record, "127.0.0.1", 0) as elsewhere:
+            target = f"ws://127.0.0.1:{next(iter(elsewhere.sockets)).getsockname()[1]}/"
+
+            def redirect(connection: ServerConnection, _request: Any) -> Any:
+                response = connection.respond(HTTPStatus.FOUND, "")
+                response.headers["Location"] = target
+                return response
+
+            async with serve(record, "127.0.0.1", 0, process_request=redirect) as server:
+                base_url = f"http://127.0.0.1:{next(iter(server.sockets)).getsockname()[1]}"
+                preview_id = uuid4()
+                socket = Socket(preview_id, _token(preview_id), [])
+                with anyio.fail_after(5):
+                    async with anyio.create_task_group() as group:
+                        group.start_soon(self._run, socket, base_url, access)
+                        await socket.inbox.send({"type": "websocket.connect"})
+                        closed = await socket.outbox.receive()
+        assert closed["code"] == 1011 and reached == []
+
+    async def test_another_site_cannot_open_a_socket(self, access: Access) -> None:
+        preview_id = uuid4()
+        socket = Socket(preview_id, _token(preview_id), [], origin=b"https://evil.example")
+        with anyio.fail_after(5):
+            async with anyio.create_task_group() as group:
+                group.start_soon(self._run, socket, None, access)
+                await socket.inbox.send({"type": "websocket.connect"})
+                closed = await socket.outbox.receive()
+        assert closed["type"] == "websocket.close" and closed["code"] == 4400
+        assert access.calls == 0
 
     async def test_the_sandbox_closing_closes_the_browser(self, access: Access) -> None:
         async def leave(connection: ServerConnection) -> None:
