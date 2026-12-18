@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: 0164a37d3a
+  commit: 6372f46bd4
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -6136,8 +6136,8 @@ entries:
         shows: "Requesting a move to a sandbox needs connections:view."
       - ref: "backend/app/services/project_workspace_transfer.py:239"
         shows: "The worker re-checks connections:view on the rebuilt context before moving."
-      - ref: "backend/app/api/routes/v1/projects.py:86"
-        shows: "Project creation requires projects:edit, not connections:view."
+      - ref: "backend/app/api/routes/v1/projects.py:137"
+        shows: "The creation route requires projects:create. The service checks connections:view when a named sandbox is selected."
   - id: R-323
     name: KeyCoverageService._read
     location:
