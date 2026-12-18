@@ -34,7 +34,7 @@ from app.core.exceptions import AppException
 from app.core.permissions import Perm
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.db.session import get_db_context
-from app.repositories import agent_repo, agent_run_repo, conversation_repo, user_repo
+from app.repositories import agent_repo, agent_run_repo, conversation_repo
 from app.services import chat_room
 from app.services.agent_runner import AgentRunnerService, PreparedRun
 from app.services.authz import PrincipalService
@@ -162,11 +162,10 @@ class FollowUpService:
             stored = None if version is None else version.spec
         if stored is None or (profile := model_profile(AgentSpec.model_validate(stored))) is None:
             return []
-        user = await user_repo.get_by_id(self.db, parent.user_id)
         deferred = await PrincipalService(self.db).for_deferred_member(
             organization_id=organization_id, user_id=parent.user_id
         )
-        if deferred is None or user is None or not user.is_active:
+        if deferred is None:
             return []
         ctx = replace(
             deferred,

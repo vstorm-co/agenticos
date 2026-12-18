@@ -21,6 +21,7 @@ from app.agents.observability import current_trace_id
 from app.agents.spec import AgentSpec
 from app.core.exceptions import NotFoundError
 from app.db.models.agent_run import RunStatus
+from app.repositories import member_repo, user_repo
 from app.services import follow_ups as module
 from app.services.follow_ups import FollowUpService, model_profile, write_next_steps
 
@@ -37,7 +38,6 @@ def scenario(monkeypatch):
         content="The answer",
         run_id=run,
         conversation_id=conversation,
-        role_perms=None,
     )
     parent = SimpleNamespace(
         id=run,
@@ -68,9 +68,13 @@ def scenario(monkeypatch):
             SimpleNamespace(organization_id=org, is_archived=False),
         ),
         (module.agent_repo, "get_version", SimpleNamespace(spec=spec.model_dump(mode="json"))),
-        (module.member_repo, "get_active", SimpleNamespace(role="owner", role_perms=None)),
         (
-            module.user_repo,
+            member_repo,
+            "get_active",
+            SimpleNamespace(role="owner", custom_role_id=None, role_perms=None),
+        ),
+        (
+            user_repo,
             "get_by_id",
             SimpleNamespace(id=user, is_active=True, is_app_admin=False),
         ),
@@ -107,6 +111,7 @@ async def test_saved_answer_gets_its_own_run_and_targeted_event(scenario):
     s = scenario
     s.parent.key_scopes = ["agents:run", "no-longer-known"]
     await s.service.write(s.row.id, s.org)
+    s.mocks["get_by_id"].assert_awaited_once_with(s.db, s.parent.user_id, refresh=True)
     s.runner.prepare.assert_awaited_once()
     args = s.runner.prepare.await_args
     assert args.kwargs["model_profile_id"] == s.profile
