@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: 1cf99326d1
+  commit: 42737b82db
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -6745,6 +6745,7 @@ entries:
     existing_tests:
       - backend/tests/test_skill_proposals.py::TestReading::test_a_reviewer_without_runs_view_cannot_read_generated_text
       - backend/tests/integration/test_skill_change_scope.py::test_an_operator_can_decide_only_the_granted_skill_over_http
+      - backend/tests/api/test_skill_change_routes.py::TestListing::test_member_without_run_access_still_gets_an_empty_list
     filled_by: agent:scope-integration
     status: verified
     verified_by: agent:knowledge-verifier
@@ -6761,8 +6762,10 @@ entries:
         shows: "A single proposal refuses without runs:view."
       - ref: "backend/app/services/skill_proposal.py:170"
         shows: "The listing returns nothing without runs:view."
-      - ref: "backend/app/api/routes/v1/skill_changes.py:24"
-        shows: "The route checks runs:view and leaves per-skill edit grants and creation to the service."
+      - ref: "backend/app/api/routes/v1/skill_changes.py:26"
+        shows: "Editors without runs:view retain the empty list. A reader with runs:view may have a grant on an individual skill."
+      - ref: "backend/app/api/routes/v1/skill_changes.py:44"
+        shows: "Proposal details require runs:view before the service checks creation or edit access."
       - ref: "backend/app/services/skill_proposal.py:281"
         shows: "The service checks creation for new skills and resolves edit access for existing skills."
   - id: R-220
