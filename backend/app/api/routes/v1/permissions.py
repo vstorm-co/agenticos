@@ -134,6 +134,7 @@ async def get_role_catalog(ctx: Auth, roles: CustomRoleSvc) -> Any:
                     custom_role_id=custom.id,
                     description=custom.description,
                     holder_count=custom.holder_count,
+                    version=custom.version,
                 )
                 for custom in await roles.list_roles(ctx)
             ),
@@ -174,7 +175,9 @@ async def create_custom_role(data: CustomRoleCreate, ctx: Auth, roles: CustomRol
 async def update_custom_role(
     role_id: UUID, data: CustomRoleUpdate, ctx: Auth, roles: CustomRoleSvc
 ) -> Any:
-    """Change a custom role. Everyone holding it is affected from their next request."""
+    """Apply the supplied fields to the role. Pass expected_version from the catalog
+    to reject a stale edit with 409. Holders see changes from their next request.
+    """
     return await roles.update(ctx, role_id, data)
 
 

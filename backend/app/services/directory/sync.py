@@ -31,7 +31,7 @@ import asyncio
 import logging
 from collections import defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
@@ -169,7 +169,7 @@ def retained_role(
     for role in unread:
         offered = role.perms()
         if offered == held:
-            candidates.add(previous)
+            candidates.add(replace(previous, priority=role.priority))
             continue
         for candidate in [*built_in, previous, role]:
             required = candidate.perms()

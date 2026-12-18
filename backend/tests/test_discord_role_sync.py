@@ -729,9 +729,27 @@ def test_unread_equivalent_mappings_keep_the_existing_custom_role() -> None:
     grants = ((Perm.AGENTS_VIEW, Scope.OWN),)
     previous = MappedRole(role="custom", custom_role_id=uuid.uuid4(), grants=grants)
     unread = MappedRole(role="custom", custom_role_id=uuid.uuid4(), priority=500, grants=grants)
-    assert retained_role(previous, None, frozenset({unread})) == previous
+    kept = retained_role(previous, None, frozenset({unread}))
+    assert kept is not None and kept.same_role(previous) and kept.priority == 500
 
     different = MappedRole(
         role="custom", custom_role_id=uuid.uuid4(), grants=((Perm.SKILLS_VIEW, Scope.OWN),)
     )
     assert retained_role(previous, None, frozenset({different})) is None
+
+
+@pytest.mark.security
+def test_an_unread_guild_keeps_the_higher_priority_custom_assignment() -> None:
+    from app.services.directory import MappedRole, retained_role
+
+    grants = tuple({**ROLE_PERMS["viewer"], Perm.AUDIT_READ: Scope.ALL}.items())
+    previous = MappedRole(role="custom", custom_role_id=uuid.uuid4(), grants=grants)
+    auditor = MappedRole(
+        role="custom", custom_role_id=previous.custom_role_id, grants=grants, priority=500
+    )
+    viewer = MappedRole(role="viewer")
+    unread = frozenset({viewer, auditor})
+    kept = retained_role(previous, None, unread)
+    assert kept is not None and kept.same_role(previous)
+    confirmed = MappedRole(role="operator", priority=501)
+    assert retained_role(previous, confirmed, unread) == confirmed

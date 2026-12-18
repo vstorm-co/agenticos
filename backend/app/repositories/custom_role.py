@@ -33,13 +33,17 @@ class RoleUsage(NamedTuple):
         )
 
 
-async def get(db: AsyncSession, role_id: UUID, *, organization_id: UUID) -> CustomRole | None:
+async def get(
+    db: AsyncSession, role_id: UUID, *, organization_id: UUID, for_update: bool = False
+) -> CustomRole | None:
     """One of the organization's custom roles; another organization's is not found."""
-    return await db.scalar(
-        select(CustomRole).where(
-            CustomRole.id == role_id, CustomRole.organization_id == organization_id
-        )
+    query = select(CustomRole).where(
+        CustomRole.id == role_id, CustomRole.organization_id == organization_id
     )
+    if for_update:
+        # Membership lookups can already have populated the session's identity map.
+        query = query.with_for_update().execution_options(populate_existing=True)
+    return await db.scalar(query)
 
 
 async def get_by_name(db: AsyncSession, name: str, *, organization_id: UUID) -> CustomRole | None:

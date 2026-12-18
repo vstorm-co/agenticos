@@ -43,6 +43,7 @@ export interface RoleDefinition {
   description?: string | null;
   /** How many members hold a custom role; null for a built-in one. */
   holder_count?: number | null;
+  version?: string | null;
 }
 
 export interface RoleCatalog {
@@ -57,6 +58,7 @@ export interface RoleCatalog {
 
 /** A custom role as `/roles/custom` returns it. */
 export interface CustomRole {
+  version: string;
   id: string;
   organization_id: string;
   name: string;
@@ -69,6 +71,7 @@ export interface CustomRole {
 
 /** What a custom role is saved as: `{permission: scope}`. */
 export interface CustomRoleWrite {
+  expected_version?: string;
   name?: string;
   description?: string | null;
   permissions?: Record<string, Exclude<PermissionScope, "none">>;

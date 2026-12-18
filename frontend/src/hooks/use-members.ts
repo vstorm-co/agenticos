@@ -89,12 +89,13 @@ export function useMembers(orgId: string) {
               : m,
           ),
         }));
+        await queryClient.invalidateQueries({ queryKey: qk.organizations.roleCatalog(orgId) });
         toast.success(t("roleUpdated"));
       } catch {
         toast.error(t("failedRole"));
       }
     },
-    [orgId, writeCache, t],
+    [orgId, queryClient, writeCache, t],
   );
 
   const removeMember = useCallback(
@@ -105,6 +106,7 @@ export function useMembers(orgId: string) {
           items: prev.items.filter((m) => m.user_id !== userId),
           total: prev.total - 1,
         }));
+        await queryClient.invalidateQueries({ queryKey: qk.organizations.roleCatalog(orgId) });
         toast.success(t("memberRemoved"));
         return true;
       } catch {
@@ -112,7 +114,7 @@ export function useMembers(orgId: string) {
         return false;
       }
     },
-    [orgId, writeCache, t],
+    [orgId, queryClient, writeCache, t],
   );
 
   return { members, total, isLoading, error, refetch, fetchMembers, changeRole, removeMember };

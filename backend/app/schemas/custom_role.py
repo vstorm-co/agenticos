@@ -25,12 +25,17 @@ class CustomRoleCreate(BaseSchema):
 class CustomRoleUpdate(BaseSchema):
     """A change to a custom role. Everyone holding it is affected from their next request."""
 
+    expected_version: str | None = Field(
+        default=None,
+        description="Version from the role catalog. A stale version returns 409 without applying changes.",
+    )
     name: RoleName | None = None
     description: str | None = Field(default=None, max_length=500)
     permissions: dict[str, GrantedScope] | None = None
 
 
 class CustomRoleRead(BaseSchema):
+    version: str
     id: UUID
     organization_id: UUID
     name: str

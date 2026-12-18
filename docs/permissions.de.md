@@ -1,5 +1,5 @@
 ---
-source_sha: "f1cea5f08c50"
+source_sha: "9fa6bfb27282"
 ---
 
 # Berechtigungen { #permissions }
@@ -359,6 +359,8 @@ Namen, eine Beschreibung und beliebige der obigen Berechtigungen in beliebigem
 Umfang. Eine Mitgliedschaft mit einer solchen Rolle trägt die Rolle `custom` und
 die ID der Rolle, und was die Rolle bedeutet, wird bei jeder Anfrage mit der
 Mitgliedschaft gelesen.
+
+Der Editor sendet nur geänderte Felder und die beim Öffnen gelesene Version. Hat ein anderer Administrator die Rolle geändert, antwortet der Server mit HTTP 409 und der Entwurf bleibt geöffnet. Prüfen Sie die aktuelle Rolle, bevor Sie die Änderungen erneut anwenden. API-Clients können `version` aus dem Katalog im Feld `expected_version` der PATCH-Anfrage senden. Geöffnete Konsolen aktualisieren die Berechtigungen und die Anzahl der Personen nach Änderungen an Rollen oder Mitgliedschaften.
 
 In der Matrix und im Editor kannst du nach Namen oder Berechtigungs-ID suchen.
 Wähle im Editor **Nur erteilte**, um die Berechtigungen der Rolle und ihren

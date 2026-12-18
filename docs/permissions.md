@@ -325,6 +325,8 @@ description, and any of the permissions above at any scope. A membership holding
 one carries the role `custom` and the role's id, and what the role means is read
 with the membership on every request.
 
+The editor sends only changed fields and the version you opened. If another administrator has changed the role, saving returns HTTP 409 and keeps your draft open. Review the current role before applying your changes again. API clients can send the catalog’s `version` as `expected_version` on PATCH. Open consoles refresh permissions and holder counts after role and membership changes.
+
 Search the matrix and editor by name or permission ID. Select **Granted only**
 in the editor to see which permissions the role grants and at what scope.
 

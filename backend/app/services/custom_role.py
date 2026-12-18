@@ -16,14 +16,24 @@ built-in role is: an application administrator's deployment-wide bypass does not
 reach role management in an organization where their own role does not.
 """
 
-from collections.abc import Mapping
+import hashlib
+import json
+from collections.abc import AsyncGenerator, Mapping
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from uuid import UUID
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import current_impersonator, record_audit
-from app.core.exceptions import AlreadyExistsError, AuthorizationError, InUseError, NotFoundError
+from app.core.exceptions import (
+    AlreadyExistsError,
+    AuthorizationError,
+    ConflictError,
+    InUseError,
+    NotFoundError,
+)
 from app.core.field_errors import refused_field
 from app.core.permissions import (
     CUSTOM_ROLE,
@@ -43,6 +53,12 @@ from app.db.models.organization import OrganizationMember
 from app.repositories import custom_role_repo, member_repo
 from app.schemas.custom_role import CustomRoleCreate, CustomRoleRead, CustomRoleUpdate
 from app.schemas.permissions import PermissionEntry
+
+
+def _version(role: CustomRole) -> str:
+    """Identify the editable fields, independent of JSONB order and holder counts."""
+    fields = json.dumps([role.name, role.description, role.permissions], sort_keys=True)
+    return hashlib.sha256(fields.encode()).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -178,6 +194,7 @@ class CustomRoleService:
 
     async def _read(self, role: CustomRole, holders: int) -> CustomRoleRead:
         return CustomRoleRead(
+            version=_version(role),
             id=role.id,
             organization_id=role.organization_id,
             name=role.name,
@@ -215,7 +232,9 @@ class CustomRoleService:
         ]
 
     async def _get(self, ctx: AuthContext, role_id: UUID) -> CustomRole:
-        role = await custom_role_repo.get(self.db, role_id, organization_id=ctx.organization_id)
+        role = await custom_role_repo.get(
+            self.db, role_id, organization_id=ctx.organization_id, for_update=True
+        )
         if role is None:
             raise NotFoundError(message="Role not found", details={"role_id": role_id})
         return role
@@ -256,19 +275,36 @@ class CustomRoleService:
                 message="A role with this name already exists", details={"name": name}
             )
 
+    @asynccontextmanager
+    async def _claim_name(self, name: str) -> AsyncGenerator[None]:
+        """A simultaneous writer can take the name after the friendly preflight."""
+        try:
+            async with self.db.begin_nested():
+                yield
+        except IntegrityError as exc:
+            constraint = getattr(exc.orig, "constraint_name", None) or getattr(
+                getattr(exc.orig, "__cause__", None), "constraint_name", None
+            )
+            if constraint != "uq_custom_role_org_name":
+                raise
+            raise AlreadyExistsError(
+                message="A role with this name already exists", details={"name": name}
+            ) from exc
+
     async def create(self, ctx: AuthContext, data: CustomRoleCreate) -> CustomRoleRead:
         held = await self._manager(ctx)
         perms = self._definition(held, data.permissions)
         await self._name_free(ctx, data.name, excluding=None)
         stored = {perm.value: scope.value for perm, scope in perms.items()}
-        role = await custom_role_repo.create(
-            self.db,
-            organization_id=ctx.organization_id,
-            name=data.name,
-            description=data.description,
-            permissions=stored,
-            created_by_user_id=ctx.user_id,
-        )
+        async with self._claim_name(data.name):
+            role = await custom_role_repo.create(
+                self.db,
+                organization_id=ctx.organization_id,
+                name=data.name,
+                description=data.description,
+                permissions=stored,
+                created_by_user_id=ctx.user_id,
+            )
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,
@@ -289,6 +325,11 @@ class CustomRoleService:
         role = await self._get(ctx, role_id)
         before = dict(role.permissions)
         _require_below(held, parse_role_perms(before))
+        if data.expected_version is not None and data.expected_version != _version(role):
+            raise ConflictError(
+                message="This role changed while you were editing it. Reopen it to review the latest permissions.",
+                details={"role_id": str(role.id)},
+            )
         changes = data.model_fields_set
         name = data.name if "name" in changes and data.name is not None else role.name
         if name != role.name:
@@ -300,9 +341,10 @@ class CustomRoleService:
         )
         after = {perm.value: scope.value for perm, scope in perms.items()}
         description = data.description if "description" in changes else role.description
-        updated = await custom_role_repo.update(
-            self.db, role, name=name, description=description, permissions=after
-        )
+        async with self._claim_name(name):
+            updated = await custom_role_repo.update(
+                self.db, role, name=name, description=description, permissions=after
+            )
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,

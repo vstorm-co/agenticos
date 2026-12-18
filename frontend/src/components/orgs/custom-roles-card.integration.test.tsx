@@ -8,6 +8,7 @@ import { CustomRolesCard } from "./custom-roles-card";
 import { roleChanges } from "./custom-role-editor";
 import { apiClient } from "@/lib/api-client";
 import { toast } from "sonner";
+import { qk } from "@/lib/query-keys";
 import type { MyPermissions, RoleCatalog } from "@/types/permissions";
 
 vi.mock("@/lib/api-client", async () => {
@@ -28,6 +29,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const AUDITOR = {
   name: "Auditor",
   custom_role_id: "r-1",
+  version: "original",
   description: "Reads everything",
   holder_count: 3,
   permissions: [{ permission: "agents:view" as const, scope: "shared" as const }],
@@ -82,7 +84,10 @@ function mount({
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  render(<CustomRolesCard catalog={data} currentRoleId={currentRoleId} />, { wrapper });
+  const view = render(<CustomRolesCard catalog={data} currentRoleId={currentRoleId} />, {
+    wrapper,
+  });
+  return { ...view, client };
 }
 
 describe("the organization's custom roles", () => {
@@ -187,8 +192,7 @@ describe("the organization's custom roles", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Save role" }));
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenCalledWith("/roles/custom/r-1", {
-        name: "Auditor",
-        description: "Reads everything",
+        expected_version: "original",
         permissions: { "agents:view": "shared", "audit:read": "all" },
       }),
     );
@@ -207,8 +211,7 @@ describe("the organization's custom roles", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Save role" }));
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenCalledWith("/roles/custom/r-1", {
-        name: "Auditor",
-        description: "Reads everything",
+        expected_version: "original",
         permissions: {},
       }),
     );
@@ -239,6 +242,46 @@ describe("the organization's custom roles", () => {
     await userEvent.click(dialog.getByRole("button", { name: "Save role" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(dialog.getByLabelText("Name")).toHaveValue("Auditor team");
+  });
+
+  it("preserves the original version and the description draft while live holder counts change", async () => {
+    vi.mocked(apiClient.patch).mockRejectedValue(new Error("Role changed"));
+    const snapshot = (count: number, version: string) => ({
+      ...catalog(true),
+      roles: [{ ...AUDITOR, holder_count: count, version }],
+    });
+    const { rerender } = mount({ data: snapshot(0, "original") });
+    await userEvent.click(screen.getByRole("button", { name: "Edit Auditor" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.type(dialog.getByLabelText("Description"), " now");
+    const scope = dialog.getByLabelText("Scope for agents:view");
+    await userEvent.click(scope);
+    await userEvent.click(screen.getByRole("option", { name: "Not allowed" }));
+    for (const count of [0, 1, 0]) {
+      rerender(<CustomRolesCard catalog={snapshot(count, "newer")} />);
+      expect(dialog.getByRole("status")).toHaveTextContent(count ? /1 person/ : /Nobody/);
+    }
+    await userEvent.click(scope);
+    await userEvent.click(screen.getByRole("option", { name: "Shared" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Save role" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(apiClient.patch).toHaveBeenCalledWith("/roles/custom/r-1", {
+      description: "Reads everything now",
+      expected_version: "original",
+    });
+    expect(dialog.getByLabelText("Description")).toHaveValue("Reads everything now");
+  });
+
+  it("invalidates cached Discord mappings when a custom role is renamed", async () => {
+    vi.mocked(apiClient.patch).mockResolvedValue({});
+    const { client } = mount();
+    const key = qk.channelBots.discordRoleMappings("bot");
+    client.setQueryData(key, [{ custom_role_name: "Auditor" }]);
+    await userEvent.click(screen.getByRole("button", { name: "Edit Auditor" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.type(dialog.getByLabelText("Name"), " team");
+    await userEvent.click(dialog.getByRole("button", { name: "Save role" }));
+    await waitFor(() => expect(client.getQueryState(key)?.isInvalidated).toBe(true));
   });
 
   it("deletes a role after asking", async () => {

@@ -99,7 +99,11 @@ export function CustomRoleEditor({
     if (!before || !after) return name;
     return name + " (" + t("scope." + before) + " → " + t("scope." + after) + ")";
   };
-  const holders = role?.holder_count ?? 0;
+  // Keep the original definition and version together as the catalog refreshes.
+  const holders = role?.custom_role_id
+    ? (catalog.roles.find((entry) => entry.custom_role_id === role.custom_role_id)?.holder_count ??
+      0)
+    : 0;
   const pending = create.isPending || update.isPending;
 
   const choose = (permission: string, scope: PermissionScope) =>
@@ -118,9 +122,24 @@ export function CustomRoleEditor({
       description: description.trim() || null,
       permissions: draft,
     };
-    if (role?.custom_role_id)
-      update.mutate({ roleId: role.custom_role_id, input }, { onSuccess: onClose });
-    else create.mutate(input, { onSuccess: onClose });
+    if (role?.custom_role_id) {
+      update.mutate(
+        {
+          roleId: role.custom_role_id,
+          input: {
+            expected_version: role.version ?? undefined,
+            ...(input.name !== role.name && { name: input.name }),
+            ...(input.description !== (role.description ?? null) && {
+              description: input.description,
+            }),
+            ...((gains.length || losses.length) && { permissions: draft }),
+          },
+        },
+        { onSuccess: onClose },
+      );
+    } else {
+      create.mutate(input, { onSuccess: onClose });
+    }
   };
 
   return (

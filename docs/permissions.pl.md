@@ -1,5 +1,5 @@
 ---
-source_sha: "f1cea5f08c50"
+source_sha: "9fa6bfb27282"
 ---
 
 # Uprawnienia { #permissions }
@@ -338,6 +338,8 @@ Organizacja może zdefiniować własne role na stronie **Role**: nazwę, opis i
 dowolne z powyższych uprawnień w dowolnym zakresie. Członkostwo z taką rolą niesie
 rolę `custom` i identyfikator roli, a to, co rola znaczy, jest czytane razem z
 członkostwem przy każdym żądaniu.
+
+Edytor wysyła tylko zmienione pola i wersję otwartą do edycji. Jeśli w międzyczasie inny administrator zmienił rolę, serwer zwraca HTTP 409 i formularz zachowuje szkic. Przed ponowną edycją sprawdź bieżące uprawnienia roli. Klient API może przekazać `version` z katalogu w polu `expected_version` żądania PATCH. Otwarte konsole odświeżają uprawnienia i liczbę osób po zmianie roli lub członkostwa.
 
 W tabeli i edytorze możesz szukać po nazwie lub identyfikatorze uprawnienia.
 W edytorze zaznacz **Tylko nadane**, żeby sprawdzić, jakie uprawnienia ma rola

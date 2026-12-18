@@ -1,5 +1,5 @@
 ---
-source_sha: "f1cea5f08c50"
+source_sha: "9fa6bfb27282"
 ---
 
 # Permisos { #permissions }
@@ -353,6 +353,8 @@ Una organización puede definir sus propios roles en la página **Roles**: un
 nombre, una descripción y cualquiera de los permisos de arriba con cualquier
 alcance. Una membresía con uno de ellos lleva el rol `custom` y el id del rol, y lo
 que el rol significa se lee junto con la membresía en cada petición.
+
+El editor envía solo los campos modificados y la versión que abriste. Si otro administrador ha cambiado el rol, el servidor devuelve HTTP 409 y el borrador sigue abierto. Revisa el rol actual antes de volver a aplicar los cambios. Los clientes de la API pueden enviar `version` del catálogo en el campo `expected_version` de la solicitud PATCH. Las consolas abiertas actualizan los permisos y el número de personas cuando cambian los roles o los miembros.
 
 En la matriz y en el editor puedes buscar por nombre o por ID de permiso.
 Selecciona **Granted only** en el editor para ver los permisos que concede el

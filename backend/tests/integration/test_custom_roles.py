@@ -7,6 +7,7 @@ context, and that "who holds this permission" finds a custom role by what it
 holds rather than by its name.
 """
 
+import asyncio
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -15,17 +16,20 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.audit import set_impersonator
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
     BadRequestError,
+    ConflictError,
     InUseError,
     NotFoundError,
 )
 from app.core.permissions import CUSTOM_ROLE, ROLE_PERMS, AuthContext, Perm, Scope
 from app.db.models.audit_log import AppAdminAuditLog
+from app.db.models.custom_role import CustomRole
 from app.db.models.directory_mapping import DirectoryGroupMapping
 from app.db.models.organization import Invitation, Organization, OrganizationMember
 from app.db.models.user import User
@@ -542,3 +546,140 @@ class TestNamingAndFindingRoles:
         await db.flush()
         await CustomRoleService(db).delete(_ctx(org, owner, "owner"), role.id)
         assert await db.scalar(select(Invitation).where(Invitation.id == invite.id)) is None
+
+
+async def test_two_editors_cannot_restore_an_old_definition_or_misreport_the_audit(
+    db: AsyncSession, engine: AsyncEngine
+) -> None:
+    org, owner = await _org(db)
+    admin = await _member(db, org, "admin")
+    role = await _auditor(db, org, owner)
+    await db.commit()
+    ctx = _ctx(org, admin, "admin")
+    async with async_sessionmaker(engine, expire_on_commit=False)() as other:
+        stale = await custom_role_repo.get(other, role.id, organization_id=org.id)
+        assert stale is not None
+        first = await CustomRoleService(db).update(
+            _ctx(org, owner, "owner"),
+            role.id,
+            CustomRoleUpdate(expected_version=role.version, permissions={"agents:view": "own"}),
+        )
+        await db.commit()
+        assert first.version != role.version
+        service = CustomRoleService(other)
+        with pytest.raises(ConflictError) as conflict:
+            await service.update(
+                ctx, role.id, CustomRoleUpdate(expected_version=role.version, description="Stale")
+            )
+        assert conflict.value.status_code == 409
+        assert stale.permissions == {"agents:view": "own"}
+        assert stale.description is None
+        second = await service.update(ctx, role.id, CustomRoleUpdate(description="Current"))
+        assert second.permissions == first.permissions
+        assert second.description == "Current"
+        await other.commit()
+    entries = (
+        await db.scalars(
+            select(AppAdminAuditLog).where(AppAdminAuditLog.action == "custom_role.updated")
+        )
+    ).all()
+    assert len(entries) == 2
+    assert all(e.details["permissions_after"] == {"agents:view": "own"} for e in entries)
+    assert sum(e.details["permissions_before"] == AUDITOR for e in entries) == 1
+    assert sum(e.details["permissions_before"] == {"agents:view": "own"} for e in entries) == 1
+
+
+@pytest.mark.parametrize("renaming", [False, True])
+async def test_competing_role_names_return_one_conflict(
+    db: AsyncSession, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch, renaming: bool
+) -> None:
+    org, owner = await _org(db)
+    ctx = _ctx(org, owner, "owner")
+    roles = [
+        await CustomRoleService(db).create(ctx, CustomRoleCreate(name=name))
+        for name in ("First", "Second")
+    ]
+    await db.commit()
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    checked = asyncio.Barrier(2)
+    original = CustomRoleService._name_free
+
+    async def preflight(
+        service: CustomRoleService, ctx: AuthContext, name: str, *, excluding: uuid.UUID | None
+    ) -> None:
+        await original(service, ctx, name, excluding=excluding)
+        await checked.wait()
+
+    monkeypatch.setattr(CustomRoleService, "_name_free", preflight)
+
+    async def claim(index: int, name: str) -> int:
+        async with sessions.begin() as session:
+            service = CustomRoleService(session)
+            try:
+                if renaming:
+                    await service.update(ctx, roles[index].id, CustomRoleUpdate(name=name))
+                else:
+                    await service.create(ctx, CustomRoleCreate(name=name))
+            except AlreadyExistsError as exc:
+                assert await custom_role_repo.get_by_name(session, name, organization_id=org.id)
+                return exc.status_code
+            return 200
+
+    async with asyncio.timeout(15):
+        assert sorted(await asyncio.gather(claim(0, "Auditor"), claim(1, "auditor"))) == [200, 409]
+
+
+async def test_other_integrity_errors_are_not_reported_as_name_conflicts(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    org, owner = await _org(db)
+
+    async def unrelated(*args: object, **kwargs: object) -> None:
+        raise IntegrityError("insert", {}, ValueError("unrelated"))
+
+    monkeypatch.setattr(custom_role_repo, "create", unrelated)
+    with pytest.raises(IntegrityError, match="unrelated"):
+        await _auditor(db, org, owner)
+
+
+async def test_deletion_waits_for_an_inflight_assignment_and_reports_the_holder(
+    db: AsyncSession, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    org, owner = await _org(db)
+    role = await _auditor(db, org, owner)
+    person = await _member(db, org)
+    ctx = _ctx(org, owner, "owner")
+    await db.commit()
+    await MemberService(db).change_role(org.id, person.id, CUSTOM_ROLE, ctx, custom_role_id=role.id)
+    locking = asyncio.Event()
+    original = custom_role_repo.get
+
+    async def load(
+        session: AsyncSession,
+        role_id: uuid.UUID,
+        *,
+        organization_id: uuid.UUID,
+        for_update: bool = False,
+    ) -> CustomRole | None:
+        assert for_update
+        locking.set()
+        return await original(
+            session, role_id, organization_id=organization_id, for_update=for_update
+        )
+
+    monkeypatch.setattr(custom_role_repo, "get", load)
+
+    async def assign() -> None:
+        await locking.wait()
+        await db.commit()
+
+    async with (
+        asyncio.timeout(15),
+        async_sessionmaker(engine)() as other,
+        asyncio.TaskGroup() as tasks,
+    ):
+        tasks.create_task(assign())
+        with pytest.raises(InUseError) as conflict:
+            await CustomRoleService(other).delete(ctx, role.id)
+        assert conflict.value.status_code == 409
+        assert conflict.value.details["members"] == 1

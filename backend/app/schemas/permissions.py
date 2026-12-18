@@ -53,6 +53,7 @@ class RoleDefinition(BaseSchema):
     custom_role_id: UUID | None = None
     """Set for a custom role, whose `name` is the organization's label for it."""
     description: str | None = None
+    version: str | None = None
     holder_count: int | None = None
     """How many members hold a custom role; null for a built-in one."""
 

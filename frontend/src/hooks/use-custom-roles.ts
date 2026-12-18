@@ -38,10 +38,16 @@ export function useCustomRoleMutations() {
     mutationFn: ({ roleId, input }: { roleId: string; input: CustomRoleWrite }) =>
       updateCustomRole(roleId, input),
     onSuccess: async () => {
-      await refresh();
+      await Promise.all([
+        refresh(),
+        queryClient.invalidateQueries({ queryKey: qk.channelBots.discordRoleMappings() }),
+      ]);
       toast.success(t("customRoleSaved"));
     },
-    onError: failed,
+    onError: (failure) => {
+      failed(failure);
+      void refresh();
+    },
   });
   const remove = useMutation({
     mutationFn: (roleId: string) => deleteCustomRole(roleId),
