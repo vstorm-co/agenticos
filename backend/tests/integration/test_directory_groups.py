@@ -457,7 +457,9 @@ class TestGroupService:
             )
 
         renamed, count = await service.update(
-            org.id, ops.id, owner.id, GroupUpdate(description="Runs things")
+            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+            ops.id,
+            GroupUpdate(description="Runs things"),
         )
         assert (renamed.name, renamed.description, count) == ("Ops", "Runs things", 0)
 

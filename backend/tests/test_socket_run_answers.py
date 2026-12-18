@@ -101,7 +101,11 @@ def _continuation(session: AgentSession, run: SimpleNamespace) -> Iterator[Simpl
     with (
         patch("app.services.agent_session.get_db_context", db),
         patch("app.services.agent_session.AgentRunnerService", return_value=runner),
-        patch("app.services.agent_session.member_repo.get", membership),
+        patch(
+            "app.services.authz.principals.user_repo.get_by_id",
+            new=AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+        ),
+        patch("app.services.authz.principals.member_repo.get_active", membership),
         patch("app.services.agent_session.ConversationService", return_value=conversation),
         # Protocol ordering uses the default policy; disclosure has its own DB tests.
         patch(

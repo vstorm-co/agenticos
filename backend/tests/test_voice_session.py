@@ -179,8 +179,8 @@ _DECIDER_CTX = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner
 
 def _caller():
     return VoiceCaller(
-        ctx=AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
-        user_id=uuid4(),
+        ctx=AuthContext(user_id=_MEMBER_CTX.user_id, organization_id=uuid4(), role="owner"),
+        user_id=_MEMBER_CTX.user_id,
         user_name="Ann",
         surface="web",
         anonymous=False,
@@ -413,7 +413,9 @@ def _allowed_world(monkeypatch, broken: str | None):
         config={"kind": "page", "voice_conversation": True},
         owner_user_id=uuid4(),
     )
-    auth = AsyncMock(return_value=SimpleNamespace(is_app_admin=False))
+    auth = AsyncMock(
+        return_value=SimpleNamespace(id=_MEMBER_CTX.user_id, is_active=True, is_app_admin=False)
+    )
     access = AsyncMock(return_value=broken != "grant")
     if broken == "token":
         auth.side_effect = AuthenticationError(message="Session revoked")
@@ -489,7 +491,11 @@ async def test_a_telephone_caller_s_flag_is_read_off_the_account_at_each_heartbe
     from app.services.voice.session import still_allowed
 
     _allowed_world(monkeypatch, None)
-    account = AsyncMock(return_value=SimpleNamespace(is_app_admin=still_admin))
+    account = AsyncMock(
+        return_value=SimpleNamespace(
+            id=_MEMBER_CTX.user_id, is_active=True, is_app_admin=still_admin
+        )
+    )
     monkeypatch.setattr(f"{_M}.user_repo.get_by_id", account)
     caller = _caller()
     caller = replace(caller, auth_token=None, ctx=replace(caller.ctx, is_app_admin=True))

@@ -309,9 +309,7 @@ async def _(w: World) -> Outcome:
 
 @case("M-PLT-006")
 async def _(w: World) -> Outcome:
-    return await outcome(
-        lambda: w.call("P-BUILDER", "GET", _CUSTOM_LISTING), refused_by="Choose a vault key"
-    )
+    return await outcome(lambda: w.call("P-BUILDER", "GET", _CUSTOM_LISTING))
 
 
 @case("M-PLT-007")

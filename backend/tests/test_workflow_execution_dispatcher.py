@@ -546,7 +546,8 @@ class TestPrincipalContext:
     async def test_an_app_admin_who_is_a_member_runs_with_member_role_only(self, lookups):
         lookups["user"].return_value = _principal(is_app_admin=True)
         auth = await _REAL_PRINCIPAL_CONTEXT(object(), _run())
-        assert (auth.role, auth.is_app_admin) == ("member", False)
+        assert (auth.role, auth.is_app_admin) == ("member", True)
+        assert not PrincipalService.app_admin_bypass_for(auth)
 
     async def test_an_app_admin_removed_from_the_organization_is_refused(self, lookups):
         """A request by the same person would be refused the organization, so

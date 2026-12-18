@@ -616,6 +616,7 @@ async def test_project_csv_to_table_over_mcp_keeps_bodies_out_of_tool_results(
         Perm.PROJECTS_VIEW,
         Perm.PROJECTS_USE,
         Perm.PROJECTS_EDIT,
+        Perm.PROJECTS_CREATE,
         Perm.TABLES_CREATE,
         Perm.TABLES_VIEW,
         Perm.TABLES_EDIT,

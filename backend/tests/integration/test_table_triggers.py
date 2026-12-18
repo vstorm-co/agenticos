@@ -1312,7 +1312,7 @@ class TestChangesAndDeletions:
 
 
 @pytest.mark.security
-async def test_table_trigger_rechecks_current_app_admin_authority(world):
+async def test_table_trigger_never_uses_deployment_admin_bypass(world):
     workflow = await world.workflow()
     async with world.factory() as db:
         user = await db.get(User, world.owner.id)
@@ -1338,8 +1338,7 @@ async def test_table_trigger_rechecks_current_app_admin_authority(world):
         )
         assert table is not None
         consumer = TableTriggerConsumer(db)
-        allowed = await consumer._fire_context(trigger, table)
-        assert allowed is not None and allowed[0].is_app_admin
+        assert await consumer._fire_context(trigger, table) is None
         user = await db.get(User, world.owner.id)
         assert user is not None
         user.is_app_admin = False

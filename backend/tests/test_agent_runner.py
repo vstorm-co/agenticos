@@ -5431,6 +5431,10 @@ class TestResume:
                 "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=SimpleNamespace(role="member", role_perms=None)),
             ),
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                new=AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+            ),
             patch.object(service.workspaces, "open", new=AsyncMock(return_value=opened_workspace)),
             patch.object(service.workspaces, "close", new=AsyncMock(return_value=None)),
             patch(
@@ -5533,7 +5537,7 @@ class TestResume:
             side_effect=lambda ctx, _agent: configures and ctx.user_id == run.user_id
         )
         owner = AsyncMock(
-            side_effect=lambda _db, *, organization_id, user_id: (
+            side_effect=lambda *, organization_id, user_id: (
                 None
                 if owner_left
                 else AuthContext(user_id=user_id, organization_id=organization_id, role="member")

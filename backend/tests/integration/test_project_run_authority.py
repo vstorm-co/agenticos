@@ -32,7 +32,7 @@ async def test_a_key_without_the_deployment_admin_scope_stays_without_the_flag(
     w = authz_world
     created = await ApiKeyService(w.db).create(
         await w.setup_ctx("P-APP-ADMIN-MEMBER"),
-        ApiKeyCreate(name="projects", scopes=[Perm.PROJECTS_USE]),
+        ApiKeyCreate(name="projects", scopes=[Perm.PROJECTS_VIEW]),
     )
     keyed = await ApiKeyService(w.db).context_for_key(created.id, organization_id=w.org_a.id)
     assert not keyed.is_app_admin

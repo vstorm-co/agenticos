@@ -14,6 +14,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
+from app.core.permissions import AuthContext
 from app.repositories import (
     authoring_repo,
     conversation_repo,
@@ -654,7 +655,7 @@ class TestTrainingFeedback:
 @pytest.mark.security
 class TestImprovementEvidenceRefusals:
     async def test_reading_a_sessions_evidence_without_runs_view_is_refused(self, mock_db_session):
-        ctx = SimpleNamespace(organization_id=uuid.uuid4(), has=lambda _perm: False)
+        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="viewer")
 
         with pytest.raises(AuthorizationError, match="runs:view"):
             await EvidenceService(mock_db_session).for_improvement(ctx, uuid.uuid4())
@@ -664,7 +665,7 @@ class TestImprovementEvidenceRefusals:
     ):
         lookup = AsyncMock(return_value=None)
         monkeypatch.setattr(improvement_repo, "get_run", lookup)
-        ctx = SimpleNamespace(organization_id=uuid.uuid4(), has=lambda _perm: True)
+        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
 
         with pytest.raises(NotFoundError, match="Improvement session not found"):
             await EvidenceService(mock_db_session).for_improvement(ctx, uuid.uuid4())
@@ -692,7 +693,7 @@ class TestASessionsEvidenceAsAnalyzed:
         monkeypatch.setattr(DatasetService, "get", AsyncMock())
         read = AsyncMock(return_value=EvidencePack(runs=[]))
         monkeypatch.setattr(EvidenceService, "for_agent", read)
-        ctx = SimpleNamespace(organization_id=uuid.uuid4(), has=lambda _perm: True)
+        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
         service = EvidenceService(mock_db_session)
 
         await service.for_improvement(ctx, uuid.uuid4(), as_analyzed=True)

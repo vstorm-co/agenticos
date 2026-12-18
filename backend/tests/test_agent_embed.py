@@ -129,6 +129,10 @@ def _turns(answer: str = "hi", history: list[MagicMock] | None = None):
             ),
         ),
         patch(
+            "app.services.authz.principals.user_repo.get_by_id",
+            new=AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+        ),
+        patch(
             "app.repositories.member.get_active",
             new=AsyncMock(return_value=MagicMock(role="builder")),
         ),

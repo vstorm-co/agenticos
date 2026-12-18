@@ -55,6 +55,10 @@ def live_source(monkeypatch):
         "app.services.agent_trigger.AgentTriggerService.release_polled_connection", AsyncMock()
     )
     monkeypatch.setattr(member_repo, "get_active", AsyncMock(return_value=MagicMock(role="owner")))
+    monkeypatch.setattr(
+        "app.services.authz.principals.user_repo.get_by_id",
+        AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+    )
 
 
 @pytest.fixture

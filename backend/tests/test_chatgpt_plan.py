@@ -607,6 +607,10 @@ async def test_shared_profiles_cannot_lend_the_official_owners_grant_to_another_
     row = MagicMock(id=uuid4(), owner_user_id=ctx.user_id, authorization_generation=uuid4())
     monkeypatch.setattr(plan.organization_secret_repo, "get", AsyncMock(return_value=row))
     monkeypatch.setattr(
+        "app.services.authz.principals.user_repo.get_by_id",
+        AsyncMock(return_value=MagicMock(is_app_admin=False)),
+    )
+    monkeypatch.setattr(
         plan.member_repo, "get_active", AsyncMock(return_value=MagicMock(role="owner"))
     )
     monkeypatch.setattr(plan, "resolve_access", AsyncMock(return_value=True))

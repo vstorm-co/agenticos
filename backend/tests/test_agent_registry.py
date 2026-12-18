@@ -537,6 +537,9 @@ class TestList:
     def _no_published_starters(self):
         """The listing reads each version's starters; these tests are about the rest."""
         with (
+            patch(
+                f"{REGISTRY_PATH}.organization_assistant_repo.get", new=AsyncMock(return_value=None)
+            ),
             patch(f"{REGISTRY_PATH}.agent_repo.published_starters", new=AsyncMock(return_value={})),
             patch(
                 f"{REGISTRY_PATH}.agent_repo.published_hidden_starters",

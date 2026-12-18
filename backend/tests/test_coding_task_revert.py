@@ -425,9 +425,13 @@ def facade(monkeypatch: pytest.MonkeyPatch, stored: CodingTaskChange) -> SimpleN
     )
     admission = AsyncMock()
     monkeypatch.setattr(service_module, "admit", admission)
+    ctx = AuthContext(
+        user_id=uuid4(), organization_id=stored.organization_id, role="viewer", execution="job"
+    )
+    monkeypatch.setattr(PrincipalService, "for_job", AsyncMock(return_value=ctx))
     return SimpleNamespace(
         service=CodingTaskChangeService(MagicMock()),
-        ctx=AuthContext(user_id=uuid4(), organization_id=stored.organization_id, role="viewer"),
+        ctx=AuthContext(user_id=ctx.user_id, organization_id=ctx.organization_id, role=ctx.role),
         conversations=conversations,
         repository=repository,
         enqueue=enqueue,

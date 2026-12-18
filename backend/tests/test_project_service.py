@@ -953,12 +953,9 @@ async def test_project_sandbox_selection_refuses_inactive_unavailable_and_unauth
             )
         with pytest.raises(BadRequestError):
             await service.create(_ctx(), ProjectCreate(name="Build", backend="service"))
-        with (
-            patch.object(module.AuthContext, "has", return_value=False),
-            pytest.raises(AuthorizationError),
-        ):
+        with pytest.raises(AuthorizationError):
             await service.create(
-                _ctx(),
+                _ctx(OrgRoleName.VIEWER),
                 ProjectCreate(name="Build", backend="service", sandbox_connection_id=host.id),
             )
 

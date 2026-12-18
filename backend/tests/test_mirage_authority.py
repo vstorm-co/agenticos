@@ -53,7 +53,7 @@ async def test_personal_account_keeps_the_issuing_tenant_and_current_client(monk
         if changed == "rotation"
         else SOURCE_GENERATION
     )
-    monkeypatch.setattr(PrincipalService, "for_continuation", member)
+    monkeypatch.setattr(PrincipalService, "for_deferred_member", member)
     monkeypatch.setattr(organization_secret_repo, "authorization_generation", generation)
     result = await McpConnectionService(AsyncMock()).account_grant(
         account, organization_id=uuid4() if changed == "tenant" else SOURCE_ORG

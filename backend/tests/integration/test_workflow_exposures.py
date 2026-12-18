@@ -3822,7 +3822,7 @@ class TestOutlook:
 
 
 @pytest.mark.security
-async def test_background_exposure_rechecks_current_app_admin_authority(db, tenant):
+async def test_background_exposure_never_uses_deployment_admin_bypass(db, tenant):
     owner, org, workflow = tenant
     owner.is_app_admin = True
     member = (
@@ -3838,11 +3838,13 @@ async def test_background_exposure_rechecks_current_app_admin_authority(db, tena
     exposure = await db.get(WorkflowExposure, exposure_id)
     assert exposure is not None
     service = WorkflowExposureService(db)
-    allowed = await service._fire_context(exposure)
-    assert allowed is not None and allowed[0].is_app_admin
+    assert await service._fire_context(exposure) is None
     owner.is_app_admin = False
     await db.flush()
     assert await service._fire_context(exposure) is None
+    member.role = "owner"
+    await db.flush()
+    assert await service._fire_context(exposure) is not None
 
 
 async def _workflow_key(db: AsyncSession, owner: User, org: Organization) -> AuthContext:
