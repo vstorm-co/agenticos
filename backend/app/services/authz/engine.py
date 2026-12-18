@@ -16,6 +16,7 @@ from app.db.models.skill import Skill
 from app.services.access import (
     AGENT,
     ARTIFACT,
+    COLLECTION,
     CONTEXT,
     DATASET,
     EVENT_SOURCE,
@@ -280,16 +281,16 @@ def _authorize_member_invite(principal: Principal, target: MembershipTarget) -> 
 def _authorize_api_key_issue(principal: Principal, target: ApiKeyIssuanceTarget) -> Decision:
     if target.organization_id != principal.organization_id:
         return Decision(Reason.NOT_ADMITTED)
-    if principal.active_member_role is None:
-        return Decision(Reason.NO_ACTIVE_MEMBER)
     # Same gate as route `require(api_keys:create)`: role, app-admin bypass, and
-    # key-scope ceiling (`_holds`). Catalog and create both need this.
+    # key-scope ceiling (`_holds`). Catalog and empty create both need this.
     if not _holds(principal, Perm.API_KEYS_CREATE):
         return Decision(Reason.MISSING_PERMISSION)
     # Catalog (empty scopes): admission only. Grantable listing stays role-only (F-901).
     if not target.requested_scopes:
         return Decision(Reason.ALLOWED)
     # Create: role grantable scopes ∩ key ceiling — never app-admin bypass (F-901).
+    if principal.active_member_role is None:
+        return Decision(Reason.NO_ACTIVE_MEMBER)
     if not may_issue_scopes(
         role=principal.active_member_role,
         requested=target.requested_scopes,
@@ -374,13 +375,18 @@ class AuthorizationService:
 
     @staticmethod
     def kb_context(principal: Principal) -> AuthContext:
-        """Project facts into AuthContext for KB row checks that still use grants."""
-        if principal.active_member_role is None:
+        """Project facts into AuthContext for KB / shareable row checks that still use grants.
+
+        Live app-admin bypass without a membership row keeps the subject (and
+        account facts) so `allows_shareable` / `allows_kb` can apply Scope.ALL.
+        Non-bypass non-members stay anonymous.
+        """
+        if principal.active_member_role is None and not app_admin_bypass(principal):
             return AuthContext.anonymous(principal.organization_id)
         ctx = PrincipalService._context(
             user_id=principal.subject_id,
             organization_id=principal.organization_id,
-            role=principal.active_member_role,
+            role=principal.active_member_role or "",
             account_is_app_admin=principal.account_is_app_admin,
             deployment_admin_granted=principal.deployment_admin_granted,
             execution=principal.execution,
@@ -502,6 +508,16 @@ class AuthorizationService:
                         allowed.add(resource.id)
                     elif managed is False:
                         allowed.discard(resource.id)
+        if resource_type_key == COLLECTION.key:
+            # Shareable batch alone treats Scope.ALL as every same-org row; KB
+            # personal/APP rules are non-monotonic and live in allows_kb.
+            ctx = self.kb_context(principal)
+            edit = perm is Perm.COLLECTIONS_EDIT
+            for resource in resources:
+                if resource.id not in allowed or not isinstance(resource, KnowledgeBase):
+                    continue
+                if not await self.allows_kb(ctx, resource, edit=edit):
+                    allowed.discard(resource.id)
         return allowed
 
     def decide(self, principal: Principal, action: Action, target: Target) -> Decision:

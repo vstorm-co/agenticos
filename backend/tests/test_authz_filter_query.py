@@ -56,6 +56,8 @@ def _principal(
     key_scopes: frozenset[Perm] | None = None,
     subject_id=None,
     organization_id=None,
+    app_admin: bool = False,
+    execution: Execution = Execution.REQUEST,
 ) -> Principal:
     org = organization_id or uuid4()
     subject = subject_id or uuid4()
@@ -64,8 +66,8 @@ def _principal(
         subject_id=subject,
         organization_id=org,
         active_member_role=member_role,
-        account_is_app_admin=False,
-        execution=Execution.REQUEST,
+        account_is_app_admin=app_admin,
+        execution=execution,
         credential=Credential.SESSION,
         impersonator_id=None,
         key_scopes=key_scopes,
@@ -203,6 +205,32 @@ async def test_agents_view_no_membership_yields_false() -> None:
     base = select(Agent)
     filtered = await engine.filter_query(principal, Action.AGENTS_VIEW, base)
     assert _whereclause_sql(base) == ""
+    assert _sql_is_false(_whereclause_sql(filtered))
+
+
+async def test_agents_view_app_admin_without_membership_gets_org_tenant() -> None:
+    """Live app-admin bypass must SeeAll on list reach even with no membership row."""
+    org_id = uuid4()
+    engine = AuthorizationService(MagicMock())
+    principal = _principal(active_member_role=None, app_admin=True, organization_id=org_id)
+    base = select(Agent)
+    filtered = await engine.filter_query(principal, Action.AGENTS_VIEW, base)
+    sql = _whereclause_sql(filtered)
+    assert not _sql_is_false(sql)
+    assert _sql_has_org_tenant_filter(sql)
+    assert _sql_references_org_id(sql, org_id)
+    see_all, grants = await engine.collections_view_list_reach(principal)
+    assert see_all and list(grants) == []
+
+
+async def test_agents_view_deferred_app_admin_without_membership_stays_empty() -> None:
+    engine = AuthorizationService(MagicMock())
+    principal = _principal(
+        active_member_role=None,
+        app_admin=True,
+        execution=Execution.JOB,
+    )
+    filtered = await engine.filter_query(principal, Action.AGENTS_VIEW, select(Agent))
     assert _sql_is_false(_whereclause_sql(filtered))
 
 

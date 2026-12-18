@@ -97,6 +97,30 @@ def test_viewer_app_admin_may_read_scope_catalog() -> None:
     assert Perm.RUNS_VIEW not in grantable_scopes(role=OrgRoleName.VIEWER)
 
 
+def test_app_admin_without_membership_may_read_scope_catalog() -> None:
+    """Live bypass admits catalog even when there is no membership row."""
+    decision = _decide(
+        _principal(role=None, app_admin=True),
+        Action.API_KEY_SCOPE_CATALOG,
+    )
+    assert decision.allowed
+
+
+def test_app_admin_without_membership_cannot_issue_role_scopes() -> None:
+    """F-901: issuance still needs a member role for grantable scopes."""
+    decision = _decide(
+        _principal(role=None, app_admin=True),
+        Action.API_KEY_ISSUE,
+        requested=frozenset({Perm.AGENTS_VIEW}),
+    )
+    assert not decision.allowed and decision.reason is Reason.NO_ACTIVE_MEMBER
+
+
+def test_non_member_without_bypass_cannot_read_scope_catalog() -> None:
+    decision = _decide(_principal(role=None, app_admin=False), Action.API_KEY_SCOPE_CATALOG)
+    assert not decision.allowed and decision.reason is Reason.MISSING_PERMISSION
+
+
 def test_member_may_read_scope_catalog() -> None:
     decision = _decide(_principal(role=OrgRoleName.MEMBER), Action.API_KEY_SCOPE_CATALOG)
     assert decision.allowed

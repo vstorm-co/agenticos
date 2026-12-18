@@ -43,7 +43,7 @@ from app.services.access import (
     TABLE,
     WORKFLOW,
 )
-from app.services.authz.policies import current_scope, key_allows
+from app.services.authz.policies import app_admin_bypass, current_scope, key_allows
 from app.services.authz.types import (
     Action,
     AgentTarget,
@@ -98,11 +98,12 @@ def _org_collections_view_clause(
 
 async def collections_view_reach(db: AsyncSession, principal: Principal) -> _Reach | Sequence[UUID]:
     """Extra org KB ids and scope encoding for collections:view (`visible_resource_ids` twin)."""
-    if principal.active_member_role is None:
-        return Empty
     perm = Perm.COLLECTIONS_VIEW
+    # Scope.ALL first so live app-admin bypass SeeAlls without a membership row.
     if current_scope(principal, perm) is Scope.ALL:
         return SeeAll
+    if principal.active_member_role is None and not app_admin_bypass(principal):
+        return Empty
     if not key_allows(principal.key_scopes, perm):
         return Empty
     return await resource_grant_repo.list_shared_ids(
@@ -157,10 +158,11 @@ async def shareable_list_reach(
     perm: Perm,
 ) -> _Reach | Sequence[UUID]:
     """Grant-id reach twin of :func:`app.services.access.visible_resource_ids` for principals."""
-    if principal.active_member_role is None:
-        return Empty
+    # Scope.ALL first so live app-admin bypass SeeAlls without a membership row.
     if current_scope(principal, perm) is Scope.ALL:
         return SeeAll
+    if principal.active_member_role is None and not app_admin_bypass(principal):
+        return Empty
     if not key_allows(principal.key_scopes, perm):
         return Empty
     required = _PERM_MIN_GRANT.get(perm, GrantLevel.READ)

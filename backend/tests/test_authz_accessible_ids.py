@@ -6,8 +6,15 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.core.permissions import AuthContext, OrgRoleName
+from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import Visibility
-from app.services.authz import Action, AuthorizationService, Principal, PrincipalService
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    KnowledgeBaseTarget,
+    Principal,
+    PrincipalService,
+)
 from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
@@ -35,6 +42,27 @@ def _principal(
         impersonator_id=None,
         key_scopes=None,
         deployment_admin_granted=False,
+    )
+
+
+def _kb(
+    *,
+    organization_id,
+    owner_user_id,
+    scope: KBScope = KBScope.ORG,
+    visibility: Visibility = Visibility.PRIVATE,
+) -> KnowledgeBase:
+    return KnowledgeBase(
+        id=uuid.uuid4(),
+        name="kb",
+        collection_name="kb",
+        scope=scope.value,
+        organization_id=organization_id,
+        owner_user_id=owner_user_id,
+        visibility=visibility.value,
+        ingestion_config={},
+        embedding_model="m",
+        embedding_dim=1,
     )
 
 
@@ -184,3 +212,36 @@ async def test_engine_accessible_ids_matches_context_facts_principal(role: str) 
     else:
         expected = {mine.id, org_wide.id, granted_id}
     assert result == expected
+
+
+async def test_accessible_ids_excludes_others_personal_kb_even_with_scope_all() -> None:
+    """Batch COLLECTIONS_VIEW must match allows_kb: personal stays owner-only."""
+    principal = _principal(role=OrgRoleName.OWNER.value)
+    org = principal.organization_id
+    mine = _kb(organization_id=org, owner_user_id=principal.subject_id, scope=KBScope.PERSONAL)
+    theirs = _kb(organization_id=org, owner_user_id=uuid.uuid4(), scope=KBScope.PERSONAL)
+    org_row = _kb(organization_id=org, owner_user_id=uuid.uuid4(), scope=KBScope.ORG)
+    engine = AuthorizationService(MagicMock())
+
+    with (
+        _grant_lookup([]) as lookup,
+        patch(
+            "app.services.collection_policy.personal_owner_is_member",
+            new=AsyncMock(return_value=True),
+        ),
+        patch("app.repositories.resource_grant_repo.get_level", new=AsyncMock(return_value=None)),
+    ):
+        batch = await engine.accessible_ids(
+            principal, Action.COLLECTIONS_VIEW, [mine, theirs, org_row]
+        )
+        mine_row = await engine.authorize(
+            principal, Action.COLLECTIONS_VIEW, KnowledgeBaseTarget(mine.id, mine)
+        )
+        theirs_row = await engine.authorize(
+            principal, Action.COLLECTIONS_VIEW, KnowledgeBaseTarget(theirs.id, theirs)
+        )
+
+    lookup.assert_not_awaited()
+    assert batch == {mine.id, org_row.id}
+    assert theirs.id not in batch
+    assert mine_row.allowed and not theirs_row.allowed
