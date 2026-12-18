@@ -22848,7 +22848,7 @@
       },
       "outlook_message_mark": {
         "name": "Đánh dấu tin nhắn",
-        "description": "Thêm danh mục cho một tin nhắn trong hộp thư Outlook của tổ chức, đánh dấu đã đọc hoặc chuyển nó vào một thư mục."
+        "description": "Thêm danh mục cho một tin nhắn trong hộp thư Outlook của tổ chức, đánh dấu là đã đọc hoặc chưa đọc, hay chuyển nó vào một thư mục."
       },
       "slack_channels_find": {
         "name": "Tìm kênh",
@@ -24988,6 +24988,10 @@
           },
           "mark_read": {
             "title": "Đánh dấu đã đọc"
+          },
+          "mark_unread": {
+            "title": "Đánh dấu chưa đọc",
+            "description": "Trước tiên, hãy tắt tùy chọn “Đánh dấu đã đọc”. Để giữ nguyên trạng thái hiện tại, hãy tắt cả hai tùy chọn."
           },
           "move_to_folder": {
             "title": "Chuyển vào thư mục",

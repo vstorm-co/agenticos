@@ -17705,7 +17705,7 @@
       },
       "outlook_message_mark": {
         "name": "Mesajı işaretle",
-        "description": "Kuruluşun Outlook posta kutusundaki bir mesaja kategori ekleyin, okundu olarak işaretleyin veya bir klasöre taşıyın."
+        "description": "Kuruluşun Outlook posta kutusundaki bir mesaja kategori ekleyin, okundu veya okunmadı olarak işaretleyin veya bir klasöre taşıyın."
       },
       "slack_channels_find": {
         "name": "Kanalları bul",
@@ -19864,6 +19864,10 @@
           },
           "mark_read": {
             "title": "Okundu olarak işaretle"
+          },
+          "mark_unread": {
+            "title": "Okunmadı olarak işaretle",
+            "description": "Önce “Okundu olarak işaretle” seçeneğini kapatın. Mevcut okunma durumunu korumak için her iki seçeneği de kapalı bırakın."
           },
           "move_to_folder": {
             "title": "Klasöre taşı",

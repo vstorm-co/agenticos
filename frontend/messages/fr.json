@@ -21027,7 +21027,7 @@
       },
       "outlook_message_mark": {
         "name": "Marquer un message",
-        "description": "Ajouter des catégories à un message de la boîte Outlook de l’organisation, le marquer comme lu ou le déplacer dans un dossier."
+        "description": "Ajouter des catégories à un message de la boîte Outlook de l’organisation, le marquer comme lu ou non lu ou le déplacer dans un dossier."
       },
       "slack_channels_find": {
         "name": "Rechercher des canaux",
@@ -23167,6 +23167,10 @@
           },
           "mark_read": {
             "title": "Marquer comme lu"
+          },
+          "mark_unread": {
+            "title": "Marquer comme non lu",
+            "description": "Désactivez d’abord « Marquer comme lu ». Laissez les deux options désactivées pour conserver l’état de lecture actuel."
           },
           "move_to_folder": {
             "title": "Déplacer vers le dossier",

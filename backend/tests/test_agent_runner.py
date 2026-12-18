@@ -8715,7 +8715,7 @@ class TestWhichGapsAreAskedForOnUse:
     async def test_the_service_is_read_again_as_the_person_talking(self):
         """And kept off the run's other tools' names, as the servers attached at the
         start of the run are (#2890)."""
-        person = uuid.uuid4()
+        person, organization = uuid.uuid4(), uuid.uuid4()
         taken = {"web_search": "the web_research capability"}
         with patch(
             "app.services.agent_runner.connect_personal_toolset",
@@ -8725,13 +8725,16 @@ class TestWhichGapsAreAskedForOnUse:
                 [UnavailablePersonalService("notion", "unauthorized")],
                 refs=[self._NOTION],
                 user_id=person,
+                organization_id=organization,
                 request_connection=AsyncMock(),
                 taken_names=taken,
             )
             assert on_use is not None
             assert await on_use.services[0].resolve() == "unreachable"
 
-        reread.assert_awaited_once_with(self._NOTION, user_id=person, taken_names=taken)
+        reread.assert_awaited_once_with(
+            self._NOTION, user_id=person, organization_id=organization, taken_names=taken
+        )
 
 
 class TestWhatAPreparedRunSaysThePersonCannotReach:
