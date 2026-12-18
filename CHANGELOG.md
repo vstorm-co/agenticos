@@ -19,6 +19,19 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Send a Google Gemini profile's requests through Google's Interactions API.
+  Choose **Interactions API** under the profile's API. It is stateless: each
+  request sends the whole conversation and Google stores nothing. Standard
+  generation stays the default. (#3582)
+
+### Upgrading
+
+- Migration `0492_interactions_model_api` lets a model profile store the
+  `interactions` API. A downgrade past it is refused while any profile uses
+  that API; move those profiles to another API first.
+
 ## [1.127.0] - 2026-12-18
 
 ### Security
@@ -48,10 +61,6 @@ Two things are versioned separately from this file and worth knowing about:
   then confirm a separate file transfer to use it. After import, you can
   replace an existing agent or workflow draft with the private copy after
   reviewing the destination. Published versions stay live. (#4160)
-- Send a Google Gemini profile's requests through Google's Interactions API.
-  Choose **Interactions API** under the profile's API. It is stateless: each
-  request sends the whole conversation and Google stores nothing. Standard
-  generation stays the default. (#3582)
 
 ### Changed
 
@@ -123,9 +132,6 @@ Two things are versioned separately from this file and worth knowing about:
   when it continues.
 - An agent that relied on an MCP server's instructions in voice calls should
   copy the rules it needs into its own instructions.
-- Migration `0492_interactions_model_api` lets a model profile store the
-  `interactions` API. A downgrade past it is refused while any profile uses
-  that API; move those profiles to another API first.
 
 ## [1.126.0] - 2026-12-16
 
