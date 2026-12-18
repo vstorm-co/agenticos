@@ -258,6 +258,32 @@ The desktop console passes file drags to the same drop targets as the web app. D
 onto a file to use its containing folder, or onto empty space in either pane to use
 the project root. Blobby and the Dock keep their separate drop-to-chat behavior.
 
+### When a shared file changes during a run { #when-a-shared-file-changes-during-a-run }
+
+Another member, an App or another run can change a project file while an agent
+works with it. A deployment that sets `PROJECT_STALE_FILE_NOTICES`
+([configuration](https://vstorm-co.github.io/agenticos/configuration/#agent-workspaces)) tells the agent about these
+changes:
+
+- Before each model request, the run checks the project files it read or wrote
+  in the selected project. It checks the 20 most recent, up to 1 MiB in total.
+- A changed file is named in a notice until the agent reads it again. A deleted
+  file is named once. The agent's own writes are not reported.
+- Each path is named as the file tools take it, with the authority of that file.
+- A run that lost access to the project reports nothing, and checks again on the
+  next request.
+
+Limits:
+
+- The record belongs to one run. A run continued later, on any worker, starts
+  with an empty record, so it reports nothing that changed before it continued.
+  A write still requires a fresh read of a changed file.
+- Only the project file tools and file operations through the selected project
+  are recorded. A file read with a shell command, or through `PROJECT_DIR`, is
+  not.
+- Each check opens the project's workspace once, so the setting is off by
+  default.
+
 ## Workflow runs { #workflow-runs }
 
 Work done through an App in a task kept in the project - an
