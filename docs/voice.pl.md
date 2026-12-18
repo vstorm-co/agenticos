@@ -1,5 +1,5 @@
 ---
-source_sha: "d546365eed67"
+source_sha: "eccf7674d3eb"
 title: "Rozmowy głosowe"
 seo_title: "Rozmowy głosowe: rozmawiaj z opublikowanym agentem"
 description: "Zadzwoń do opublikowanego agenta i porozmawiaj z nim: modele realtime, zatwierdzenia w rozmowie, limity czasu i budżety, bezpieczne rozłączanie i transkrypcje."
@@ -277,7 +277,7 @@ Zmiana może rozmowę tylko zawęzić:
 |---|---|
 | Rozmówca utracił dostęp do agenta | Każde narzędzie jest odrzucane; następny heartbeat kończy rozmowę |
 | W opublikowanej wersji wyłączono capability | Jej narzędzia są odrzucane |
-| Odpięto serwer MCP albo jego połączenie wyłączono, usunięto, przeniesiono, ponownie autoryzowano lub zawężono | Jego narzędzia są odrzucane |
+| Odpięto serwer MCP organizacji albo jego połączenie wyłączono, usunięto, przeniesiono, ponownie autoryzowano lub zawężono | Jego narzędzia są odrzucane |
 | Narzędzie wymaga teraz zatwierdzenia | Pyta osobę w rozmowie, jak w [Zatwierdzenia w rozmowie](#approvals-in-a-call); rozmowa odwiedzającego je odrzuca |
 | Dodano capability lub narzędzie albo zdjęto wymóg zatwierdzenia | Nic się nie zmienia do następnej rozmowy |
 
@@ -286,6 +286,11 @@ wycofane w trakcie rozmowy, agent mówi, że już tego nie zrobi, a rozmowa tocz
 dalej. Następny heartbeat mówi też modelowi, jeden raz, które z jego narzędzi
 wycofano, żeby przestał je proponować. To samo sprawdzenie obejmuje pracę, którą
 rozmowa przekazuje modelowi tekstowemu agenta.
+
+Dwa rodzaje narzędzi zostają takie, jakie były w chwili połączenia: narzędzia
+serwera MCP, do którego każdy sięga własnym kontem, lub własnego serwera
+platformy, oraz narzędzia, które dostaje każda rozmowa, takie jak przekazanie
+pracy.
 
 ## Limity i koszt { #limits-and-cost }
 

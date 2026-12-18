@@ -260,7 +260,7 @@ A change only narrows the call:
 |---|---|
 | The caller lost access to the agent | Every tool is refused; the next heartbeat ends the call |
 | A capability was switched off in the published version | Its tools are refused |
-| An MCP server was unbound, or its connection disabled, deleted, moved, re-authorized or narrowed | Its tools are refused |
+| An organization MCP server was unbound, or its connection disabled, deleted, moved, re-authorized or narrowed | Its tools are refused |
 | A tool now needs an approval | It asks the person on the call, as in [Approvals in a call](#approvals-in-a-call); a visitor's call refuses it |
 | A capability or a tool was added, or an approval removed | Nothing changes until the next call |
 
@@ -269,6 +269,10 @@ call, the agent says it cannot do that any more, and the call goes on. The next
 heartbeat also tells the model, once, which of its tools were withdrawn, so it
 stops offering them. The same check applies to the work a call hands off to the
 agent's text model.
+
+Two kinds of tool stay as they were when the call connected: those of an MCP
+server reached through each person's own account or the platform's own server,
+and the tools every call is given, such as handing work off.
 
 ## Limits and cost
 

@@ -10,7 +10,12 @@ from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.tools import ToolDefinition
 
 from app.agents.capabilities import load_builtins
-from app.agents.spec import AgentSpec, CapabilityBindingSpec, OrgMcpServerRef
+from app.agents.spec import (
+    AgentSpec,
+    CapabilityBindingSpec,
+    OrgMcpServerRef,
+    PlatformMcpServerRef,
+)
 from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext
 from app.services.voice.tool_authority import CallToolAuthority
@@ -312,3 +317,31 @@ async def test_withdrawn_tools_are_named_to_the_model_once(monkeypatch):
     world.spec = _spec(fetch=False)
     assert await authority.newly_withdrawn(MagicMock(), _CTX) == ["web_fetch"]
     assert await authority.newly_withdrawn(MagicMock(), _CTX) == []
+
+
+async def test_a_platform_or_personal_servers_tool_stays_as_it_was_at_connect(monkeypatch):
+    """Only organization connections are re-checked: a tool with no organization origin
+    keeps running when its server is unbound, as the call connected with it."""
+    connected = _spec().model_copy(
+        update={"mcp_servers": [PlatformMcpServerRef(account="platform")]}
+    )
+    world = _World(monkeypatch, spec=_spec())
+    authority = await _authority(world, connected=connected)
+
+    call = ToolCallPart(tool_name="list_projects", tool_call_id="p1")
+    assert await authority.verdict(call, ToolDefinition(name="list_projects")) == "allowed"
+
+
+async def test_a_check_that_cannot_be_made_raises_rather_than_allowing_the_tool(
+    monkeypatch,
+):
+    spec = _spec(server=_binding())
+    world = _World(monkeypatch, spec=spec)
+    authority = await _authority(world, connected=spec)
+    monkeypatch.setattr(
+        f"{_M}.mcp_policy.connection_allowed",
+        AsyncMock(side_effect=ConnectionError("policy store unreachable")),
+    )
+
+    with pytest.raises(ConnectionError):
+        await authority.verdict(*_mcp())
