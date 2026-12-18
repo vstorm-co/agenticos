@@ -11400,7 +11400,7 @@
     "savingReachesEveryAgent": "Das Speichern erreicht jeden an diesen Skill gebundenen Agent beim nächsten Run. Es gibt keinen Entwurf und keinen Veröffentlichungsschritt."
   },
   "artifactFindings": {
-    "title": "{count, plural, one {Eine Passage entspricht einem Angriffsmuster} other {# Passagen entsprechen Angriffsmustern}}",
+    "title": "{count, plural, =1 {Eine Passage entspricht einem Angriffsmuster} other {# Passagen entsprechen Angriffsmustern}}",
     "intro": "Agents werden diesen Text lesen. Ein Musterfund ist kein Urteil: Prüfen Sie, ob jede Passage hierher gehört. Nichts wird blockiert.",
     "incomplete": "Nur ein Teil des Textes wurde geprüft, oder nicht jeder Fund ist aufgeführt.",
     "threat": {

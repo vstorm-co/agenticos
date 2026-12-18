@@ -11490,7 +11490,7 @@
     "savingReachesEveryAgent": "Na het opslaan gebruikt iedere agent aan wie deze skill is gekoppeld de wijziging bij de volgende run. Er is geen conceptversie of aparte publicatiestap."
   },
   "artifactFindings": {
-    "title": "{count, plural, one {Eén passage komt overeen met een aanvalspatroon} other {# passages komen overeen met aanvalspatronen}}",
+    "title": "{count, plural, =1 {Eén passage komt overeen met een aanvalspatroon} other {# passages komen overeen met aanvalspatronen}}",
     "intro": "Agents gaan deze tekst lezen. Een patroonovereenkomst is geen oordeel: controleer of elke passage hier hoort. Er wordt niets geblokkeerd.",
     "incomplete": "Slechts een deel van de tekst is gecontroleerd, of niet elke overeenkomst staat in de lijst.",
     "threat": {

@@ -1026,7 +1026,7 @@
     }
   },
   "artifactFindings": {
-    "title": "{count, plural, one {Bir bölüm bir saldırı kalıbıyla eşleşiyor} other {# bölüm saldırı kalıplarıyla eşleşiyor}}",
+    "title": "{count, plural, =1 {Bir bölüm bir saldırı kalıbıyla eşleşiyor} other {# bölüm saldırı kalıplarıyla eşleşiyor}}",
     "intro": "Agent'lar bu metni okuyacak. Kalıp eşleşmesi bir hüküm değildir: her bölümün burada olması gerektiğini kontrol edin. Hiçbir şey engellenmez.",
     "incomplete": "Metnin yalnızca bir kısmı kontrol edildi ya da tüm eşleşmeler listelenmedi.",
     "threat": {

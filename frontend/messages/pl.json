@@ -10412,7 +10412,7 @@
     "savingReachesEveryAgent": "Zapis dosięga każdego związanego z tym skillem agenta przy jego następnym runie. Nie ma wersji roboczej ani kroku publikacji."
   },
   "artifactFindings": {
-    "title": "{count, plural, one {Jeden fragment pasuje do wzorca ataku} few {# fragmenty pasują do wzorców ataku} many {# fragmentów pasuje do wzorców ataku} other {# fragmentu pasuje do wzorców ataku}}",
+    "title": "{count, plural, =1 {Jeden fragment pasuje do wzorca ataku} one {# fragment pasuje do wzorców ataku} few {# fragmenty pasują do wzorców ataku} many {# fragmentów pasuje do wzorców ataku} other {# fragmentu pasuje do wzorców ataku}}",
     "intro": "Agenci przeczytają ten tekst. Dopasowanie do wzorca to nie wyrok: sprawdź, czy każdy fragment ma tu być. Nic nie jest blokowane.",
     "incomplete": "Sprawdzono tylko część tekstu albo lista nie zawiera wszystkich dopasowań.",
     "threat": {

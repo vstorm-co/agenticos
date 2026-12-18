@@ -11567,7 +11567,7 @@
     "savingReachesEveryAgent": "Tiết kiệm đến từng đặc vụ gắn liền với kỹ năng này trong lần chạy tiếp theo. không có bản nháp và không có bước xuất bản."
   },
   "artifactFindings": {
-    "title": "{count, plural, other {# đoạn khớp với mẫu tấn công}}",
+    "title": "{count, plural, =1 {1 đoạn khớp với mẫu tấn công} other {# đoạn khớp với mẫu tấn công}}",
     "intro": "Các agent sẽ đọc văn bản này. Khớp mẫu không phải là kết luận: hãy kiểm tra từng đoạn có nên ở đây không. Không có gì bị chặn.",
     "incomplete": "Chỉ một phần văn bản được kiểm tra, hoặc không phải mọi kết quả khớp đều được liệt kê.",
     "threat": {
