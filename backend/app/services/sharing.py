@@ -1,7 +1,7 @@
 """Sharing service - owner, visibility and grants to members or groups on one resource.
 
-Only someone who can already edit a resource may change who else reaches it,
-which keeps the rule simple: sharing is an edit. Every change is audited,
+A creator chooses the initial audience as part of creating a resource. Changing
+that audience later requires edit access. Every change is audited,
 because "who gave whom access to what" is the first question asked after an
 incident and the last thing anyone remembers.
 """
@@ -219,6 +219,25 @@ class SharingService:
                 grant row pointing at an outsider would be a latent hole.
         """
         await self._require_edit(ctx, resource, resource_type)
+        return await self._grant_to_person(
+            ctx,
+            resource,
+            resource_type=resource_type,
+            subject_user_id=subject_user_id,
+            level=level,
+            confirmed=confirmed,
+        )
+
+    async def _grant_to_person(
+        self,
+        ctx: AuthContext,
+        resource: OwnedResource,
+        *,
+        resource_type: ResourceType,
+        subject_user_id: UUID,
+        level: GrantLevel,
+        confirmed: str | None = None,
+    ) -> ResourceGrant | Deferred:
         _require_level_for(resource_type, level)
 
         membership = await member_repo.get(
@@ -282,6 +301,25 @@ class SharingService:
                 grant naming another tenant's group would be a latent hole.
         """
         await self._require_edit(ctx, resource, resource_type)
+        return await self._grant_to_group(
+            ctx,
+            resource,
+            resource_type=resource_type,
+            group_id=group_id,
+            level=level,
+            confirmed=confirmed,
+        )
+
+    async def _grant_to_group(
+        self,
+        ctx: AuthContext,
+        resource: OwnedResource,
+        *,
+        resource_type: ResourceType,
+        group_id: UUID,
+        level: GrantLevel,
+        confirmed: str | None = None,
+    ) -> ResourceGrant | Deferred:
         _require_level_for(resource_type, level)
 
         group = await group_repo.get(
@@ -362,13 +400,25 @@ class SharingService:
         find it, run it and attach it. A table passes `read`: no table permission asks
         for `use`, and the share list should name what the grant actually gives.
         The creator owns it already, so naming themselves adds nothing.
-        Called inside the creating request, so a refusal here takes the new row with
-        it rather than leaving it visible to nobody but its creator.
+        Call only from the authorized create path, before its transaction commits.
+        A creator may set the initial audience without permission to edit later.
 
         Raises:
+            AuthorizationError: The row is outside the creator's private resources
+                or the requested grant would allow edits.
             BadRequestError: Naming `group_ids` or `user_ids`, when one is not this
                 organization's.
         """
+        if (
+            resource.organization_id != ctx.organization_id
+            or resource.owner_user_id != ctx.subject_id
+            or resource.visibility != Visibility.PRIVATE.value
+            or level not in (GrantLevel.USE_ONLY, GrantLevel.READ, GrantLevel.USE)
+        ):
+            raise AuthorizationError(
+                message="Cannot set this initial audience",
+                details={"resource_type": resource_type.key, "resource_id": str(resource.id)},
+            )
         groups = list(dict.fromkeys(group_ids))
         people = [user for user in dict.fromkeys(user_ids) if user != ctx.user_id]
         for group_id in groups:
@@ -386,11 +436,11 @@ class SharingService:
             ):
                 raise refused_field("user_ids", "Choose people from this organization.")
         for group_id in groups:
-            await self.share_with_group(
+            await self._grant_to_group(
                 ctx, resource, resource_type=resource_type, group_id=group_id, level=level
             )
         for user_id in people:
-            await self.share(
+            await self._grant_to_person(
                 ctx,
                 resource,
                 resource_type=resource_type,

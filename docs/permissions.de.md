@@ -1,5 +1,5 @@
 ---
-source_sha: "fe6d570552a4"
+source_sha: "c6a7f028c14b"
 ---
 
 # Berechtigungen { #permissions }
@@ -114,6 +114,8 @@ neue Zeilen anzulegen. Jede eingebaute Rolle hält `<resource>:create` genau dor
 wo sie `<resource>:edit` in irgendeinem Scope hält; ein Operator hält deshalb nur
 `projects:create`. Die Ausnahme sind MCP-Verbindungen: `mcp:manage` deckt das
 Hinzufügen ab.
+
+Beim Erstellen einer Ressource können Sie festlegen, wer Zugriff erhält, und einzelne Personen und Gruppen auswählen. Für spätere Änderungen am Empfängerkreis benötigen Sie Bearbeitungsrechte für die Ressource.
 
 Wer eine Chat-Visualisierung als neue App speichert, braucht `artifacts:create`. Zum Aktualisieren einer gespeicherten App ist `artifacts:edit` für diese App erforderlich.
 Wenn ein Agent mit aktivierten Apps eine neue Seite für ein Mitglied veröffentlicht,

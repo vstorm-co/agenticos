@@ -103,6 +103,8 @@ role holds `<resource>:create` exactly where it holds `<resource>:edit` at some
 scope, so an Operator holds `projects:create` and no other. MCP connections are
 the exception: `mcp:manage` covers adding one.
 
+When you create a resource, you can choose its initial audience, including named people and groups. Changing who can access it later requires edit access to that resource.
+
 Saving a chat visual as a new app requires `artifacts:create`. Updating a saved app requires `artifacts:edit` on that app. When an agent with
 Apps enabled publishes a new page for a member, the service checks the current
 membership before creating the page. A custom role needs `artifacts:create`.

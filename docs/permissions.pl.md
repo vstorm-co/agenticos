@@ -1,5 +1,5 @@
 ---
-source_sha: "fe6d570552a4"
+source_sha: "c6a7f028c14b"
 ---
 
 # Uprawnienia { #permissions }
@@ -108,6 +108,8 @@ poszerza `edit` na jednym wierszu, a udostępnienie nigdy nie może dawać prawa
 dodawania nowych. Każda wbudowana rola ma `<resource>:create` dokładnie tam, gdzie
 ma `<resource>:edit` w jakimkolwiek zakresie, więc Operator ma tylko
 `projects:create`. Wyjątkiem są połączenia MCP: dodanie ich obejmuje `mcp:manage`.
+
+Podczas tworzenia zasobu możesz wybrać, kto będzie miał do niego dostęp, w tym wskazać konkretne osoby i grupy. Późniejsza zmiana odbiorców wymaga uprawnienia do edycji tego zasobu.
 
 Zapisanie wizualizacji z czatu jako nowej aplikacji wymaga `artifacts:create`. Aktualizacja zapisanej aplikacji wymaga `artifacts:edit` dla tej aplikacji. Gdy agent
 z włączonymi aplikacjami publikuje nową stronę w imieniu członka organizacji,

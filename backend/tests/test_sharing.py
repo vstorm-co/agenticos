@@ -141,6 +141,29 @@ class TestGetSharing:
         assert emails.call_args.kwargs["user_ids"] == []
 
 
+@pytest.mark.anyio
+@pytest.mark.security
+@pytest.mark.parametrize("reason", ["tenant", "owner", "visibility", "grant"])
+async def test_initial_audience_only_allows_non_edit_grants_on_the_creators_private_row(
+    reason: str,
+) -> None:
+    ctx = _ctx(OrgRoleName.OWNER)
+    resource = _resource(
+        uuid.uuid4() if reason == "tenant" else ctx.organization_id,
+        uuid.uuid4() if reason == "owner" else ctx.user_id,
+        Visibility.ORG if reason == "visibility" else Visibility.PRIVATE,
+    )
+    with pytest.raises(AuthorizationError, match="initial audience"):
+        await SharingService(_db()).restrict_to(
+            ctx,
+            resource,
+            resource_type=COLLECTION,
+            group_ids=[uuid.uuid4()],
+            user_ids=[],
+            level=GrantLevel.EDIT if reason == "grant" else GrantLevel.USE,
+        )
+
+
 class TestShare:
     @pytest.mark.anyio
     async def test_owner_can_share_and_the_change_is_audited(self):

@@ -10,13 +10,19 @@ from unittest.mock import patch
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.exceptions import AuthorizationError, BadRequestError
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName
 from app.db.models.group import Group, GroupMember
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.db.models.user import User
+from app.schemas.custom_role import CustomRoleCreate
 from app.schemas.skill import SkillCreate
+from app.services.access import SKILL
+from app.services.authz import PrincipalService
+from app.services.custom_role import CustomRoleService
+from app.services.member import MemberService
+from app.services.sharing import SharingService
 from app.services.skills import SkillService
 
 pytestmark = pytest.mark.anyio
@@ -106,6 +112,54 @@ async def test_a_member_of_sales_does_not_see_a_skill_limited_to_finance(
     assert skill.visibility == Visibility.PRIVATE.value
     assert "month-end-close" in await _names(db, accountant)
     assert "month-end-close" not in await _names(db, seller)
+
+
+@pytest.mark.security
+async def test_create_only_role_can_set_initial_audience_but_cannot_reshare(
+    db: AsyncSession,
+) -> None:
+    organization, owner = await _setup(db)
+    person = await _member(db, organization, "viewer")
+    role = await CustomRoleService(db).create(
+        owner,
+        CustomRoleCreate(
+            name="Skill author", permissions={"skills:create": "all", "skills:view": "own"}
+        ),
+    )
+    await MemberService(db).change_role(
+        organization.id, person.subject_id, CUSTOM_ROLE, owner, custom_role_id=role.id
+    )
+    creator = await PrincipalService(db).for_member(
+        organization_id=organization.id, user_id=person.subject_id
+    )
+    assert creator is not None
+    accountant = await _member(db, organization, "member")
+    colleague = await _member(db, organization, "member")
+    finance = await _department(db, organization, accountant)
+
+    skill = await SkillService(db).create(
+        creator,
+        name="quarterly-close",
+        description="Close the quarter.",
+        content="Check totals.",
+        group_ids=[finance.id],
+        user_ids=[colleague.subject_id],
+    )
+    assert skill.name in await _names(db, accountant)
+    assert skill.name in await _names(db, colleague)
+    sharing = SharingService(db)
+    with pytest.raises(AuthorizationError):
+        await sharing.share(
+            creator,
+            skill,
+            resource_type=SKILL,
+            subject_user_id=colleague.subject_id,
+            level=GrantLevel.EDIT,
+        )
+    with pytest.raises(AuthorizationError):
+        await sharing.share_with_group(
+            creator, skill, resource_type=SKILL, group_id=finance.id, level=GrantLevel.EDIT
+        )
 
 
 async def test_a_group_from_another_organization_is_refused_by_name(db: AsyncSession) -> None:
@@ -243,7 +297,6 @@ class TestKnowledgeReach:
         agent = await self._agent(db, owner, skill_ids=[skill.id, mixed.id])
         from app.services.access import AGENT
         from app.services.agent_registry import AgentRegistryService
-        from app.services.sharing import SharingService
 
         agent.visibility = Visibility.PRIVATE.value
         await db.flush()

@@ -1,5 +1,5 @@
 ---
-source_sha: "fe6d570552a4"
+source_sha: "c6a7f028c14b"
 ---
 
 # Permisos { #permissions }
@@ -114,6 +114,8 @@ para añadir filas nuevas. Cada rol integrado tiene `<resource>:create` justo do
 tiene `<resource>:edit` en algún alcance, así que un Operator solo tiene
 `projects:create`. Las conexiones MCP son la excepción: `mcp:manage` cubre añadir
 una.
+
+Al crear un recurso, puedes elegir quién tendrá acceso, incluidas personas y grupos concretos. Para cambiar el acceso más adelante necesitas permiso para editar ese recurso.
 
 Guardar una visualización del chat como aplicación nueva requiere `artifacts:create`. Actualizar una aplicación guardada requiere `artifacts:edit` sobre esa aplicación. Cuando
 un agente con Apps habilitadas publica una página nueva en nombre de un miembro,
