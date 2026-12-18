@@ -192,6 +192,42 @@ async def test_candidate_set_row_answers_match_listing_shape() -> None:
     assert foreign_personal.id not in allowed and stranger.id not in allowed
 
 
+@pytest.mark.parametrize(
+    ("credential", "granted", "allowed"),
+    [
+        (Credential.API_KEY, False, False),
+        (Credential.API_KEY, True, True),
+        (Credential.NONE, False, False),
+        (Credential.SESSION, False, True),
+    ],
+)
+async def test_kb_projection_preserves_the_presented_credential(
+    credential: Credential, granted: bool, allowed: bool
+) -> None:
+    kb = _kb(scope=KBScope.APP)
+    principal = Principal(
+        subject_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="viewer",
+        account_is_app_admin=True,
+        execution=Execution.REQUEST,
+        credential=credential,
+        impersonator_id=None,
+        key_scopes=frozenset({Perm.COLLECTIONS_EDIT}) if credential is Credential.API_KEY else None,
+        deployment_admin_granted=granted,
+    )
+    engine = AuthorizationService(MagicMock())
+    decision = await engine.authorize(
+        principal, Action.COLLECTIONS_EDIT, KnowledgeBaseTarget(kb.id, kb)
+    )
+    assert decision.allowed is allowed
+    projected = engine.project_context(principal)
+    restored = PrincipalService.context_facts(projected)
+    assert restored.credential is credential
+    assert restored.key_scopes == principal.key_scopes
+    assert restored.account_is_app_admin is True
+
+
 async def test_job_principal_never_gets_admin_bypass_for_app_write() -> None:
     org, subject = uuid4(), uuid4()
     kb = _kb(scope=KBScope.APP)

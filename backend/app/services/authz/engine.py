@@ -308,21 +308,12 @@ class AuthorizationService:
         assert principal.active_member_role is not None
         assert principal.credential is not Credential.API_KEY
         assert principal.impersonator_id is None and principal.key_scopes is None
-        return PrincipalService._context(
-            user_id=principal.subject_id,
-            organization_id=principal.organization_id,
-            role=principal.active_member_role,
-            role_perms=principal.role_perms,
-            custom_role_id=principal.custom_role_id,
-            account_is_app_admin=principal.account_is_app_admin,
-            deployment_admin_granted=principal.deployment_admin_granted,
-            execution=principal.execution,
-        )
+        return AuthorizationService.project_context(principal)
 
     @staticmethod
     def project_context(principal: Principal) -> AuthContext:
         """Facts → AuthContext for migrated origins (account/execution facts, not bypass)."""
-        return PrincipalService._context(
+        ctx = PrincipalService._context(
             user_id=principal.subject_id,
             organization_id=principal.organization_id,
             role=principal.active_member_role or "",
@@ -332,24 +323,16 @@ class AuthorizationService:
             deployment_admin_granted=principal.deployment_admin_granted,
             execution=principal.execution,
         )
+        return replace(
+            ctx, key_scopes=principal.key_scopes, projected_credential=principal.credential
+        )
 
     @staticmethod
     def kb_context(principal: Principal) -> AuthContext:
         """Project facts into AuthContext for KB row checks that still use grants."""
         if principal.active_member_role is None:
             return AuthContext.anonymous(principal.organization_id)
-        ctx = PrincipalService._context(
-            user_id=principal.subject_id,
-            organization_id=principal.organization_id,
-            role=principal.active_member_role,
-            role_perms=principal.role_perms,
-            custom_role_id=principal.custom_role_id,
-            account_is_app_admin=principal.account_is_app_admin,
-            deployment_admin_granted=principal.deployment_admin_granted,
-            execution=principal.execution,
-        )
-        # key_scopes alone ceilings the credential; KB policy does not read api_key_id.
-        return replace(ctx, key_scopes=principal.key_scopes)
+        return AuthorizationService.project_context(principal)
 
     async def allows_kb(self, ctx: AuthContext, kb: KnowledgeBase, *, edit: bool) -> bool:
         assert self.db is not None

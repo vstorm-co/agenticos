@@ -627,6 +627,12 @@ def assignable_by(held: Mapping[Perm, Scope]) -> frozenset[str]:
 _NO_ROLE = "anonymous"
 
 
+class Credential(StrEnum):
+    SESSION = "session"
+    API_KEY = "api_key"
+    NONE = "none"
+
+
 @dataclass(frozen=True)
 class AuthContext:
     """Who is asking, in which organization, and what that lets them do.
@@ -721,6 +727,9 @@ class AuthContext:
     a script, so an audit entry can say which key acted.
     """
 
+    projected_credential: Credential | None = None
+    """A policy projection may know the kind of credential without its identifier."""
+
     key_scopes: frozenset[Perm] | None = None
     """What the key was issued for, or `None` for a session.
 
@@ -778,6 +787,12 @@ class AuthContext:
     and honoured only while `principal_agent_id` is set; on any other context it
     is inert. Permission comes from it solely through `resolve_access`.
     """
+
+    @property
+    def credential(self) -> Credential:
+        if self.api_key_id is not None:
+            return Credential.API_KEY
+        return self.projected_credential or Credential.SESSION
 
     @classmethod
     def anonymous(cls, organization_id: UUID) -> AuthContext:

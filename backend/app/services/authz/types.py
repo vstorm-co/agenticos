@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from uuid import UUID
 
+from app.core.permissions import Credential as Credential
 from app.core.permissions import Perm, RoleGrants, Scope
 from app.db.models.knowledge_base import KnowledgeBase
 
@@ -15,12 +16,6 @@ class Execution(StrEnum):
     WORKFLOW_DISPATCH = "workflow_dispatch"
     SOCKET = "socket"
     CHANNEL = "channel"
-
-
-class Credential(StrEnum):
-    SESSION = "session"
-    API_KEY = "api_key"
-    NONE = "none"
 
 
 @dataclass(frozen=True, slots=True)

@@ -20,6 +20,7 @@ from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
@@ -273,11 +274,14 @@ def service(rows: Rows, monkeypatch: pytest.MonkeyPatch) -> CollectionAccessServ
 class TestWhoMayReadACollection:
     """`readable_kb`: the rule `/rag` and `/kb` share, scope and grants included."""
 
-    async def test_an_org_collection_is_readable_by_a_role_that_sees_the_whole_org(self) -> None:
-        assert await readable_kb(None, _ctx(), _kb("handbook"))
+    async def test_an_org_collection_is_readable_by_a_role_that_sees_the_whole_org(
+        self, mock_db_session: AsyncSession
+    ) -> None:
+        assert await readable_kb(mock_db_session, _ctx(), _kb("handbook"))
 
     async def test_a_private_org_collection_is_hidden_from_a_member_who_does_not_own_it(
         self,
+        mock_db_session: AsyncSession,
     ) -> None:
         """The matrix says Member holds `collections:view: shared` - a private
         row someone else owns is exactly what that scope does not reach. This
@@ -285,54 +289,65 @@ class TestWhoMayReadACollection:
         """
         kb = _kb("handbook", owner_user_id=STRANGER)
 
-        assert not await readable_kb(None, _ctx(role=OrgRoleName.MEMBER.value), kb)
+        assert not await readable_kb(mock_db_session, _ctx(role=OrgRoleName.MEMBER.value), kb)
 
-    async def test_a_member_reads_their_own_and_the_org_visible_collections(self) -> None:
+    async def test_a_member_reads_their_own_and_the_org_visible_collections(
+        self, mock_db_session: AsyncSession
+    ) -> None:
         member = _ctx(role=OrgRoleName.MEMBER.value)
 
-        assert await readable_kb(None, member, _kb("mine", owner_user_id=CALLER))
+        assert await readable_kb(mock_db_session, member, _kb("mine", owner_user_id=CALLER))
         assert await readable_kb(
-            None, member, _kb("shared", owner_user_id=STRANGER, visibility=Visibility.ORG.value)
+            mock_db_session,
+            member,
+            _kb("shared", owner_user_id=STRANGER, visibility=Visibility.ORG.value),
         )
 
     async def test_a_grant_lifts_one_collection_into_reach_without_a_promotion(
-        self, rows: Rows
+        self, mock_db_session: AsyncSession, rows: Rows
     ) -> None:
         kb = _kb("handbook", owner_user_id=STRANGER)
         viewer = _ctx(role=OrgRoleName.VIEWER.value)
 
-        assert not await readable_kb(None, viewer, kb)
+        assert not await readable_kb(mock_db_session, viewer, kb)
         rows.grants[(CALLER, kb.id)] = GrantLevel.READ
-        assert await readable_kb(None, viewer, kb)
+        assert await readable_kb(mock_db_session, viewer, kb)
 
     async def test_an_organizations_collection_is_not_readable_from_another_organization(
         self,
+        mock_db_session: AsyncSession,
     ) -> None:
         """Even by the user who owns the row - the organization is checked, not the owner."""
         kb = _kb("handbook", organization_id=OTHER_ORG, owner_user_id=CALLER)
 
-        assert not await readable_kb(None, _ctx(), kb)
+        assert not await readable_kb(mock_db_session, _ctx(), kb)
 
-    async def test_an_org_collection_with_no_organization_matches_no_caller(self) -> None:
-        assert not await readable_kb(None, _ctx(), _kb("orphan", organization_id=None))
+    async def test_an_org_collection_with_no_organization_matches_no_caller(
+        self, mock_db_session: AsyncSession
+    ) -> None:
+        assert not await readable_kb(mock_db_session, _ctx(), _kb("orphan", organization_id=None))
 
-    async def test_a_personal_collection_is_readable_only_by_its_owner(self) -> None:
+    async def test_a_personal_collection_is_readable_only_by_its_owner(
+        self, mock_db_session: AsyncSession
+    ) -> None:
         kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=CALLER)
 
-        assert await readable_kb(None, _ctx(), kb)
-        assert not await readable_kb(None, _ctx(user_id=STRANGER), kb)
+        assert await readable_kb(mock_db_session, _ctx(), kb)
+        assert not await readable_kb(mock_db_session, _ctx(user_id=STRANGER), kb)
 
-    async def test_a_personal_collection_follows_its_owner_but_an_org_base_does_not(self) -> None:
+    async def test_a_personal_collection_follows_its_owner_but_an_org_base_does_not(
+        self, mock_db_session: AsyncSession
+    ) -> None:
         personal = _kb(
             "notes", scope=KBScope.PERSONAL, organization_id=OTHER_ORG, owner_user_id=CALLER
         )
-        assert await readable_kb(None, _ctx(), personal)
-        assert not await readable_kb(None, _ctx(user_id=STRANGER), personal)
+        assert await readable_kb(mock_db_session, _ctx(), personal)
+        assert not await readable_kb(mock_db_session, _ctx(user_id=STRANGER), personal)
         organization_base = _kb("handbook", organization_id=OTHER_ORG, owner_user_id=CALLER)
-        assert not await readable_kb(None, _ctx(), organization_base)
+        assert not await readable_kb(mock_db_session, _ctx(), organization_base)
 
     async def test_a_key_reaches_its_issuers_personal_collection_only_within_its_scopes(
-        self, monkeypatch: pytest.MonkeyPatch
+        self, mock_db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """Codex on #2062: an `agents:view` key read and deleted personal documents."""
         monkeypatch.setattr(
@@ -350,23 +365,27 @@ class TestWhoMayReadACollection:
                 key_scopes=frozenset(perms),
             )
 
-        assert not await readable_kb(None, key(Perm.AGENTS_VIEW), kb)
-        assert not await writable_kb(None, key(Perm.AGENTS_VIEW), kb)
-        assert await readable_kb(None, key(Perm.COLLECTIONS_VIEW), kb)
-        assert not await writable_kb(None, key(Perm.COLLECTIONS_VIEW), kb)
-        assert await writable_kb(None, key(Perm.COLLECTIONS_EDIT), kb)
+        assert not await readable_kb(mock_db_session, key(Perm.AGENTS_VIEW), kb)
+        assert not await writable_kb(mock_db_session, key(Perm.AGENTS_VIEW), kb)
+        assert await readable_kb(mock_db_session, key(Perm.COLLECTIONS_VIEW), kb)
+        assert not await writable_kb(mock_db_session, key(Perm.COLLECTIONS_VIEW), kb)
+        assert await writable_kb(mock_db_session, key(Perm.COLLECTIONS_EDIT), kb)
 
-    async def test_an_app_collection_is_readable_by_everyone(self) -> None:
+    async def test_an_app_collection_is_readable_by_everyone(
+        self, mock_db_session: AsyncSession
+    ) -> None:
         """Deployment-wide by design: created only by a platform admin, for everyone."""
         kb = _kb("templates", scope=KBScope.APP, organization_id=None)
 
-        assert await readable_kb(None, _ctx(user_id=STRANGER, organization_id=OTHER_ORG), kb)
+        assert await readable_kb(
+            mock_db_session, _ctx(user_id=STRANGER, organization_id=OTHER_ORG), kb
+        )
 
 
 class TestWhoMayWriteToACollection:
     @pytest.mark.security
     async def test_an_owner_who_left_its_organization_reads_their_personal_base_but_not_writes(
-        self, monkeypatch: pytest.MonkeyPatch
+        self, mock_db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """It embeds on that organization's key, which a leaver no longer spends (F-941)."""
         active = AsyncMock(return_value=None)
@@ -374,60 +393,74 @@ class TestWhoMayWriteToACollection:
         kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=CALLER, organization_id=OTHER_ORG)
         elsewhere = _ctx(organization_id=HOME_ORG)
 
-        assert await readable_kb(None, elsewhere, kb)
-        assert not await writable_kb(None, elsewhere, kb)
+        assert await readable_kb(mock_db_session, elsewhere, kb)
+        assert not await writable_kb(mock_db_session, elsewhere, kb)
         assert active.await_args.kwargs == {"organization_id": OTHER_ORG, "user_id": CALLER}
 
         active.return_value = MagicMock()
-        assert await writable_kb(None, elsewhere, kb)
+        assert await writable_kb(mock_db_session, elsewhere, kb)
 
     async def test_a_personal_base_whose_owner_was_deleted_has_no_member_behind_it(
-        self, monkeypatch: pytest.MonkeyPatch
+        self, mock_db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """Deleting the user sets owner_user_id to NULL; nobody's membership spends the key."""
         active = AsyncMock(return_value=MagicMock())
         monkeypatch.setattr("app.services.collection_policy.member_repo.get_active", active)
         kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=None, organization_id=HOME_ORG)
 
-        assert not await personal_owner_is_member(None, kb)
+        assert not await personal_owner_is_member(mock_db_session, kb)
         active.assert_not_awaited()
 
-    async def test_a_personal_base_outside_any_organization_needs_no_membership(self) -> None:
+    async def test_a_personal_base_outside_any_organization_needs_no_membership(
+        self, mock_db_session: AsyncSession
+    ) -> None:
         kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=CALLER, organization_id=None)
-        assert await writable_kb(None, _ctx(), kb)
+        assert await writable_kb(mock_db_session, _ctx(), kb)
 
-    async def test_an_owner_role_writes_any_org_collection(self) -> None:
-        assert await writable_kb(None, _ctx(), _kb("handbook"))
+    async def test_an_owner_role_writes_any_org_collection(
+        self, mock_db_session: AsyncSession
+    ) -> None:
+        assert await writable_kb(mock_db_session, _ctx(), _kb("handbook"))
 
-    async def test_a_member_writes_their_own_collection_and_not_a_strangers(self) -> None:
+    async def test_a_member_writes_their_own_collection_and_not_a_strangers(
+        self, mock_db_session: AsyncSession
+    ) -> None:
         """`collections:edit: own` - and org-wide visibility only shares *reading*."""
         member = _ctx(role=OrgRoleName.MEMBER.value)
 
-        assert await writable_kb(None, member, _kb("mine", owner_user_id=CALLER))
+        assert await writable_kb(mock_db_session, member, _kb("mine", owner_user_id=CALLER))
         assert not await writable_kb(
-            None, member, _kb("shared", owner_user_id=STRANGER, visibility=Visibility.ORG.value)
+            mock_db_session,
+            member,
+            _kb("shared", owner_user_id=STRANGER, visibility=Visibility.ORG.value),
         )
 
-    async def test_an_edit_grant_admits_a_caller_whose_role_does_not(self, rows: Rows) -> None:
+    async def test_an_edit_grant_admits_a_caller_whose_role_does_not(
+        self, mock_db_session: AsyncSession, rows: Rows
+    ) -> None:
         kb = _kb("handbook", owner_user_id=STRANGER)
         member = _ctx(role=OrgRoleName.MEMBER.value)
 
-        assert not await writable_kb(None, member, kb)
+        assert not await writable_kb(mock_db_session, member, kb)
         rows.grants[(CALLER, kb.id)] = GrantLevel.EDIT
-        assert await writable_kb(None, member, kb)
+        assert await writable_kb(mock_db_session, member, kb)
 
-    async def test_a_read_grant_does_not_admit_a_write(self, rows: Rows) -> None:
+    async def test_a_read_grant_does_not_admit_a_write(
+        self, mock_db_session: AsyncSession, rows: Rows
+    ) -> None:
         kb = _kb("handbook", owner_user_id=STRANGER)
         rows.grants[(CALLER, kb.id)] = GrantLevel.READ
 
-        assert not await writable_kb(None, _ctx(role=OrgRoleName.MEMBER.value), kb)
+        assert not await writable_kb(mock_db_session, _ctx(role=OrgRoleName.MEMBER.value), kb)
 
-    async def test_an_app_collection_is_writable_only_by_a_platform_admin(self) -> None:
+    async def test_an_app_collection_is_writable_only_by_a_platform_admin(
+        self, mock_db_session: AsyncSession
+    ) -> None:
         """Everyone reads it, so a single tenant editing it would edit everyone's."""
         kb = _kb("templates", scope=KBScope.APP, organization_id=None)
 
-        assert not await writable_kb(None, _ctx(), kb)
-        assert await writable_kb(None, _ctx(app_admin=True), kb)
+        assert not await writable_kb(mock_db_session, _ctx(), kb)
+        assert await writable_kb(mock_db_session, _ctx(app_admin=True), kb)
 
 
 class TestResolvingACollectionName:
