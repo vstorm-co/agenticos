@@ -53,14 +53,16 @@ def used_call_ids(
 
 
 def fresh_call_id(call_id: str, used: set[str]) -> str:
-    """`call_id`, or the first `call_id~N` the history has not used, recorded as used.
+    """`call_id`, or the first `call_id_rN` the history has not used, recorded as used.
 
     Deterministic, so the stream and the finished response rename one call alike.
+    The suffix keeps to `[a-zA-Z0-9_-]`, which Anthropic and Bedrock require of a
+    tool use id; a history may still hold the `call_id~N` this once produced.
     """
     candidate, n = call_id, 1
     while candidate in used:
         n += 1
-        candidate = f"{call_id}~{n}"
+        candidate = f"{call_id}_r{n}"
     used.add(candidate)
     return candidate
 

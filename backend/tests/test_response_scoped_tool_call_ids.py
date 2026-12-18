@@ -239,7 +239,7 @@ async def test_a_server_repeating_its_response_id_is_still_kept_apart_by_the_cap
 
     first, second = _ids(result.all_messages())
     assert SCOPED.match(first)
-    assert second == f"{first}~2"
+    assert second == f"{first}_r2"
     assert _wire_ids(server.sent()[2]) == (["call_0", second], ["call_0", second])
 
 
@@ -469,8 +469,8 @@ async def test_a_provider_outside_the_pilot_keeps_renaming_and_sends_the_rename(
     server = Server(call("chatcmpl-1"), call("chatcmpl-2"), text("chatcmpl-3"))
     result = await _agent(server.model("openai")).run("look twice", deps=AgentDeps())
 
-    assert _ids(result.all_messages()) == ["call_0", "call_0~2"]
-    assert _wire_ids(server.sent()[2]) == (["call_0", "call_0~2"], ["call_0", "call_0~2"])
+    assert _ids(result.all_messages()) == ["call_0", "call_0_r2"]
+    assert _wire_ids(server.sent()[2]) == (["call_0", "call_0_r2"], ["call_0", "call_0_r2"])
 
 
 def test_the_pilot_is_built_on_an_adapter_that_scopes_ids():
