@@ -1,7 +1,7 @@
 meta:
   kind: findings
   schema_version: 1
-  commit: 929aed6d80
+  commit: 1409dce3b8
   scope: "One suspicious behaviour, to be filed as a GitHub issue and fixed in a separate PR"
 # Read README.md before adding an entry.
 entries:
@@ -88,9 +88,9 @@ entries:
         shows: "With no audience person and no room, no claim scope is readable."
       - ref: "backend/app/services/memory/_runtime.py:348"
         shows: "The deciding context comes from acting_member(run_person), not from the run's own (key-narrowed) context."
-      - ref: "backend/app/services/authz/principals.py:151"
+      - ref: "backend/app/services/authz/principals.py:163"
         shows: "acting_member delegates to member_context."
-      - ref: "backend/app/services/authz/principals.py:124"
+      - ref: "backend/app/services/authz/principals.py:136"
         shows: "member_context builds the context with no key_scopes."
       - ref: "backend/app/services/memory/extraction.py:269"
         shows: "Elsewhere, a run with key_scopes is excluded from writing memory."
@@ -224,7 +224,7 @@ entries:
     evidence:
       - ref: "backend/app/api/deps.py:969"
         shows: "A request naming an organization the caller is not a member of is refused, app admin or not."
-      - ref: "backend/app/services/authz/principals.py:205"
+      - ref: "backend/app/services/authz/principals.py:217"
         shows: "job_context rebuilds a member's context with the member role and no is_app_admin."
       - ref: "backend/app/worker/tasks/coding_tasks.py:65"
         shows: "The revert reads the change with the member-role context, which refuses it."
@@ -281,7 +281,7 @@ entries:
         shows: The Codex credential check read the membership with member_repo.get; it now reads get_active.
       - ref: backend/app/services/personal_coding.py:67
         shows: The personal coding check read the membership with member_repo.get; it now reads get_active.
-      - ref: backend/app/services/authz/principals.py:118
+      - ref: backend/app/services/authz/principals.py:130
         shows: member_context reads get_active, which refuses a deactivated account.
       - ref: backend/app/repositories/member.py:77
         shows: >-
@@ -424,11 +424,11 @@ entries:
     evidence:
       - ref: "backend/app/services/channels/continuation.py:137"
         shows: "A resumed run continues under decider_context, which carries the flag."
-      - ref: "backend/app/services/authz/principals.py:124"
+      - ref: "backend/app/services/authz/principals.py:136"
         shows: "member_context carries is_app_admin, and agent tools, routines and workers call it."
-      - ref: "backend/app/services/authz/principals.py:307"
+      - ref: "backend/app/services/authz/principals.py:323"
         shows: "Every workflow step is dispatched with the starter's is_app_admin."
-      - ref: "backend/app/services/authz/principals.py:205"
+      - ref: "backend/app/services/authz/principals.py:217"
         shows: "job_context, for the same kind of queued work, carries no is_app_admin."
       - ref: "backend/app/core/permissions.py:801"
         shows: "The flag replaces the role with every permission."
@@ -436,7 +436,7 @@ entries:
       - by: agent:authz-verifier
         field: source_ids
         note: >-
-          Missing CS-004 (decider_context, backend/app/services/authz/principals.py:406, flag
+          Missing CS-004 (decider_context, backend/app/services/authz/principals.py:422, flag
           at :377). It rebuilds the context a resumed run continues under: the
           approval request queues continue_in_chat with spawn_after_commit
           (backend/app/services/parked_runs.py:143), and the channel continuation
@@ -505,13 +505,13 @@ entries:
     evidence:
       - ref: "backend/app/services/api_key.py:442"
         shows: "context_for_key rebuilds the context through _caller with started_earlier=True."
-      - ref: "backend/app/services/authz/principals.py:97"
+      - ref: "backend/app/services/authz/principals.py:109"
         shows: "_caller carries is_app_admin whenever the grant holds deployment:admin, on every path."
-      - ref: "backend/app/services/authz/principals.py:315"
+      - ref: "backend/app/services/authz/principals.py:331"
         shows: "Every workflow step of a key-started run takes the key's rebuilt context."
       - ref: "backend/app/services/api_runs.py:329"
         shows: "A queued API run started with a key takes the key's rebuilt context."
-      - ref: "backend/app/services/authz/principals.py:192"
+      - ref: "backend/app/services/authz/principals.py:204"
         shows: "job_context's key branch returns the key's rebuilt context, flag included."
       - ref: "backend/app/services/api_key.py:455"
         shows: "personal_mcp_context rebuilds the context mid-run through _caller, without started_earlier, so it carries the flag too."
@@ -732,7 +732,7 @@ entries:
         shows: "Configuration checks ctx.has(CHANNELS_MANAGE) on the request context, which includes is_app_admin."
       - ref: "backend/app/core/permissions.py:801"
         shows: "An app admin context holds every permission at scope ALL."
-      - ref: "backend/app/services/authz/principals.py:375"
+      - ref: "backend/app/services/authz/principals.py:391"
         shows: "publisher_context takes the role from the active membership and sets no is_app_admin."
       - ref: "backend/app/services/channels/observation.py:244"
         shows: "The analysis re-checks channels:manage on that rebuilt context and refuses."
@@ -829,9 +829,9 @@ entries:
         shows: "_membership raises NotFoundError when the caller has no membership row, whatever the app admin flag."
       - ref: "backend/app/services/group.py:273"
         shows: "delete checks members:manage on membership.role, not on ctx."
-      - ref: "backend/app/services/authz/principals.py:61"
+      - ref: "backend/app/services/authz/principals.py:73"
         shows: "The path context admits a non-member app admin with is_app_admin=True."
-      - ref: "backend/app/services/authz/principals.py:405"
+      - ref: "backend/app/services/authz/principals.py:421"
         shows: "decider_context accepts a non-member app admin, as a console request does."
   - id: F-209
     summary: >-
@@ -861,13 +861,13 @@ entries:
     evidence:
       - ref: "backend/app/services/project_workspace_guard.py:37"
         shows: "project_for_workspace decides with resolve_access and Perm.PROJECTS_USE."
-      - ref: "backend/app/services/run_project_workspace.py:93"
+      - ref: "backend/app/services/run_project_workspace.py:92"
         shows: "The key branch keeps the key-derived is_app_admin."
-      - ref: "backend/app/services/run_project_workspace.py:113"
+      - ref: "backend/app/services/run_project_workspace.py:114"
         shows: "It was replaced with member.is_app_admin; it is now intersected with it."
-      - ref: "backend/app/services/authz/principals.py:130"
+      - ref: "backend/app/services/authz/principals.py:142"
         shows: "member_context takes is_app_admin from the user row."
-      - ref: "backend/app/services/authz/principals.py:97"
+      - ref: "backend/app/services/authz/principals.py:109"
         shows: "A key context is app admin only with the deployment-admin scope."
   - id: F-210
     summary: >-
@@ -906,9 +906,9 @@ entries:
         shows: "Only a loss of the app admin flag refuses; a differing role still refuses."
       - ref: "backend/app/services/agent_runner.py:4036"
         shows: "The context handed to the delegate lookup takes is_app_admin from the run, not the user row."
-      - ref: "backend/app/services/authz/principals.py:130"
+      - ref: "backend/app/services/authz/principals.py:142"
         shows: "member_context still reads the user's flag, which the run's own value now replaces."
-      - ref: "backend/app/services/authz/principals.py:97"
+      - ref: "backend/app/services/authz/principals.py:109"
         shows: "The key context's flag also needs the deployment-admin scope."
   - id: F-211
     summary: >-
@@ -1137,7 +1137,7 @@ entries:
           channels/prompts.py:155.
         resolved: true
     evidence:
-      - ref: "backend/app/services/authz/principals.py:205"
+      - ref: "backend/app/services/authz/principals.py:217"
         shows: "job_context's session branch builds the context without is_app_admin."
       - ref: "backend/app/services/agent_runner.py:4708"
         shows: "Resuming a run as its owner builds the context without is_app_admin."
@@ -1151,7 +1151,7 @@ entries:
         shows: "The nightly look builds the person's context without is_app_admin."
       - ref: "backend/app/services/proactive/_role_pack.py:32"
         shows: "The role pack install builds the person's context without is_app_admin."
-      - ref: "backend/app/services/authz/principals.py:130"
+      - ref: "backend/app/services/authz/principals.py:142"
         shows: "member_context, the named constructor for acting as a member, carries is_app_admin."
   - id: F-851
     summary: >-
@@ -1272,7 +1272,7 @@ entries:
         shows: "An app admin's session context holds every permission at Scope.ALL."
       - ref: "backend/app/services/api_key.py:185"
         shows: "create refuses only scopes outside those grantable permissions."
-      - ref: "backend/app/services/authz/principals.py:97"
+      - ref: "backend/app/services/authz/principals.py:109"
         shows: "The key's context carries is_app_admin only for an OAuth grant with deployment:admin, so the key is narrowed to the issuer's role."
   - id: F-931
     summary: >-
@@ -1335,7 +1335,7 @@ entries:
         shows: "The only grant change on leaving lowers edit_data on the leaver's pages; direct grants stay."
       - ref: "backend/app/repositories/resource_grant.py:44"
         shows: "A direct grant reaches its subject by subject_user_id with no membership join."
-      - ref: "backend/app/services/authz/principals.py:369"
+      - ref: "backend/app/services/authz/principals.py:385"
         shows: "publisher_context falls back to viewer for a publisher with no active membership."
       - ref: "backend/app/services/access.py:239"
         shows: "With no role scope, resolve_access consults the subject's grant level on the row."
@@ -1395,7 +1395,7 @@ entries:
         shows: "create decides agents:publish on the caller's request context."
       - ref: "backend/app/core/permissions.py:802"
         shows: "An app admin's context holds every permission at ALL."
-      - ref: "backend/app/services/authz/principals.py:377"
+      - ref: "backend/app/services/authz/principals.py:393"
         shows: "publisher_context builds the turn's context from the membership role, without is_app_admin."
       - ref: "backend/app/core/permissions.py:507"
         shows: "The viewer role holds no agents:run."
@@ -1478,7 +1478,7 @@ entries:
         shows: "create checks agents:run on the agent with the request context."
       - ref: "backend/app/core/permissions.py:802"
         shows: "An app admin context holds every permission at ALL."
-      - ref: "backend/app/services/authz/principals.py:241"
+      - ref: "backend/app/services/authz/principals.py:257"
         shows: "_creator_context builds the fire's context from the membership role, without is_app_admin."
       - ref: "backend/app/core/permissions.py:507"
         shows: "The Viewer role holds no agents:run."

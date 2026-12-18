@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 929aed6d80
+  commit: 1409dce3b8
   scope: 'Runs and conversations: reading a run, its transcript and manifest, parked calls (read, stop, resume), routine logs, exports; a member deactivated mid-run'
   prefix: RUN
   not_pinned:
@@ -1969,7 +1969,7 @@ entries:
     evidence:
       - ref: backend/app/services/conversation_tasks.py:262
         shows: "authority rebuilds the starter through acting_member."
-      - ref: backend/app/services/authz/principals.py:151
+      - ref: backend/app/services/authz/principals.py:163
         shows: "acting_member parses the run's text identifier and delegates to member_context."
       - ref: backend/app/services/conversation_tasks.py:271
         shows: "The rebuilt context must still run the topic's agent, which a Member's agents:run at SHARED reaches on an org-visible agent."
@@ -1988,7 +1988,7 @@ entries:
     status: verified
     verified_by: agent:m0-gaps-verifier
     evidence:
-      - ref: backend/app/services/authz/principals.py:118
+      - ref: backend/app/services/authz/principals.py:130
         shows: "member_context reads the membership with get_active and has none for a removed member."
       - ref: backend/app/services/conversation_tasks.py:264
         shows: "No context refuses with AuthorizationError: the starter can no longer run it."
@@ -2007,7 +2007,7 @@ entries:
     status: verified
     verified_by: agent:m0-gaps-verifier
     evidence:
-      - ref: backend/app/services/authz/principals.py:118
+      - ref: backend/app/services/authz/principals.py:130
         shows: "member_context takes the role from the membership as it is now."
       - ref: backend/app/core/permissions.py:507
         shows: "Viewer holds no agents:run."
@@ -2032,7 +2032,7 @@ entries:
     status: verified
     verified_by: agent:m0-gaps-verifier
     evidence:
-      - ref: backend/app/services/authz/principals.py:252
+      - ref: backend/app/services/authz/principals.py:268
         shows: "Deferred agent-tool rebuild never carries is_app_admin (F-107)."
       - ref: backend/app/core/permissions.py:507
         shows: "Viewer holds no agents:run."

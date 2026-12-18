@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: 929aed6d80
+  commit: 1409dce3b8
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -36,7 +36,7 @@ entries:
         shows: "Only ctx.is_app_admin is read; every other caller gets AuthorizationError."
       - ref: "backend/app/api/routes/v1/memory.py:544"
         shows: "GET /memory/person/{user_id} has no require(...) gate, so this service check is the whole rule."
-      - ref: "backend/app/services/authz/principals.py:97"
+      - ref: "backend/app/services/authz/principals.py:109"
         shows: "A key context carries is_app_admin only when the issuer is an app admin and the key holds the deployment-admin scope, so a plain key cannot pass."
   - id: R-002
     name: MemoryService.forget_person
@@ -113,7 +113,7 @@ entries:
     evidence:
       - ref: "backend/app/services/memory/_runtime.py:348"
         shows: "The deciding context is acting_member(run_person): a fresh active-member read, None refuses."
-      - ref: "backend/app/services/authz/principals.py:118"
+      - ref: "backend/app/services/authz/principals.py:130"
         shows: "acting_member reads member_repo.get_active and builds a context with no key_scopes and no app-admin stand-in for non-members."
       - ref: "backend/app/services/memory/_runtime.py:353"
         shows: "The organization scope needs context:edit at Scope.ALL, not merely held."
@@ -131,7 +131,7 @@ entries:
           acting_member returns None (backend/app/services/memory/_runtime.py:350) applies
           to every non-member alike, app admin or not, so it is a precondition, not a
           case where more authority refuses; for an active member, app admin only adds
-          (backend/app/services/authz/principals.py:127 sets is_app_admin=user.is_app_admin, and
+          (backend/app/services/authz/principals.py:139 sets is_app_admin=user.is_app_admin, and
           backend/app/core/permissions.py:801 then holds every permission at Scope.ALL),
           and a project grant only widens through resolve_access
           (backend/app/services/memory/_runtime.py:359). With true, forbid_condition
@@ -349,10 +349,10 @@ entries:
     disagreements:
       - by: agent:sandbox-verifier
         field: inputs
-        note: "[other_relation, role_perm, resource_state, app_admin]. The decider check reads the approver's app admin flag as a separate path: backend/app/services/authz/principals.py:404 (`if membership is None and not user.is_app_admin:`) accepts an app admin who is not a member of the organization, and backend/app/core/permissions.py:801 (`if self.is_app_admin:`) then gives that context approvals:decide, so an action approved by a non-member app admin passes backend/app/services/mcp_app_approval.py:139."
+        note: "[other_relation, role_perm, resource_state, app_admin]. The decider check reads the approver's app admin flag as a separate path: backend/app/services/authz/principals.py:420 (`if membership is None and not user.is_app_admin:`) accepts an app admin who is not a member of the organization, and backend/app/core/permissions.py:801 (`if self.is_app_admin:`) then gives that context approvals:decide, so an action approved by a non-member app admin passes backend/app/services/mcp_app_approval.py:139."
         resolved: true
     evidence:
-      - ref: "backend/app/services/authz/principals.py:405"
+      - ref: "backend/app/services/authz/principals.py:421"
         shows: "decider_context accepts an app admin who is not a member."
       - ref: "backend/app/services/mcp_app_approval.py:78"
         shows: "A context without a user is refused."
@@ -362,7 +362,7 @@ entries:
         shows: "An expired approval is refused."
       - ref: "backend/app/services/mcp_app_approval.py:136"
         shows: "The decider's authority is rebuilt now from the user and membership rows."
-      - ref: "backend/app/services/authz/principals.py:400"
+      - ref: "backend/app/services/authz/principals.py:416"
         shows: "decider_context returns None for a missing or inactive user, and (line 371) for a non-member who is not app admin."
       - ref: "backend/app/services/mcp_app_approval.py:140"
         shows: "Refusal is an AuthorizationError."
@@ -407,7 +407,7 @@ entries:
         resolved: true
       - by: agent:sandbox-verifier
         field: inputs
-        note: '[other_relation, credential_type, role_perm, app_admin]. The authority is rebuilt with decider_context at backend/app/services/mcp_connection.py:3467, which accepts a non-member app admin (backend/app/services/authz/principals.py:404) and gives that context mcp:manage (backend/app/core/permissions.py:801), so an app admin initiator passes :2329 without membership.'
+        note: '[other_relation, credential_type, role_perm, app_admin]. The authority is rebuilt with decider_context at backend/app/services/mcp_connection.py:3467, which accepts a non-member app admin (backend/app/services/authz/principals.py:420) and gives that context mcp:manage (backend/app/core/permissions.py:801), so an app admin initiator passes :2329 without membership.'
         resolved: true
       - by: agent:repin-inventory
         field: location
@@ -418,7 +418,7 @@ entries:
         note: 'Added grant and resource_state: the reconnect branch calls resolve_access on the connection (mcp_connection.py:3325), and MCP_CONNECTION rows can be narrowed to groups (access.py:85-87), so a grant and the row state are read.'
         resolved: true
     evidence:
-      - ref: backend/app/services/authz/principals.py:405
+      - ref: backend/app/services/authz/principals.py:421
         shows: decider_context accepts an app admin who is not a member.
       - ref: backend/app/services/mcp_connection.py:3454
         shows: The acting user must equal the consent's initiator, after the browser nonce digest matched.
@@ -1198,7 +1198,7 @@ entries:
         shows: "The person is rebuilt with member_context, a fresh get_active read that returns None for a departed member."
       - ref: "backend/app/services/routine_delivery.py:256"
         shows: "Without tables:create the TaskService.finding call is skipped."
-      - ref: "backend/app/services/authz/principals.py:118"
+      - ref: "backend/app/services/authz/principals.py:130"
         shows: "member_context reads get_active and carries is_app_admin from the user row."
     disagreements:
       - by: agent:routines-verifier
@@ -1207,7 +1207,7 @@ entries:
           My value: [role_perm, app_admin, other_relation]. The decision also reads
           whether the routine's person is still an active member of the organization:
           routine_delivery.py:253 builds `owner` through member_context, which returns
-          None without an active membership (backend/app/services/authz/principals.py:117,
+          None without an active membership (backend/app/services/authz/principals.py:129,
           :345), and routine_delivery.py:254 then skips the task. The description
           says so; R-025 lists the same active-person read as other_relation.
         resolved: true
@@ -1486,7 +1486,7 @@ entries:
         shows: "Without approvals:decide and not past their own platform call, the reason decider_cannot_decide is returned."
       - ref: "backend/app/services/channels/continuation.py:137"
         shows: "The decider is rebuilt with decider_context at the time of the continuation."
-      - ref: "backend/app/services/authz/principals.py:402"
+      - ref: "backend/app/services/authz/principals.py:418"
         shows: "decider_context reads the membership with member_repo.get and carries is_app_admin."
       - ref: "backend/app/services/channels/continuation.py:151"
         shows: "A refusal reason makes the continuation post the refusal and not resume."
@@ -1570,7 +1570,7 @@ entries:
         shows: "The execution account's membership is read fresh with get_active."
       - ref: "backend/app/services/channels/observation.py:240"
         shows: "The context comes from publisher_context, not the original request."
-      - ref: "backend/app/services/authz/principals.py:386"
+      - ref: "backend/app/services/authz/principals.py:402"
         shows: "publisher_context builds a publisher-fallback context with the member's role and no is_app_admin."
   - id: R-036
     name: "ChannelPrompts._may_decide"
@@ -2242,7 +2242,7 @@ entries:
     name: "knowledge_base.get_accessible"
     location:
       file: backend/app/repositories/knowledge_base.py
-      line: 82
+      line: 83
       symbol: get_accessible
       anchor: "async def get_accessible("
     area: data_layer
@@ -2254,19 +2254,19 @@ entries:
     forbid_condition: "The knowledge base is another person's personal base: no role, grant or app admin lists it."
     on_refusal: filtered_out
     target_milestone: M4
-    description: "The knowledge base listing returns the caller's own personal bases (in any organization), every app-scoped base, and the organization's bases reached by the collections:view scope or a grant. It is the query form of collection_access.readable_kb and must agree with it."
+    description: "The knowledge base listing returns the caller's own personal bases (in any organization), every app-scoped base, and the organization's bases reached by the effective collections:view scope or a grant. It is the query form of collection_access.readable_kb and must agree with it."
     finding_ids: []
     existing_tests: []
     filled_by: agent:data_layer-filler
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: "backend/app/repositories/knowledge_base.py:136"
+      - ref: "backend/app/repositories/knowledge_base.py:144"
         shows: "A personal base is listed only when owner_user_id is the caller; no organization filter or scope applies."
-      - ref: "backend/app/repositories/knowledge_base.py:131"
+      - ref: "backend/app/repositories/knowledge_base.py:139"
         shows: "Every app-scoped base is listed."
-      - ref: "backend/app/repositories/knowledge_base.py:143"
-        shows: "Organization bases go through visible_to_caller unless see_all_org."
+      - ref: "backend/app/repositories/knowledge_base.py:150"
+        shows: "Organization bases must satisfy reached_by_scope even when filtering for shared rows."
       - ref: "backend/app/services/collection_policy.py:40"
         shows: "allows_kb admits a personal base only to its owner (with the key ceiling), so listing and row agree."
   - id: R-056
@@ -2432,7 +2432,7 @@ entries:
     name: get_auth_context (organization entry)
     location:
       file: backend/app/services/authz/principals.py
-      line: 69
+      line: 81
       symbol: PrincipalService.from_request
       anchor: "if membership is None and not user.is_app_admin:"
     area: request
@@ -2455,13 +2455,13 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/services/authz/principals.py:61"
+      - ref: "backend/app/services/authz/principals.py:73"
         shows: "No membership and no app admin flag raises NotFoundError for the active organization."
-      - ref: "backend/app/services/authz/principals.py:61"
+      - ref: "backend/app/services/authz/principals.py:73"
         shows: "get_path_org_context applies the same check for the organization in the path."
       - ref: "backend/app/api/deps.py:1713"
         shows: "A key whose organization is not the path's is answered as not found."
-      - ref: "backend/app/services/authz/principals.py:70"
+      - ref: "backend/app/services/authz/principals.py:82"
         shows: "An app admin without a membership gets role \"\" and is_app_admin=True, which holds every permission."
   - id: R-062
     name: list_members (MFA columns)
@@ -2564,7 +2564,7 @@ entries:
           My value: true (and forbid_condition then not needed). The missing membership
           row refuses every non-member alike (backend/app/services/group.py:74); a
           non-member without the app admin flag is already refused one step earlier
-          (backend/app/services/authz/principals.py:60), so adding the flag never turns an allowed
+          (backend/app/services/authz/principals.py:72), so adding the flag never turns an allowed
           caller into a refused one. It is a precondition that ignores the flag, an
           inconsistency already recorded as F-208, not more authority giving less access.
         resolved: true
@@ -2579,7 +2579,7 @@ entries:
         shows: "Otherwise only the group's lead passes."
       - ref: "backend/app/services/group.py:471"
         shows: "Removing a lead needs members:manage, whoever leads the group."
-      - ref: "backend/app/services/authz/principals.py:61"
+      - ref: "backend/app/services/authz/principals.py:73"
         shows: "The path context admits an app admin who is not a member, so the refusal comes from the service."
   - id: R-065
     name: GroupService.delete (mapping guard)
@@ -2838,7 +2838,7 @@ entries:
     name: ApiKeyService._caller (deployment admin on a key)
     location:
       file: backend/app/services/authz/principals.py
-      line: 108
+      line: 120
       symbol: PrincipalService.for_api_key
       anchor: "def for_api_key("
     area: request
@@ -2867,7 +2867,7 @@ entries:
     evidence:
       - ref: "backend/app/services/api_key.py:475"
         shows: "deployment_admin_granted needs an OAuth grant, a non-internal key and deployment:admin in the scopes."
-      - ref: "backend/app/services/authz/principals.py:97"
+      - ref: "backend/app/services/authz/principals.py:109"
         shows: "The context's is_app_admin is the issuer's current flag AND that grant."
       - ref: "backend/app/services/api_key.py:466"
         shows: "The issuer's active membership is read at the time of the call."
@@ -3312,7 +3312,7 @@ entries:
         shows: A departed member is refused (member_context is None).
       - ref: backend/app/services/agent_runner.py:4032
         shows: A changed role refuses in either direction; a lost app-admin flag refuses; a gained one does not.
-      - ref: backend/app/services/authz/principals.py:130
+      - ref: backend/app/services/authz/principals.py:142
         shows: member_context sets is_app_admin from the user row, not from the key.
       - ref: backend/app/services/agent_runner.py:4041
         shows: Then agents:run on the delegate is resolved and an unpublished delegate is refused.
@@ -4115,7 +4115,7 @@ entries:
     name: ApprovalService._may_remember / can_remember_run
     location:
       file: backend/app/services/approval_policy.py
-      line: 257
+      line: 262
       symbol: can_remember_run
       anchor: "run_surface == \"web\""
     area: other
@@ -4142,7 +4142,7 @@ entries:
     evidence:
       - ref: "backend/app/services/approvals.py:675"
         shows: "The context is rebuilt with member_context, a fresh get_active read."
-      - ref: "backend/app/services/authz/principals.py:118"
+      - ref: "backend/app/services/authz/principals.py:130"
         shows: "member_context returns None for anyone who is not an active member, app admin included."
       - ref: "backend/app/services/approvals.py:655"
         shows: "can_remember_in_run requires the caller's own web run, a session and no impersonation."
@@ -4657,7 +4657,7 @@ entries:
     name: deployment onboarding progress (app admin)
     location:
       file: backend/app/services/onboarding.py
-      line: 306
+      line: 307
       symbol: OnboardingService.update_scope
       anchor: "if not fresh.is_app_admin:"
     area: other
@@ -4693,18 +4693,18 @@ entries:
         shows: "update_deployment rechecks the flag on a freshly read actor after the lock."
       - ref: "backend/app/services/onboarding.py:220"
         shows: "_scope_context takes is_app_admin from the freshly read person."
-      - ref: "backend/app/services/onboarding.py:244"
+      - ref: "backend/app/services/onboarding.py:245"
         shows: "The deployment scope is applicable only with a session and the app admin flag."
-      - ref: "backend/app/services/onboarding.py:295"
+      - ref: "backend/app/services/onboarding.py:296"
         shows: "update_scope refuses a key or publisher-fallback context."
-      - ref: "backend/app/services/onboarding.py:336"
+      - ref: "backend/app/services/onboarding.py:337"
         shows: "The authority is checked again on the identity read under the lock."
       - ref: "backend/app/services/console_experience.py:123"
         shows: "The deployment promotion is offered only to an app admin."
     disagreements:
       - by: agent:coordinator
         field: monotonic
-        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/onboarding.py:295."
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/onboarding.py:296."
         resolved: true
   - id: R-093
     name: AgentTestSetService datasets:edit floor
@@ -4985,7 +4985,7 @@ entries:
         shows: "A starter without runs:view now stops the request."
       - ref: "backend/app/services/authoring_worker.py:1707"
         shows: "The context is job_context, rebuilt when the job starts."
-      - ref: "backend/app/services/authz/principals.py:196"
+      - ref: "backend/app/services/authz/principals.py:208"
         shows: "job_context reads the membership with get_active."
   - id: R-102
     name: chat cost visibility
@@ -5324,7 +5324,7 @@ entries:
     name: ProjectRunAuthority.actor
     location:
       file: backend/app/services/run_project_workspace.py
-      line: 113
+      line: 114
       symbol: ProjectRunAuthority.actor
       anchor: "is_app_admin=original.is_app_admin and member.is_app_admin,"
     area: agents
@@ -5355,13 +5355,13 @@ entries:
     evidence:
       - ref: "backend/app/services/run_project_workspace.py:79"
         shows: "The refusing condition: The run's actor has no subject or is a publisher fallback, the run credential no longer belongs to its issuer, or the actor is not an active member now: project workspace access is refused whatever role or app admin flag."
-      - ref: "backend/app/services/run_project_workspace.py:93"
+      - ref: "backend/app/services/run_project_workspace.py:92"
         shows: "The key branch sets is_app_admin from the re-read key context."
-      - ref: "backend/app/services/run_project_workspace.py:113"
+      - ref: "backend/app/services/run_project_workspace.py:114"
         shows: "It is then intersected with member.is_app_admin, never widened by the user row."
-      - ref: "backend/app/services/authz/principals.py:130"
+      - ref: "backend/app/services/authz/principals.py:142"
         shows: "member_context's is_app_admin is the user row's flag."
-      - ref: "backend/app/services/authz/principals.py:97"
+      - ref: "backend/app/services/authz/principals.py:109"
         shows: "A key context is app admin only with the deployment-admin scope."
       - ref: "backend/app/services/authz/policies.py:15"
         shows: "An app admin context holds every permission at Scope.ALL, still filtered by key_scopes."
@@ -5928,7 +5928,7 @@ entries:
         shows: "At call time an app-scoped base still needs app admin on the refreshed context."
       - ref: "backend/app/services/embedding_probe.py:356"
         shows: "A connection-change Test re-checks connections:manage on the refreshed context."
-      - ref: "backend/app/services/embedding_probe_call.py:86"
+      - ref: "backend/app/services/embedding_probe_call.py:89"
         shows: "run_probe_call refreshes the context and calls authorize before any spend."
       - ref: "backend/app/api/routes/v1/knowledge_bases.py:120"
         shows: "The route admitted the caller with require(collections:edit) at request time."
@@ -5968,13 +5968,13 @@ entries:
     evidence:
       - ref: "backend/app/services/embedding_probe_call.py:32"
         shows: "No user, or a publisher fallback, is refused."
-      - ref: "backend/app/services/embedding_probe_call.py:54"
+      - ref: "backend/app/services/embedding_probe_call.py:53"
         shows: "A key context keeps app admin only if both the admitted and the current key context have it."
-      - ref: "backend/app/services/embedding_probe_call.py:59"
-        shows: "An app admin is re-read through decider_context, others through member_context."
       - ref: "backend/app/services/embedding_probe_call.py:61"
+        shows: "An app admin is re-read through decider_context, others through member_context."
+      - ref: "backend/app/services/embedding_probe_call.py:63"
         shows: "A missing current membership refuses the Test."
-      - ref: "backend/app/services/embedding_probe_call.py:66"
+      - ref: "backend/app/services/embedding_probe_call.py:68"
         shows: "The refreshed role replaces the admitted one and app admin is the conjunction."
     disagreements:
       - by: agent:coordinator
@@ -6231,7 +6231,7 @@ entries:
     name: OnboardingService.prepare
     location:
       file: backend/app/services/onboarding.py
-      line: 431
+      line: 432
       symbol: OnboardingService.prepare
       anchor: "async def prepare(self, ctx: AuthContext, model_profile_id: UUID) -> OnboardingAgent:"
     area: other
@@ -6252,7 +6252,7 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:442"
+      - ref: "backend/app/services/onboarding.py:443"
         shows: "Missing either permission raises AuthorizationError."
       - ref: "backend/app/services/onboarding.py:134"
         shows: "can_prepare is the same test."
@@ -6291,7 +6291,7 @@ entries:
     name: OnboardingService.shared_scope
     location:
       file: backend/app/services/onboarding.py
-      line: 285
+      line: 286
       symbol: OnboardingService.update_scope
       anchor: "async def update_scope("
     area: other
@@ -6319,24 +6319,24 @@ entries:
     evidence:
       - ref: "backend/app/services/onboarding.py:219"
         shows: "_scope_context replaces the role and app admin flag with the re-read member and person."
-      - ref: "backend/app/services/onboarding.py:245"
+      - ref: "backend/app/services/onboarding.py:246"
         shows: "The organization scope applies only in a session with org:settings."
-      - ref: "backend/app/services/onboarding.py:295"
+      - ref: "backend/app/services/onboarding.py:296"
         shows: "A key, a publisher fallback or an inactive person is refused."
-      - ref: "backend/app/services/onboarding.py:312"
+      - ref: "backend/app/services/onboarding.py:313"
         shows: "Without org:settings the organization write raises AuthorizationError."
-      - ref: "backend/app/services/onboarding.py:338"
+      - ref: "backend/app/services/onboarding.py:339"
         shows: "After locking, authority is read again and a change is refused."
     disagreements:
       - by: agent:coordinator
         field: monotonic
-        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/onboarding.py:295."
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/onboarding.py:296."
         resolved: true
   - id: R-331
     name: OnboardingService.preview_member
     location:
       file: backend/app/services/onboarding.py
-      line: 410
+      line: 411
       symbol: OnboardingService.preview_member
       anchor: "async def preview_member(self, ctx: AuthContext, user_id: UUID) -> MemberStartRead:"
     area: other
@@ -6356,7 +6356,7 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:404"
+      - ref: "backend/app/services/onboarding.py:405"
         shows: "Without members:manage the call raises AuthorizationError."
       - ref: "backend/app/api/routes/v1/me_onboarding.py:41"
         shows: "The route takes Auth with no require(...)."
@@ -6538,7 +6538,7 @@ entries:
           precondition, not authority reducing access. An impersonating app admin acts
           as the target's context, so app admin never enters the decision. The filler
           recorded the same kind of session-only precondition as monotonic: true in
-          R-330 (backend/app/services/onboarding.py:295) and R-302.
+          R-330 (backend/app/services/onboarding.py:296) and R-302.
         resolved: true
   - id: R-218
     name: skill run evidence needs runs:view
@@ -6826,7 +6826,7 @@ entries:
     name: ParkedRunService.resume
     location:
       file: backend/app/services/approval_policy.py
-      line: 239
+      line: 244
       symbol: may_resume_parked
       anchor: "return holds_approvals_decide or past_own_platform_call"
     area: other
@@ -7232,7 +7232,7 @@ entries:
     name: knowledge gap work in person
     location:
       file: backend/app/services/authz/engine.py
-      line: 423
+      line: 425
       symbol: AuthorizationService.authorize
       anchor: "or principal.impersonator_id is not None"
     area: request
@@ -7502,7 +7502,7 @@ entries:
         shows: A web run without connections:manage drops the request's model profile.
       - ref: backend/app/services/onboarding.py:82
         shows: The onboarding state offers the member starter only to a caller without connections:manage.
-      - ref: backend/app/services/onboarding.py:355
+      - ref: backend/app/services/onboarding.py:356
         shows: member_chat_model returns the central default only to a caller without connections:manage.
   - id: R-238
     name: ShippedAgentService.may_connect_model (advisory)
@@ -7565,7 +7565,7 @@ entries:
       - ref: backend/app/services/agent_registry.py:4503
         shows: Other callers are kept by accessible_ids on agents:publish and _may_change_system_agent.
   - id: R-240
-    name: DropboxAuthorizationService.complete (secrets:edit rechecked)
+    name: DropboxAuthorizationService.complete (secrets:create rechecked)
     location:
       file: backend/app/services/dropbox_authorization.py
       line: 290
@@ -7584,7 +7584,7 @@ entries:
     forbid_condition: 'The signed-in person is not the one who started the authorization in that browser, or is impersonated: refused whatever role or app-admin flag.'
     on_refusal: authorization_error
     target_milestone: M5
-    description: Completing a Dropbox authorization that registers a new app credential needs the same person and browser that started it (a one-use state and nonce) and secrets:edit at the time of the callback; an impersonated session is refused. Renewing an existing credential goes through the secret service's own edit check instead.
+    description: Completing a Dropbox authorization that registers a new app credential needs the same person and browser that started it (a one-use state and nonce) and secrets:create at the time of the callback; an impersonated session is refused. Renewing an existing credential goes through the secret service's own edit check instead.
     finding_ids: []
     existing_tests: []
     filled_by: agent:repin-inventory
@@ -7595,8 +7595,8 @@ entries:
         shows: The pending state must belong to the signed-in user, organization and browser.
       - ref: backend/app/services/dropbox_authorization.py:315
         shows: An impersonation is refused.
-      - ref: backend/app/services/dropbox_authorization.py:322
-        shows: secrets:edit is checked again when a new credential would be stored.
+      - ref: backend/app/services/dropbox_authorization.py:323
+        shows: secrets:create is checked again when a new credential would be stored.
   - id: R-241
     name: _require_price_authority (priced connection)
     location:
@@ -9333,7 +9333,7 @@ entries:
         shows: "Without approvals:decide the decider must also be past their own platform call."
       - ref: backend/app/services/web_chat_continuation.py:119
         shows: "A refusal is logged and the job returns without resuming; nothing is raised."
-      - ref: backend/app/services/authz/principals.py:400
+      - ref: backend/app/services/authz/principals.py:416
         shows: "decider_context returns None for an inactive account, and for a non-member who is not an app admin."
       - ref: backend/app/services/approvals.py:187
         shows: "past_own_platform_call needs answers_for, so the run's person, not impersonated, not a publisher fallback."
@@ -9455,7 +9455,7 @@ entries:
         shows: "resolve_access answers a subject-less context from _agent_allows."
       - ref: backend/app/services/access.py:308
         shows: "accessible_ids answers a subject-less context row by row from _agent_allows."
-      - ref: backend/app/services/authz/principals.py:436
+      - ref: backend/app/services/authz/principals.py:452
         shows: "agent_context grants use on the agent's own id."
       - ref: backend/app/core/permissions.py:760
         shows: "principal_agent_id is set only by agent_context; the context holds no role."
@@ -9898,7 +9898,7 @@ entries:
         shows: A stranger line is a private chat on a bot that answers unlinked direct messages.
       - ref: backend/app/services/channels/public_line.py:89
         shows: The platform must be whatsapp and the policy must open the line.
-      - ref: backend/app/services/authz/principals.py:436
+      - ref: backend/app/services/authz/principals.py:452
         shows: The agent's own grants are one use grant on itself plus what the caller names.
   - id: R-261
     name: ChannelMessageRouter._sender_is_active_member (members keep their standing on a public line)
@@ -10174,7 +10174,7 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:256
         shows: The accessible bases reflect the caller's collection scope and grants.
-      - ref: backend/app/repositories/knowledge_base.py:136
+      - ref: backend/app/repositories/knowledge_base.py:144
         shows: Personal bases require ownership even when the caller can see all organization bases.
       - ref: backend/app/services/knowledge_base.py:294
         shows: Only runs:view ALL removes the subject filter from the listing.

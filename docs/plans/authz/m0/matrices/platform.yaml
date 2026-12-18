@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 929aed6d80
+  commit: 1409dce3b8
   scope: "Organization administration and other platform rules: members, groups, organization settings, model profiles, onboarding, notifications, usage stats, memory and sandbox"
   prefix: PLT
   not_pinned:
@@ -826,7 +826,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:442
+      - ref: backend/app/services/onboarding.py:443
         shows: Needs agents:edit and agents:publish; a member lacks publish. The test installs AgenticOS first and asserts the refusal carries this gate's message, because later checks refuse a member too.
   - id: M-PLT-048
     principal: P-BUILDER
@@ -843,9 +843,9 @@ entries:
     status: verified
     verified_by: agent:main-merge-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:442
+      - ref: backend/app/services/onboarding.py:443
         shows: A builder holds both agents:edit and agents:publish at some scope, so the gate passes.
-      - ref: backend/app/services/onboarding.py:459
+      - ref: backend/app/services/onboarding.py:460
         shows: prepare takes the installed AgenticOS from ShippedAgentService.starter and publishes it.
       - ref: backend/app/services/access.py:159
         shows: Installing the starter needs agents:edit at scope ALL for its bundled skills, which a Builder lacks.
@@ -863,7 +863,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:293
+      - ref: backend/app/services/onboarding.py:294
         shows: The re-read membership holds org:settings.
   - id: M-PLT-050
     principal: P-MEMBER
@@ -879,7 +879,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:293
+      - ref: backend/app/services/onboarding.py:294
         shows: A member lacks org:settings.
   - id: M-PLT-051
     principal: P-KEY-NARROW
@@ -896,7 +896,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:276
+      - ref: backend/app/services/onboarding.py:277
         shows: A key context is refused for shared progress, whatever its scopes.
       - ref: backend/app/services/onboarding.py:205
         shows: _session_scope is false when api_key_id or key_scopes is set.
@@ -916,7 +916,7 @@ entries:
     evidence:
       - ref: backend/app/services/onboarding.py:201
         shows: _scope_context re-reads the stored role.
-      - ref: backend/app/services/onboarding.py:293
+      - ref: backend/app/services/onboarding.py:294
         shows: The stale context still holds org:settings; the fresh role does not.
   - id: M-PLT-053
     principal: P-ADMIN
@@ -948,7 +948,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:281
+      - ref: backend/app/services/onboarding.py:282
         shows: Deployment progress needs the app admin flag.
   - id: M-PLT-055
     principal: P-APP-ADMIN-MEMBER
@@ -964,7 +964,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:281
+      - ref: backend/app/services/onboarding.py:282
         shows: The re-read user is an app admin.
   - id: M-PLT-056
     principal: P-ADMIN
@@ -980,7 +980,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:354
+      - ref: backend/app/services/onboarding.py:355
         shows: An admin holds members:manage.
   - id: M-PLT-057
     principal: P-BUILDER
@@ -996,7 +996,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/onboarding.py:354
+      - ref: backend/app/services/onboarding.py:355
         shows: A builder lacks members:manage.
   - id: M-PLT-058
     principal: P-OPERATOR
@@ -1402,14 +1402,14 @@ entries:
       - R-240
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-080]
-    note: 'Pins the recheck at callback time: the member started the flow while holding secrets:edit and lost it before completing. The refusal carries details code permission. The Dropbox token exchange is injected, as in tests/test_dropbox_authorization.py: an httpx.MockTransport over tests/dropbox_fake.DropboxAccount, and an in-memory Redis for the pending state. The permission check comes before the exchange, so the refused cases never reach it.'
+    note: 'Pins the recheck at callback time: the member started the flow while holding secrets:create and lost it before completing. The refusal carries details code permission. The Dropbox token exchange is injected, as in tests/test_dropbox_authorization.py: an httpx.MockTransport over tests/dropbox_fake.DropboxAccount, and an in-memory Redis for the pending state. The permission check comes before the exchange, so the refused cases never reach it.'
     filled_by: agent:platform-newrules-filler
     status: verified
     verified_by: agent:platform-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/dropbox_authorization.py:322
-        shows: The callback refuses when the caller no longer holds secrets:edit.
+      - ref: backend/app/services/dropbox_authorization.py:323
+        shows: The callback refuses when the caller no longer holds secrets:create.
   - id: M-PLT-081
     principal: P-MEMBER
     resource: new Dropbox credential P-MEMBER started, role unchanged
@@ -1420,14 +1420,14 @@ entries:
       - R-240
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-081]
-    note: 'Partner of M-PLT-080 and M-PLT-082: the same person with secrets:edit still held gets the grant on hold. The Dropbox token exchange is injected, as in tests/test_dropbox_authorization.py: an httpx.MockTransport over tests/dropbox_fake.DropboxAccount, and an in-memory Redis for the pending state. The permission check comes before the exchange, so the refused cases never reach it. The undo that would revoke the grant if the transaction rolled back is closed unrun.'
+    note: 'Partner of M-PLT-080 and M-PLT-082: the same person with secrets:create still held gets the grant on hold. The Dropbox token exchange is injected, as in tests/test_dropbox_authorization.py: an httpx.MockTransport over tests/dropbox_fake.DropboxAccount, and an in-memory Redis for the pending state. The permission check comes before the exchange, so the refused cases never reach it. The undo that would revoke the grant if the transaction rolled back is closed unrun.'
     filled_by: agent:platform-newrules-filler
     status: verified
     verified_by: agent:platform-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/dropbox_authorization.py:322
-        shows: With secrets:edit held the callback goes on to exchange the code and hold the grant.
+      - ref: backend/app/services/dropbox_authorization.py:323
+        shows: With secrets:create held the callback goes on to exchange the code and hold the grant.
       - ref: backend/app/services/dropbox_authorization.py:308
         shows: ' The state belongs to the caller: same user, organization and browser.'
   - id: M-PLT-082
@@ -1440,7 +1440,7 @@ entries:
       - R-240
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-082]
-    note: 'P-MEMBER holds secrets:edit, so the impersonation alone is the refusal (M-PLT-081 is the control); the message names Authorizing Dropbox, not the permission code. The context is built as authz_world.World.impersonated_ctx does. The Dropbox token exchange is injected, as in tests/test_dropbox_authorization.py: an httpx.MockTransport over tests/dropbox_fake.DropboxAccount, and an in-memory Redis for the pending state. The permission check comes before the exchange, so the refused cases never reach it.'
+    note: 'P-MEMBER holds secrets:create, so the impersonation alone is the refusal (M-PLT-081 is the control); the message names Authorizing Dropbox, not the permission code. The context is built as authz_world.World.impersonated_ctx does. The Dropbox token exchange is injected, as in tests/test_dropbox_authorization.py: an httpx.MockTransport over tests/dropbox_fake.DropboxAccount, and an in-memory Redis for the pending state. The permission check comes before the exchange, so the refused cases never reach it.'
     filled_by: agent:platform-newrules-filler
     status: verified
     verified_by: agent:platform-matrix-verifier
@@ -1458,7 +1458,7 @@ entries:
       - R-240
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-083]
-    note: 'P-ADMIN holds secrets:edit, so without the state binding the callback would succeed. The refusal is the generic expired one, which does not tell the caller whether the state exists (refused_by expired). The Dropbox token exchange is injected, as in tests/test_dropbox_authorization.py: an httpx.MockTransport over tests/dropbox_fake.DropboxAccount, and an in-memory Redis for the pending state. The permission check comes before the exchange, so the refused cases never reach it.'
+    note: 'P-ADMIN holds secrets:create, so without the state binding the callback would succeed. The refusal is the generic expired one, which does not tell the caller whether the state exists (refused_by expired). The Dropbox token exchange is injected, as in tests/test_dropbox_authorization.py: an httpx.MockTransport over tests/dropbox_fake.DropboxAccount, and an in-memory Redis for the pending state. The permission check comes before the exchange, so the refused cases never reach it.'
     filled_by: agent:platform-newrules-filler
     status: verified
     verified_by: agent:platform-matrix-verifier

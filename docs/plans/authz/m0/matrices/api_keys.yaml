@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 929aed6d80
+  commit: 1409dce3b8
   scope: "API keys: key scopes intersected with the current role, issuing keys, internal run keys"
   prefix: KEY
 # Read README.md before adding a case.
@@ -703,7 +703,7 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/authz/principals.py:186
+      - ref: backend/app/services/authz/principals.py:198
         shows: job_context turns a key that no longer stands into AuthenticationError (KEY_GONE).
       - ref: backend/app/services/api_key.py:439
         shows: context_for_key rebuilds the context through _caller with started_earlier true.
@@ -825,7 +825,7 @@ entries:
         shows: The member context is given the run's own is_app_admin, so the delegate lookup runs without the user row's flag.
       - ref: backend/app/services/agent_runner.py:4041
         shows: The agent lookup refuses a private agent of another member the key's authority does not reach, as not found.
-      - ref: backend/app/services/authz/principals.py:97
+      - ref: backend/app/services/authz/principals.py:109
         shows: The key context is app admin only with an OAuth deployment:admin grant.
   - id: M-KEY-042
     principal: P-KEY-READONLY
@@ -861,7 +861,7 @@ entries:
     evidence:
       - ref: backend/app/services/run_project_workspace.py:74
         shows: projects:read is among the run's granted scopes.
-      - ref: backend/app/services/run_project_workspace.py:107
+      - ref: backend/app/services/run_project_workspace.py:109
         shows: The context takes the member's current role and flag.
       - ref: backend/app/services/project_workspace_guard.py:37
         shows: projects:use on an owned project resolves.
@@ -882,7 +882,7 @@ entries:
     evidence:
       - ref: backend/app/services/run_project_workspace.py:81
         shows: A key run re-reads the key's context for the same issuer.
-      - ref: backend/app/services/run_project_workspace.py:107
+      - ref: backend/app/services/run_project_workspace.py:109
         shows: The member's own role and a false app-admin flag are kept.
       - ref: backend/app/services/project_workspace_guard.py:37
         shows: 'A private project of someone else does not resolve for a non-app-admin: not found.'
@@ -906,7 +906,7 @@ entries:
     evidence:
       - ref: backend/app/services/run_project_workspace.py:92
         shows: "The re-read key context has is_app_admin false."
-      - ref: backend/app/services/run_project_workspace.py:113
+      - ref: backend/app/services/run_project_workspace.py:114
         shows: "The rebuilt context keeps the flag only when both the run's context and the user row hold it."
       - ref: backend/app/services/project_workspace_guard.py:37
         shows: "A Viewer holds no projects:use on someone else's private project."
@@ -924,9 +924,9 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/run_project_workspace.py:102
+      - ref: backend/app/services/run_project_workspace.py:104
         shows: member_context is None for a departed member.
-      - ref: backend/app/services/run_project_workspace.py:106
+      - ref: backend/app/services/run_project_workspace.py:108
         shows: The refusal is 'no longer active'.
   - id: M-KEY-047
     principal: P-KEY-FULL
@@ -961,7 +961,7 @@ entries:
     evidence:
       - ref: backend/app/services/run_project_workspace.py:78
         shows: A publisher-fallback subject is refused whatever its role.
-      - ref: backend/app/services/authz/principals.py:333
+      - ref: backend/app/services/authz/principals.py:349
         shows: publisher_context marks the subject as the publisher fallback.
   - id: M-KEY-049
     principal: P-MEMBER

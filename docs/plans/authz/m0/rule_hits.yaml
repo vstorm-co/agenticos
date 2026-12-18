@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: 929aed6d80
+  commit: 1409dce3b8
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -225,7 +225,7 @@ entries:
         shows: "The owner or artifacts:edit ALL may change the owner."
   - search: S-11
     file: backend/app/services/authz/principals.py
-    line: 767
+    line: 783
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -254,6 +254,21 @@ entries:
     evidence:
       - ref: "backend/app/services/change_feed.py:615"
         shows: "A view scope at ALL hears every event of the kind without a row check."
+  - search: S-11
+    file: backend/app/services/collection_policy.py
+    line: 63
+    disposition: rule
+    rule_id: R-055
+    filled_by: agent:knowledge-filler
+    status: verified
+    verified_by: agent:knowledge-verifier
+    evidence:
+      - ref: backend/app/services/collection_policy.py:63
+        shows: The listing policy pairs the caller's effective collections:view scope with explicit grants.
+      - ref: backend/app/repositories/knowledge_base.py:111
+        shows: The repository uses both inputs to decide which organization bases the caller can list.
+      - ref: backend/tests/integration/test_authz_matrix_knowledge_bases.py:758
+        shows: The test compares listing membership with per-row access across all five scopes.
   - search: S-11
     file: backend/app/services/console_catalogs.py
     line: 57
@@ -918,7 +933,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-12
     file: backend/app/repositories/user.py
-    line: 146
+    line: 148
     disposition: not_a_check
     note: "Locks the set of app admin rows (FOR NO KEY UPDATE) for account deletion; the last-admin invariant it serialises is decided in UserService (request area), not here."
     filled_by: agent:data_layer-filler
@@ -926,7 +941,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-12
     file: backend/app/repositories/user.py
-    line: 167
+    line: 169
     disposition: not_a_check
     note: "Locks the set of app admin rows (FOR UPDATE) so two admins cannot delete each other; the refusal is in UserService.admin_delete (request area)."
     filled_by: agent:data_layer-filler
@@ -934,7 +949,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-12
     file: backend/app/repositories/user.py
-    line: 220
+    line: 222
     disposition: not_a_check
     note: "Keyword parameter of user_repo.create that writes the flag; who may set it is decided by the caller."
     filled_by: agent:data_layer-filler
@@ -942,7 +957,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-12
     file: backend/app/repositories/user.py
-    line: 233
+    line: 235
     disposition: not_a_check
     note: "Docstring of user_repo.create describing the flag."
     filled_by: agent:data_layer-filler
@@ -950,7 +965,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-12
     file: backend/app/repositories/user.py
-    line: 241
+    line: 243
     disposition: not_a_check
     note: "Passes the is_app_admin value into the new User row."
     filled_by: agent:data_layer-filler
@@ -958,7 +973,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-12
     file: backend/app/repositories/user.py
-    line: 295
+    line: 297
     disposition: not_a_check
     note: "Docstring of list_non_admins."
     filled_by: agent:data_layer-filler
@@ -966,7 +981,7 @@ entries:
     verified_by: agent:data_layer-verifier
   - search: S-12
     file: backend/app/repositories/user.py
-    line: 306
+    line: 308
     disposition: not_a_check
     note: "Selects non-admin accounts for the delete-non-admins maintenance command; UserService.delete_non_admins rechecks the flag under the row lock. It decides which rows a cleanup touches, not who may act."
     filled_by: agent:data_layer-filler
@@ -1092,7 +1107,7 @@ entries:
     verified_by: agent:m6-inventory-repin
   - search: S-12
     file: backend/app/services/authz/engine.py
-    line: 270
+    line: 272
     disposition: core
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1100,7 +1115,7 @@ entries:
     note: Central authz core after M6.
   - search: S-12
     file: backend/app/services/authz/engine.py
-    line: 322
+    line: 324
     disposition: core
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1140,7 +1155,7 @@ entries:
     note: Central authz core after M6.
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 249
+    line: 265
     disposition: not_a_check
     note: >-
       Docstring of PrincipalService.for_workflow_dispatch (moved from the dispatcher's
@@ -1150,11 +1165,11 @@ entries:
     status: verified
     verified_by: agent:workflows-verifier
     evidence:
-      - ref: "backend/app/services/authz/principals.py:301"
+      - ref: "backend/app/services/authz/principals.py:317"
         shows: "The context the docstring describes is built after a fresh get_active read."
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 321
+    line: 337
     disposition: not_a_check
     note: >-
       Copies the run principal's current is_app_admin from the user row into the
@@ -1164,11 +1179,11 @@ entries:
     status: verified
     verified_by: agent:workflows-verifier
     evidence:
-      - ref: "backend/app/services/authz/principals.py:298"
+      - ref: "backend/app/services/authz/principals.py:314"
         shows: "The flag comes from the user row read at this dispatch."
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 69
+    line: 81
     disposition: rule
     rule_id: R-061
     note:
@@ -1176,11 +1191,11 @@ entries:
     status: verified
     verified_by: agent:request-verifier
     evidence:
-      - ref: "backend/app/services/authz/principals.py:62"
+      - ref: "backend/app/services/authz/principals.py:74"
         shows: "The refusal is NotFoundError."
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 80
+    line: 92
     disposition: not_a_check
     note: >-
       Copies the user's current is_app_admin flag into the request AuthContext (from_request, which builds
@@ -1191,7 +1206,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 91
+    line: 103
     disposition: not_a_check
     note: >-
       Module docstring of principals.py naming _context as where is_app_admin is set; no decision on this
@@ -1201,7 +1216,7 @@ entries:
     verified_by: agent:m6-inventory-repin
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 430
+    line: 446
     disposition: not_a_check
     note: >-
       Docstring of PrincipalService._context; no decision on this line.
@@ -1210,7 +1225,7 @@ entries:
     verified_by: agent:m6-inventory-repin
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 497
+    line: 513
     disposition: not_a_check
     note: >-
       PrincipalService._context copies the app_admin value each origin passes into the AuthContext; the
@@ -1221,7 +1236,7 @@ entries:
     verified_by: agent:m6-inventory-repin
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 130
+    line: 142
     disposition: core
     note: >-
       member_context copies the user's current app admin flag into the rebuilt context; a core constructor.
@@ -1230,7 +1245,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 362
+    line: 378
     disposition: core
     note: >-
       decider_context accepts an app admin who is not a member, as get_auth_context does; a core constructor.
@@ -1239,7 +1254,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 505
+    line: 521
     disposition: core
     note: >-
       decider_context copies the user's current app admin flag; a core constructor.
@@ -1248,7 +1263,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 105
+    line: 117
     disposition: rule
     rule_id: R-072
     note:
@@ -1260,7 +1275,7 @@ entries:
         shows: "The flag needs a deployment:admin OAuth grant."
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 530
+    line: 546
     disposition: not_a_check
     note: "Records the authenticated user's account flag separately from the request's credential and key ceiling."
     filled_by: agent:m2-inventory
@@ -1268,7 +1283,7 @@ entries:
     verified_by: agent:m6-inventory-repin
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 538
+    line: 554
     disposition: not_a_check
     note: "Records the starter's current account flag, not an effective bypass."
     filled_by: agent:m2-inventory
@@ -1276,7 +1291,7 @@ entries:
     verified_by: agent:m6-inventory-repin
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 162
+    line: 174
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1284,7 +1299,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 205
+    line: 217
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1292,7 +1307,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 227
+    line: 243
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1300,7 +1315,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 546
+    line: 562
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1308,7 +1323,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 560
+    line: 576
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1316,7 +1331,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 585
+    line: 601
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1324,23 +1339,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 599
-    disposition: rule
-    filled_by: agent:m6-inventory-filler
-    status: verified
-    verified_by: agent:m6-inventory-repin
-    rule_id: R-061
-  - search: S-12
-    file: backend/app/services/authz/principals.py
-    line: 644
-    disposition: rule
-    filled_by: agent:m6-inventory-filler
-    status: verified
-    verified_by: agent:m6-inventory-repin
-    rule_id: R-061
-  - search: S-12
-    file: backend/app/services/authz/principals.py
-    line: 650
+    line: 615
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1356,7 +1355,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 682
+    line: 666
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1364,7 +1363,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 696
+    line: 676
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1372,7 +1371,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 701
+    line: 698
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1380,7 +1379,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 709
+    line: 712
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1396,7 +1395,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 731
+    line: 725
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1404,7 +1403,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 743
+    line: 733
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1412,7 +1411,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 753
+    line: 747
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1420,7 +1419,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 762
+    line: 759
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1428,7 +1427,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 772
+    line: 769
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1436,7 +1435,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 781
+    line: 778
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1444,7 +1443,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 830
+    line: 788
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1452,7 +1451,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 857
+    line: 797
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1460,7 +1459,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 889
+    line: 846
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1468,7 +1467,7 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 915
+    line: 873
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1476,7 +1475,23 @@ entries:
     rule_id: R-061
   - search: S-12
     file: backend/app/services/authz/principals.py
-    line: 938
+    line: 905
+    disposition: rule
+    filled_by: agent:m6-inventory-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+    rule_id: R-061
+  - search: S-12
+    file: backend/app/services/authz/principals.py
+    line: 931
+    disposition: rule
+    filled_by: agent:m6-inventory-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+    rule_id: R-061
+  - search: S-12
+    file: backend/app/services/authz/principals.py
+    line: 954
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -1545,7 +1560,7 @@ entries:
         shows: An app admin is never held back for an unconfirmed address.
   - search: S-12
     file: backend/app/services/embedding_probe_call.py
-    line: 54
+    line: 53
     disposition: rule
     rule_id: R-214
     note:
@@ -1553,11 +1568,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/embedding_probe_call.py:54"
+      - ref: "backend/app/services/embedding_probe_call.py:53"
         shows: "App admin is kept only when both contexts have it."
   - search: S-12
     file: backend/app/services/embedding_probe_call.py
-    line: 68
+    line: 71
     disposition: rule
     rule_id: R-214
     note:
@@ -1565,7 +1580,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/embedding_probe_call.py:59"
+      - ref: "backend/app/services/embedding_probe_call.py:61"
         shows: "The admitted app admin flag picks which membership re-read applies."
   - search: S-12
     file: backend/app/services/impersonation.py
@@ -1852,7 +1867,7 @@ entries:
         shows: "The flag is rechecked on the actor read after the lock."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 222
+    line: 223
     disposition: rule
     rule_id: R-413
     note:
@@ -1864,7 +1879,7 @@ entries:
         shows: "The scope context replaces the request's flag with the freshly read person's."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 246
+    line: 247
     disposition: rule
     rule_id: R-413
     note:
@@ -1872,33 +1887,33 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:244"
+      - ref: "backend/app/services/onboarding.py:245"
         shows: "The deployment scope is applicable only to a session with the app admin flag."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 306
+    line: 307
     disposition: rule
     rule_id: R-330
     filled_by: agent:other-filler
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:301"
+      - ref: "backend/app/services/onboarding.py:302"
         shows: "A non-app-admin is refused deployment setup inside an organization."
   - search: S-12
     file: backend/app/services/onboarding.py
-    line: 342
+    line: 343
     disposition: rule
     rule_id: R-331
     filled_by: agent:other-filler
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/onboarding.py:340"
+      - ref: "backend/app/services/onboarding.py:341"
         shows: "Authority that changed under the lock is refused."
   - search: S-12
     file: backend/app/services/run_project_workspace.py
-    line: 93
+    line: 92
     disposition: rule
     rule_id: R-112
     note:
@@ -1907,7 +1922,7 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-12
     file: backend/app/services/run_project_workspace.py
-    line: 113
+    line: 114
     disposition: rule
     rule_id: R-112
     note:
@@ -2221,7 +2236,7 @@ entries:
         resolved: true
   - search: S-13
     file: backend/app/repositories/knowledge_base.py
-    line: 136
+    line: 144
     disposition: rule
     rule_id: R-055
     note:
@@ -2229,7 +2244,7 @@ entries:
     status: verified
     verified_by: agent:data_layer-verifier
     evidence:
-      - ref: "backend/app/repositories/knowledge_base.py:128"
+      - ref: "backend/app/repositories/knowledge_base.py:136"
         shows: "A personal base is listed to its owner only."
   - search: S-13
     file: backend/app/repositories/knowledge_base.py
@@ -2652,7 +2667,7 @@ entries:
     rule_id: R-302
   - search: S-14
     file: backend/app/services/approval_policy.py
-    line: 283
+    line: 288
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified
@@ -2694,7 +2709,7 @@ entries:
     rule_id: R-226
   - search: S-14
     file: backend/app/services/authz/principals.py
-    line: 708
+    line: 724
     disposition: rule
     filled_by: agent:m6-inventory-filler
     status: verified

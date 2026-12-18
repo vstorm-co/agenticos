@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 929aed6d80
+  commit: 1409dce3b8
   scope: "Workflows: edit, run and cancel; the starter is checked again at every node (PrincipalRevokedError)"
   prefix: WF
 # Read README.md before adding a case.
@@ -673,7 +673,7 @@ entries:
         shows: Admission pins the starter as the run's execution principal.
       - ref: backend/app/services/workflow_execution/dispatcher.py:1106
         shows: begin_attempt rebuilds the principal's context through _principal_context before every step.
-      - ref: backend/app/services/authz/principals.py:297
+      - ref: backend/app/services/authz/principals.py:313
         shows: _principal_context raises PrincipalRevokedError when the starter has no active membership.
       - ref: backend/app/services/workflow_execution/dispatcher.py:1118
         shows: A refused dispatch fails the run with the refusal's code (PRINCIPAL_REVOKED).
@@ -730,7 +730,7 @@ entries:
         shows: Admission pins the starter as the run's execution principal.
       - ref: backend/app/services/workflow_execution/dispatcher.py:1106
         shows: begin_attempt rebuilds the principal's context through _principal_context before every step.
-      - ref: backend/app/services/authz/principals.py:378
+      - ref: backend/app/services/authz/principals.py:394
         shows: Deferred dispatch rebuilds the starter without is_app_admin (F-107).
       - ref: backend/app/core/permissions.py:507
         shows: Viewer holds neither workflows:edit nor workflows:run on a private workflow.
@@ -1428,7 +1428,7 @@ entries:
         shows: "Admission records the key the run was started with."
       - ref: backend/app/services/workflow_execution/dispatcher.py:1106
         shows: "begin_attempt rebuilds the principal's context through _principal_context before every step."
-      - ref: backend/app/services/authz/principals.py:378
+      - ref: backend/app/services/authz/principals.py:394
         shows: "A key-started run takes context_for_key and forces is_app_admin False on dispatch."
       - ref: backend/app/core/permissions.py:507
         shows: "Viewer alone lacks workflows:run on the private workflow."
@@ -1451,9 +1451,9 @@ entries:
         shows: Admission pins the starter as the run's execution principal.
       - ref: backend/app/services/workflow_execution/dispatcher.py:1106
         shows: begin_attempt rebuilds the principal's context through _principal_context before every step.
-      - ref: backend/app/services/authz/principals.py:299
+      - ref: backend/app/services/authz/principals.py:315
         shows: _principal_context raises PrincipalRevokedError when the starter's account is no longer active.
-      - ref: backend/app/services/authz/principals.py:301
+      - ref: backend/app/services/authz/principals.py:317
         shows: The membership is read through get_active, which joins the account and requires it to be active (backend/app/repositories/member.py:98).
       - ref: backend/app/services/workflow_execution/dispatcher.py:1118
         shows: A refused dispatch fails the run with the refusal's code (PRINCIPAL_REVOKED).

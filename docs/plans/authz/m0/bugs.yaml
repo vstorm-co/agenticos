@@ -1,7 +1,7 @@
 meta:
   kind: bugs
   schema_version: 1
-  commit: 929aed6d80
+  commit: 1409dce3b8
   scope: "One past authorization bug, found with the history searches H-01 to H-04"
 # Read README.md before adding an entry.
 entries:
@@ -31,7 +31,7 @@ entries:
         note: "Re-pinned: the docstring phrase is at access.py:471-472 (two copies of an authorization decision); publisher_context is no longer the only constructor of a stand-in context, agent_context builds the agent's own, so the evidence says so. The bug and its fix are unchanged."
         resolved: true
     evidence:
-      - ref: "backend/app/services/authz/principals.py:352"
+      - ref: "backend/app/services/authz/principals.py:368"
         shows: "publisher_context's docstring records that the two copies of an authorization decision were merged into one constructor (#640); agent_context (access.py:504) is a second, separate constructor, for a run that is the agent."
   - id: B-002
     ref: "#788"
@@ -52,7 +52,7 @@ entries:
     disagreements:
       - by: agent:bugs-verifier
         field: regression_test
-        note: "backend/tests/test_agent_runner.py::TestResume::test_the_audience_is_the_runs_own_not_the_approvers. Its docstring at backend/tests/test_agent_runner.py:6125 names exactly this defect: a resume re-derived the memory identity off the approver and wrote the member's notes under the approver's account (#788)."
+        note: "backend/tests/test_agent_runner.py::TestResume::test_the_audience_is_the_runs_own_not_the_approvers. Its docstring at backend/tests/test_agent_runner.py:6158 names exactly this defect: a resume re-derived the memory identity off the approver and wrote the member's notes under the approver's account (#788)."
         resolved: true
       - by: agent:catchup-fixer
         field: evidence
@@ -592,7 +592,7 @@ entries:
     status: verified
     verified_by: agent:bugs-verifier
     evidence:
-      - ref: "backend/app/services/authz/principals.py:153"
+      - ref: "backend/app/services/authz/principals.py:165"
         shows: "job_context is now the one way a worker rebuilds the starter's context, with the key's scopes when a key started it."
   - id: B-033
     ref: "#3377"

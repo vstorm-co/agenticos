@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 929aed6d80
+  commit: 1409dce3b8
   scope: "Knowledge bases: personal, org and app scope; read and write (plan section 4.1)"
   prefix: KB
 # Read README.md before adding a case.
@@ -111,7 +111,7 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:269
         shows: list_accessible answers with knowledge_base_repo.get_accessible.
-      - ref: backend/app/repositories/knowledge_base.py:128
+      - ref: backend/app/repositories/knowledge_base.py:136
         shows: The listing includes a personal base only when owner_user_id is the caller; no role, grant or organization is read.
   - id: M-KB-006
     principal: P-APP-ADMIN-MEMBER
@@ -343,7 +343,7 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:269
         shows: list_accessible answers with knowledge_base_repo.get_accessible.
-      - ref: backend/app/repositories/knowledge_base.py:136
+      - ref: backend/app/repositories/knowledge_base.py:144
         shows: 'An org base below scope ALL is listed only through visible_to_caller: owned, org-visible or granted.'
       - ref: backend/app/core/permissions.py:466
         shows: Member holds collections:view at SHARED.
@@ -516,7 +516,7 @@ entries:
         shows: list_accessible reads the caller's grants on collections through visible_resource_ids.
       - ref: backend/app/services/knowledge_base.py:269
         shows: list_accessible answers with knowledge_base_repo.get_accessible.
-      - ref: backend/app/repositories/knowledge_base.py:136
+      - ref: backend/app/repositories/knowledge_base.py:144
         shows: 'An org base below scope ALL is listed only through visible_to_caller: owned, org-visible or granted.'
       - ref: backend/app/core/permissions.py:510
         shows: Viewer holds collections:view at SHARED and no collections:edit.
@@ -1100,9 +1100,9 @@ entries:
     evidence:
       - ref: backend/app/services/embedding_probe.py:198
         shows: At call time the refreshed context must still hold collections:edit.
-      - ref: backend/app/services/embedding_probe_call.py:88
+      - ref: backend/app/services/embedding_probe_call.py:91
         shows: run_probe_call asks authorize on the refreshed context before the provider is reached.
-      - ref: backend/app/services/embedding_probe_call.py:62
+      - ref: backend/app/services/embedding_probe_call.py:64
         shows: The refreshed context takes the role from the current membership.
   - id: M-KB-049
     principal: P-MEMBER
@@ -1122,9 +1122,9 @@ entries:
     evidence:
       - ref: backend/app/services/embedding_probe.py:198
         shows: At call time the refreshed context must still hold collections:edit.
-      - ref: backend/app/services/embedding_probe_call.py:88
+      - ref: backend/app/services/embedding_probe_call.py:91
         shows: run_probe_call asks authorize on the refreshed context before the provider is reached.
-      - ref: backend/app/services/embedding_probe_call.py:62
+      - ref: backend/app/services/embedding_probe_call.py:64
         shows: The refreshed context takes the role from the current membership.
   - id: M-KB-050
     principal: P-MEMBER

@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 929aed6d80
+  commit: 1409dce3b8
   scope: 'Widgets, public links and channels: publisher authority, a departed publisher becomes viewer, memory routing (#788)'
   prefix: CHN
   not_pinned:
@@ -280,15 +280,15 @@ entries:
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
-      - ref: backend/app/services/authz/principals.py:144
+      - ref: backend/app/services/authz/principals.py:156
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
-      - ref: backend/app/services/authz/principals.py:148
+      - ref: backend/app/services/authz/principals.py:160
         shows: An active publisher lends their own role (builder).
       - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:371
         shows: Builder holds agents:run at ALL.
-      - ref: backend/app/services/authz/principals.py:333
+      - ref: backend/app/services/authz/principals.py:349
         shows: The context is flagged as a publisher stand-in.
       - ref: backend/app/agents/audience.py:167
         shows: A stand-in gives the run no person, so memory has no personal store (#788).
@@ -312,7 +312,7 @@ entries:
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
-      - ref: backend/app/services/authz/principals.py:148
+      - ref: backend/app/services/authz/principals.py:160
         shows: An active publisher lends their own role (builder).
       - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
@@ -337,9 +337,9 @@ entries:
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
-      - ref: backend/app/services/authz/principals.py:142
+      - ref: backend/app/services/authz/principals.py:154
         shows: publisher_context starts from viewer and keeps it unless an active membership is found.
-      - ref: backend/app/services/authz/principals.py:144
+      - ref: backend/app/services/authz/principals.py:156
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
       - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
@@ -366,9 +366,9 @@ entries:
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
-      - ref: backend/app/services/authz/principals.py:142
+      - ref: backend/app/services/authz/principals.py:154
         shows: publisher_context starts from viewer and keeps it unless an active membership is found.
-      - ref: backend/app/services/authz/principals.py:144
+      - ref: backend/app/services/authz/principals.py:156
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
       - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
@@ -397,7 +397,7 @@ entries:
     evidence:
       - ref: backend/app/services/member.py:49
         shows: "end_membership deletes every grant made to the leaver in the organization."
-      - ref: backend/app/services/authz/principals.py:369
+      - ref: backend/app/services/authz/principals.py:385
         shows: "publisher_context falls back to the viewer role for a departed publisher."
   - id: M-CHN-017
     principal: P-PUBLISHER-DEPARTED
@@ -418,7 +418,7 @@ entries:
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
-      - ref: backend/app/services/authz/principals.py:142
+      - ref: backend/app/services/authz/principals.py:154
         shows: publisher_context starts from viewer and keeps it unless an active membership is found.
       - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
@@ -451,9 +451,9 @@ entries:
     evidence:
       - ref: backend/app/services/embed_session.py:741
         shows: A widget or hosted page turn runs under publisher_context over the embed's owner_user_id.
-      - ref: backend/app/services/authz/principals.py:148
+      - ref: backend/app/services/authz/principals.py:160
         shows: The publisher lends their membership role, viewer.
-      - ref: backend/app/services/authz/principals.py:149
+      - ref: backend/app/services/authz/principals.py:161
         shows: publisher_context builds the context without is_app_admin.
       - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
@@ -709,13 +709,13 @@ entries:
         shows: Otherwise the turn runs under publisher_context over the binding's created_by_user_id.
       - ref: backend/app/services/channels/mentions.py:647
         shows: The run's context is the sender's own, else the binding's.
-      - ref: backend/app/services/authz/principals.py:148
+      - ref: backend/app/services/authz/principals.py:160
         shows: The active binder lends their role (builder).
       - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/core/permissions.py:371
         shows: Builder holds agents:run at ALL.
-      - ref: backend/app/services/authz/principals.py:333
+      - ref: backend/app/services/authz/principals.py:349
         shows: The context is flagged as a stand-in, so no personal memory is written (#788).
   - id: M-CHN-030
     principal: P-CHANNEL-UNLINKED
@@ -777,9 +777,9 @@ entries:
     evidence:
       - ref: backend/app/services/channels/mentions.py:860
         shows: Otherwise the turn runs under publisher_context over the binding's created_by_user_id.
-      - ref: backend/app/services/authz/principals.py:142
+      - ref: backend/app/services/authz/principals.py:154
         shows: publisher_context starts from viewer and keeps it unless an active membership is found.
-      - ref: backend/app/services/authz/principals.py:144
+      - ref: backend/app/services/authz/principals.py:156
         shows: The publisher's role is read with member_repo.get_active, so a removed member lends no role.
       - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
@@ -812,7 +812,7 @@ entries:
         shows: Otherwise the turn runs under publisher_context over the binding's created_by_user_id.
       - ref: backend/app/services/channels/mentions.py:647
         shows: The run's context is the sender's own, else the binding's.
-      - ref: backend/app/services/authz/principals.py:148
+      - ref: backend/app/services/authz/principals.py:160
         shows: The active binder lends their role (builder).
       - ref: backend/app/services/agent_registry.py:5459
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
@@ -1088,7 +1088,7 @@ entries:
     evidence:
       - ref: backend/app/services/channels/observation.py:240
         shows: "_authority rebuilds the stored execution account with publisher_context."
-      - ref: backend/app/services/authz/principals.py:148
+      - ref: backend/app/services/authz/principals.py:160
         shows: "publisher_context takes the role from the membership and sets no is_app_admin."
       - ref: backend/app/services/channels/observation.py:244
         shows: "The rebuilt viewer holds no channels:manage, so the analysis is refused."
@@ -1615,7 +1615,7 @@ entries:
         shows: "as_agent hands the turn to agent_context instead of the binding creator."
       - ref: backend/app/services/channels/mentions.py:897
         shows: "The context is built by agent_context: no subject, the anonymous role."
-      - ref: backend/app/services/authz/principals.py:436
+      - ref: backend/app/services/authz/principals.py:452
         shows: "The agent's reach is one use grant on itself plus the grants the caller names, none here."
       - ref: backend/app/services/agent_registry.py:5859
         shows: "_runnable (behind get_runnable_spec) decides agents:run on the context, so the second agent is not found."
