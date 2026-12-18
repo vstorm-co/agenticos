@@ -5,12 +5,14 @@ import uuid
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import anyio
 import pytest
 from pydantic_ai import Agent
 from pydantic_ai.capabilities import Capability, HandleDeferredToolCalls, ToolSearch
+from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.messages import FunctionToolResultEvent, ModelMessage, ToolCallPart
 from pydantic_ai.models import ModelRequestParameters
 from pydantic_ai.providers.openai import OpenAIProvider
@@ -47,6 +49,7 @@ from app.agents.voice import (
     ToolVerdict,
     VoiceOptions,
     WithoutApprovalTools,
+    asks_now,
     enabled_binding,
     handed_off,
     thinking_effort,
@@ -471,6 +474,9 @@ class _Verdicts:
     async def verdict(self, call: ToolCallPart, tool_def: ToolDefinition) -> ToolVerdict:
         return self._verdicts.get(tool_def.name, "allowed")
 
+    def for_delegate(self) -> _Verdicts:
+        return _Verdicts({})
+
 
 def _office_tools(ran: list[str]) -> FunctionToolset:
     tools = FunctionToolset()
@@ -637,3 +643,26 @@ async def test_read_skill_keeps_native_realtime_instruction_delivery():
     assert "PRIVATE_VOICE_POLICY" in model.connection.results[0]
     assert "Skill 'refunds' loaded" in model.connection.results[0]
     assert "agenticos.read-skill" in json.dumps(stored_history)
+
+
+@pytest.mark.anyio
+async def test_a_tool_withdrawn_after_it_was_validated_is_refused_where_it_would_run():
+    authority = _Verdicts({"send_invoice": "withdrawn"})
+    call = ToolCallPart(tool_name="send_invoice", tool_call_id="c1")
+
+    with pytest.raises(ToolFailed, match="withdrawn"):
+        await asks_now(authority, call, ToolDefinition(name="send_invoice"))
+    assert await asks_now(_Verdicts({"x": "ask"}), call, ToolDefinition(name="x")) is True
+
+
+def test_a_delegate_gets_the_calls_options_with_its_own_tool_authority():
+    plain = VoiceOptions(on_deferred=AsyncMock())
+    assert plain.for_delegate() is plain
+
+    root = _Verdicts({"web_fetch": "withdrawn"})
+    options = VoiceOptions(on_deferred=AsyncMock(), anonymous=True, tool_authority=root)
+    delegated = options.for_delegate()
+
+    assert delegated.tool_authority is not root
+    assert isinstance(delegated.tool_authority, _Verdicts)
+    assert (delegated.on_deferred, delegated.anonymous) == (options.on_deferred, True)

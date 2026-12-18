@@ -14,7 +14,7 @@ the next call.
 
 import hashlib
 import logging
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -26,11 +26,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities import get as get_capability
 from app.agents.capabilities.approval import approval_required_tools
 from app.agents.mcp import (
+    NEEDS_APPROVAL,
     PLATFORM_MCP_PREFIX,
     PLATFORM_TOOL,
     McpSourceIdentity,
     McpToolOrigin,
     fitted_tool_name,
+    needs_approval,
     tool_origin,
 )
 from app.agents.mcp import tool_prefix as prefix_of
@@ -40,9 +42,10 @@ from app.agents.spec import (
     PersonalMcpServerRef,
     PlatformMcpServerRef,
 )
-from app.agents.voice import ToolVerdict
+from app.agents.voice import ToolAuthority, ToolVerdict
 from app.core.exceptions import AppException
 from app.core.permissions import AuthContext
+from app.core.platform_tool_policy import DEFAULT_APPROVAL_FREE, UNGATED
 from app.repositories import mcp_connection_repo
 from app.services import mcp_policy
 from app.services.agent_registry import AgentRegistryService
@@ -118,22 +121,49 @@ def _platform_binding(spec: AgentSpec) -> PlatformMcpServerRef | None:
     return next((ref for ref in spec.mcp_servers if isinstance(ref, PlatformMcpServerRef)), None)
 
 
-def _gated(before: _Ref, now: _Ref) -> ToolVerdict:
-    """`ask` where a binding's approval changed since the call connected, else `allowed`."""
-    if (now.approval, now.tool_approval) != (before.approval, before.tool_approval):
-        return "ask"
-    return "allowed"
+def _asks(
+    tool_def: ToolDefinition, ref: _Ref, tool: str | None, *, default_allow: bool = False
+) -> bool:
+    """Whether `ref` makes a call to this one tool wait for a person."""
+    policy = ref.approval
+    if isinstance(ref, PlatformMcpServerRef):
+        policy = "all" if ref.approval == "all" else "writes"
+    own = "default" if tool is None else ref.tool_approval.get(tool, "default")
+    return needs_approval(tool_def, policy, own, default_allow=default_allow)
+
+
+def _gated(
+    tool_def: ToolDefinition,
+    before: _Ref,
+    now: _Ref,
+    tool: str | None,
+    *,
+    default_allow: bool = False,
+) -> ToolVerdict:
+    """`ask` where the binding now gates this tool and did not when the call connected."""
+    if (tool_def.metadata or {}).get(NEEDS_APPROVAL) is True:
+        return "allowed"
+    tightened = _asks(tool_def, now, tool, default_allow=default_allow) and not _asks(
+        tool_def, before, tool, default_allow=default_allow
+    )
+    return "ask" if tightened else "allowed"
 
 
 def _allows(allowed: list[str] | frozenset[str] | None, tool: str) -> bool:
     return allowed is None or tool in allowed
 
 
-def _platform_allows(allowed: list[str] | None, exposed: str) -> bool:
-    """Whether the platform binding's allow-list still names the tool the model calls `exposed`."""
-    return allowed is None or exposed in {
-        fitted_tool_name(f"{PLATFORM_MCP_PREFIX}_{tool}") for tool in allowed
-    }
+def _platform_name(exposed: str, *named: Iterable[str]) -> str | None:
+    """The platform tool among `named` that the model calls `exposed`, its name fitted."""
+    return next(
+        (
+            tool
+            for group in named
+            for tool in group
+            if fitted_tool_name(f"{PLATFORM_MCP_PREFIX}_{tool}") == exposed
+        ),
+        None,
+    )
 
 
 def _state(connection: McpConnection) -> _ConnectionState:
@@ -187,7 +217,6 @@ class CallToolAuthority:
         self._accounts: dict[UUID, McpSourceIdentity] = {}
         self._platform: PlatformMcpServerRef | None = None
         self._capability_tools: dict[str, str] = {}
-        self._decided: dict[str, ToolVerdict] = {}
         self._announced: set[str] = set()
 
     async def attach(self, db: AsyncSession, prepared: PreparedRun) -> None:
@@ -215,9 +244,11 @@ class CallToolAuthority:
         self._reauthorize = reauthorize
 
     async def verdict(self, call: ToolCallPart, tool_def: ToolDefinition) -> ToolVerdict:
-        """Whether this call to a tool may run, decided once per call from fresh rows."""
-        if (known := self._decided.get(call.tool_call_id)) is not None:
-            return known
+        """Whether this call to a tool may run, from rows read now.
+
+        Never remembered between asks: a provider may reuse a call id, and each
+        hook that asks does so as the tool is about to go further.
+        """
         origin = tool_origin(tool_def)
         organization = {} if self._prepared is None else self._prepared.mcp_origins
         if origin is not None and tool_def.name not in organization:
@@ -229,31 +260,47 @@ class CallToolAuthority:
         else:
             async with self._sessions() as db:
                 standing = await self._standing(db, await self._reauthorize(db))
-            decided = self._judge(
-                standing,
-                tool_def.name,
-                tool_def.capability_id,
-                origin,
-                platform=(tool_def.metadata or {}).get(PLATFORM_TOOL) is True,
-            )
+            decided = self._judge(standing, tool_def)
         if decided != "allowed":
             logger.info(
                 "voice_tool_narrowed",
-                extra={"tool": tool_def.name, "verdict": decided},
+                extra={"tool": tool_def.name, "verdict": decided, "call": call.tool_call_id},
             )
-        self._decided[call.tool_call_id] = decided
         return decided
+
+    async def caller_verdict(self) -> ToolVerdict:
+        """`withdrawn` once the caller may no longer use the call at all, else `allowed`."""
+        if self._reauthorize is None:
+            return "withdrawn"
+        async with self._sessions() as db:
+            return "allowed" if await self._reauthorize(db) is not None else "withdrawn"
+
+    def for_delegate(self) -> ToolAuthority:
+        """The authority for another agent the call delegates to: the caller's access alone.
+
+        A delegate runs its own spec, so this call's capabilities and bindings say
+        nothing about which of its tools may run.
+        """
+        return _CallerAccess(self)
 
     async def newly_withdrawn(self, db: AsyncSession, ctx: AuthContext) -> list[str]:
         """The call's tools withdrawn since the last time this was asked, for a note to the model."""
         standing = await self._standing(db, ctx)
         origins = {} if self._prepared is None else self._prepared.mcp_origins
-        tools = {**dict.fromkeys(origins), **self._capability_tools}
-        found = {
-            name
-            for name, capability_id in tools.items()
-            if self._judge(standing, name, capability_id, None) == "withdrawn"
-        }
+        if standing is None:
+            found = {*origins, *self._capability_tools}
+        else:
+            found = {
+                name
+                for name, capability_id in self._capability_tools.items()
+                if capability_id in self._capabilities
+                and capability_id not in standing.capabilities
+            }
+            found.update(
+                name
+                for name, origin in origins.items()
+                if origin in self._bindings and origin not in standing.connections
+            )
         found.update(self._withdrawn_servers(standing))
         withdrawn = sorted(found - self._announced)
         self._announced.update(withdrawn)
@@ -353,42 +400,71 @@ class CallToolAuthority:
             )
         return live
 
-    def _judge(
-        self,
-        standing: _Standing | None,
-        name: str,
-        capability_id: str | None,
-        source: McpToolOrigin | None,
-        *,
-        platform: bool = False,
-    ) -> ToolVerdict:
+    def _judge(self, standing: _Standing | None, tool_def: ToolDefinition) -> ToolVerdict:
         if standing is None:
             return "withdrawn"
+        name, capability_id = tool_def.name, tool_def.capability_id
         if capability_id is not None:
             if capability_id in self._capabilities and capability_id not in standing.capabilities:
                 return "withdrawn"
             if name in standing.approval_required and name not in self._approval_required:
                 return "ask"
             return "allowed"
+        source = tool_origin(tool_def)
         origin = None if self._prepared is None else self._prepared.mcp_origins.get(name)
         if origin is not None and origin in self._bindings:
+            tool = None if source is None else source.tool_id
             if origin not in standing.connections:
                 return "withdrawn"
-            return _gated(self._bindings[origin], standing.bindings[origin])
-        if source is not None and source.connection_id in self._accounts:
-            return self._judge_personal(standing, source)
-        if platform and self._platform is not None:
-            now = standing.platform
-            if now is None or not _platform_allows(now.allowed_tools, name):
+            now = standing.bindings[origin]
+            if now.allowed_tools is not None and tool not in now.allowed_tools:
                 return "withdrawn"
-            return _gated(self._platform, now)
+            return _gated(tool_def, self._bindings[origin], now, tool)
+        if source is not None and source.connection_id in self._accounts:
+            return self._judge_personal(standing, tool_def, source)
+        if (tool_def.metadata or {}).get(PLATFORM_TOOL) is True and self._platform is not None:
+            return self._judge_platform(standing, tool_def, self._platform)
         return "allowed"
 
-    def _judge_personal(self, standing: _Standing, source: McpToolOrigin) -> ToolVerdict:
+    def _judge_personal(
+        self, standing: _Standing, tool_def: ToolDefinition, source: McpToolOrigin
+    ) -> ToolVerdict:
         account = standing.accounts.get(source.connection_id)
         if account is None or not _allows(account.allowed_tools, source.tool_id):
             return "withdrawn"
         before = self._personal.get(account.catalog_key)
         if before is None:
             return "withdrawn"
-        return _gated(before, standing.personal[account.catalog_key])
+        return _gated(tool_def, before, standing.personal[account.catalog_key], source.tool_id)
+
+    @staticmethod
+    def _judge_platform(
+        standing: _Standing, tool_def: ToolDefinition, before: PlatformMcpServerRef
+    ) -> ToolVerdict:
+        now = standing.platform
+        if now is None:
+            return "withdrawn"
+        if (
+            now.allowed_tools is not None
+            and _platform_name(tool_def.name, now.allowed_tools) is None
+        ):
+            return "withdrawn"
+        tool = _platform_name(
+            tool_def.name, before.tool_approval, now.tool_approval, DEFAULT_APPROVAL_FREE, UNGATED
+        )
+        if tool in UNGATED:
+            return "allowed"
+        return _gated(tool_def, before, now, tool, default_allow=tool in DEFAULT_APPROVAL_FREE)
+
+
+class _CallerAccess:
+    """A call's authority as a delegate's tools see it: whether the caller may go on at all."""
+
+    def __init__(self, call: CallToolAuthority) -> None:
+        self._call = call
+
+    async def verdict(self, call: ToolCallPart, tool_def: ToolDefinition) -> ToolVerdict:
+        return await self._call.caller_verdict()
+
+    def for_delegate(self) -> ToolAuthority:
+        return self

@@ -20,7 +20,7 @@ the spike (`.dev-agent/54/spike-findings.md` §2-3):
 """
 
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal, Protocol
 
 from pydantic_ai.capabilities import AbstractCapability, Capability, CapabilityOrdering, ToolSearch
@@ -94,6 +94,10 @@ class ToolAuthority(Protocol):
 
     async def verdict(self, call: ToolCallPart, tool_def: ToolDefinition) -> ToolVerdict: ...
 
+    def for_delegate(self) -> ToolAuthority:
+        """The authority another agent the call delegates to answers to."""
+        ...
+
 
 CALL_BRIEFING = (
     "About this call: the person you are speaking with is calling from a web page, and the notes "
@@ -131,6 +135,12 @@ class VoiceOptions:
     language: str | None = None
     briefing: str | None = None
     tool_authority: ToolAuthority | None = None
+
+    def for_delegate(self) -> VoiceOptions:
+        """These options for another agent the call delegates to, which keeps its own tools."""
+        if self.tool_authority is None:
+            return self
+        return replace(self, tool_authority=self.tool_authority.for_delegate())
 
 
 def voice_instructions(instructions: str, options: VoiceOptions) -> str:
@@ -337,8 +347,15 @@ class AnswerUnknownTools(AbstractCapability[AgentDeps]):
 
 
 async def asks_now(authority: ToolAuthority, call: ToolCallPart, tool_def: ToolDefinition) -> bool:
-    """Whether a call's tool needs a person's approval now that it did not need at connect."""
-    return await authority.verdict(call, tool_def) == "ask"
+    """Whether a call's tool needs a person's approval now that it did not need at connect.
+
+    Asked again where the tool is about to run, so a tool withdrawn since it was
+    validated is refused here rather than run.
+    """
+    verdict = await authority.verdict(call, tool_def)
+    if verdict == "withdrawn":
+        raise ToolFailed(WITHDRAWN_TOOL.format(name=call.tool_name))
+    return verdict == "ask"
 
 
 @dataclass

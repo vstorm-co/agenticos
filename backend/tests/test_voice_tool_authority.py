@@ -13,6 +13,7 @@ from pydantic_ai.tools import ToolDefinition
 from app.agents.capabilities import load_builtins
 from app.agents.mcp import (
     MCP_ORIGIN,
+    NEEDS_APPROVAL,
     PLATFORM_TOOL,
     McpSourceIdentity,
     McpToolOrigin,
@@ -110,7 +111,7 @@ def _prepared(spec: AgentSpec, *, required: frozenset[str] = frozenset()) -> Sim
         agent=SimpleNamespace(id=uuid4()),
         run=SimpleNamespace(environment_id=uuid4()),
         built=SimpleNamespace(approval_required_tools=required),
-        mcp_origins={_MCP_TOOL: _SERVER},
+        mcp_origins={_MCP_TOOL: _SERVER, "crm_find_contact": _SERVER},
     )
 
 
@@ -180,10 +181,28 @@ def _fetch(call_id: str = "c1") -> tuple[ToolCallPart, ToolDefinition]:
     )
 
 
-def _mcp(call_id: str = "m1") -> tuple[ToolCallPart, ToolDefinition]:
+def _marked(*, read_only: bool = False, gated: bool = False) -> dict[str, object]:
+    """What a tool's definition carries from its server and from the gate marked at connect."""
+    return {"annotations": {"readOnlyHint": read_only}, NEEDS_APPROVAL: gated}
+
+
+def _mcp(
+    call_id: str = "m1", *, tool: str = "delete_contact", read_only: bool = False, gated=False
+) -> tuple[ToolCallPart, ToolDefinition]:
+    """A tool of the organization CRM connection, stamped as the call connected with it."""
+    name = f"crm_{tool}"
+    identity = McpSourceIdentity(
+        endpoint_hash="h", authorization_generation=_GENERATION, tool_prefix="crm"
+    )
     return (
-        ToolCallPart(tool_name=_MCP_TOOL, tool_call_id=call_id),
-        ToolDefinition(name=_MCP_TOOL),
+        ToolCallPart(tool_name=name, tool_call_id=call_id),
+        ToolDefinition(
+            name=name,
+            metadata={
+                MCP_ORIGIN: McpToolOrigin(_SERVER, identity, tool),
+                **_marked(read_only=read_only, gated=gated),
+            },
+        ),
     )
 
 
@@ -203,12 +222,12 @@ def _notion(call_id: str = "n1", *, tool: str = "search") -> tuple[ToolCallPart,
     )
 
 
-def _platform_tool(call_id: str = "p1", *, tool: str = "list_projects"):
+def _platform_tool(call_id: str = "p1", *, tool: str = "list_projects", read_only: bool = True):
     """A tool of the platform's own server, named as the model sees it."""
     name = fitted_tool_name(f"agenticos_{tool}")
     return (
         ToolCallPart(tool_name=name, tool_call_id=call_id),
-        ToolDefinition(name=name, metadata={PLATFORM_TOOL: True}),
+        ToolDefinition(name=name, metadata={PLATFORM_TOOL: True, **_marked(read_only=read_only)}),
     )
 
 
@@ -331,14 +350,47 @@ async def test_another_organizations_connection_is_never_trusted(monkeypatch):
 
 @pytest.mark.parametrize(
     "now",
-    [{"approval": "all"}, {"tool_approval": {"delete_contact": "required"}}],
+    [{"approval": "all"}, {"approval": "none", "tool_approval": {"delete_contact": "required"}}],
     ids=["binding", "per-tool"],
 )
-async def test_an_mcp_binding_whose_approval_changed_asks_a_person(monkeypatch, now):
+async def test_an_mcp_tool_the_binding_now_gates_asks_a_person(monkeypatch, now):
     world = _World(monkeypatch, spec=_spec(server=_binding(**now)))
-    authority = await _authority(world, connected=_spec(server=_binding()))
+    authority = await _authority(world, connected=_spec(server=_binding(approval="none")))
 
     assert await authority.verdict(*_mcp()) == "ask"
+
+
+async def test_gating_one_mcp_tool_leaves_the_bindings_other_tools_ungated(monkeypatch):
+    """A visitor's call refuses whatever asks, so a read the binding never gated stays usable."""
+    world = _World(
+        monkeypatch, spec=_spec(server=_binding(tool_approval={"delete_contact": "required"}))
+    )
+    authority = await _authority(world, connected=_spec(server=_binding()))
+
+    assert await authority.verdict(*_mcp(tool="find_contact", read_only=True)) == "allowed"
+
+
+async def test_a_tool_gated_at_connect_is_left_to_the_approval_gate(monkeypatch):
+    world = _World(monkeypatch, spec=_spec(server=_binding(approval="all")))
+    authority = await _authority(world, connected=_spec(server=_binding(approval="none")))
+
+    assert await authority.verdict(*_mcp(gated=True)) == "allowed"
+
+
+async def test_a_tool_the_republished_binding_no_longer_allows_is_withdrawn(monkeypatch):
+    world = _World(monkeypatch, spec=_spec(server=_binding(allowed_tools=["find_contact"])))
+    authority = await _authority(world, connected=_spec(server=_binding()))
+
+    assert await authority.verdict(*_mcp("a")) == "withdrawn"
+    assert await authority.verdict(*_mcp("b", tool="find_contact")) == "allowed"
+
+
+async def test_an_unstamped_tool_under_a_binding_allow_list_is_withdrawn(monkeypatch):
+    world = _World(monkeypatch, spec=_spec(server=_binding(allowed_tools=["delete_contact"])))
+    authority = await _authority(world, connected=_spec(server=_binding()))
+
+    call = ToolCallPart(tool_name=_MCP_TOOL)
+    assert await authority.verdict(call, ToolDefinition(name=_MCP_TOOL)) == "withdrawn"
 
 
 async def test_a_tool_no_binding_contributed_is_left_alone(monkeypatch):
@@ -352,16 +404,47 @@ async def test_a_tool_no_binding_contributed_is_left_alone(monkeypatch):
     assert await authority.verdict(other, framework) == "allowed"
 
 
-async def test_one_tool_call_is_decided_once(monkeypatch):
-    """Refusing it and gating it read the same decision, not two reads seconds apart."""
+async def test_a_call_whose_agent_can_no_longer_run_names_every_tool(monkeypatch):
+    spec = _spec(server=_binding())
+    world = _World(monkeypatch, spec=spec)
+    world.spec_error = BadRequestError(message="unpublished")
+    authority = await _authority(world, connected=spec)
+
+    assert await authority.newly_withdrawn(MagicMock(), _CTX) == [
+        _MCP_TOOL,
+        "crm_find_contact",
+        "web_fetch",
+    ]
+
+
+async def test_a_reused_call_id_is_decided_afresh(monkeypatch):
+    """Providers reuse ids such as `call_0`, so an earlier answer never stands for a later call."""
     world = _World(monkeypatch, spec=_spec())
     authority = await _authority(world, connected=_spec())
 
-    await authority.verdict(*_fetch("c1"))
+    assert await authority.verdict(*_fetch("call_0")) == "allowed"
     world.spec = _spec(fetch=False)
-    assert await authority.verdict(*_fetch("c1")) == "allowed"
-    assert await authority.verdict(*_fetch("c2")) == "withdrawn"
+    assert await authority.verdict(*_fetch("call_0")) == "withdrawn"
     assert world.reads == 2
+
+
+async def test_a_delegate_answers_to_the_callers_access_not_the_calls_spec(monkeypatch):
+    """Another agent the call delegates to keeps its own `web_fetch` when the root's is switched
+    off, and loses every tool once the caller loses the call."""
+    world = _World(monkeypatch, spec=_spec(fetch=False))
+    authority = await _authority(world, connected=_spec())
+    delegate = authority.for_delegate()
+
+    assert await delegate.verdict(*_fetch()) == "allowed"
+    assert delegate.for_delegate() is delegate
+    world.ctx = None
+    assert await delegate.verdict(*_fetch()) == "withdrawn"
+
+
+async def test_a_delegate_of_an_unwatched_call_runs_nothing():
+    authority = CallToolAuthority(sessions=_sessions, organization_id=_ORG)
+
+    assert await authority.for_delegate().verdict(*_fetch()) == "withdrawn"
 
 
 async def test_a_pinned_call_narrows_against_its_pinned_version(monkeypatch):
@@ -379,7 +462,7 @@ async def test_withdrawn_tools_are_named_to_the_model_once(monkeypatch):
     world = _World(monkeypatch, spec=_spec())
     authority = await _authority(world, connected=spec)
 
-    assert await authority.newly_withdrawn(MagicMock(), _CTX) == [_MCP_TOOL]
+    assert await authority.newly_withdrawn(MagicMock(), _CTX) == [_MCP_TOOL, "crm_find_contact"]
     world.spec = _spec(fetch=False)
     assert await authority.newly_withdrawn(MagicMock(), _CTX) == ["web_fetch"]
     assert await authority.newly_withdrawn(MagicMock(), _CTX) == []
@@ -459,9 +542,9 @@ async def test_a_personal_tool_narrowed_out_by_either_allowlist_is_withdrawn(mon
     assert await authority.verdict(*_notion("c")) == "withdrawn"
 
 
-async def test_a_personal_binding_whose_approval_changed_asks_a_person(monkeypatch):
+async def test_a_personal_tool_the_binding_now_gates_asks_a_person(monkeypatch):
     world = _World(monkeypatch, spec=_spec(server=_personal(approval="all")))
-    authority = await _authority(world, connected=_spec(server=_personal()))
+    authority = await _authority(world, connected=_spec(server=_personal(approval="none")))
 
     assert await authority.verdict(*_notion()) == "ask"
 
@@ -481,6 +564,37 @@ async def test_a_platform_tool_narrowed_out_or_newly_gated_is_withdrawn_or_asks(
     assert await authority.verdict(*_platform_tool("b", tool="list_agents")) == "allowed"
     world.spec = _spec(server=_platform(approval="all"))
     assert await authority.verdict(*_platform_tool("c")) == "ask"
+
+
+async def test_a_platform_tool_free_by_default_stays_free_when_another_tool_is_gated(
+    monkeypatch,
+):
+    world = _World(
+        monkeypatch, spec=_spec(server=_platform(tool_approval={"list_agents": "required"}))
+    )
+    authority = await _authority(world, connected=_spec(server=_platform()))
+
+    free = _platform_tool(tool="add_dataset_case", read_only=False)
+    assert await authority.verdict(*free) == "allowed"
+    world.spec = _spec(server=_platform(approval="all"))
+    assert await authority.verdict(
+        *_platform_tool("p2", tool="add_dataset_case", read_only=False)
+    ) == ("ask")
+
+
+async def test_an_ungated_platform_tool_never_asks(monkeypatch):
+    world = _World(monkeypatch, spec=_spec(server=_platform(approval="all")))
+    authority = await _authority(world, connected=_spec(server=_platform()))
+
+    assert await authority.verdict(*_platform_tool(tool="set_my_language")) == "allowed"
+
+
+async def test_a_platform_tool_gated_by_its_own_override_asks(monkeypatch):
+    long = "export_every_conversation_transcript_of_the_organization_as_archive"
+    world = _World(monkeypatch, spec=_spec(server=_platform(tool_approval={long: "required"})))
+    authority = await _authority(world, connected=_spec(server=_platform()))
+
+    assert await authority.verdict(*_platform_tool(tool=long)) == "ask"
 
 
 async def test_a_tool_is_not_taken_for_the_platforms_by_its_name(monkeypatch):
