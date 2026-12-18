@@ -49,6 +49,7 @@ const rig = vi.hoisted(() => ({
   ceiling: null as AgentCeiling | null,
   ceilingKnown: true,
   pendingCreates: 0,
+  boardEdit: true,
   ceilingEnabled: true,
   can: (_permission: Permission): boolean => true,
 }));
@@ -56,6 +57,7 @@ const rig = vi.hoisted(() => ({
 vi.mock("@tanstack/react-query", async () => ({
   ...(await vi.importActual<typeof import("@tanstack/react-query")>("@tanstack/react-query")),
   useIsMutating: () => rig.pendingCreates,
+  useQuery: () => ({ data: { can_use: true, can_edit_task_board: rig.boardEdit } }),
 }));
 
 vi.mock("@/hooks/use-agents", () => ({
@@ -164,6 +166,7 @@ beforeEach(() => {
   rig.datasetsFetching = false;
   rig.ceiling = null;
   rig.pendingCreates = 0;
+  rig.boardEdit = true;
   rig.ceilingKnown = true;
   rig.agentTotal = 0;
   rig.agentsLoading = false;
@@ -203,6 +206,16 @@ beforeEach(() => {
 });
 
 describe("useOnboardingFlow", () => {
+  it("retires the tracker step when a board edit grant is revoked", () => {
+    nav.pathname = "/pl/projects/launch";
+    rig.can = (p) => p !== Perm.tablesEdit;
+    const { result, rerender } = renderHook(() => useOnboardingFlow());
+    act(() => useOnboardingStore.getState().openFlow("create-project-tracker"));
+    expect(result.current.step?.id).toBe("flow-project-tracker-create");
+    rig.boardEdit = false;
+    rerender();
+    expect(result.current.step).toBeUndefined();
+  });
   it("is idle when no flow is running", () => {
     const { result } = renderHook(() => useOnboardingFlow());
     expect(result.current.isActive).toBe(false);

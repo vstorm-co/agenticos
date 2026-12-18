@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "3bd558b509d3"
+source_sha: "cfa682c70c9f"
 ---
 
 # Projekty { #projects }
@@ -23,6 +23,12 @@ tym, z kim czat się zaczyna.
 ## Tabela zadań i automatyczne śledzenie { #task-table-and-automatic-tracking }
 
 **Task table** bezpośrednio tworzy lub otwiera wspólną tabelę zadań projektu. Sąsiednie menu **Opcje tabeli zadań** zawiera **Automatyczne śledzenie projektu**: sprawdź agenta źródłowego i jego zasoby, a następnie jawnie opublikuj prywatnego trackera i uruchom jego cykliczną rutynę. Tracker używa tej samej tabeli projektu; samo otwarcie menu lub tabeli nie publikuje agenta ani nie uruchamia rutyny.
+
+Do utworzenia tablicy zadań potrzebujesz `tables:create` i `tables:edit`.
+Aby skonfigurować automatyczne śledzenie, musisz mieć prawo do używania
+projektu, tworzenia i publikowania agentów, tworzenia tabel oraz edycji
+tablicy projektu. Uprawnienie do edycji możesz dostać na konkretnej
+tablicy. AgenticOS sprawdza je ponownie przy publikacji.
 
 ## Planowanie pracy ciągłej z Architectem { #planning-ongoing-work-with-architect }
 

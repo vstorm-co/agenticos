@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useIsMutating } from "@tanstack/react-query";
+import { skipToken, useIsMutating, useQuery } from "@tanstack/react-query";
+import type { Project } from "@/types/projects";
 import { qk } from "@/lib/query-keys";
 
 import { isAtAgentLimit } from "@/components/agents/agent-limit-notice";
@@ -296,7 +297,22 @@ export function useOnboardingFlow(): OnboardingFlowState {
   // moment the lists settle. `isActive` waits for `stateReady`, so the coach
   // renders nothing until the state it will freeze on has landed.
   const stateReady = frozen?.flowId === flowId;
-  const orgState = frozen?.flowId === flowId ? frozen.state : DEFAULT_STATE;
+  const snapshot = frozen?.flowId === flowId ? frozen.state : DEFAULT_STATE;
+  // A grant can change while the coach is open. Follow the project page's
+  // cache without freezing it in the organization snapshot or fetching it again.
+  const tracking = flowId === "create-project-tracker";
+  const projectId = tracking ? (stripLocale(pathname).split("/")[2] ?? "") : "";
+  const { data: project } = useQuery<Project>({
+    queryKey: qk.projects.detail(projectId),
+    queryFn: skipToken,
+  });
+  const orgState = useMemo(
+    () =>
+      tracking
+        ? { ...snapshot, canEditTaskBoard: project?.can_use && project.can_edit_task_board }
+        : snapshot,
+    [tracking, snapshot, project],
+  );
 
   const flow = mode === "flow" && flowId ? FLOWS[flowId] : null;
   const steps = useMemo(

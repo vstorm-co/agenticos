@@ -8,7 +8,7 @@ import { Button } from "@/components/ui";
 import { useProjectTracking } from "@/hooks/use-project-tracking";
 import { useChanged } from "@/hooks/use-changed";
 import { usePermissions } from "@/hooks/use-permissions";
-import { Perm } from "@/types/permissions";
+import { canSetUpTracker } from "@/lib/project-tracking-eligibility";
 import type { Project } from "@/types/projects";
 import { ROUTES } from "@/lib/constants";
 import { ProjectTrackingDialog } from "./project-tracking-dialog";
@@ -23,7 +23,7 @@ export function ProjectTrackingControl({ project }: { project: Project }) {
   const { can } = usePermissions();
   const { data, isLoading, error, refetch, create } = useProjectTracking(project.id);
   const [open, setOpen] = useState(false);
-  const canCreate = can(Perm.agentsCreate) && can(Perm.agentsPublish) && can(Perm.tablesCreate);
+  const canCreate = project.can_use && canSetUpTracker(can, project.can_edit_task_board);
   if (useChanged(canCreate) && !canCreate) setOpen(false);
   if (!error && !data && !canCreate) return null;
   return (

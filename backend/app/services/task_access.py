@@ -33,14 +33,14 @@ async def scope_allows(
             or await group_repo.get_member(db, group_id=scope_id, user_id=ctx.user_id) is None
         ):
             return False
-        return not edit or await _may_edit_table(db, ctx, kind, scope_id)
+        return not edit or await may_edit_board_table(db, ctx, kind, scope_id)
     if kind == "agent":
         from app.services.access import AGENT, resolve_access
 
         agent = await agent_repo.get(db, scope_id, organization_id=ctx.organization_id)
         return (
             agent is not None
-            and (not edit or await _may_edit_table(db, ctx, kind, scope_id))
+            and (not edit or await may_edit_board_table(db, ctx, kind, scope_id))
             and await resolve_access(
                 db,
                 ctx,
@@ -55,7 +55,7 @@ async def scope_allows(
         project = await project_repo.get(db, scope_id, organization_id=ctx.organization_id)
         return (
             project is not None
-            and (not edit or await _may_edit_table(db, ctx, kind, scope_id))
+            and (not edit or await may_edit_board_table(db, ctx, kind, scope_id))
             and await resolve_access(
                 db,
                 ctx,
@@ -67,11 +67,24 @@ async def scope_allows(
     return False
 
 
-async def _may_edit_table(db: AsyncSession, ctx: AuthContext, kind: str, scope_id: UUID) -> bool:
+async def may_edit_board_table(
+    db: AsyncSession, ctx: AuthContext, kind: str, scope_id: UUID
+) -> bool:
+    """Check the table side of an edit after establishing scope membership.
+
+    Project detail and tracker review already know the caller may use the
+    project. They can reuse this check without loading the project again.
+    """
+    if (
+        ctx.user_id is None
+        or ctx.subject_is_publisher_fallback
+        or not PrincipalService.key_allows(ctx, Perm.TABLES_EDIT)
+    ):
+        return False
     if PrincipalService.holds(ctx, Perm.TABLES_EDIT):
         return True
     board = await task_repo.for_scope(db, ctx.organization_id, kind, scope_id)
-    if board is None or ctx.user_id is None:
+    if board is None:
         return False
     from app.db.models.resource_grant import GRANT_ORDER, GrantLevel
 

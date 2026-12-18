@@ -27,6 +27,7 @@ from app.services.agent_trigger import AgentTriggerService
 from app.services.authz import PrincipalService
 from app.services.project import ProjectService
 from app.services.routine_sources import RoutineSourceService, RoutineSourceSnapshot, read_policy
+from app.services.task_access import may_edit_board_table
 from app.services.virtual_tables import VirtualTableService
 
 
@@ -105,6 +106,10 @@ class ProjectTrackingService:
         self, ctx: AuthContext, project: Project, agent_id: UUID, version_id: UUID
     ) -> _Reviewed:
         self._can_create(ctx)
+        if not await may_edit_board_table(self.db, ctx, "project", project.id):
+            raise AuthorizationError(
+                message="The tracker needs edit access to the project task board"
+            )
         agent = await self.agents.get(ctx, agent_id, perm=Perm.AGENTS_EDIT)
         _, spec, _ = await self.agents.get_pinned_spec(ctx, agent_id, version_id)
         preview = AgentTrigger(

@@ -721,7 +721,7 @@ it("only offers project tracker publication when every required permission and c
   const state = { ...EMPTY, hasRunnableAgent: true };
   const flow = FLOWS["create-project-tracker"];
   expect(stepsForFlow(flow, state, allow, {})).toHaveLength(1);
-  for (const permission of [Perm.agentsPublish, Perm.tablesCreate]) {
+  for (const permission of [Perm.agentsPublish, Perm.tablesCreate, Perm.tablesEdit]) {
     expect(stepsForFlow(flow, state, (p) => p !== permission, {})).toHaveLength(0);
   }
   expect(stepsForFlow(flow, { ...state, hasRoomForAgent: false }, allow, {})).toHaveLength(0);

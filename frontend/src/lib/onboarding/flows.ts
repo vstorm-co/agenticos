@@ -1,4 +1,5 @@
 import { ROUTES } from "@/lib/constants";
+import { canSetUpTracker } from "@/lib/project-tracking-eligibility";
 import {
   AGENT_BUILDER,
   DATASET_DETAIL,
@@ -148,6 +149,8 @@ export interface OrgState {
   hasOrgMcp: boolean;
   hasPublishedAgent: boolean;
   hasRunnableAgent: boolean;
+  /** The current project may have a board-specific grant. */
+  canEditTaskBoard?: boolean | null;
   /** Below the organization's agent limit, or no limit: New agent is enabled. */
   hasRoomForAgent: boolean;
 }
@@ -967,8 +970,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         include: (state, can) =>
           state.hasRunnableAgent &&
           state.hasRoomForAgent &&
-          can(Perm.agentsPublish) &&
-          can(Perm.tablesCreate),
+          canSetUpTracker(can, state.canEditTaskBoard),
         signal: { kind: "created", resource: "routine" },
       },
     ],

@@ -74,6 +74,7 @@ from app.services.sandbox_workspace import (
     WorkspaceFlushFailure,
 )
 from app.services.sharing import SharingService
+from app.services.task_access import may_edit_board_table
 from app.services.workspace_upload import WorkspacePart, write_workspace_part
 
 logger = logging.getLogger(__name__)
@@ -255,7 +256,12 @@ class ProjectService:
     async def read(self, ctx: AuthContext, project: Project) -> ProjectRead:
         """One project as the API shows it, with what the caller may do with it."""
         (read,) = await self._read_many(ctx, [project])
-        return read
+        # Only the detail page offers tracker setup. Avoid a board lookup
+        # per project in the list for members who rely on explicit grants.
+        can_edit_board = read.can_use and await may_edit_board_table(
+            self.db, ctx, "project", project.id
+        )
+        return read.model_copy(update={"can_edit_task_board": can_edit_board})
 
     async def _read_many(self, ctx: AuthContext, projects: list[Project]) -> list[ProjectRead]:
         ids = [project.id for project in projects]

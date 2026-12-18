@@ -47,9 +47,9 @@ beforeEach(() => {
   state.open.mockReset();
   state.dismiss.mockReset();
 });
-function mount(installed = false) {
+function mount(installed = false, project = trackingProject) {
   const client = new QueryClient();
-  client.setQueryData(qk.projects.detail("launch"), trackingProject);
+  client.setQueryData(qk.projects.detail("launch"), project);
   client.setQueryData(qk.projects.tracking("launch"), installed ? { id: "installed" } : null);
   return render(
     <QueryClientProvider client={client}>
@@ -77,5 +77,10 @@ it("does not offer a runnable base agent after edit access is lost", () => {
   state.editable = false;
   const { container } = mount();
   expect(container).toBeEmptyDOMElement();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("respects the project's board edit decision before offering setup", () => {
+  mount(false, { ...trackingProject, can_edit_task_board: false });
   expect(screen.queryByRole("dialog")).toBeNull();
 });

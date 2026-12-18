@@ -9,7 +9,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { usePathname } from "@/lib/locale-navigation";
 import { qk } from "@/lib/query-keys";
 import { useOnboardingStore } from "@/stores/onboarding-store";
-import { canBaseTrackerOn } from "@/lib/project-tracking-eligibility";
+import { canBaseTrackerOn, canSetUpTracker } from "@/lib/project-tracking-eligibility";
 import { Perm } from "@/types/permissions";
 import type { Project } from "@/types/projects";
 import type { ProjectTracking } from "@/lib/project-tracking-api";
@@ -38,9 +38,7 @@ export function ProjectTrackingOffer() {
     !eligible ||
     !known ||
     isAtAgentLimit(ceiling) ||
-    !can(Perm.agentsCreate) ||
-    !can(Perm.agentsPublish) ||
-    !can(Perm.tablesCreate) ||
+    !canSetUpTracker(can, project.can_edit_task_board) ||
     ["queued", "running"].includes(project.workspace_move?.status ?? "")
   )
     return null;

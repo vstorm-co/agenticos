@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "3bd558b509d3"
+source_sha: "cfa682c70c9f"
 ---
 
 # Projekte { #projects }
@@ -25,6 +25,12 @@ entscheidet nur, wo ein Chat anfängt.
 ## Aufgabentabelle und automatische Verfolgung { #task-table-and-automatic-tracking }
 
 **Task table** erstellt oder öffnet direkt die gemeinsame Aufgabentabelle des Projekts. Das benachbarte Menü **Optionen der Aufgabentabelle** bietet **Automatische Projektverfolgung**: Prüfe den Quellagenten und seine Ressourcen und veröffentliche danach ausdrücklich einen privaten Tracker samt geplanter Routine. Der Tracker verwendet dieselbe Projekttabelle; das Öffnen des Menüs oder der Tabelle veröffentlicht keinen Agenten und startet keine Routine.
+
+Für ein neues Aufgabenboard brauchst du `tables:create` und `tables:edit`.
+Um die automatische Verfolgung einzurichten, musst du das Projekt nutzen,
+Agenten erstellen und veröffentlichen, Tabellen erstellen und das Projektboard
+bearbeiten dürfen. Das Bearbeitungsrecht kann dir auch direkt für dieses
+Board erteilt werden. AgenticOS prüft es bei der Veröffentlichung erneut.
 
 ## Fortlaufende Arbeit mit Architect planen { #planning-ongoing-work-with-architect }
 
