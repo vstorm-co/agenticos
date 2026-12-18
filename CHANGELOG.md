@@ -52,6 +52,8 @@ Two things are versioned separately from this file and worth knowing about:
 - Project chat menus hide Rename, Archive, Restore, and Delete from teammates
   who did not start the chat. A refused deletion reports that the action failed
   (#4211).
+- Gmail routines can include up to 20,000 characters from the incoming
+  message. The default stays at 2,000 characters per event (#4209).
 - A channel's name, purpose, topic and members, and the names, labels and
   addresses of connected accounts, now go to the model as information only,
   outside the system prompt. A placeholder such as `{channel_name}` in a
@@ -60,6 +62,9 @@ Two things are versioned separately from this file and worth knowing about:
   below a fixed platform frame, instead of as its system prompt. The run
   manifest records these sources and their levels, and keeps no channel
   details. (#4153)
+- Gmail thread and message reads accept `format`, `metadataHeaders` and
+  `fields`. Fetch headers first and request the body of just the message
+  you need (#4210).
 - When you connect a personal MCP account from the Agent Builder or chat,
   the form now submits every requested credential field and the version of
   the server definition you reviewed. This fixes rejected connections to
@@ -81,6 +86,9 @@ Two things are versioned separately from this file and worth knowing about:
 - Worker runs link to their traces, and each chat turn on a shared connection has its own trace. A run parked and resumed continues its original trace; a run parked before this change, which saved no parent, links to the trace of its resumed part. (#4102)
 - Workspace `read_file` returns the extracted text beside an uploaded PDF when
   available, so the next model request carries the requested lines as text.
+
+- MCP managers can now publish and withdraw personal server templates without
+  the audit entry blocking the change. (#4193)
 
 ### Upgrading
 

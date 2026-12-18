@@ -1672,6 +1672,17 @@
     "icon": ""
   },
   {
+    "key": "healthvietnam",
+    "name": "Health Vietnam",
+    "description": "Search evidence-based medical guides, WHO-APAC clinical calculator methodologies, and multilingual health topics.",
+    "category": "knowledge",
+    "auth": "none",
+    "url": "https://healthvietnam.com/mcp",
+    "docs_url": "https://github.com/healthvietnam/healthvietnam.com",
+    "token_hint": "",
+    "icon": ""
+  },
+  {
     "key": "supermemory",
     "name": "Supermemory",
     "description": "A memory the agent writes to and searches across conversations.",
