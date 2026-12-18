@@ -1,5 +1,5 @@
 ---
-source_sha: "b1f3d51f00cb"
+source_sha: "2e7a29faeeae"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -635,6 +635,15 @@ zapisany pod nazwą dostawcy mówi o tym dostawcy.
 lista w polu oferuje to, co Twój serwer faktycznie udostępnia. Identyfikator
 modelu pozostaje wolnym tekstem: serwer, który nie publikuje listy, nadal da
 się użyć, wpisując identyfikator ręcznie.
+
+**Identyfikatory wywołań narzędzi są przypisane do odpowiedzi.** Niektóre
+serwery numerują wywołania narzędzi w każdej odpowiedzi od `call_0`, więc dwa
+różne wywołania mają ten sam identyfikator. Profil `openai_compatible` zapisuje
+każdy identyfikator z krótkim przyrostkiem z odpowiedzi, w której przyszedł, na
+przykład `call_0_k3ZcR9aQ`, a Twojemu serwerowi wysyła identyfikator, który sam
+nadał. Zatwierdzenia, rysunki i transkrypt używają zapisanego identyfikatora.
+Pozostali providerzy zachowują zabezpieczenie platformy: powtórzony
+identyfikator dostaje nazwę `call_0~2` i pod tą nazwą wraca do providera.
 
 **Embeddingi przez ten sam gateway.** Gateway osiągany przez profil czatu `openai_compatible` może też
 embedować: zarejestruj go w Knowledge → Integrations jako **połączenie usługi** ze stylem API

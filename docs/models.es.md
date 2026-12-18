@@ -1,5 +1,5 @@
 ---
-source_sha: "b1f3d51f00cb"
+source_sha: "2e7a29faeeae"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -649,6 +649,16 @@ clave archivada bajo el nombre de un proveedor habla de ese proveedor.
 desplegable ofrece lo que tu servidor sirve de verdad. El identificador del
 modelo sigue siendo texto libre: un servidor que no publica ninguna lista se
 puede usar escribiendo el identificador a mano.
+
+**Los identificadores de las llamadas a herramientas son por respuesta.**
+Algunos servidores numeran las llamadas a herramientas de cada respuesta desde
+`call_0`, así que dos llamadas distintas llevan el mismo identificador. Un
+perfil `openai_compatible` guarda cada identificador con un sufijo corto de la
+respuesta en la que llegó, como `call_0_k3ZcR9aQ`, y a tu servidor le envía el
+identificador que él mismo escribió. Las aprobaciones, los dibujos y la
+transcripción usan el identificador guardado. Los demás providers conservan la
+protección de la plataforma: un identificador repetido pasa a llamarse
+`call_0~2`, y ese nombre es el que se le devuelve al provider.
 
 **Embeddings a través del mismo gateway.** Un gateway al que llega un perfil de chat `openai_compatible` también
 puede generar embeddings: regístralo en Knowledge → Integrations como **conexión de servicio** con estilo de

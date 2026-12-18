@@ -91,6 +91,12 @@ Two things are versioned separately from this file and worth knowing about:
 - Workflow editors and authorized starters can cancel active runs from history
   or the editor. Cancelled run details show step attempts still awaiting a
   result and warn that already-started sandbox work may continue.
+- A custom OpenAI-compatible endpoint is sent back the tool call ids its
+  server wrote. Each id is stored with a short suffix from its response, so a
+  server that numbers every response's calls from `call_0` can no longer make
+  two calls share an id. Other providers still have a reused id renamed
+  `call_0~2`. See
+  [Your own endpoint](docs/models.md#your-own-endpoint). (#3560)
 
 ### Fixed
 
