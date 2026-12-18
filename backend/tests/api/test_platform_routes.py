@@ -920,7 +920,7 @@ CALLS: tuple[Call, ...] = (
     # What an agent proposed changing about a skill. Reading one is reading a
     # candidate version of the organization's own instructions, so whoever may
     # read it is exactly whoever may accept it.
-    Call("GET", "/skill-changes", Perm.RUNS_VIEW),
+    Call("GET", "/skill-changes", Perm.RUNS_VIEW, alternatives=(Perm.SKILLS_EDIT,)),
     Call("GET", "/skill-changes/{proposal_id}", Perm.RUNS_VIEW),
     Call("POST", "/skill-changes/{proposal_id}/apply", Perm.RUNS_VIEW, body={"revision": 1}),
     Call("POST", "/skill-changes/{proposal_id}/discard", Perm.RUNS_VIEW, body={"revision": 1}),
@@ -962,6 +962,9 @@ async def test_any_one_alternative_permission_suffices(
             response = await _send(client, call)
             if call.path in {"/secrets/kinds", "/secrets/purposes"}:
                 assert response.status_code == 200 and response.json()["items"]
+            elif call.path == "/skill-changes" and permission == Perm.SKILLS_EDIT:
+                assert response.status_code == 200
+                assert response.json() == {"items": [], "total": 0}
             else:
                 # The service stand-in answers 404 once the permission check succeeds.
                 assert response.status_code == 404

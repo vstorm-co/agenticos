@@ -10,7 +10,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.deps import Auth, SkillProposalSvc, require
+from app.api.deps import Auth, SkillProposalSvc, require, require_any
 from app.core.permissions import Perm
 from app.schemas.resource_usage import ProposalDecision
 from app.schemas.skill_proposal import SkillProposalList, SkillProposalRead
@@ -21,7 +21,9 @@ router = APIRouter()
 @router.get(
     "",
     response_model=SkillProposalList,
-    dependencies=[Depends(require(Perm.RUNS_VIEW))],
+    # Existing editors without run access can poll the empty collection.
+    # The service checks runs:view before looking up any proposals.
+    dependencies=[Depends(require_any(Perm.RUNS_VIEW, Perm.SKILLS_EDIT))],
 )
 async def list_proposals(
     service: SkillProposalSvc,
@@ -31,7 +33,7 @@ async def list_proposals(
         description="Filter by state: pending, applied or discarded. Unset returns every one.",
     ),
 ) -> Any:
-    """Every skill change an agent has proposed, newest first."""
+    """Proposals the caller can decide, newest first. Editors without runs:view get an empty list."""
     items = await service.list_read(ctx, status=status)
     return SkillProposalList(items=items, total=len(items))
 
