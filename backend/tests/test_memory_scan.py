@@ -121,6 +121,15 @@ class TestANotesScan:
         assert owned.await_args.kwargs["owner_key"] == person_owner_key(PERSON)
         assert owned.await_args.kwargs["organization_id"] == ORG
 
+    async def test_a_flagged_description_is_named_apart_from_the_content(self) -> None:
+        note = SimpleNamespace(id=uuid.uuid4(), description=FLAGGED, content="Plain words.")
+        with patch(f"{FACADE}.memory_repo.get_owned", new=AsyncMock(return_value=note)):
+            scan = await MemoryService(MagicMock()).note_scan(_ctx(), note.id)
+
+        assert [(found.location, found.threat) for found in scan.findings] == [
+            ("description", "html_comment")
+        ]
+
     async def test_a_note_with_no_description_scans_its_content(self) -> None:
         note = SimpleNamespace(id=uuid.uuid4(), description=None, content="Plain words.")
         with patch(f"{FACADE}.memory_repo.get_owned", new=AsyncMock(return_value=note)):
