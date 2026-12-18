@@ -19,6 +19,7 @@ from app.db.models.virtual_table import VirtualTable
 from app.repositories import table_home as table_home_repo
 from app.schemas.virtual_table import RecordSource, TableBelonging, TableLastChange
 from app.services.access import PROJECT, visible_resource_ids
+from app.services.authz import PrincipalService
 
 _BOARD_KINDS: dict[str, Literal["organization", "group", "agent", "project"]] = {
     "organization": "organization",
@@ -54,7 +55,10 @@ async def project_filter(
     caller without `projects:view`, held and allowed to the key, sees none, their
     own private projects included (Codex on #3959).
     """
-    if not (ctx.has(Perm.PROJECTS_VIEW) and ctx.key_allows(Perm.PROJECTS_VIEW)):
+    if not (
+        PrincipalService.holds(ctx, Perm.PROJECTS_VIEW)
+        and PrincipalService.key_allows(ctx, Perm.PROJECTS_VIEW)
+    ):
         return lambda _project: False
     me = ctx.subject_id
     granted = (

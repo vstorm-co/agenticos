@@ -543,6 +543,20 @@ class AuthContext:
     organization_id: UUID
     role: str
     is_app_admin: bool = False
+    """Whether the subject's *account* is an app admin (a fact).
+
+    Not the bypass decision. Live vs deferred and key `deployment:admin` are
+    :attr:`execution` and :attr:`deployment_admin_granted`; the engine's
+    `app_admin_bypass` decides from those facts.
+    """
+
+    deployment_admin_granted: bool = False
+    """Whether a presented API key carries `deployment:admin` (fact)."""
+
+    execution: Literal[
+        "request", "job", "trigger_fire", "workflow_dispatch", "socket", "channel"
+    ] = "request"
+    """How this context was built; feeds `app_admin_bypass` via context facts."""
 
     channel_identity_id: UUID | None = None
     """The chat account that asked, when the asker is not a person.
@@ -558,19 +572,19 @@ class AuthContext:
     """Whether `user_id` is a stand-in for an unidentified asker, or absent for an agent run.
 
     On a hosted or embedded surface there is no signed-in person, so
-    `publisher_context` runs the turn as the agent's publisher: `user_id` is the
+    `PrincipalService.for_public_surface` runs the turn as the agent's publisher: `user_id` is the
     owner, not whoever is actually chatting. This is how a consumer tells that
     apart from a real subject (web chat, API, a linked member), where `user_id`
     *is* the asker. Like `channel_identity_id` it decides no permission - it
     exists so a person store can refuse to attribute a stranger's note to the
     owner rather than leak it into the owner's store (#788).
 
-    Invariant: set in exactly three places. `publisher_context` sets it `True` -
+    Invariant: set in exactly three places. `PrincipalService.for_public_surface` sets it `True` -
     the constructor that runs a turn as someone other than the asker, a member -
-    `AgentTriggerService._creator_context` sets it for a fire, where `user_id` is
+    `PrincipalService.for_trigger_fire` sets it for a fire, where `user_id` is
     the trigger's creator as an authority rather than a person at the keyboard,
     unless the creator let the trigger act as them (`fired_as_creator`), and
-    `agent_context` sets it `True` for a run that is the agent itself, where
+    `PrincipalService.for_agent_identity` sets it `True` for a run that is the agent itself, where
     there is no `user_id` at all. Any future stand-in constructor must set it
     too, or a person-store write silently lands in the owner's store as if it
     were the visitor's. `test_publisher_standing.py` pins the assignment sites
@@ -641,7 +655,7 @@ class AuthContext:
     principal_agent_id: UUID | None = None
     """The agent this context *is*, when a run acts as the agent and as no member.
 
-    Only :func:`app.services.access.agent_context` sets it. With it the context
+    Only :meth:`app.services.authz.PrincipalService.for_agent_identity` sets it. With it the context
     has no `user_id` and no role, so it holds no permission of its own: what it
     may reach is `agent_grants`, read through `resolve_access` and nowhere else.
     """
@@ -650,7 +664,7 @@ class AuthContext:
     """What an agent principal may reach: `(resource type key, resource id, grant level)`.
 
     Strings rather than the resource-type and grant-level objects, so `core` does
-    not import the models. Set only by :func:`app.services.access.agent_context`,
+    not import the models. Set only by :meth:`app.services.authz.PrincipalService.for_agent_identity`,
     and honoured only while `principal_agent_id` is set; on any other context it
     is inert. Permission comes from it solely through `resolve_access`.
     """
@@ -660,7 +674,7 @@ class AuthContext:
         """A context for a visitor nobody can name.
 
         The base of every subject-less context, so "where can one come from" is
-        a grep rather than an audit: `agent_context` starts from this one and
+        a grep rather than an audit: `PrincipalService.for_agent_identity` starts from this one and
         only adds the agent's grants. It holds no permission and
         reaches no row; whatever such a run is allowed to do comes from the
         exposure that admitted it, which was created by somebody who *did* have
@@ -683,61 +697,13 @@ class AuthContext:
         )
 
     @property
-    def acts_in_person(self) -> bool:
-        """Whether this caller is the person themselves, deciding for themselves.
-
-        A signed-in session, a key or MCP token explicitly issued for
-        `personal:consent`, or the run credential of their own private chat (the
-        agent there acts on what the person just asked). Not a background turn - a fired routine, a publisher
-        fallback, a resumed run carrying only a key's scopes - and not an agent's
-        run credential outside a private chat. Impersonation lives in the request
-        context, so callers check `current_impersonator()` beside this.
-        """
-        if (
-            self.user_id is None
-            or self.subject_is_publisher_fallback
-            or self.fired_as_creator is not None
-            or self.routine_id is not None
-        ):
-            return False
-        if self.source_conversation_id is not None:
-            return True
-        if self.api_key_id is None:
-            return self.key_scopes is None
-        return (
-            not self.key_internal
-            and self.key_scopes is not None
-            and self.has(Perm.PERSONAL_CONSENT)
-        )
-
-    @property
     def acts_as_agent(self) -> bool:
         """Whether this run is the agent itself rather than a member or a visitor.
 
-        True only for a context built by :func:`app.services.access.agent_context`.
+        True only for a context built by :meth:`app.services.authz.PrincipalService.for_agent_identity`.
         It grants nothing by itself: reach comes from `agent_grants`.
         """
         return self.principal_agent_id is not None
-
-    @property
-    def may_delegate_personal_mcp(self) -> bool:
-        """An external credential explicitly delegated its issuer's MCP accounts.
-
-        This opens no other personal state and is never inherited by a platform
-        run credential, publisher fallback, routine or private-chat hint.
-        """
-        return (
-            self.user_id is not None
-            and self.api_key_id is not None
-            and self.key_scopes is not None
-            and not self.key_internal
-            and not self.subject_is_publisher_fallback
-            and self.fired_as_creator is None
-            and self.routine_id is None
-            and self.source_conversation_id is None
-            and self.has(Perm.MCP_PERSONAL_USE)
-            and self.key_allows(Perm.AGENTS_RUN)
-        )
 
     @property
     def is_anonymous(self) -> bool:
@@ -770,50 +736,3 @@ class AuthContext:
                 details={"org_id": str(self.organization_id)},
             )
         return self.user_id
-
-    @property
-    def permissions(self) -> dict[Perm, Scope]:
-        """Effective permissions from the role alone, before resource grants.
-
-        A context with no subject holds nothing, whatever its role says. The
-        check is on the subject rather than on the role string because a role is
-        just a string: a subject-less context built with `"owner"` would
-        otherwise reach every row in the organization, and nothing structural
-        would have stopped it.
-
-        A platform superadmin gets everything: they administer the deployment
-        and already have database access - pretending otherwise would be
-        security theatre, and the audit log is what actually holds them to it.
-        """
-        if self.is_anonymous:
-            return {}
-        if self.is_app_admin:
-            held = dict.fromkeys(Perm, Scope.ALL)
-        else:
-            held = dict(ROLE_PERMS.get(self.role, {}))
-        if self.key_scopes is not None:
-            return {perm: scope for perm, scope in held.items() if perm in self.key_scopes}
-        return held
-
-    def key_allows(self, perm: Perm) -> bool:
-        """Whether the credential behind this request was issued for `perm` at all.
-
-        Always true for a session. For an API key it is the check a resource grant
-        has to pass before it may widen access: a grant answers "what may this
-        person do to this row", and a read-only key held by somebody with an edit
-        grant must still not edit.
-        """
-        return self.key_scopes is None or perm in self.key_scopes
-
-    def scope_for(self, perm: Perm) -> Scope:
-        """How far this permission reaches, or `Scope.NONE` if not held."""
-        return self.permissions.get(perm, Scope.NONE)
-
-    def has(self, perm: Perm) -> bool:
-        """Whether the permission is held at all, at any scope.
-
-        For a resource permission this only says "may touch this kind of thing";
-        whether they may touch *a given row* is
-        :func:`app.services.access.resolve_access`.
-        """
-        return self.scope_for(perm) is not Scope.NONE

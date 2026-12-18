@@ -16,7 +16,7 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit import current_impersonator, record_audit
+from app.core.audit import record_audit
 from app.core.background import spawn_after_commit
 from app.core.exceptions import (
     AuthorizationError,
@@ -44,6 +44,14 @@ from app.schemas.workflow_approval import (
     WorkflowApprovalRead,
 )
 from app.services import text_similarity
+from app.services.approval_policy import (
+    may_decide_workflow_step,
+    may_read_workflow_approvals,
+)
+from app.services.approval_policy import (
+    personal_session as _is_personal_session,
+)
+from app.services.authz import PrincipalService
 from app.services.workflow_execution import dispatch_queue
 from app.services.workflow_execution.approval_audience import (
     group_approvers,
@@ -51,17 +59,6 @@ from app.services.workflow_execution.approval_audience import (
 )
 
 logger = logging.getLogger(__name__)
-
-
-def _is_personal_session(ctx: AuthContext) -> bool:
-    """Direct assignments may be answered by the signed-in person."""
-    return (
-        ctx.acts_in_person
-        and ctx.api_key_id is None
-        and ctx.key_scopes is None
-        and ctx.source_conversation_id is None
-        and current_impersonator() is None
-    )
 
 
 def _normalised(text: str) -> str:
@@ -138,8 +135,8 @@ class WorkflowApprovalService:
         page and the count alike, with the caller's groups read once, because
         the console polls this for every decider.
         """
-        organization_decider = ctx.has(Perm.APPROVALS_DECIDE)
-        if not organization_decider and not _is_personal_session(ctx):
+        organization_decider = PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
+        if not may_read_workflow_approvals(ctx):
             raise AuthorizationError(message="This credential cannot read workflow approvals")
         my_groups: set[str] = set()
         if decidable and organization_decider:
@@ -171,18 +168,23 @@ class WorkflowApprovalService:
         return WorkflowApprovalList(items=items, total=total)
 
     async def _eligible(self, ctx: AuthContext, approval: WorkflowApproval) -> bool:
-        if not ctx.has(Perm.APPROVALS_DECIDE):
-            return _is_personal_session(ctx) and str(ctx.user_id) in approval.approver_user_ids
-        approvers = {str(user_id) for user_id in approval.approver_user_ids}
+        named_users = {str(user_id) for user_id in approval.approver_user_ids}
         groups = [UUID(group_id) for group_id in approval.approver_group_ids or []]
-        if groups:
-            approvers.update(
+        named_via_groups: set[str] = set()
+        if PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE) and groups:
+            named_via_groups = {
                 str(user_id)
                 for user_id in await group_approvers(
                     self.db, organization_id=ctx.organization_id, group_ids=groups
                 )
-            )
-        return not (approval.approver_user_ids or groups) or str(ctx.subject_id) in approvers
+            }
+        return may_decide_workflow_step(
+            holds_approvals_decide=PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE),
+            personal_session=_is_personal_session(ctx),
+            subject_id=ctx.subject_id,
+            named_user_ids=named_users,
+            named_via_groups=named_via_groups,
+        )
 
     async def decide(
         self,
@@ -215,8 +217,8 @@ class WorkflowApprovalService:
                 its time has run out - a decision after the step stopped
                 waiting would decide nothing.
         """
-        operates_queue = ctx.has(Perm.APPROVALS_DECIDE)
-        if not operates_queue and not _is_personal_session(ctx):
+        operates_queue = PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
+        if not may_read_workflow_approvals(ctx):
             raise AuthorizationError(message="This credential cannot decide workflow approvals")
         approval = await approval_repo.get_for_update(
             self.db, approval_id, organization_id=ctx.organization_id

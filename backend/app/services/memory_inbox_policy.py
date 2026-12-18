@@ -7,11 +7,11 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.memory_keys import GROUP_PREFIX, group_owner_key, organization_owner_key
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.memory_claim import MemoryClaim
 from app.repositories import group_repo, memory_claim
-from app.repositories import member as member_repo
 from app.schemas.memory import MemoryInboxChange, MemoryInboxContext, MemoryInboxSource
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.worker.jobs import DELIVER_MEMORY_INBOX, SHADOW_MEMORY_INBOX, DeliverMemoryInbox
 
@@ -166,12 +166,10 @@ async def current_inbox_scopes(
     organization_id: UUID,
     user_id: UUID,
 ) -> set[str]:
-    member = await member_repo.get_active(db, organization_id=organization_id, user_id=user_id)
-    if member is None or not AuthContext(
-        user_id=user_id,
-        organization_id=organization_id,
-        role=member.role,
-    ).has(Perm.CONTEXT_VIEW):
+    member = await PrincipalService(db).for_tool_member(
+        organization_id=organization_id, user_id=user_id
+    )
+    if member is None or not PrincipalService.holds(member, Perm.CONTEXT_VIEW):
         return set()
     groups = await group_repo.list_memberships_in_org(
         db,

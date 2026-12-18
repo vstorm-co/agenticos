@@ -111,6 +111,7 @@ from app.schemas.workspace import (
 )
 from app.services import device_hub
 from app.services.access import PROJECT, accessible_ids, resolve_access
+from app.services.authz import PrincipalService
 from app.services.device_hub import DeviceWorkspace, LocalTarget
 from app.services.file_limits import check_capacity
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
@@ -2155,7 +2156,7 @@ class SandboxWorkspaceService:
             agent_id=agent_id,
         )
         for row in rows:
-            ctx = AuthContext(user_id=None, organization_id=row.organization_id, role="")
+            ctx = AuthContext.anonymous(row.organization_id)
             await self._purge_remote(ctx, row)
             await workspace_repo.delete(self.db, workspace=row)
         return len(rows)
@@ -2375,7 +2376,7 @@ class SandboxWorkspaceService:
         listing files from chats belonging to people who are not the caller - so
         the bar is the operator's, not a member's.
         """
-        return ctx.has(Perm.CONNECTIONS_MANAGE)
+        return PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
 
     async def measured(
         self, ctx: AuthContext, overviews: list[WorkspaceOverview], *, hosts: bool, limit: int = 25
@@ -3400,7 +3401,7 @@ async def retry_pending_destroys() -> int:
     async with get_db_context() as db:
         service = SandboxWorkspaceService(db)
         for pending in await pending_destroy_repo.claim_due(db, now=now, limit=RETRY_BATCH):
-            ctx = AuthContext(user_id=None, organization_id=pending.organization_id, role="")
+            ctx = AuthContext.anonymous(pending.organization_id)
             try:
                 resolved = await service.connections.resolve_for_teardown(
                     ctx, pending.connection_id

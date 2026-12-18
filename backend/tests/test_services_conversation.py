@@ -387,7 +387,6 @@ class TestATriggerRunLogReadsThroughItsAgent:
         conv = MockConversation(id=conv_id, user_id=None)
         trigger = MagicMock(agent_id=uuid4())
         ctx = MagicMock()
-        ctx.has.return_value = True
         with (
             patch("app.services.conversation.conversation_repo") as repo,
             patch("app.services.conversation.conversation_share_repo") as share,
@@ -395,6 +394,7 @@ class TestATriggerRunLogReadsThroughItsAgent:
             patch("app.services.conversation.agent_trigger_repo") as triggers,
             patch("app.services.conversation.agent_repo") as agents,
             patch("app.services.conversation.resolve_access") as resolve,
+            patch("app.services.conversation.PrincipalService.holds", return_value=True),
         ):
             repo.get_conversation_by_id = AsyncMock(return_value=conv)
             repo.favourite_ids = AsyncMock(return_value=set())
@@ -420,7 +420,6 @@ class TestATriggerRunLogReadsThroughItsAgent:
         """
         conv = MockConversation(user_id=None)
         ctx = MagicMock()
-        ctx.has.return_value = True
         with (
             patch("app.services.conversation.conversation_repo") as repo,
             patch("app.services.conversation.conversation_share_repo") as share,
@@ -428,6 +427,7 @@ class TestATriggerRunLogReadsThroughItsAgent:
             patch("app.services.conversation.agent_trigger_repo") as triggers,
             patch("app.services.conversation.agent_repo") as agents,
             patch("app.services.conversation.resolve_access") as resolve,
+            patch("app.services.conversation.PrincipalService.holds", return_value=True),
         ):
             repo.get_conversation_by_id = AsyncMock(return_value=conv)
             repo.favourite_ids = AsyncMock(return_value=set())
@@ -462,12 +462,12 @@ class TestATriggerRunLogReadsThroughItsAgent:
         is even resolved (Codex security P2, #537)."""
         conv = MockConversation(user_id=None)
         ctx = MagicMock()
-        ctx.has.return_value = False
         with (
             patch("app.services.conversation.conversation_repo") as repo,
             patch("app.services.conversation.conversation_share_repo") as share,
             patch("app.services.conversation.channel_membership") as membership,
             patch("app.services.conversation.agent_trigger_repo") as triggers,
+            patch("app.services.conversation.PrincipalService.holds", return_value=False),
         ):
             repo.get_conversation_by_id = AsyncMock(return_value=conv)
             share.get_share = AsyncMock(return_value=None)
@@ -1076,13 +1076,13 @@ class TestConversationServiceListConversations:
             patch("app.services.conversation.member_repo") as members,
             patch("app.services.conversation.project_repo") as projects,
         ):
-            members.get = AsyncMock()
+            members.get_active = AsyncMock()
             projects.visible_ids = AsyncMock(return_value=[project])
 
             found = await service.visible_project_ids(reader, TEST_ORG_ID, reader=ctx)
 
         assert found == [project]
-        members.get.assert_not_awaited()
+        members.get_active.assert_not_awaited()
         assert projects.visible_ids.call_args.kwargs["see_all"] is True
 
     @pytest.mark.anyio

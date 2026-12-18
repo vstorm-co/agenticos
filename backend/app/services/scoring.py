@@ -99,6 +99,7 @@ from app.services.access import (
     visible_resource_ids,
 )
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import PrincipalService
 from app.services.collection_access import readable_kb
 from app.services.dataset import DatasetService
 from app.services.model_outputs import model_outputs
@@ -429,7 +430,7 @@ class ScoringService:
             AlreadyExistsError: An agent of the organization holds the name.
         """
         dataset = await self.datasets.get(ctx, dataset_id, perm=Perm.DATASETS_EDIT)
-        if not ctx.has(Perm.AGENTS_EDIT):
+        if not PrincipalService.holds(ctx, Perm.AGENTS_EDIT):
             raise AuthorizationError(
                 message="Creating a judge creates an agent, which your role does not allow"
             )
@@ -1271,10 +1272,10 @@ class ScoringService:
             }
         )
         return _AnswerAccess(
-            reads_runs=ctx.has(Perm.RUNS_VIEW),
+            reads_runs=PrincipalService.holds(ctx, Perm.RUNS_VIEW),
             agents=agents,
             hidden=hidden,
-            sees_every_agent=ctx.scope_for(Perm.AGENTS_VIEW) >= Scope.ALL,
+            sees_every_agent=PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW) >= Scope.ALL,
         )
 
     async def _require_answer_access(self, ctx: AuthContext, scores: list[CaseScore]) -> None:

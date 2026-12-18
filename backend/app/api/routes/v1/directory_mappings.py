@@ -1,7 +1,7 @@
 """Directory group mapping routes (nested under /orgs/{org_id}/directory-mappings).
 
 Which directory groups reach this organization, with which role, and into which
-group. `DirectoryMappingService` decides from the caller's membership: reading
+group. `DirectoryMappingService` decides from the path-org context: reading
 takes `members:manage`, changing takes `roles:manage` as well.
 """
 
@@ -10,7 +10,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 
-from app.api.deps import CurrentUser, DirectoryMappingSvc, get_path_org_context
+from app.api.deps import DirectoryMappingSvc, PathOrgAuth, get_path_org_context
 from app.schemas.directory import (
     DirectoryMappingCreate,
     DirectoryMappingList,
@@ -22,10 +22,10 @@ router = APIRouter(dependencies=[Depends(get_path_org_context)])
 
 @router.get("/{org_id}/directory-mappings", response_model=DirectoryMappingList)
 async def list_directory_mappings(
-    org_id: UUID, service: DirectoryMappingSvc, user: CurrentUser
+    org_id: UUID, service: DirectoryMappingSvc, ctx: PathOrgAuth
 ) -> Any:
     """Every directory group this organization maps. Requires `members:manage`."""
-    rows = await service.list_mappings(org_id, user.id)
+    rows = await service.list_mappings(ctx)
     items = [
         DirectoryMappingRead(
             id=mapping.id,
@@ -47,14 +47,14 @@ async def list_directory_mappings(
     status_code=status.HTTP_201_CREATED,
 )
 async def create_directory_mapping(
-    org_id: UUID, data: DirectoryMappingCreate, service: DirectoryMappingSvc, user: CurrentUser
+    org_id: UUID, data: DirectoryMappingCreate, service: DirectoryMappingSvc, ctx: PathOrgAuth
 ) -> Any:
     """Map a directory group to a role, and optionally a group, here.
 
     Requires `members:manage` and `roles:manage`, and a role the caller's own
     strictly outranks.
     """
-    mapping, group_name = await service.create(org_id, user.id, data)
+    mapping, group_name = await service.create(ctx, data)
     return DirectoryMappingRead(
         id=mapping.id,
         organization_id=mapping.organization_id,
@@ -72,7 +72,7 @@ async def create_directory_mapping(
     response_model=None,
 )
 async def delete_directory_mapping(
-    org_id: UUID, mapping_id: UUID, service: DirectoryMappingSvc, user: CurrentUser
+    org_id: UUID, mapping_id: UUID, service: DirectoryMappingSvc, ctx: PathOrgAuth
 ) -> None:
     """Delete a mapping. The people it placed leave at their next sign-in, unless taken over."""
-    await service.delete(org_id, mapping_id, user.id)
+    await service.delete(ctx, mapping_id)

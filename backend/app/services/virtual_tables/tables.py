@@ -54,6 +54,7 @@ from app.schemas.virtual_table import (
     TypeChangePreview,
 )
 from app.services.access import TABLE, accessible_ids, visible_resource_ids
+from app.services.authz import PrincipalService
 from app.services.sharing import SharingService
 from app.services.task_access import table_audience
 from app.services.virtual_tables._base import Operations
@@ -144,7 +145,7 @@ class TableOperations(Operations):
             InvalidSchemaError: The columns are inconsistent.
             IdempotencyKeyReuseError: The key was used before for a different table.
         """
-        if not ctx.has(Perm.TABLES_CREATE):
+        if not PrincipalService.holds(ctx, Perm.TABLES_CREATE):
             raise AuthorizationError(
                 message="You cannot create tables", details={"required": [Perm.TABLES_CREATE.value]}
             )

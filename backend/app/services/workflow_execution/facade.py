@@ -88,6 +88,7 @@ from app.services.access import (
     resolve_access,
     visible_resource_ids,
 )
+from app.services.authz import PrincipalService
 from app.services.workflow_execution import (
     admission,
     budget,
@@ -1136,7 +1137,7 @@ class WorkflowExecutionService:
 
         async def access_for(perm: Perm) -> workflow_run_repo.WorkflowScope:
             shared = await visible_resource_ids(self.db, ctx, resource_type=WORKFLOW, perm=perm)
-            return ctx.scope_for(perm), shared or ()
+            return PrincipalService.scope_for(ctx, perm), shared or ()
 
         now = datetime.now(UTC)
         rows, total = await workflow_run_repo.waiting_question_steps(
@@ -1324,7 +1325,7 @@ class WorkflowExecutionService:
 
     async def _task_reader(self, ctx: AuthContext) -> TaskWorkReader:
         """Which App tasks' runs `ctx` reads, as `can_read_workflow_task` decides one run."""
-        if ctx.has(Perm.RUNS_VIEW):
+        if PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return TaskWorkReader(every=True)
         if ctx.user_id is None or ctx.api_key_id is not None:
             return TaskWorkReader()
@@ -1529,7 +1530,7 @@ class WorkflowExecutionService:
                     # Who decided names a member: a caller who may not list the
                     # members - a key scoped to workflows - reads the decision alone.
                     decided_by_name=decision.decided_by_name
-                    if ctx.has(Perm.MEMBERS_VIEW)
+                    if PrincipalService.holds(ctx, Perm.MEMBERS_VIEW)
                     else None,
                 )
             items.append(read)

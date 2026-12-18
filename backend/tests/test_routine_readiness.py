@@ -14,6 +14,7 @@ from app.schemas.routine_readiness import RoutineBlocker, TriggerReadiness
 from app.schemas.routine_sources import RoutineSourcePolicy
 from app.services import routine_readiness
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz import PrincipalService
 from app.services.routine_sources import (
     PlatformRoutineIdentityRequired,
     RoutineSourcesRequired,
@@ -285,7 +286,7 @@ async def test_the_service_evaluates_each_visible_routine_as_its_creator(
 
     monkeypatch.setattr(service, "_mark_spend", spent)
     creator = AsyncMock(side_effect=[_CREATOR_CTX, None])
-    monkeypatch.setattr(service, "_creator_context", creator)
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", creator)
     evaluate = AsyncMock(side_effect=[[], [RoutineBlocker(code="ended", severity="blocked")], []])
     monkeypatch.setattr(agent_trigger.routine_readiness, "blockers", evaluate)
     caller = AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role=OrgRoleName.VIEWER)

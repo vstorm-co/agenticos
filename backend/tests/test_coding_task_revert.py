@@ -31,6 +31,7 @@ from app.db.models.coding_task_change import CodingTaskChange
 from app.schemas.coding_task_change import ChangeSet
 from app.services import coding_task_changes as service_module
 from app.services._coding_task_revert import manifests, revert
+from app.services.authz import PrincipalService
 from app.services.coding_task_changes import CodingTaskChangeService
 
 pytestmark = [
@@ -739,7 +740,7 @@ def worker(monkeypatch: pytest.MonkeyPatch, stored: CodingTaskChange) -> SimpleN
     owned = AsyncMock(return_value=job)
     monkeypatch.setattr(coding_tasks.job_repo, "get_for_attempt", owned)
     authority = AsyncMock(return_value=ctx)
-    monkeypatch.setattr(coding_tasks, "job_context", authority)
+    monkeypatch.setattr(PrincipalService, "for_job", authority)
     conversations = SimpleNamespace(get_conversation=AsyncMock(return_value=SimpleNamespace()))
     monkeypatch.setattr(coding_tasks, "ConversationService", lambda db: conversations)
     monkeypatch.setattr(service_module, "ConversationService", lambda db: conversations)

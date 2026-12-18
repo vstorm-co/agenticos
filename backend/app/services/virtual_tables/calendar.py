@@ -51,6 +51,7 @@ from app.schemas.virtual_table import (
     RecordRead,
 )
 from app.services.access import AGENT, resolve_access, visible_resource_ids
+from app.services.authz import PrincipalService
 from app.services.virtual_tables.computed import read_through
 from app.services.virtual_tables.exceptions import InvalidQueryError, TableArchivedError
 from app.services.virtual_tables.records import _filters, _search
@@ -542,7 +543,10 @@ class CalendarOperations(TableViewOperations):
         all: owning one or its being organization-visible does not widen a key that
         may not read agents (Codex on #3959).
         """
-        if not (ctx.has(Perm.AGENTS_VIEW) and ctx.key_allows(Perm.AGENTS_VIEW)):
+        if not (
+            PrincipalService.holds(ctx, Perm.AGENTS_VIEW)
+            and PrincipalService.key_allows(ctx, Perm.AGENTS_VIEW)
+        ):
             return CalendarLayerRead(key="agent_runs", kind="agent_runs", label="", available=False)
         visible = await visible_resource_ids(
             self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW

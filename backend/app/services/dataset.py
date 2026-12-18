@@ -98,6 +98,7 @@ logger = logging.getLogger(__name__)
 
 # The most cases one dataset holds. The export cap, so every version of every
 # dataset can always be exported whole.
+from app.services.authz import PrincipalService
 from app.services.improvement_data import case_partition
 
 MAX_CASES = MAX_EXPORT_ROWS
@@ -199,7 +200,7 @@ def proposals_hidden_from(ctx: AuthContext) -> str | None:
     A draft from chats paraphrases what somebody else asked an agent, which only
     a reader of runs may see - the same gate drafting from chats takes.
     """
-    return None if ctx.has(Perm.RUNS_VIEW) else CaseOrigin.CONVERSATION.value
+    return None if PrincipalService.holds(ctx, Perm.RUNS_VIEW) else CaseOrigin.CONVERSATION.value
 
 
 def redact_credentials(text: str | None) -> tuple[str | None, int]:
@@ -309,7 +310,7 @@ type RunNeed = Literal["runs:view", "datasets:run"]
 def _run_needs(ctx: AuthContext, *, may_run: bool) -> list[RunNeed]:
     """What the caller lacks to run a dataset: starting an eval or scoring needs both."""
     needs: list[RunNeed] = []
-    if not ctx.has(Perm.RUNS_VIEW):
+    if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
         needs.append("runs:view")
     if not may_run:
         needs.append("datasets:run")
@@ -521,9 +522,9 @@ class DatasetService:
             see_all=shared is None,
             shared_ids=grant_ids,
             shared_with_me=shared_with_me,
-            edit_scope=ctx.scope_for(Perm.DATASETS_EDIT) if editable else None,
+            edit_scope=PrincipalService.scope_for(ctx, Perm.DATASETS_EDIT) if editable else None,
             edit_ids=edit_ids,
-            run_scope=ctx.scope_for(Perm.DATASETS_RUN) if runnable else None,
+            run_scope=PrincipalService.scope_for(ctx, Perm.DATASETS_RUN) if runnable else None,
             run_ids=run_ids,
             search=search,
             judge_id=judge_id,
@@ -566,7 +567,7 @@ class DatasetService:
         kept no question. Redacted as a case's input is when it is stored, so a
         question holding a credential still finds the case taken from it.
         """
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return None
         question = await conversation_repo.question_of_run(
             self.db, run_id=run_id, organization_id=ctx.organization_id
@@ -858,7 +859,7 @@ class DatasetService:
         origin. Source and conversation links protect a revision from an older writer;
         the upgrade requires old writers to stop before its backfill runs.
         """
-        if ctx.has(Perm.RUNS_VIEW):
+        if PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return set()
         readable = await ConversationService(self.db).readable(
             ctx,
@@ -885,13 +886,15 @@ class DatasetService:
         conversation can be probed.
         """
         message = await conversation_repo.get_message_by_id(self.db, message_id)
-        if message is None or (not ctx.has(Perm.RUNS_VIEW) and ctx.user_id is None):
+        if message is None or (
+            not PrincipalService.holds(ctx, Perm.RUNS_VIEW) and ctx.user_id is None
+        ):
             raise NotFoundError(message="Message not found")
         try:
             conversation = await ConversationService(self.db).get_conversation(
                 message.conversation_id,
                 organization_id=ctx.organization_id,
-                user_id=None if ctx.has(Perm.RUNS_VIEW) else ctx.subject_id,
+                user_id=None if PrincipalService.holds(ctx, Perm.RUNS_VIEW) else ctx.subject_id,
                 ctx=ctx,
                 include_favourite=False,
             )
@@ -1576,7 +1579,7 @@ class DatasetService:
         message = await conversation_repo.get_message_by_id(self.db, message_id)
         if message is None:
             raise missing
-        reads_every_run = ctx.scope_for(Perm.RUNS_VIEW) >= Scope.ALL
+        reads_every_run = PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) >= Scope.ALL
         try:
             conversation = await ConversationService(self.db).get_conversation(
                 message.conversation_id,

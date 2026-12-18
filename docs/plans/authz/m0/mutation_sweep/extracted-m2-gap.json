@@ -1,0 +1,67 @@
+{
+  "suite": "m2-direct-knowledge-gaps",
+  "commit": "978580ba40ed18fc6d6ebdad44033942e094e31f",
+  "worktree_changes": [
+    "M  backend/app/api/deps.py",
+    "M  backend/app/api/routes/v1/knowledge_gaps.py",
+    "M  backend/app/services/authz/__init__.py",
+    "A  backend/app/services/authz/engine.py",
+    "M  backend/app/services/authz/principals.py",
+    "A  backend/app/services/authz/types.py",
+    "M  backend/app/services/knowledge_gaps.py",
+    "M  backend/app/worker/tasks/knowledge_gap_tasks.py",
+    "M  backend/tests/integration/test_authz_matrix_platform.py",
+    "A  backend/tests/integration/test_gap_classification_worker_authz.py",
+    "M  backend/tests/integration/test_knowledge_gap_signals.py",
+    "A  backend/tests/test_classification_policy.py",
+    "M  docs/plans/authz/m0/README.md",
+    "M  docs/plans/authz/m0/bugs.yaml",
+    "M  docs/plans/authz/m0/construction_sites.yaml",
+    "M  docs/plans/authz/m0/findings.yaml",
+    "M  docs/plans/authz/m0/matrices/agents.yaml",
+    "M  docs/plans/authz/m0/matrices/api_keys.yaml",
+    "M  docs/plans/authz/m0/matrices/channels_widgets.yaml",
+    "M  docs/plans/authz/m0/matrices/evals.yaml",
+    "M  docs/plans/authz/m0/matrices/impersonation.yaml",
+    "M  docs/plans/authz/m0/matrices/platform.yaml",
+    "M  docs/plans/authz/m0/matrices/runs.yaml",
+    "M  docs/plans/authz/m0/matrices/workflows.yaml",
+    "M  docs/plans/authz/m0/rule_hits.yaml",
+    "M  docs/plans/authz/m0/rules.yaml",
+    "A  scripts/authz_gap_mutation_sweep.py",
+    "M  scripts/authz_inventory_check.py"
+  ],
+  "pytest_nodes": [
+    "tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-072]",
+    "tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-073]",
+    "tests/integration/test_gap_classification_worker_authz.py::test_worker_rechecks_the_starters_authority_after_enqueue"
+  ],
+  "baseline_passed": [
+    "test_platform_matrix[M-PLT-072]",
+    "test_platform_matrix[M-PLT-073]",
+    "test_worker_rechecks_the_starters_authority_after_enqueue[demoted]",
+    "test_worker_rechecks_the_starters_authority_after_enqueue[edit_grant_revoked]",
+    "test_worker_rechecks_the_starters_authority_after_enqueue[removed]",
+    "test_worker_rechecks_the_starters_authority_after_enqueue[unchanged]"
+  ],
+  "mutations": [
+    {
+      "name": "job_admin_bypass",
+      "outcome": "caught",
+      "failed": [
+        "test_platform_matrix[M-PLT-073]",
+        "test_worker_rechecks_the_starters_authority_after_enqueue[demoted]",
+        "test_worker_rechecks_the_starters_authority_after_enqueue[edit_grant_revoked]",
+        "test_worker_rechecks_the_starters_authority_after_enqueue[unchanged]"
+      ]
+    },
+    {
+      "name": "skip_execution_recheck",
+      "outcome": "caught",
+      "failed": [
+        "test_worker_rechecks_the_starters_authority_after_enqueue[demoted]",
+        "test_worker_rechecks_the_starters_authority_after_enqueue[edit_grant_revoked]"
+      ]
+    }
+  ]
+}

@@ -37,6 +37,7 @@ from app.schemas.virtual_table import ColumnDef
 from app.services import artifact as artifacts
 from app.services.artifact import ArtifactService
 from app.services.artifact_consent import AUTO_CONSENT_TEXTS, AUTO_CONSENT_WORDING, Served
+from app.services.authz import PrincipalService
 from app.services.virtual_tables import TableSource
 
 pytestmark = pytest.mark.anyio
@@ -183,7 +184,6 @@ def _stubs(
             "member_repo.get_active": AsyncMock(
                 return_value=MagicMock(id=membership) if membership else None
             ),
-            "member_context": AsyncMock(return_value=owner),
             "user_repo.get_by_id": AsyncMock(return_value=MagicMock(full_name="Olga Owner")),
             "resource_grant_repo.list_for_resource": AsyncMock(
                 return_value=[
@@ -203,6 +203,9 @@ def _stubs(
             "_notify_followers": told,
         }.items():
             stack.enter_context(patch(f"{PATH}.{target}", new=value))
+        stack.enter_context(
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=owner))
+        )
         stack.enter_context(patch(f"{PATH}.VirtualTableService.table_source", new=table_source))
         yield {"audit": audit, "written": written, "settled": settled, "told": told}
 
@@ -767,10 +770,24 @@ class TestWhatARunReadsBack:
         artifact = _artifact(owner)
         with (
             _stubs(artifact, latest=_version(artifact), owner=owner),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=None)),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=None)),
         ):
             served = await self._served_to(artifact, uuid.uuid4())
         assert served.version is None
+
+    @pytest.mark.security
+    async def test_an_owner_who_left_is_served_what_the_audience_is_not_the_latest(
+        self,
+    ) -> None:
+        """Owning the page lends nothing once the membership has ended (F-240)."""
+        owner = _ctx()
+        artifact = _artifact(owner)
+        with (
+            _stubs(artifact, latest=_version(artifact), owner=owner),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=None)),
+        ):
+            served = await self._served_to(artifact, owner.user_id)
+        assert (served.version, served.data) == (None, False)
 
     async def test_an_editor_reads_the_latest_so_an_edit_lands_on_it(self) -> None:
         owner = _ctx()
@@ -779,7 +796,7 @@ class TestWhatARunReadsBack:
         latest = _version(artifact)
         with (
             _stubs(artifact, latest=latest, owner=owner),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=editor)),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=editor)),
         ):
             served = await self._served_to(artifact, editor.user_id)
         assert (served.version, served.data) == (latest, False)

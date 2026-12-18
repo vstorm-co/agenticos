@@ -60,6 +60,7 @@ from app.services.access import (
     resolve_access,
     visible_resource_ids,
 )
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.file_limits import check_capacity, check_single_upload
 from app.services.file_storage import delete_files_best_effort
@@ -355,7 +356,7 @@ class ProjectService:
         else:
             connections = SandboxConnectionService(self.db)
             if data.sandbox_connection_id is not None:
-                if not ctx.has(Perm.CONNECTIONS_VIEW):
+                if not PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW):
                     raise AuthorizationError(
                         message="Viewing connections is required to choose a sandbox"
                     )

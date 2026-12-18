@@ -38,6 +38,7 @@ from app.services import rate_limit
 from app.services.artifact import ArtifactService
 from app.services.artifact_bindings import Reason, Unavailable, page_data
 from app.services.artifact_consent import Served
+from app.services.authz import PrincipalService
 from app.services.virtual_tables.exceptions import DeadlineReached, InvalidQueryError
 
 pytestmark = pytest.mark.anyio
@@ -705,7 +706,7 @@ class TestView:
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
             patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=ctx)),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=ctx)),
         ):
             plain = await _service().view(ctx, artifact.id)
             with_data = await _service().view(ctx, artifact.id, data=True)
@@ -728,7 +729,7 @@ class TestView:
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
             patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=None)),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=None)),
         ):
             view = await _service().view(ctx, artifact.id, data=True)
         assert view.injected is False
@@ -743,7 +744,7 @@ class TestView:
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
             patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=ctx)),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=ctx)),
             patch.object(ArtifactService, "_served", new=AsyncMock(return_value=waiting)),
         ):
             view = await _service().view(ctx, artifact.id, data=True)
@@ -762,7 +763,7 @@ class TestView:
             patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=unbound)),
             patch(f"{PATH}.artifact_repo.get_version", new=AsyncMock(return_value=older)),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=None)),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=None)),
         ):
             current = await _service().view(ctx, artifact.id, data=True)
             history = await _service().view(ctx, artifact.id, version_id=older.id, data=True)
@@ -1453,7 +1454,7 @@ class TestData:
         version = _version(artifact, bindings=[_binding()])
         broken = DBAPIError("SELECT 1", {"needle": "x"}, MagicMock(sqlstate="40001"))
         with (
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=ctx)),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=ctx)),
             patch(f"{PATH}.ArtifactService._read_reasons", new=AsyncMock(side_effect=broken)),
         ):
             bindings = await _service()._read_page(
@@ -1471,7 +1472,7 @@ class TestData:
         artifact = _artifact(ctx)
         version = _version(artifact, bindings=[_binding()])
         with (
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=ctx)),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=ctx)),
             patch(f"{PATH}.ArtifactService._read_binding", new=AsyncMock()) as rows,
             patch(
                 f"{PATH}.ArtifactService._read_reasons",
@@ -1546,7 +1547,7 @@ class TestData:
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
             patch(f"{PATH}.artifact_repo.get_version", new=AsyncMock(return_value=version)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=ctx)),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=ctx)),
             patch(
                 f"{PATH}.virtual_table_repo.statement_timeout",
                 new=AsyncMock(side_effect=stopped),
@@ -1674,7 +1675,7 @@ class TestData:
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
             patch(f"{PATH}.artifact_repo.get_version", new=AsyncMock(return_value=version)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=ctx)),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=ctx)),
             patch(
                 f"{PATH}.virtual_table_repo.statement_timeout",
                 new=AsyncMock(side_effect=broken),
@@ -1704,7 +1705,7 @@ class TestData:
             patch(f"{PATH}.artifact_repo.get_version", new=AsyncMock(return_value=version)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
             patch(f"{PATH}.resolve_access", new=access),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=owner)),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=owner)),
             patch(f"{PATH}.virtual_table_repo.statement_timeout", new=AsyncMock()),
             patch(f"{PATH}.virtual_table_repo.restore_statement_timeout", new=AsyncMock()),
             patch(f"{PATH}.page_source", new=read),
@@ -1814,7 +1815,9 @@ class TestInjection:
         gate.__aexit__ = AsyncMock(return_value=False)
         read = AsyncMock(return_value={"deals": "READ"})
         with (
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=reader)) as lookup,
+            patch.object(
+                PrincipalService, "for_member", new=AsyncMock(return_value=reader)
+            ) as lookup,
             patch(
                 f"{PATH}.ArtifactService.get",
                 new=AsyncMock(side_effect=NotFoundError(message="x"))
@@ -1945,7 +1948,7 @@ class TestReadPageFailures:
         version = _version(artifact, bindings=[_binding()])
         broken = DBAPIError("SELECT 1", {}, MagicMock(sqlstate="40001"))
         with (
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=ctx)),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=ctx)),
             patch(f"{PATH}.ArtifactService._read_binding", new=AsyncMock(side_effect=broken)),
         ):
             return await _service()._read_page(
@@ -1982,7 +1985,7 @@ class TestReadPageFailures:
         error: DatabaseError | None = None
         with (
             caplog.at_level(logging.DEBUG),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=ctx)),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=ctx)),
             patch(f"{PATH}.ArtifactService._read_binding", new=AsyncMock(side_effect=broken)),
         ):
             try:
@@ -2036,7 +2039,7 @@ class TestThePagesOwner:
             user_id=uuid.uuid4(), organization_id=artifact.organization_id, role="member"
         )
 
-        with patch(f"{PATH}.member_context", new=AsyncMock()) as lookup:
+        with patch.object(PrincipalService, "for_member", new=AsyncMock()) as lookup:
             assert await artifacts._owner(MagicMock(), artifact, person) is None
 
         lookup.assert_not_awaited()

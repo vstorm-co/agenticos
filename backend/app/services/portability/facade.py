@@ -42,6 +42,7 @@ from app.schemas.workflow import (
     WorkflowUpdate,
 )
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.context import ContextService
 from app.services.file_storage import BaseFileStorage
 from app.services.knowledge_base import KnowledgeBaseService
@@ -436,7 +437,7 @@ class PortabilityService:
                     update={
                         "can_create": item.definition is not None
                         and item.kind in CREATE_PERMISSIONS
-                        and ctx.has(Perm(CREATE_PERMISSIONS[item.kind]))
+                        and PrincipalService.holds(ctx, Perm(CREATE_PERMISSIONS[item.kind]))
                     }
                 )
             )
@@ -497,7 +498,7 @@ class PortabilityService:
             reusable_name=source.name,
             can_create=definition is not None
             and item.kind in CREATE_PERMISSIONS
-            and ctx.has(Perm(CREATE_PERMISSIONS[item.kind])),
+            and PrincipalService.holds(ctx, Perm(CREATE_PERMISSIONS[item.kind])),
         ), loaded
 
     async def import_agent(
@@ -535,7 +536,7 @@ class PortabilityService:
             item for item in request.bundle.resources if item.key == request.bundle.roots[0]
         )
         permission = CREATE_PERMISSIONS[root.kind]
-        if ctx.subject_id is None or not ctx.has(Perm(permission)):
+        if ctx.subject_id is None or not PrincipalService.holds(ctx, Perm(permission)):
             raise AuthorizationError(
                 message="You may not import this resource type", details={"permission": permission}
             )
@@ -600,7 +601,7 @@ class PortabilityService:
                     )
                 else:
                     permission = CREATE_PERMISSIONS.get(resource.kind)
-                    if permission is None or not ctx.has(Perm(permission)):
+                    if permission is None or not PrincipalService.holds(ctx, Perm(permission)):
                         raise AuthorizationError(
                             message="You may not create this resource type",
                             details={"kind": resource.kind.value},

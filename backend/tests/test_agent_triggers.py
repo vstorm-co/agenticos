@@ -15,6 +15,7 @@ import hashlib
 import hmac
 import json
 import uuid
+from collections.abc import Iterator
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -43,6 +44,7 @@ from app.services.agent_trigger import (
     _next_fire_from,
     _update_action,
 )
+from app.services.authz import PrincipalService
 from app.services.portal_catalog import DeliveryMode
 from app.services.portals import (
     PolledEvent,
@@ -62,6 +64,18 @@ _CALLER = uuid.uuid4()
 
 def _ctx(role: str = OrgRoleName.OWNER) -> AuthContext:
     return AuthContext(user_id=_CALLER, organization_id=_ORG, role=role)
+
+
+@contextlib.contextmanager
+def _member_repo() -> Iterator[MagicMock]:
+    """One `member_repo` mock for the trigger service and the creator context a fire
+    resolves through `PrincipalService.for_trigger_fire`."""
+    members = MagicMock()
+    with (
+        patch("app.services.agent_trigger.member_repo", new=members),
+        patch("app.services.authz.principals.member_repo", new=members),
+    ):
+        yield members
 
 
 def _named(**attributes: object) -> MagicMock:
@@ -819,10 +833,10 @@ class TestChangingASchedule:
     async def test_pausing_and_resuming_are_recorded_as_different_acts(self, is_active, action):
         agent = _agent()
         service = _service(agent)
-        service._creator_context = AsyncMock(return_value=_ctx())
         trigger = _trigger(agent_id=agent.id)
         audit = AsyncMock()
         with (
+            patch.object(PrincipalService, "for_trigger_fire", new=AsyncMock(return_value=_ctx())),
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
             patch("app.services.agent_trigger.record_audit", new=audit),
         ):
@@ -848,10 +862,14 @@ class TestChangingASchedule:
         agent = _agent()
         service = _service(agent)
         creator = _ctx()
-        service._creator_context = AsyncMock(return_value=creator if creator_present else None)
         trigger = _trigger(agent_id=agent.id, is_active=False)
         editor = AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role=OrgRoleName.OWNER)
         with (
+            patch.object(
+                PrincipalService,
+                "for_trigger_fire",
+                new=AsyncMock(return_value=creator if creator_present else None),
+            ),
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_trigger.resolve_access", new=AsyncMock(return_value=True)),
@@ -1549,7 +1567,7 @@ class TestFiring:
     def _patches(self):
         return (
             patch("app.services.agent_trigger.agent_trigger_repo"),
-            patch("app.services.agent_trigger.member_repo"),
+            _member_repo(),
             patch("app.services.agent_trigger.conversation_repo"),
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_runner.AgentRunnerService"),
@@ -1608,7 +1626,7 @@ class TestFiring:
         audit = AsyncMock()
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.record_audit", new=audit),
             patch("app.services.agent_runner.AgentRunnerService") as runner_cls,
         ):
@@ -1633,7 +1651,7 @@ class TestFiring:
         audit = AsyncMock()
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo") as conversations,
             patch("app.services.agent_trigger.record_audit", new=audit),
             patch("app.services.agent_runner.AgentRunnerService") as runner_cls,
@@ -1674,7 +1692,7 @@ class TestFiring:
         conversation = MagicMock(id=uuid.uuid4())
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo") as conversations,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_runner.AgentRunnerService") as runner_cls,
@@ -1709,7 +1727,7 @@ class TestFiring:
         run = MagicMock(id=uuid.uuid4(), status=RunStatus.COMPLETED.value)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo"),
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_runner.AgentRunnerService") as runner_cls,
@@ -1737,7 +1755,7 @@ class TestFiring:
         run = MagicMock(id=uuid.uuid4(), status=RunStatus.FAILED.value)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo"),
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_runner.AgentRunnerService") as runner_cls,
@@ -1757,7 +1775,7 @@ class TestFiring:
         run = MagicMock(id=uuid.uuid4(), status=RunStatus.COMPLETED.value)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo") as conversations,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_runner.AgentRunnerService") as runner_cls,
@@ -1782,7 +1800,7 @@ class TestFiring:
         run = MagicMock(id=uuid.uuid4(), status=RunStatus.BUDGET_EXCEEDED.value)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo"),
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_runner.AgentRunnerService") as runner_cls,
@@ -1801,7 +1819,7 @@ class TestFiring:
         trigger = _trigger(agent_id=agent.id, conversation_id=uuid.uuid4())
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo"),
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_runner.AgentRunnerService") as runner_cls,
@@ -1825,7 +1843,7 @@ class TestFiring:
         recorded = MagicMock(id=uuid.uuid4(), status=RunStatus.FAILED.value)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo"),
             patch("app.services.agent_trigger.agent_run_repo") as runs,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
@@ -1853,7 +1871,7 @@ class TestFiring:
         trigger = _trigger(agent_id=agent.id, conversation_id=uuid.uuid4(), last_run_id=None)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo"),
             patch("app.services.agent_trigger.agent_run_repo") as runs,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
@@ -1888,7 +1906,7 @@ class TestFiring:
 
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo"),
             patch("app.services.agent_trigger.agent_run_repo") as runs,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
@@ -1918,7 +1936,7 @@ class TestFiring:
         live = MagicMock(id=uuid.uuid4(), status=RunStatus.RUNNING.value)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo"),
             patch("app.services.agent_trigger.agent_run_repo") as runs,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
@@ -1946,7 +1964,7 @@ class TestFiring:
         settled = MagicMock(id=uuid.uuid4(), status=RunStatus.COMPLETED.value)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo"),
             patch("app.services.agent_trigger.agent_run_repo") as runs,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
@@ -1978,7 +1996,7 @@ class TestFiring:
         run = MagicMock(id=uuid.uuid4(), status=RunStatus.COMPLETED.value)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo"),
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_runner.AgentRunnerService") as runner_cls,
@@ -2014,7 +2032,7 @@ class TestFiring:
         run = MagicMock(id=uuid.uuid4(), status=RunStatus.COMPLETED.value)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo"),
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_runner.AgentRunnerService") as runner_cls,
@@ -2045,7 +2063,7 @@ class TestFiring:
         run = MagicMock(id=uuid.uuid4(), status=RunStatus.COMPLETED.value)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo"),
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_runner.AgentRunnerService") as runner_cls,
@@ -2073,7 +2091,7 @@ class TestFiring:
         trigger = _trigger(agent_id=agent.id, conversation_id=uuid.uuid4(), last_run_id=previous.id)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo"),
             patch("app.services.agent_trigger.agent_run_repo") as runs,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
@@ -2105,7 +2123,7 @@ class TestFiring:
         durable = MagicMock(id=uuid.uuid4(), status=RunStatus.RUNNING.value)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo"),
             patch("app.services.agent_trigger.agent_run_repo") as runs,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
@@ -2733,7 +2751,7 @@ class TestFiringAnEvent:
         run = MagicMock(id=uuid.uuid4(), status=RunStatus.COMPLETED.value)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo"),
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_runner.AgentRunnerService") as runner_cls,
@@ -2777,7 +2795,7 @@ class TestWhoIsBehindAFire:
         run = MagicMock(id=uuid.uuid4(), status=RunStatus.COMPLETED.value)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo"),
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_runner.AgentRunnerService") as runner_cls,
@@ -4467,7 +4485,7 @@ class TestRunningAsTheCreator:
         acting = MagicMock()
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo") as conversations,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_trigger.set_acting_trigger", new=acting),
@@ -4621,8 +4639,8 @@ class TestRunningAsTheCreator:
             if as_creator
             else AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role=OrgRoleName.OWNER)
         )
-        service._creator_context = AsyncMock(return_value=_ctx())
         with (
+            patch.object(PrincipalService, "for_trigger_fire", new=AsyncMock(return_value=_ctx())),
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             # Somebody else manages it through `agents:edit` on the agent.
@@ -4830,7 +4848,7 @@ class TestPostingTheAnswerToTeams:
         post = AsyncMock(return_value=True)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo") as conversations,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_trigger.post_to_teams", new=post),
@@ -4973,7 +4991,7 @@ class TestDeliveringTheAnswerToItsPerson:
         primary = uuid.uuid4()
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo") as conversations,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_trigger.ConversationService") as access,
@@ -5084,7 +5102,7 @@ class TestDeliveringTheAnswerToItsPerson:
         service = _service(agent)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo") as conversations,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_trigger.ConversationService") as access,
@@ -5267,7 +5285,7 @@ class TestARoutinesOwnBudget:
         service = _service()
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.agent_run_repo") as runs,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_runner.AgentRunnerService") as runner_cls,
@@ -6204,7 +6222,7 @@ class TestReusableSourceRoutine:
         )
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo") as conversations,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_runner.AgentRunnerService") as runner,
@@ -6246,7 +6264,7 @@ class TestReusableSourceRoutine:
         )
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.agent_trigger.conversation_repo") as conversations,
             patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
             patch("app.services.agent_runner.AgentRunnerService") as runner,
@@ -6318,7 +6336,7 @@ class TestReusableSourceRoutine:
         trigger = _event_trigger(source_id=source_id)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.member_repo") as members,
+            _member_repo() as members,
             patch("app.services.event_sources.EventSourceService") as sources,
             patch("app.services.agent_runner.AgentRunnerService") as runner,
         ):
@@ -6368,8 +6386,8 @@ class TestReusableSourceRoutine:
         elif changed == "paused":
             trigger.is_active = False
         service = _service()
-        service._creator_context = AsyncMock(return_value=_ctx())
         with (
+            patch.object(PrincipalService, "for_trigger_fire", new=AsyncMock(return_value=_ctx())),
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
             patch("app.services.event_sources.EventSourceService.require_use", AsyncMock()),
         ):
@@ -6396,7 +6414,7 @@ async def test_pausing_source_after_routine_queue_stops_event_before_agent_call(
     service = _service()
     with (
         patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-        patch("app.services.agent_trigger.member_repo") as members,
+        _member_repo() as members,
         patch("app.services.event_sources.EventSourceService") as sources,
         patch("app.services.agent_runner.AgentRunnerService") as runner,
     ):
@@ -6576,7 +6594,7 @@ async def test_queued_routine_event_cannot_run_after_its_source_was_replaced_or_
     service = _service(_agent(agent_id=trigger.agent_id))
     with (
         patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-        patch("app.services.agent_trigger.member_repo") as members,
+        _member_repo() as members,
         patch("app.services.agent_runner.AgentRunnerService") as runner,
     ):
         repo.get_by_id = AsyncMock(return_value=trigger)
@@ -6636,7 +6654,7 @@ async def test_a_waited_source_refusal_settles_its_activation_before_model_execu
     service = _service(_agent(agent_id=trigger.agent_id))
     with (
         patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-        patch("app.services.agent_trigger.member_repo") as members,
+        _member_repo() as members,
         patch("app.services.agent_trigger.follow_signed_in_session", new=AsyncMock()),
         patch("app.services.agent_trigger.local_scope"),
         patch("app.services.agent_trigger.local_device_ready", new=AsyncMock()),

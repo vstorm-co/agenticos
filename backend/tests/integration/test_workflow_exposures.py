@@ -76,6 +76,7 @@ from app.schemas.workflow_exposure import (
 )
 from app.schemas.workflow_run import WorkflowStepTest
 from app.services.api_key import ApiKeyService
+from app.services.authz import PrincipalService
 from app.services.channels.base import IncomingMessage
 from app.services.event_source_samples import EventSourceSampleService
 from app.services.event_sources import EventSourceService
@@ -3246,7 +3247,7 @@ class TestOutlook:
         mine = await _workflow(db, org=org, owner=member)
         await _outlook_mailbox(db, org)
         ctx = _ctx(member, org, "member")
-        assert not ctx.has(Perm.MCP_MANAGE)
+        assert not PrincipalService.holds(ctx, Perm.MCP_MANAGE)
 
         with pytest.raises(AuthorizationError, match="shared mailbox") as refused:
             await _publish(db, ctx, mine, _graph("trigger.outlook", {"mailbox": "hr@acme.com"}))

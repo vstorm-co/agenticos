@@ -28,6 +28,7 @@ from app.db.models.workflow_exposure import WorkflowWebhookDelivery
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunMode, WorkflowRunTrigger
 from app.repositories import mcp_connection_repo, memory_claim, workflow_exposure, workflow_run
 from app.schemas.memory import MemoryObjectKind, MemoryObjectRef, MemoryValue
+from app.services.authz import PrincipalService
 from app.services.mcp_connection import GRANT_REVOKED
 from app.services.memory import _claims
 from app.services.memory.sources import SourceObservation, apply_observation
@@ -100,7 +101,7 @@ def require_editor(auth: AuthContext) -> None:
     if (
         auth.key_scopes is not None
         or auth.subject_is_publisher_fallback
-        or auth.scope_for(Perm.CONTEXT_EDIT) != Scope.ALL
+        or PrincipalService.scope_for(auth, Perm.CONTEXT_EDIT) != Scope.ALL
     ):
         raise AuthorizationError(
             message="Writing company memory requires organization-wide context:edit"

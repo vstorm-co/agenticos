@@ -21,7 +21,7 @@ import pytest
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import RunStatus, RunSurface
-from app.services.access import publisher_context
+from app.services.authz import PrincipalService
 from app.services.channels.base import (
     ROOM_HANDLES,
     channel_key,
@@ -183,7 +183,7 @@ class TestWhatTheBotSaysAboutWhatItCost:
     @pytest.mark.security
     async def test_an_agent_run_never_speaks_its_cost(self):
         """The line is still measured and recorded; a stranger is never shown it."""
-        from app.services.access import agent_context
+        from app.services.authz import PrincipalService
 
         router = ChannelAgentRouter(MagicMock())
         for_run = AsyncMock(
@@ -194,7 +194,9 @@ class TestWhatTheBotSaysAboutWhatItCost:
         router._budget = AsyncMock(return_value=None)
 
         answered = await router._with_usage(
-            agent_context(organization_id=uuid.uuid4(), agent_id=uuid.uuid4()),
+            PrincipalService(MagicMock()).for_agent_identity(
+                organization_id=uuid.uuid4(), agent_id=uuid.uuid4()
+            ),
             "here you go",
             MagicMock(id=uuid.uuid4()),
             called=[],
@@ -361,8 +363,8 @@ class TestAnswer:
         """Their account exists; their standing in this workspace does not."""
         with (
             patch("app.services.channels.mentions.member_repo") as members,
-            patch("app.services.access.member_repo", new=members),
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
         ):
             members.get_active = AsyncMock(return_value=None)
 
@@ -388,7 +390,7 @@ class TestAnswer:
         stranger, and nothing runs."""
         with (
             patch("app.services.channels.mentions.member_repo") as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
         ):
@@ -411,7 +413,7 @@ class TestAnswer:
     async def test_an_unknown_handle_is_reported_as_missing(self):
         with (
             patch("app.services.channels.mentions.member_repo") as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
         ):
@@ -443,7 +445,7 @@ class TestAnswer:
 
         with (
             patch("app.services.channels.mentions.member_repo") as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -471,7 +473,7 @@ class TestAnswer:
         """Pausing is how a binding is switched off without losing who made it."""
         with (
             patch("app.services.channels.mentions.member_repo") as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -503,7 +505,7 @@ class TestAnswer:
 
         with (
             patch("app.services.channels.mentions.member_repo") as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -533,7 +535,7 @@ class TestAnswer:
 
         with (
             patch("app.services.channels.mentions.member_repo") as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -561,7 +563,7 @@ class TestAnswer:
 
         with (
             patch("app.services.channels.mentions.member_repo") as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -602,7 +604,7 @@ class TestAnswer:
         """An unknown platform is recorded as API rather than guessed at."""
         with (
             patch("app.services.channels.mentions.member_repo") as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -629,7 +631,7 @@ class TestAnswer:
 
         with (
             patch("app.services.channels.mentions.member_repo") as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -667,7 +669,7 @@ class TestAnswer:
         run = MagicMock(id=uuid.uuid4(), status=status)
         with (
             patch("app.services.channels.mentions.member_repo") as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -702,12 +704,14 @@ class TestTheTurnSaysWhoItActedAs:
         not the agent: only a context that *is* the agent speaks plainly."""
         from dataclasses import replace
 
-        from app.services.access import agent_context
+        from app.services.authz import PrincipalService
 
         org, agent = uuid.uuid4(), MagicMock(id=uuid.uuid4(), slug="support")
         member = AuthContext(user_id=uuid.uuid4(), organization_id=org, role=OrgRoleName.MEMBER)
         ctx = {
-            "agent": agent_context(organization_id=org, agent_id=agent.id),
+            "agent": PrincipalService(MagicMock()).for_agent_identity(
+                organization_id=org, agent_id=agent.id
+            ),
             "member": member,
             "publisher": replace(member, subject_is_publisher_fallback=True),
         }[who]
@@ -744,12 +748,16 @@ class TestTheDeliveryNoticesOfATurn:
     async def test_a_failed_picture_names_the_console_only_to_a_member(
         self, as_agent: bool, mentioned: bool
     ):
-        from app.services.access import agent_context
+        from app.services.authz import PrincipalService
         from tests.test_channel_generated_images import receipt
 
         org, agent = uuid.uuid4(), MagicMock(id=uuid.uuid4(), slug="support")
         member = AuthContext(user_id=uuid.uuid4(), organization_id=org, role=OrgRoleName.MEMBER)
-        ctx = agent_context(organization_id=org, agent_id=agent.id) if as_agent else member
+        ctx = (
+            PrincipalService(MagicMock()).for_agent_identity(organization_id=org, agent_id=agent.id)
+            if as_agent
+            else member
+        )
 
         async def execute(*_args, tool_calls, **_kwargs):
             tool_calls.append(receipt(None))
@@ -847,7 +855,7 @@ class TestAnswerDefault:
 
         with (
             patch("app.services.channels.mentions.member_repo") as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
         ):
@@ -904,7 +912,7 @@ class TestWhatARoomRunsAs:
         `membership` is what `member_repo.get_active` answers with, so it stands for
         an account that is both still a member and still able to sign in: `None`
         covers having left *and* having been deactivated, which is the same answer
-        for the same reason (`access.publisher_context`). `standing` (see
+        for the same reason (`PrincipalService.for_public_surface`). `standing` (see
         `_standing`) replaces it when the sender and the creator must answer
         differently.
 
@@ -915,7 +923,7 @@ class TestWhatARoomRunsAs:
         agent = MagicMock(id=uuid.uuid4(), slug="support")
         with (
             patch("app.services.channels.mentions.member_repo") as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
         ):
@@ -989,7 +997,7 @@ class TestWhatARoomRunsAs:
 
         with (
             patch("app.services.channels.mentions.member_repo") as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
         ):
@@ -1125,7 +1133,7 @@ class TestWhatARoomRunsAs:
 
         with (
             patch("app.services.channels.mentions.member_repo") as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -1164,15 +1172,16 @@ class TestAStrangerInAPrivateChatRunsAsTheAgent:
         )
 
     async def _answered(self, exposure: MagicMock, *, standing=None, **kwargs):
-        """What the runner was given for an `answer_default` turn, and `publisher_context`."""
+        """What the runner was given for an `answer_default` turn, and `for_public_surface`."""
         agent = MagicMock(id=exposure.agent_id, slug="support")
         with (
             patch("app.services.channels.mentions.member_repo") as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
-            patch(
-                "app.services.channels.mentions.publisher_context",
+            patch.object(
+                PrincipalService,
+                "for_public_surface",
                 new=AsyncMock(
                     side_effect=AssertionError("a stranger's turn is not the publisher's")
                 ),
@@ -1266,12 +1275,13 @@ class TestAStrangerInAPrivateChatRunsAsTheAgent:
         agent = MagicMock(id=exposure.agent_id, slug="support")
         with (
             patch("app.services.channels.mentions.member_repo") as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
-            patch(
-                "app.services.channels.mentions.publisher_context",
-                new=AsyncMock(wraps=publisher_context),
+            patch.object(
+                PrincipalService,
+                "for_public_surface",
+                new=AsyncMock(wraps=PrincipalService(MagicMock()).for_public_surface),
             ) as publisher,
         ):
             members.get_active = AsyncMock(
@@ -1303,12 +1313,13 @@ class TestAStrangerInAPrivateChatRunsAsTheAgent:
         agent = MagicMock(id=exposure.agent_id, slug="support")
         with (
             patch("app.services.channels.mentions.member_repo") as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
-            patch(
-                "app.services.channels.mentions.publisher_context",
+            patch.object(
+                PrincipalService,
+                "for_public_surface",
                 new=AsyncMock(
                     side_effect=AssertionError("a stranger's turn is not the publisher's")
                 ),
@@ -1409,7 +1420,7 @@ class TestWhoseAccountsAPersonalBindingSpeaksThrough:
         members_patch, agents_patch, exposures_patch, runner_patch = self._patched()
         with (
             members_patch as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             agents_patch as agents,
             exposures_patch as exposures,
             runner_patch as runner_cls,
@@ -1444,7 +1455,7 @@ class TestWhoseAccountsAPersonalBindingSpeaksThrough:
         agent = MagicMock(id=uuid.uuid4(), slug="support")
         with (
             members_patch as members,
-            patch("app.services.access.member_repo", new=members),
+            patch("app.services.authz.principals.member_repo", new=members),
             exposures_patch as exposures,
             runner_patch as runner_cls,
         ):

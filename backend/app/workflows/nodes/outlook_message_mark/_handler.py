@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from app.core.permissions import Perm
 from app.db.session import get_worker_db_context
+from app.services.authz import PrincipalService
 from app.services.mcp_connection import McpConnectionService
 from app.services.portals import MailFolderNotFound, PortalUnreachable, PortalWriteNotGranted
 from app.services.portals.outlook import OutlookPortalAdapter
@@ -87,7 +88,7 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
     run = context.current()
     # Writing spends the reach of the account that consented, so it takes the
     # permission that connected it - checked for the run's principal on every run.
-    if not run.auth.has(Perm.MCP_MANAGE):
+    if not PrincipalService.holds(run.auth, Perm.MCP_MANAGE):
         return files.failed(
             "OUTLOOK_MARK_NOT_ALLOWED",
             "Changing mail in the organization's Outlook mailbox needs mcp:manage, the "

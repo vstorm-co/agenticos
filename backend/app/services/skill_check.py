@@ -118,7 +118,7 @@ from app.schemas.skill_version import (
 )
 from app.services import skill_check_rules as rules
 from app.services.access import AGENT, DATASET, SKILL, accessible_ids
-from app.services.api_key import job_context
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.criterion_access import readable_criterion_skill_ids
 from app.services.dataset import DatasetService
@@ -421,7 +421,7 @@ class SkillCheckService:
         `files` is a text's whole set of files, which replaces the line's: a merge of
         two lines takes its files from either.
         """
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Checking a skill change needs runs:view",
                 details={"permission": "runs:view"},
@@ -1174,8 +1174,7 @@ class SkillCheckService:
         if check is None or check.status != CheckStatus.RUNNING.value:
             return
         try:
-            ctx = await job_context(
-                self.db,
+            ctx = await PrincipalService(self.db).for_job(
                 organization_id=organization_id,
                 user_id=check.created_by_user_id,
                 api_key_id=check.created_by_api_key_id,
@@ -1556,8 +1555,7 @@ class SkillCheckService:
                 result.skipped += len(affected)
                 continue
             try:
-                ctx = await job_context(
-                    self.db,
+                ctx = await PrincipalService(self.db).for_job(
                     organization_id=organization_id,
                     user_id=check.created_by_user_id,
                     api_key_id=check.created_by_api_key_id,
@@ -1627,7 +1625,7 @@ class SkillCheckService:
     async def awaiting(self, ctx: AuthContext) -> list[SkillCheckAwaiting]:
         """Checks a person started that are still running or wait for a decision, on skills
         the caller may edit - the ones they could decide - newest first."""
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Reading a skill check needs runs:view",
                 details={"permission": "runs:view"},
@@ -1671,7 +1669,7 @@ class SkillCheckService:
         ]
 
     async def _readable_skill(self, ctx: AuthContext, skill_id: UUID) -> Skill:
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Reading a skill check needs runs:view",
                 details={"permission": "runs:view"},
@@ -1893,7 +1891,7 @@ class SkillCheckService:
             criteria = [VerdictCriterion.model_validate(item) for item in row.criteria or []]
             families = [VerdictFamily.model_validate(item) for item in row.families or []]
             if (
-                not ctx.has(Perm.RUNS_VIEW)
+                not PrincipalService.holds(ctx, Perm.RUNS_VIEW)
                 or not expected_runs
                 or not expected_runs <= represented_runs
                 or not expected_datasets <= {str(stage.dataset.id) for stage in mine}
@@ -2694,7 +2692,7 @@ class SkillCheckService:
             BadRequestError: Every name the set could take is taken.
         """
         skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_EDIT)
-        if not ctx.has(Perm.DATASETS_EDIT):
+        if not PrincipalService.holds(ctx, Perm.DATASETS_EDIT):
             raise AuthorizationError(
                 message="A skill's test questions are a dataset, which needs datasets:edit",
                 details={"permission": Perm.DATASETS_EDIT.value},

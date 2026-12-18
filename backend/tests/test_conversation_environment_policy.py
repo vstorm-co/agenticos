@@ -34,12 +34,8 @@ def case(monkeypatch):
     spec = AgentSpec(name="Published", instructions="Use approved tools")
     admitted = policy.EnvironmentAuthority(ctx, conversation, agent, uuid4(), spec, "agent", None)
     monkeypatch.setattr(
-        policy.member_repo, "get_active", AsyncMock(return_value=SimpleNamespace(role="owner"))
-    )
-    monkeypatch.setattr(
-        policy.user_repo,
-        "get_by_id",
-        AsyncMock(return_value=SimpleNamespace(is_active=True, is_app_admin=False)),
+        "app.services.authz.PrincipalService.for_member",
+        AsyncMock(return_value=ctx),
     )
     monkeypatch.setattr(
         policy.ConversationService, "get_conversation", AsyncMock(return_value=conversation)
@@ -59,15 +55,12 @@ def case(monkeypatch):
     return admitted, AsyncMock()
 
 
-@pytest.mark.parametrize("missing", ["membership", "user", "inactive"])
-async def test_removed_or_inactive_owner_cannot_open_or_keep_control(case, monkeypatch, missing):
+async def test_removed_or_inactive_owner_cannot_open_or_keep_control(case, monkeypatch):
     admitted, db = case
-    if missing == "membership":
-        policy.member_repo.get_active.return_value = None
-    elif missing == "user":
-        policy.user_repo.get_by_id.return_value = None
-    else:
-        policy.user_repo.get_by_id.return_value.is_active = False
+    monkeypatch.setattr(
+        "app.services.authz.PrincipalService.for_member",
+        AsyncMock(return_value=None),
+    )
     with pytest.raises(AuthenticationError):
         await policy.current_actor(db, admitted.ctx.organization_id, admitted.ctx.user_id)
 

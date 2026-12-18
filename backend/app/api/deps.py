@@ -578,7 +578,7 @@ from app.core.exceptions import (
 )
 from app.services import rate_limit
 from app.api.embed_cors import allow_embed_origin
-from app.core.audit import set_api_key
+from app.core.audit import current_impersonator, set_api_key
 from app.core.security import encode_untrusted, verify_token, read_mcp_app_page_identity
 from app.db.models.user import User
 from app.api.public_api import ASSISTANT_SURFACES, is_assistant_route, is_public_route
@@ -1621,6 +1621,7 @@ WorkflowWebhookTestSvc = Annotated[
 ]
 
 from app.core.permissions import AuthContext, Perm
+from app.services.authz import Principal, PrincipalService
 from app.services.sharing import SharingService
 
 
@@ -1665,16 +1666,8 @@ async def get_auth_context(
     membership = _membership_read(request, org, user) or await _member_repo.get(
         db, organization_id=org.id, user_id=user.id
     )
-    if membership is None and not user.is_app_admin:
-        raise NotFoundError(
-            message="Organization not found or access denied",
-            details={"org_id": str(org.id)},
-        )
-    ctx = AuthContext(
-        user_id=user.id,
-        organization_id=org.id,
-        role=membership.role if membership else "",
-        is_app_admin=user.is_app_admin,
+    ctx = PrincipalService(db).from_request(
+        user=user, membership=membership, organization_id=org.id
     )
     return _attributed(request, user, ctx, "console")
 
@@ -1717,18 +1710,11 @@ async def get_path_org_context(
             )
         return _attributed(request, user, caller.context, caller.surface)
     membership = await _member_repo.get(db, organization_id=org_id, user_id=user.id)
-    if membership is None and not user.is_app_admin:
-        raise NotFoundError(
-            message="Organization not found or access denied", details={"org_id": org_id}
-        )
+    ctx = PrincipalService(db).from_request(
+        user=user, membership=membership, organization_id=org_id
+    )
     if hasattr(request.state, "mfa_verified"):
         await require_organization_session(db, org_id, verified=request.state.mfa_verified)
-    ctx = AuthContext(
-        user_id=user.id,
-        organization_id=org_id,
-        role=membership.role if membership else "",
-        is_app_admin=user.is_app_admin,
-    )
     return _attributed(request, user, ctx, "console")
 
 
@@ -1736,7 +1722,7 @@ PathOrgAuth = Annotated[AuthContext, Depends(get_path_org_context)]
 
 
 def _refuse_missing(ctx: AuthContext, perms: tuple[Perm, ...]) -> AuthContext:
-    missing = [perm.value for perm in perms if not ctx.has(perm)]
+    missing = [perm.value for perm in perms if not PrincipalService.holds(ctx, perm)]
     if missing:
         raise AuthorizationError(
             message="Insufficient permissions",
@@ -1784,7 +1770,7 @@ def require_any(*perms: Perm) -> Callable[..., Awaitable[AuthContext]]:
     """Admit a collection action shared by any listed resource creator."""
 
     async def dependency(ctx: Auth) -> AuthContext:
-        if not any(ctx.has(perm) for perm in perms):
+        if not any(PrincipalService.holds(ctx, perm) for perm in perms):
             raise AuthorizationError(
                 message="Insufficient permissions",
                 details={"required_any": [perm.value for perm in perms]},
@@ -1805,7 +1791,7 @@ def key_needs(perm: Perm) -> Callable[..., Awaitable[None]]:
     async def dependency(ctx: Auth) -> None:
         # Through the auth context, as every public route goes: it is the narrowed
         # one for a key, and `key_allows` is always true for a session.
-        if not ctx.key_allows(perm):
+        if not PrincipalService.key_allows(ctx, perm):
             raise AuthorizationError(
                 message=f"This API key was not issued for {perm.value}",
                 details={"permission": perm.value},
@@ -1827,7 +1813,7 @@ def personal_key_needs(perm: Perm) -> Callable[..., Awaitable[None]]:
 
     async def dependency(request: Request, _user: CurrentUser) -> None:
         caller = _key_caller(request)
-        if caller is not None and not caller.context.key_allows(perm):
+        if caller is not None and not PrincipalService.key_allows(caller.context, perm):
             raise AuthorizationError(
                 message=f"This API key was not issued for {perm.value}",
                 details={"permission": perm.value},
@@ -2380,7 +2366,9 @@ async def require_deployment_mcp_scope(request: Request, user: CurrentUser) -> N
     caller = _key_caller(request)
     if caller is not None and not user.is_app_admin:
         raise AuthorizationError(message="App admin privileges required")
-    if caller is not None and (caller.surface != "mcp" or not caller.context.is_app_admin):
+    if caller is not None and (
+        caller.surface != "mcp" or not PrincipalService.app_admin_bypass_for(caller.context)
+    ):
         raise AuthorizationError(
             message="This operation requires an external OAuth grant with deployment:admin",
             details={"required_scope": "deployment:admin"},
@@ -3121,3 +3109,19 @@ ProjectFilesystemGatewaySvc = Annotated[
     ProjectFilesystemGateway, Depends(get_project_filesystem_gateway)
 ]
 ProjectFilesystemToken = Annotated[SecretStr | None, Depends(get_project_filesystem_token)]
+
+
+def get_classification_request_principal(
+    request: Request, admitted: Auth, user: CurrentUser
+) -> Principal:
+    """Use the authenticated actor and admission already resolved for this request."""
+    key = _key_caller(request)
+    return PrincipalService.request_facts(
+        user=user,
+        admitted=admitted,
+        impersonator_id=current_impersonator(),
+        deployment_admin_granted=key is not None and key.deployment_admin_granted,
+    )
+
+
+ClassificationRequestPrincipal = Annotated[Principal, Depends(get_classification_request_principal)]

@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities import all_capabilities
 from app.agents.mcp import McpSourceIdentity, tool_prefix
 from app.agents.spec import AgentSpec, OrgMcpServerRef, PersonalMcpServerRef, PlatformMcpServerRef
-from app.core.audit import current_impersonator, record_audit
+from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent_trigger import AgentTrigger
@@ -64,6 +64,7 @@ from app.services.access import (
     accessible_ids,
 )
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.collection_access import readable_kb
 from app.services.mcp_connection import reviewed_personal_sources
 from app.services.project import ProjectService
@@ -421,12 +422,10 @@ class RoutineSourceService:
 
     @staticmethod
     def _human(ctx: AuthContext, trigger: AgentTrigger) -> None:
-        if (
-            ctx.organization_id != trigger.organization_id
-            or ctx.user_id is None
-            or ctx.user_id != trigger.created_by_user_id
-            or not ctx.acts_in_person
-            or current_impersonator() is not None
+        from app.services.personal_policy import is_person_for
+
+        if ctx.organization_id != trigger.organization_id or not is_person_for(
+            ctx, trigger.created_by_user_id
         ):
             raise AuthorizationError(message="Only the routine's owner can review its sources")
 
@@ -1434,7 +1433,7 @@ async def trust_blocked(
     """Why this routine may not trust its agent, as `ctx` (its creator) would run it."""
     if trigger.trigger_type != "schedule":
         return "event"
-    if not ctx.has(Perm.APPROVALS_DECIDE):
+    if not PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE):
         return "permission"
     organization = await organization_repo.get_by_id(db, ctx.organization_id)
     if organization is None or not organization.routines_may_trust_agent:

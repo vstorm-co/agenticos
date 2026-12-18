@@ -28,6 +28,7 @@ from app.repositories import mcp_registry_server_repo, mcp_server_check_repo
 from app.schemas.console_catalogs import catalog_intersection
 from app.schemas.mcp_connection import McpPersonalField
 from app.services import mcp_catalog
+from app.services.authz import PrincipalService
 from app.services.console_catalogs import ConsoleCatalogService
 from app.services.mcp_audit import BUNDLED_CHECKS, StoredCheck, auth_found, verified
 from app.services.mcp_catalog import CatalogEntry
@@ -175,10 +176,14 @@ async def _connected(
         return []
     service = McpConnectionService(db)
     connections: list[McpConnection] = []
-    if organization_only or ctx.has(Perm.MCP_MANAGE):
+    if organization_only or PrincipalService.holds(ctx, Perm.MCP_MANAGE):
         organization, _ = await service.list_for_org(ctx)
         connections.extend(organization)
-    if not organization_only and ctx.user_id is not None and ctx.key_allows(Perm.AGENTS_RUN):
+    if (
+        not organization_only
+        and ctx.user_id is not None
+        and PrincipalService.key_allows(ctx, Perm.AGENTS_RUN)
+    ):
         personal, _ = await service.list_for_user(user_id=ctx.user_id)
         connections.extend(personal)
     if not connections:

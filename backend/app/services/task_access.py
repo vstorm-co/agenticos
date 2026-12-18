@@ -8,6 +8,7 @@ from app.core.permissions import AuthContext, Perm, Scope
 from app.db.models.task_board import TaskBoard
 from app.repositories import agent_repo, group_repo, project_repo, resource_grant_repo
 from app.repositories import task as task_repo
+from app.services.authz import PrincipalService
 
 
 async def scope_allows(
@@ -15,13 +16,15 @@ async def scope_allows(
 ) -> bool:
     if ctx.user_id is None or ctx.subject_is_publisher_fallback:
         return False
-    if not ctx.key_allows(Perm.TABLES_EDIT if edit else Perm.TABLES_VIEW):
+    if not PrincipalService.key_allows(ctx, Perm.TABLES_EDIT if edit else Perm.TABLES_VIEW):
         return False
     if kind == "private":
-        return scope_id == ctx.user_id and ctx.has(Perm.TABLES_EDIT if edit else Perm.TABLES_VIEW)
+        return scope_id == ctx.user_id and PrincipalService.holds(
+            ctx, Perm.TABLES_EDIT if edit else Perm.TABLES_VIEW
+        )
     if kind == "organization":
-        return scope_id == ctx.organization_id and ctx.has(
-            Perm.TABLES_EDIT if edit else Perm.TABLES_VIEW
+        return scope_id == ctx.organization_id and PrincipalService.holds(
+            ctx, Perm.TABLES_EDIT if edit else Perm.TABLES_VIEW
         )
     if kind == "group":
         group = await group_repo.get(db, group_id=scope_id, organization_id=ctx.organization_id)
@@ -65,7 +68,7 @@ async def scope_allows(
 
 
 async def _may_edit_table(db: AsyncSession, ctx: AuthContext, kind: str, scope_id: UUID) -> bool:
-    if ctx.has(Perm.TABLES_EDIT):
+    if PrincipalService.holds(ctx, Perm.TABLES_EDIT):
         return True
     board = await task_repo.for_scope(db, ctx.organization_id, kind, scope_id)
     if board is None or ctx.user_id is None:
@@ -98,7 +101,10 @@ async def board_manages(db: AsyncSession, ctx: AuthContext, board: TaskBoard) ->
     """
     if not await board_allows(db, ctx, board, Perm.TABLES_EDIT) or ctx.user_id is None:
         return False
-    if ctx.scope_for(Perm.TABLES_EDIT) is Scope.ALL or board.scope_kind == "private":
+    if (
+        PrincipalService.scope_for(ctx, Perm.TABLES_EDIT) is Scope.ALL
+        or board.scope_kind == "private"
+    ):
         return True
     if board.scope_kind == "group":
         member = await group_repo.get_member(db, group_id=board.scope_id, user_id=ctx.user_id)

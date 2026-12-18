@@ -35,6 +35,7 @@ from app.schemas.improvement import (
     ImprovementTarget,
 )
 from app.services.authoring_worker import AuthoringWorker
+from app.services.authz import PrincipalService
 from app.services.improvement_pipeline import ImprovementPipelineService
 from tests.integration.test_authoring import Improver, _answering, _sessions
 from tests.integration.test_authoring import _environment as _environment
@@ -242,17 +243,16 @@ async def test_anyone_who_may_start_takes_the_next_step_and_the_session_runs_as_
         for event in moved.timeline
     )
     seen: list[tuple[object, object]] = []
-    from app.services import improvement_pipeline
 
-    real = improvement_pipeline.job_context
+    real = PrincipalService.for_job
 
-    async def acting(db, *, organization_id, user_id, api_key_id):
+    async def acting(self, *, organization_id, user_id, api_key_id):
         seen.append((user_id, api_key_id))
         return await real(
-            db, organization_id=organization_id, user_id=user_id, api_key_id=api_key_id
+            self, organization_id=organization_id, user_id=user_id, api_key_id=api_key_id
         )
 
-    with patch.object(improvement_pipeline, "job_context", acting):
+    with patch.object(PrincipalService, "for_job", acting):
         await service.advance(waiting.id, ctx.organization_id)
     assert seen == [(builder.user_id, None)]
 

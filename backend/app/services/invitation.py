@@ -14,10 +14,13 @@ from app.core.exceptions import (
     NotFoundError,
     PaymentRequiredError,
 )
-from app.core.permissions import Perm, assignable_roles, role_has
+from app.core.permissions import AuthContext, Perm, role_has
 from app.db.models.organization import Invitation, InvitationStatus, Organization
 from app.repositories import invitation_repo, member_repo, organization_repo, user_repo
 from app.schemas.organization import ReceivedInvitation, StagedInvitationPreview
+from app.services.authz import Action, AuthorizationService, MembershipTarget
+from app.services.authz.principals import PrincipalService
+from app.services.authz.types import Reason
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.email.service import get_email_service
 from app.services.invitation_admission import admits_anyone
@@ -29,6 +32,7 @@ logger = logging.getLogger(__name__)
 
 WRONG_ACCOUNT = "INVITATION_WRONG_ACCOUNT"
 """The signed-in account is not the one the invitation admits; signing in as another may be."""
+
 
 # Why an invitation no longer admits anybody, by the status it was left in. A
 # declined invitation reads to its holder the way a withdrawn one does.
@@ -128,7 +132,7 @@ class InvitationService:
         organization_id: UUID,
         email: str,
         role: str,
-        requester_id: UUID,
+        ctx: AuthContext,
     ) -> tuple[Invitation, bool]:
         """Create the invitation, and say whether the email carrying it went out.
 
@@ -143,16 +147,14 @@ class InvitationService:
         to whoever reads the log line beside it, and not at all to the person
         looking at the dialog, who needs the link either way.
         """
-        requester = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=requester_id
+        decision = AuthorizationService(self.db).decide(
+            PrincipalService.context_facts(ctx),
+            Action.MEMBER_INVITE,
+            MembershipTarget(organization_id=organization_id, offered_role=role),
         )
-        if not requester or not role_has(requester.role, Perm.MEMBERS_MANAGE):
-            raise AuthorizationError(message="Only Owner or Admin can invite members")
-
-        # A role may be offered only when the requester's own strictly outranks
-        # it, off the catalog rather than the literal "admin": a custom role
-        # (Phase 2) holding `members:manage` would otherwise invite a new Admin (#696).
-        if role not in assignable_roles(requester.role):
+        if not decision.allowed:
+            if decision.reason is Reason.MISSING_PERMISSION:
+                raise AuthorizationError(message="Only Owner or Admin can invite members")
             raise AuthorizationError(
                 message="You cannot invite as a role your own does not outrank",
                 details={"role": role},
@@ -185,11 +187,11 @@ class InvitationService:
             organization_id=organization_id,
             email=normalized_email,
             role=role,
-            invited_by_user_id=requester_id,
+            invited_by_user_id=ctx.subject_id,
         )
         await record_audit(
             self.db,
-            actor_user_id=requester_id,
+            actor_user_id=ctx.subject_id,
             organization_id=organization_id,
             action="invitation.created",
             target_type="invitation",
@@ -199,7 +201,7 @@ class InvitationService:
         delivered = False
         try:
             org = await organization_repo.get_by_id(self.db, organization_id)
-            requester_user = await user_repo.get_by_id(self.db, requester_id)
+            requester_user = await user_repo.get_by_id(self.db, ctx.subject_id)
             frontend = settings.FRONTEND_URL.rstrip("/")
             accept_url = f"{frontend}/invitations/{invite.token}"
             email_service = get_email_service()
@@ -230,7 +232,7 @@ class InvitationService:
         self,
         organization_id: UUID,
         role: str,
-        requester_id: UUID,
+        ctx: AuthContext,
         *,
         max_uses: int | None = None,
         email_domain: str | None = None,
@@ -247,15 +249,14 @@ class InvitationService:
                 link with no domain is defensible only when the URL itself is
                 treated as a secret, which a link pasted into a channel is not.
         """
-        requester = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=requester_id
+        decision = AuthorizationService(self.db).decide(
+            PrincipalService.context_facts(ctx),
+            Action.MEMBER_INVITE,
+            MembershipTarget(organization_id=organization_id, offered_role=role),
         )
-        if not requester or not role_has(requester.role, Perm.MEMBERS_MANAGE):
-            raise AuthorizationError(message="Only Owner or Admin can invite members")
-        # A role may be offered only when the requester's own strictly outranks
-        # it, off the catalog rather than the literal "admin": a custom role
-        # (Phase 2) holding `members:manage` would otherwise invite a new Admin (#696).
-        if role not in assignable_roles(requester.role):
+        if not decision.allowed:
+            if decision.reason is Reason.MISSING_PERMISSION:
+                raise AuthorizationError(message="Only Owner or Admin can invite members")
             raise AuthorizationError(
                 message="You cannot invite as a role your own does not outrank",
                 details={"role": role},
@@ -266,13 +267,13 @@ class InvitationService:
             organization_id=organization_id,
             email=None,
             role=role,
-            invited_by_user_id=requester_id,
+            invited_by_user_id=ctx.subject_id,
             max_uses=max_uses,
             email_domain=(email_domain or "").lstrip("@").lower() or None,
         )
         await record_audit(
             self.db,
-            actor_user_id=requester_id,
+            actor_user_id=ctx.subject_id,
             organization_id=organization_id,
             action="invitation.link_created",
             target_type="invitation",
@@ -288,16 +289,13 @@ class InvitationService:
     async def list_for_org(
         self,
         organization_id: UUID,
-        requester_id: UUID,
+        ctx: AuthContext,
         *,
         status: str | None = None,
         skip: int = 0,
         limit: int = 100,
     ):
-        requester = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=requester_id
-        )
-        if not requester or not role_has(requester.role, Perm.MEMBERS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(message="Only Owner or Admin can view invitations")
 
         return await invitation_repo.list_for_org(
@@ -508,7 +506,7 @@ class InvitationService:
         return await invitation_repo.expire_stale(self.db)
 
     async def revoke_by_id(
-        self, organization_id: UUID, invitation_id: UUID, requester_id: UUID
+        self, organization_id: UUID, invitation_id: UUID, ctx: AuthContext
     ) -> Invitation:
         """Revoke from the members list, addressing the invitation by its id.
 
@@ -526,10 +524,7 @@ class InvitationService:
         if not invite or invite.organization_id != organization_id:
             raise NotFoundError(message="Invitation not found")
 
-        requester = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=requester_id
-        )
-        if not requester or not role_has(requester.role, Perm.MEMBERS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(message="Only Owner or Admin can revoke invitations")
 
         if invite.status != InvitationStatus.PENDING.value:
@@ -539,7 +534,7 @@ class InvitationService:
             )
 
         await invitation_repo.revoke(self.db, invite)
-        await self._record_revoked(invite, requester_id)
+        await self._record_revoked(invite, ctx.subject_id)
         return invite
 
     async def revoke(

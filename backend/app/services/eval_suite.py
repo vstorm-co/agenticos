@@ -102,6 +102,7 @@ from app.schemas.scoring import DatasetScoring, ReviewReevaluation
 from app.services import change_feed
 from app.services.access import AGENT, DATASET, accessible_ids, resolve_access
 from app.services.agent_registry import AgentRegistryService, delegation_binding
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
 from app.services.eval_comparison import Attempt
@@ -600,7 +601,7 @@ class EvalSuiteService:
 
     @staticmethod
     def _require_runs_view(ctx: AuthContext) -> None:
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Reading eval suites needs permission to view runs",
                 details={"permission": Perm.RUNS_VIEW.value},
@@ -2065,21 +2066,17 @@ class EvalSuiteService:
     async def _person(self, organization_id: UUID, user_id: UUID | None) -> AuthContext | None:
         """A member's authority as it is now, so a role changed since applies; None once
         they are no longer an active member."""
-        membership = (
-            None
-            if user_id is None
-            else await member_repo.get_active(
-                self.db, organization_id=organization_id, user_id=user_id
-            )
-        )
-        if user_id is None or membership is None:
+        from dataclasses import replace
+
+        if user_id is None:
             return None
-        return AuthContext(
-            user_id=user_id,
-            organization_id=organization_id,
-            role=membership.role,
-            subject_is_publisher_fallback=True,
+        # Deferred worker sweep: member role only, never the app admin bypass (F-646).
+        ctx = await PrincipalService(self.db).for_deferred_member(
+            organization_id=organization_id, user_id=user_id
         )
+        if ctx is None:
+            return None
+        return replace(ctx, subject_is_publisher_fallback=True)
 
     def _announce(self, suite: EvalSuite) -> None:
         """Tell open consoles the agent's suites changed, once this is committed.

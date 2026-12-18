@@ -1,5 +1,5 @@
 ---
-source_sha: "74e013a04917"
+source_sha: "c90536c365da"
 ---
 
 # Permisos { #permissions }
@@ -379,9 +379,20 @@ flowchart TD
 El tenant se comprueba antes que nada, y un contexto sin sujeto se rechaza diga
 lo que diga su rol.
 
+### Trabajo que corre después de la petición { #work-that-runs-after-the-request }
+
+Una comprobación de lagunas de conocimiento se admite como sesión iniciada y
+luego se ejecuta como un trabajo del mismo miembro. `AuthorizationService`
+decide ambas preguntas a partir de hechos construidos por `PrincipalService`
+(`request_facts` / `direct_job_facts`). El indicador app-admin de la cuenta se
+registra en ambos casos; solo una credencial viva de la petición puede
+convertirlo en bypass. Por eso la petición comprueba la autoridad del trabajo
+antes de encolarlo, y cada lote del worker vuelve a preguntar con la membresía
+actual.
+
 ### Una superficie sin nadie delante { #a-surface-with-nobody-in-front-of-it }
 
-`publisher_context` responde una pregunta distinta en el mismo módulo: **¿qué rol
+`PrincipalService.for_public_surface` (`app/services/authz/`) responde una pregunta distinta: **¿qué rol
 toma un turno cuando no se puede nombrar a la persona?** Un widget en el sitio de
 alguien, una página alojada detrás de un enlace, un agent atado a un canal de
 Slack — quien visita es anónimo, o una cuenta de chat sin usuario de la

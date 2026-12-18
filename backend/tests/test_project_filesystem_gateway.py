@@ -27,6 +27,7 @@ from app.schemas.project_filesystem import (
 from app.services import project_filesystem_bindings as bindings_module
 from app.services import project_filesystem_gateway as module
 from app.services import run_project_workspace as authority_module
+from app.services.authz import PrincipalService
 from app.services.project_filesystem_gateway import ProjectFilesystemGateway
 from tests.test_project_filesystem_bindings import TOKEN, MountRows, mount_rows
 
@@ -79,7 +80,7 @@ def gateway(monkeypatch: pytest.MonkeyPatch) -> GatewayFixture:
     monkeypatch.setattr(module.run_repo, "get_run", run)
     monkeypatch.setattr(module.conversation_repo, "get_conversation_by_id", conversations)
     monkeypatch.setattr(module.share_repo, "has_edit_share", shared)
-    monkeypatch.setattr(authority_module, "member_context", member)
+    monkeypatch.setattr(PrincipalService, "for_member", member)
     monkeypatch.setattr(authority_module, "project_for_workspace", guard)
     monkeypatch.setattr(module.RoutineAuthority, "capture", routine)
     monkeypatch.setattr(module.ProjectFilesystemService, "perform", perform)

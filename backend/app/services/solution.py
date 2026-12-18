@@ -23,6 +23,7 @@ from app.schemas.solution import (
     SolutionResource,
 )
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.context import ContextService
 from app.services.dataset import DatasetService
 from app.services.knowledge_base import KnowledgeBaseService
@@ -81,7 +82,7 @@ class SolutionService:
         live permission. Cache loss/expiry asks for a fresh preparation; reusing
         the original installation key and manifest still replays its durable receipt.
         """
-        if not ctx.has(Perm.AGENTS_EDIT):
+        if not PrincipalService.holds(ctx, Perm.AGENTS_EDIT):
             raise AuthorizationError(message="Preparing a solution requires agents:edit")
         payload = manifest.model_dump_json()
         if len(payload.encode()) > 1024 * 1024:
@@ -119,7 +120,7 @@ class SolutionService:
 
     async def read_installation(self, ctx: AuthContext, installation_key: str) -> SolutionReceipt:
         """Read this principal's historical identities, never grant access to their resources."""
-        if not ctx.has(Perm.AGENTS_EDIT):
+        if not PrincipalService.holds(ctx, Perm.AGENTS_EDIT):
             raise AuthorizationError(message="Reading an installation receipt requires agents:edit")
         existing = await receipts.get(
             self.db,
@@ -154,7 +155,9 @@ class SolutionService:
                 details={"manifest_hash": plan.manifest_hash},
             )
         missing = [
-            permission for permission in plan.required_permissions if not ctx.has(Perm(permission))
+            permission
+            for permission in plan.required_permissions
+            if not PrincipalService.holds(ctx, Perm(permission))
         ]
         if missing or ctx.subject_id is None:
             raise AuthorizationError(

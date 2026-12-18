@@ -14,6 +14,7 @@ from app.api.deps import (
     require_in_path_org,
 )
 from app.api.public_api import INTERNAL, PUBLIC
+from app.core.exceptions import AuthorizationError
 from app.core.permissions import Perm
 from app.schemas.organization import (
     OrganizationMemberList,
@@ -21,6 +22,8 @@ from app.schemas.organization import (
     OrganizationMemberUpdate,
     TransferOwnershipRequest,
 )
+from app.services.authz import PrincipalService
+from app.services.impersonation import current_impersonation
 
 router = APIRouter(dependencies=[PUBLIC])
 
@@ -39,11 +42,10 @@ async def list_members(
 ) -> Any:
     """List members of an organization. Any member may; a key needs `members:view`."""
     rows, total = await service.list_for_org(
-        org_id,
-        ctx.subject_id,
+        ctx,
         skip=skip,
         limit=limit,
-        include_mfa=ctx.key_scopes is None and ctx.has(Perm.ORG_SETTINGS),
+        include_mfa=ctx.key_scopes is None and PrincipalService.holds(ctx, Perm.ORG_SETTINGS),
     )
     items = [
         OrganizationMemberRead(
@@ -107,7 +109,7 @@ async def update_member_role(
         avatar_color,
         is_app_admin,
         completed_at,
-    ) = await service.change_role(org_id, target_user_id, data.role, requester_id=ctx.subject_id)
+    ) = await service.change_role(org_id, target_user_id, data.role, ctx)
     return OrganizationMemberRead(
         id=member.id,
         organization_id=member.organization_id,
@@ -139,7 +141,7 @@ async def remove_member(
     ctx: PathOrgAuth,
 ) -> None:
     """Remove a member from the organization. Requires Owner or Admin."""
-    await service.remove(org_id, target_user_id, requester_id=ctx.subject_id)
+    await service.remove(org_id, target_user_id, ctx)
 
 
 # A person leaving, or handing over ownership, is a decision about themselves and
@@ -156,7 +158,14 @@ async def leave_organization(
     service: MemberSvc,
     user: CurrentUser,
 ) -> None:
-    """Leave an organization. Owner must transfer ownership first if others remain."""
+    """Leave an organization. Owner must transfer ownership first if others remain.
+
+    An administrator impersonating the person cannot leave for them.
+    """
+    if current_impersonation() is not None:
+        raise AuthorizationError(
+            message="Only the person themselves can do this, not while impersonating them"
+        )
     await service.leave(org_id, requester_id=user.id)
 
 
@@ -171,10 +180,10 @@ async def transfer_ownership(
     org_id: UUID,
     data: TransferOwnershipRequest,
     service: MemberSvc,
-    user: CurrentUser,
+    ctx: PathOrgAuth,
 ) -> None:
     """Transfer Owner role to another member. Caller becomes Admin.
 
     Needs a recent sign-in, or the password typed again (`POST /auth/step-up`).
     """
-    await service.transfer_ownership(org_id, data.new_owner_user_id, requester_id=user.id)
+    await service.transfer_ownership(org_id, data.new_owner_user_id, ctx)

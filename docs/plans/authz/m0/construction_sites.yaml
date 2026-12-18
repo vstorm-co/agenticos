@@ -1,0 +1,1273 @@
+meta:
+  kind: construction_sites
+  schema_version: 1
+  commit: fc3c148c99
+  scope: "One line that matches S-01 (an AuthContext construction or a mention)"
+  completeness_search: S-01
+# Read README.md before adding an entry.
+entries:
+  - id: CS-001
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 612
+      symbol: PrincipalService._context
+      anchor: return AuthContext(
+    area: request
+    kind: construction
+    origin: other
+    subject: other
+    fields_set:
+      - user_id
+      - organization_id
+      - role
+      - is_app_admin
+      - deployment_admin_granted
+      - execution
+    role_source: fresh_member_lookup
+    membership_rechecked: "n/a"
+    used_for:
+      - decision
+      - attribution
+      - audit
+    equivalent_constructor: PrincipalService._context
+    verdict: matches_constructor
+    rationale: "Canonical facts→AuthContext builder after M6: account admin and execution are facts; app_admin_bypass decides. All named PrincipalService origins go through here."
+    evidence:
+      - ref: backend/app/services/authz/principals.py:612
+        shows: The one AuthContext( construction in production code.
+    existing_tests: []
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:construction_sites-verifier
+    finding_ids: []
+  - id: CS-002
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-002 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Same fields and same membership rule as get_auth_context, only for the organization named in the path; it also enforces the organization's MFA session rule."
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-003
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-003 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The named constructor itself. Origin is other because it is called from many paths (agent tools, routines, workers) to rebuild a member's current authority. Maintainer decision (2026-12-04): work that"
+    finding_ids:
+      - F-107
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-004
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-004 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The named constructor itself; it rebuilds the decider's context the way get_auth_context does (member_repo.get, app admin without membership accepted, inactive user refused). Maintainer decision (2026"
+    finding_ids:
+      - F-107
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-005
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-005 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The named constructor itself. A publisher who left or was deactivated lends only viewer, and the fallback flag keeps per-user memory from attributing the visitor's notes to the publisher."
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-006
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-006 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The key-authenticated request context: the issuer's current role from get_active, narrowed by the key's scopes, with app admin only when an OAuth grant explicitly carries the deployment admin scope. g"
+    finding_ids:
+      - F-108
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-007
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-007 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Rebuilds a queued job's starter with get_active, like member_context, and sets the fallback flag on purpose (documented). But it never sets is_app_admin so a member app admin whose role lacks a permis"
+    finding_ids:
+      - F-102
+      - F-646
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-008
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: 'Historical construction site CS-008 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A queued API run rebuilds its session-started asker exactly as member_context does: get_active, user lookup, role and is_app_admin; a key-started run goes through context_for_key instead. Maintainer d'
+    finding_ids:
+      - F-107
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-009
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: 'Historical construction site CS-009 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Seeds bundled skills into an organization created in the same transaction, as its new owner; the literal owner role matches the membership row the caller just wrote, and the docstring explains the see'
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-010
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-010 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Opens a vault API key for a run's person during an agent tool call. The role was read with member_repo.get, so a member deactivated mid-run still passed this credential export boundary (F-103, fixed):"
+    finding_ids:
+      - F-103
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-011
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-011 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The operator's bootstrap command acts as the owner it just created or confirmed; _resolve_organization only returns an organization this account created and owns, so the literal owner role matches the"
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-012
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-012 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: An operator CLI command refreshes each organization's Architect as its earliest-joined owner; first_owner_id is documented as who system-made rows are attributed to. It does not check that the owner's"
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-013
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-013 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: An operator CLI command seeds bundled skills as the organization's earliest-joined owner; the comment explains that a skill needs a real owner who may edit it."
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-014
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: 'Historical construction site CS-014 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A worker cleanup of unactivated project copies; the docstring says it uses teardown authority scoped to the payload tenant even if the requester left, and the teardown path reads only organization_id.'
+    finding_ids:
+      - F-101
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-015
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-015 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Any path that needs the default sandbox (a member's request, bootstrap, the agent registry) sets up the local connection as the organization's earliest-joined owner, because the token goes into that o"
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-016
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: 'Historical construction site CS-016 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Teardown of personal coding workspaces inside a deletion the caller already authorized; the docstring says it is an internal lifecycle operation that grants no read access, and _purge_remote uses the '
+    finding_ids:
+      - F-101
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-017
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-017 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A worker sweep retries destroy tombstones as the tombstone's organization with no person behind it; the docstring says resolving the connection reads that organization's vault and nothing else. Mainta"
+    finding_ids:
+      - F-101
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-018
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-018 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Browser profile teardown refreshes an exact host's teardown credential after a sandboxd token rotation; the subject-less context only resolves the connection in the payload's organization, and the res"
+    finding_ids:
+      - F-101
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-019
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-019 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Before a run hands a ChatGPT plan sign-in to the model or coding agent, it checks the run's person may view the vault row. The role was read with member_repo.get, so a member deactivated mid-run still"
+    finding_ids:
+      - F-103
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-020
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: 'Historical construction site CS-020 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Ephemeral browser teardown after a sandboxd restart resolves the exact connection with a subject-less context; the comment says teardown can resolve the connection but never open it, and the result is'
+    finding_ids:
+      - F-101
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-021
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-021 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Re-establishes a conversation environment's owner (a request, a worker task or a stream) from get_active and the user row, the same four fields and reads as member_context; it raises instead of return"
+    finding_ids:
+      - F-107
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-022
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-022 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A live browse socket rebuilds the session caller's context on every check, like get_auth_context (member_repo.get after an active-user check, is_app_admin carried). It refuses an app admin who is not "
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-023
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-023 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Before the coding agent hands Codex tokens to a run, it checks the run's person may view the vault row; the role was read with member_repo.get, so a member deactivated mid-run still passed (F-103, fix"
+    finding_ids:
+      - F-103
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-024
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-024 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A personal coding session re-checks its person's project access with a role read by member_repo.get (account_owner already refused keys and impersonation). get did not join is_active, so a member deac"
+    finding_ids:
+      - F-103
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-025
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-025 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The web chat socket checks a new chat's project with a context rebuilt from member_repo.get; the socket re-authenticates each frame, so a deactivated account is refused. Unlike get_auth_context it dro"
+    finding_ids:
+      - F-106
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-026
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-026 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The web chat run context is rebuilt from member_repo.get for the socket's user; the docstring explains requiring a membership, but not why is_app_admin is dropped where get_auth_context carries it, no"
+    finding_ids:
+      - F-106
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-027
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-027 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: When someone other than the run's person resumes a run, the platform credential is rebuilt on the run owner's current active membership, narrowed by the run's stored key scopes and keeping the publish"
+    finding_ids:
+      - F-646
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-028
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-028 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The web chat socket refreshes the caller's membership before paid work or an answer; the socket session is re-checked each frame. Like the other socket rebuilds it drops is_app_admin and refuses an ap"
+    finding_ids:
+      - F-106
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-029
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-029 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The Architect assistant is installed and published as the organization's earliest-joined owner, whichever member's request triggers it; the docstring says so. first_owner_id does not check the owner's"
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-030
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-030 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Before disclosing spend on a chat socket, the reader's context is rebuilt like get_auth_context: active user, membership, app admin accepted without a membership, is_app_admin carried."
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-031
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-031 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Builds a member's context from member_repo.get_active to decide project chat access, for the chat socket and, with no reader, for the conversation_search tool during a run (conversation_search.py:92)."
+    finding_ids:
+      - F-106
+      - F-616
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-032
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-032 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A scheduled or triggered eval check runs as the suite owner's current active membership, flagged as a stand-in so it writes no personal memory; the grep-pin test documents eval_suite.py as a legitimat"
+    finding_ids:
+      - F-646
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-033
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-033 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Reads the deployment-owned starter defaults as the organization's earliest-joined owner instead of the caller, so the caller's draft edits are not borrowed; the docstring says so."
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-034
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-034 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Seeds deployment-owned skills as the organization's earliest-joined owner; the docstring says it does so without borrowing the current member's rights."
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-035
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-035 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Publishes an untouched seeded system agent as the organization's earliest-joined owner when a path is about to use it; the docstrings say an organization with no owner to act as leaves it waiting, and"
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-036
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-036 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Creates a system agent as the owner passed in: the new organization's creator from seed, or the earliest-joined owner from ensure; seed's docstring says it is seeded as the owner, the shape _seed_bund"
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-037
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-037 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The named constructor for a fire: the creator's current active membership on every fire, marked with the routine and, unless the trigger runs as its creator, as a stand-in that reaches no personal sto"
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-038
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-038 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Delivering a fire's answer re-checks the creator's current active membership and their run access to the agent, and builds the creator's context without is_app_admin, as _creator_context builds the fi"
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-039
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-039 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: After a completed run, follow-up suggestions are written with the run person's current context (get_active, user, is_app_admin, as member_context), narrowed by the run's stored publisher-fallback flag"
+    finding_ids:
+      - F-107
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-040
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: 'Historical construction site CS-040 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The per-tool routine check uses the role frozen at admission (self.role), but _actor_in has just re-read the active membership in the same call and refused when the role changed, so the stored role eq'
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-041
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-041 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Before each routine tool, the actor's active membership is re-read and must still hold the admitted role; the fresh context then decides project source and root agent run access. The module docstring "
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-042
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-042 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A routine's allow setting applies at call time only while its creator, read fresh with get_active, still holds approvals:decide and the organization allows standing consent; the context is built only "
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-043
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-043 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A table trigger fire runs as the trigger's stored execution principal, rebuilt like member_context (get_active, active user, role, is_app_admin), and refuses when that member can no longer read the ta"
+    finding_ids:
+      - F-107
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-044
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-044 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A /me request about the caller's chat links builds the caller's context in each organization they belong to rather than the header's one; the docstring explains it. The caller is signed in, so a deact"
+    finding_ids:
+      - F-106
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-045
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: 'Historical construction site CS-045 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A linked chat sender who is still an active member runs as themselves, with the chat identity recorded beside them; the docstring explains get_active and why a former or deactivated member falls back '
+    finding_ids:
+      - F-646
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-046
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-046 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A chat user answering a channel prompt acts as a member with their own current role only when linked and still active; the docstring says so, and it mirrors the mention router's linked-sender context."
+    finding_ids:
+      - F-646
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-047
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-047 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: To post a parked run's questions into a chat, the run's person (or the nil UUID when there is none) is given a literal viewer role; the comment explains whose questions they are. parked_calls reads th"
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-048
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-048 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Before a notification is pushed or mailed, the recipient's current standing is rebuilt (active user, member_repo.get role, app admin accepted) to re-run the content gate; the comment explains the rech"
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-049
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-049 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Every voice heartbeat rebuilds the caller's context. On a console socket the session token re-check refuses a deactivated account; an outbound telephone call has no token, but its heartbeat first call"
+    finding_ids:
+      - F-631
+      - F-107
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-050
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: 'Historical construction site CS-050 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A console voice socket builds the same context get_auth_context does, app-admin flag included, as the comment says; the socket handshake already requires a membership, so refusing a non-member here ch'
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-051
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-051 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The named constructor for a workflow step: the principal pinned at admission, re-checked on every dispatch with the active user and get_active membership, then replaced by the key's context when the r"
+    finding_ids:
+      - F-107
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-052
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-052 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A failed run admits its workflow's error workflow as the member the settings name (error_workflow_run_as), rebuilt like member_context from get_active and an active user, and only if that member may r"
+    finding_ids:
+      - F-107
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-053
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-053 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: An exposure fire (webhook, channel listener, mailbox) is admitted as the exposure's execution principal, re-resolved on every fire like member_context; the comment says it is only used to admit the ru"
+    finding_ids:
+      - F-107
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-054
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-054 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A workflow run socket re-derives the session caller's authority on each check from the session token and get_active, carrying is_app_admin, as member_context does; a key caller gets its key context in"
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-055
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-055 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A notification node keeps only recipients who are still active members and may view the workflow; each recipient's context is built like member_context. Subject is other: each recipient."
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-056
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-056 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The scheduled nightly look reads one person's week and records proposals for them, so it runs as that person with their current active role; the docstring states that purpose. Unlike job_context it ca"
+    finding_ids:
+      - F-646
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-057
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: 'Historical construction site CS-057 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The personal variant of the nightly look runs as the person it reads for, from get_active and an active, not opted-out user, like its parent NightlyLook; it is re-checked later in the same look before'
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-058
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-058 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Before writing a personal proposal, the look re-reads the person's active membership in a fresh session and stops if the role changed since the look began; the fresh context re-checks which conversati"
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-059
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: 'Historical construction site CS-059 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A worker installs a role pack the person accepted, creating its routines as that person through AgentTriggerService.create; the docstring says they are made as the person, the way the routine dialog m'
+    finding_ids:
+      - F-646
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-060
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-060 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A watch fire runs the person's own watch over their own MCP connection as its creator, marked with the watch as its routine and as a schedule acting as the creator; the membership is read fresh with g"
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-061
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-061 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Direct classification resolves the starter's job facts each batch and projects them through _context: the account may be an app admin, but a job has no live credential and does not receive the bypass."
+    finding_ids:
+      - F-102
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-062
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-062 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A queued project workspace transfer rebuilds the requester's context when it runs: the key's context when a key started it, otherwise get_active, an active user, role and is_app_admin, the same as mem"
+    finding_ids:
+      - F-107
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-063
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-063 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The change feed socket re-derives its holder's access from the session token (which refuses a deactivated account) and member_repo.get, with the same four fields get_auth_context builds; a key holder "
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-064
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-064 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The sidebar promotions request builds the signed-in caller's context in the named organization from get_active, with is_app_admin. Unlike get_auth_context, which accepts an app admin who is not a memb"
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-065
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-065 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A member manager previews a teammate's readiness: the teammate's context is built like member_context (get_active, user, role, is_app_admin) only to list which agents they can reach. Subject is other:"
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-066
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-066 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: A queued portability transfer rebuilds its owner's context when it runs: the key's context when a key started it, otherwise get_active, an active user, role and is_app_admin, the same as member_contex"
+    finding_ids:
+      - F-107
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-067
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: 'Historical construction site CS-067 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The retention sweep drops the sandboxes of expiring conversations with a subject-less context of the organization; purge_for_conversation reads only its organization_id and hands it to teardown. The m'
+    finding_ids:
+      - F-101
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-068
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-068 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The retention sweep discards expiring personal coding workspaces with a subject-less context of the organization; discard_personal_coding only compares the row's organization with it and hands it to t"
+    finding_ids:
+      - F-101
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:construction_sites-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-069
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-069 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: The operator command that upgrades stored MCP approvals acts as the organization's first owner (first_owner_id, role literal OWNER, not rechecked) so it can reach every agent; the module docstring say"
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-070
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-070 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Where the organization has no owner the same command acts as the agent's own owner, whose active membership is read with get_active just before and whose access to the agent is then confirmed with res"
+    finding_ids: []
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:repin-inventory
+    status: verified
+    verified_by: agent:m6-inventory-repin
+  - id: CS-071
+    location:
+      file: backend/app/services/authz/principals.py
+      line: 516
+      symbol: PrincipalService
+      anchor: the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+    area: request
+    kind: mention
+    rationale: "Historical construction site CS-071 migrated onto PrincipalService named methods (M1–M6). Id retained for findings/rules cross-refs. Prior note: Rebuilds the console chat caller's context from member_repo.get_active for admit (agents:run per named agent) and for others (the pass_turn list during a run). The context drops is_app_admin, which th"
+    finding_ids:
+      - F-106
+    existing_tests: []
+    evidence:
+      - ref: backend/app/services/authz/principals.py:516
+        shows: S-01 still matches this AuthContext( mention in principals docs.
+    filled_by: agent:channels-filler
+    status: verified
+    verified_by: agent:m6-inventory-repin

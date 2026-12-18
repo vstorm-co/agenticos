@@ -24,6 +24,8 @@ from app.core.permissions import (
     Scope,
     assignable_roles,
 )
+from app.services.authz import PrincipalService
+from app.services.personal_policy import in_person_for
 
 pytestmark = pytest.mark.security
 
@@ -105,19 +107,19 @@ class TestScopeOrdering:
 class TestAuthContext:
     def test_member_edits_only_their_own(self):
         ctx = _ctx(OrgRoleName.MEMBER)
-        assert ctx.scope_for(Perm.AGENTS_EDIT) is Scope.OWN
-        assert ctx.scope_for(Perm.AGENTS_VIEW) is Scope.SHARED
+        assert PrincipalService.scope_for(ctx, Perm.AGENTS_EDIT) is Scope.OWN
+        assert PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW) is Scope.SHARED
 
     def test_builder_sees_all_but_edits_shared(self):
         ctx = _ctx(OrgRoleName.BUILDER)
-        assert ctx.scope_for(Perm.AGENTS_VIEW) is Scope.ALL
-        assert ctx.scope_for(Perm.AGENTS_EDIT) is Scope.SHARED
+        assert PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW) is Scope.ALL
+        assert PrincipalService.scope_for(ctx, Perm.AGENTS_EDIT) is Scope.SHARED
 
     def test_operator_runs_but_does_not_build(self):
         ctx = _ctx(OrgRoleName.OPERATOR)
-        assert ctx.has(Perm.AGENTS_RUN)
-        assert ctx.has(Perm.APPROVALS_DECIDE)
-        assert not ctx.has(Perm.AGENTS_EDIT)
+        assert PrincipalService.holds(ctx, Perm.AGENTS_RUN)
+        assert PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
+        assert not PrincipalService.holds(ctx, Perm.AGENTS_EDIT)
 
     def test_operator_watches_connections_but_does_not_manage_them(self):
         """The whole point of splitting the permission: an operator can read a
@@ -125,8 +127,8 @@ class TestAuthContext:
         - which is what pointing a connection at an address and attaching its
         vault secret would have been."""
         ctx = _ctx(OrgRoleName.OPERATOR)
-        assert ctx.has(Perm.CONNECTIONS_VIEW)
-        assert not ctx.has(Perm.CONNECTIONS_MANAGE)
+        assert PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW)
+        assert not PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
 
     @pytest.mark.parametrize("role", [OrgRoleName.OWNER, OrgRoleName.ADMIN, OrgRoleName.BUILDER])
     def test_managing_connections_carries_watching_them(self, role: OrgRoleName):
@@ -134,17 +136,17 @@ class TestAuthContext:
         that manages connections is given the read explicitly or loses the
         listing it had before the split."""
         ctx = _ctx(role)
-        assert ctx.has(Perm.CONNECTIONS_MANAGE)
-        assert ctx.has(Perm.CONNECTIONS_VIEW)
+        assert PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
+        assert PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW)
 
     def test_unknown_role_holds_nothing(self):
         ctx = _ctx("not-a-role")
-        assert ctx.permissions == {}
-        assert not ctx.has(Perm.AGENTS_VIEW)
+        assert PrincipalService.effective_permissions(ctx) == {}
+        assert not PrincipalService.holds(ctx, Perm.AGENTS_VIEW)
 
     def test_app_admin_holds_everything_regardless_of_role(self):
         ctx = _ctx(OrgRoleName.VIEWER, is_app_admin=True)
-        assert all(ctx.has(perm) for perm in Perm)
+        assert all(PrincipalService.holds(ctx, perm) for perm in Perm)
 
 
 class TestAssignableRoles:
@@ -279,7 +281,7 @@ class TestRequireDependency:
 def test_acts_in_person_is_the_person_or_a_key_they_issued(changes, in_person) -> None:
     """Standing consent needs its explicit key scope; a private chat keeps its live authority."""
     ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
-    assert dataclasses.replace(ctx, **changes).acts_in_person is in_person
+    assert in_person_for(dataclasses.replace(ctx, **changes)) is in_person
 
 
 @pytest.mark.parametrize(

@@ -89,6 +89,7 @@ from app.services.access import (
     resolve_access,
     visible_resource_ids,
 )
+from app.services.authz import PrincipalService
 from app.services.console_catalogs import ConsoleCatalogService
 from app.services.resource_usage import (
     SkillBindings,
@@ -307,7 +308,7 @@ class SkillService:
             AuthorizationError: A caller without `runs:view`.
         """
         skill = await self.get(ctx, skill_id)
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Skill usage is read off runs, which needs runs:view",
                 details={"permission": Perm.RUNS_VIEW.value},

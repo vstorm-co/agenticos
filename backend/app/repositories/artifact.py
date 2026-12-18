@@ -269,7 +269,6 @@ async def list_for_agent(
     agent_id: UUID,
     environment_id: UUID | None,
     reader_id: UUID,
-    member: bool,
     room: bool,
     see_all: bool,
     shared_ids: list[UUID],
@@ -277,10 +276,9 @@ async def list_for_agent(
 ) -> tuple[list[Artifact], int]:
     """One agent's pages in one environment that a run's reader may see, newest first.
 
+    The reader is an active member; the service lists nothing for anyone else.
+
     Args:
-        member: Whether the reader is an active member. One who is not keeps only
-            their own pages - and in a room only those of them that are
-            organization-wide.
         room: The run is read by a group chat, so only what the whole
             organization may see is listed: organization-wide pages. Never the
             reader's private or team pages, nor one shared with the reader alone.
@@ -300,9 +298,7 @@ async def list_for_agent(
     own = Artifact.owner_user_id == reader_id
     org_wide = Artifact.visibility == Visibility.ORG.value
     shared = Artifact.id.in_(shared_ids) if shared_ids else false()
-    if not member:
-        where.extend([own, org_wide] if room else [own])
-    elif room:
+    if room:
         where.append(org_wide)
     elif not see_all:
         where.append(or_(own, org_wide, shared))

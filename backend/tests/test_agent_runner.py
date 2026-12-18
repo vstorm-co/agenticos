@@ -123,7 +123,6 @@ from app.db.models.skill import Skill
 from app.db.vector_tables import VectorScope
 from app.repositories.group import CappedGroup
 from app.schemas.message_reaction import ReactionGroup
-from app.services.access import agent_context
 from app.services.agent_registry import UnpublishedCandidate
 from app.services.agent_runner import (
     ACCOUNT_NOTES_RULE,
@@ -158,6 +157,7 @@ from app.services.agent_runner import (
     run_failure_summary,
 )
 from app.services.approvals import ApprovalService
+from app.services.authz import PrincipalService
 from app.services.channels.handback import STOPPED_NOTICE
 from app.services.conversation import ConversationService
 from app.services.mcp_connection import (
@@ -1583,7 +1583,7 @@ class TestPrepare:
 
     @pytest.mark.anyio
     async def test_a_scheduled_runs_creator_is_notified_despite_the_mcp_gate(self):
-        """`AgentTriggerService._creator_context` sets `subject_is_publisher_fallback=True`
+        """`PrincipalService.for_trigger_fire` sets `subject_is_publisher_fallback=True`
         on a real, known creator - purely to keep an unattended fire from
         reaching their personal MCP connections (#1469) - not a publisher
         standing in for an anonymous visitor. `initiated_by_publisher_fallback`
@@ -5534,7 +5534,7 @@ class TestResume:
                 new=AsyncMock(return_value=version),
             ),
             patch("app.services.agent_runner.build_agent", return_value=self._built()) as build,
-            patch("app.services.access.member_context", new=owner),
+            patch("app.services.authz.PrincipalService.for_deferred_member", new=owner),
             patch(
                 "app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()
             ) as finished,
@@ -9722,7 +9722,7 @@ class TestARunActingAsItsAgent:
 
     @staticmethod
     def _agent_ctx() -> AuthContext:
-        return agent_context(
+        return PrincipalService(MagicMock()).for_agent_identity(
             organization_id=uuid.uuid4(),
             agent_id=uuid.uuid4(),
             channel_identity_id=uuid.uuid4(),

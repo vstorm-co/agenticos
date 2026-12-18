@@ -87,6 +87,7 @@ async def get_accessible(
     see_all_org: bool,
     shared_org_ids: Sequence[UUID],
     shared_with_me: bool = False,
+    include_personal: bool = True,
 ) -> list[KnowledgeBase]:
     """All KBs visible to this user: personal + reachable org rows + app.
 
@@ -100,6 +101,9 @@ async def get_accessible(
             whatever the role's scope. Personal rows are the caller's by
             construction and app rows are the deployment's, so both are
             excluded: neither was shared *with* anybody.
+        include_personal: False when an API key lacks `collections:view` —
+            personal ownership alone must not list names `allows_kb` would
+            refuse (same ceiling as the row check).
 
     The predicate form of :func:`app.services.collection_access.readable_kb`;
     the two must keep agreeing, or a listing hides a base its detail route
@@ -124,10 +128,13 @@ async def get_accessible(
         )
         return list(result.scalars().all())
 
-    conditions = [
-        (KnowledgeBase.scope == KBScope.PERSONAL.value) & (KnowledgeBase.owner_user_id == user_id),
-        KnowledgeBase.scope == KBScope.APP.value,
-    ]
+    conditions = [KnowledgeBase.scope == KBScope.APP.value]
+    if include_personal:
+        conditions.insert(
+            0,
+            (KnowledgeBase.scope == KBScope.PERSONAL.value)
+            & (KnowledgeBase.owner_user_id == user_id),
+        )
     if organization_id is not None:
         org_cond = (KnowledgeBase.scope == KBScope.ORG.value) & (
             KnowledgeBase.organization_id == organization_id

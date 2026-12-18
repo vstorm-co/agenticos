@@ -65,6 +65,7 @@ from app.schemas.channel_bot import (
     WhatsAppCustomerRead,
     WhatsAppLateTemplateChoice,
 )
+from app.services.authz import PrincipalService
 from app.services.channels import (
     INBOUND_PATHS,
     SECRET_MINTED_BY_US,
@@ -1556,10 +1557,11 @@ class ChannelBotService:
         if bot.platform != "discord":
             return
         for mapping in await discord_role_mapping_repo.list_for_bot(self.db, channel_bot_id=bot.id):
-            if not ctx.has(Perm.MEMBERS_MANAGE) or (
+            if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE) or (
                 mapping.role is not None
                 and (
-                    not ctx.has(Perm.ROLES_MANAGE) or mapping.role not in assignable_roles(ctx.role)
+                    not PrincipalService.holds(ctx, Perm.ROLES_MANAGE)
+                    or mapping.role not in assignable_roles(ctx.role)
                 )
             ):
                 raise AuthorizationError(

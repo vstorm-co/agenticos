@@ -66,21 +66,25 @@ async def get_active(
     *,
     organization_id: UUID,
     user_id: UUID,
+    for_update: bool = False,
 ) -> OrganizationMember | None:
     """The membership, but only while the account behind it can still sign in.
 
     Deactivating a user leaves their membership row exactly where it was, so
     anything reading a role off `get` alone answers with the authority of an account
     that is refused everywhere a person signs in. That is only a difference on the
-    paths where nobody is signed in: `access.publisher_context`, the reason this
+    paths where nobody is signed in: `PrincipalService.for_public_surface`, the reason this
     exists, and the channel router's `_membership_context`, which reads a linked
     sender's own role off a chat account that stays linked after the deactivation.
 
     Joined rather than a second read: it is answered on every turn a public surface
     takes, and two round trips for one decision is one of them that can be true
     while the other is stale.
+
+    `for_update` locks the membership row, as :func:`get` does; the user row is
+    only read.
     """
-    result = await db.execute(
+    query = (
         select(OrganizationMember)
         .execution_options(populate_existing=True)
         .join(User, User.id == OrganizationMember.user_id)
@@ -90,6 +94,9 @@ async def get_active(
             User.is_active.is_(True),
         )
     )
+    if for_update:
+        query = query.with_for_update(of=OrganizationMember)
+    result = await db.execute(query)
     return result.scalar_one_or_none()
 
 

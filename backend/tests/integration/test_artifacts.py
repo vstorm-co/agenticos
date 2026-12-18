@@ -84,6 +84,9 @@ async def _tenant(db: AsyncSession) -> tuple[Organization, User, Agent]:
     )
     db.add(organization)
     await db.flush()
+    # A run's person reaches their own pages as an active member (F-240).
+    db.add(OrganizationMember(organization_id=organization.id, user_id=user.id, role="owner"))
+    await db.flush()
     agent = await _agent(db, organization, user)
     return organization, user, agent
 
@@ -1084,7 +1087,7 @@ class TestPublishingBindings:
         assert await _versions(db, first.artifact_id) == [1]
 
     @pytest.mark.security
-    async def test_a_run_person_who_left_counts_as_no_person(
+    async def test_a_run_person_who_left_cannot_republish_their_own_page(
         self, db: AsyncSession, storage: LocalFileStorage
     ) -> None:
         world = await _bound(db)
@@ -1097,7 +1100,7 @@ class TestPublishingBindings:
         with pytest.raises(AuthorizationError) as refused:
             await world.publish("<p>v2</p>", run_person=world.owner.id)
 
-        assert refused.value.message == LIVE_PAGE
+        assert "not one this run may change" in refused.value.message
         assert await _versions(db, first.artifact_id) == [1]
 
     @pytest.mark.security

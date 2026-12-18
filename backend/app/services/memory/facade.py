@@ -107,11 +107,13 @@ from app.schemas.memory import (
     SharedMemoryNoteRead,
 )
 from app.services.access import AGENT, resolve_access
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
 from app.services.memory import _claims
 from app.services.memory._native import person_still_exists
 from app.services.memory_inbox_policy import queue_inbox_change
+from app.services.personal_policy import in_person_for
 from app.worker.jobs import BACKFILL_MEMORY_OBJECTS, BackfillMemoryObjects
 
 logger = logging.getLogger(__name__)
@@ -233,7 +235,7 @@ class MemoryService:
             raise AuthorizationError(message="The memory library requires a member session")
         if library == "personal":
             return [person_owner_key(ctx.subject_id)]
-        if not ctx.has(Perm.CONTEXT_VIEW):
+        if not PrincipalService.holds(ctx, Perm.CONTEXT_VIEW):
             raise AuthorizationError(message="Reading shared memory requires context:view")
         memberships = await group_repo.list_memberships_in_org(
             self.db, organization_id=ctx.organization_id, user_id=ctx.subject_id
@@ -341,7 +343,8 @@ class MemoryService:
     async def _object_edit_keys(self, ctx: AuthContext, library: MemoryLibrary) -> list[str]:
         keys = await self._library_keys(ctx, library)
         if current_impersonator() is not None or (
-            library == "organization" and ctx.scope_for(Perm.CONTEXT_EDIT) != Scope.ALL
+            library == "organization"
+            and PrincipalService.scope_for(ctx, Perm.CONTEXT_EDIT) != Scope.ALL
         ):
             raise AuthorizationError(message="Editing shared memory objects requires context:edit")
         return keys
@@ -437,7 +440,7 @@ class MemoryService:
     def _require_memory_owner(ctx: AuthContext) -> None:
         if (
             ctx.role != OrgRoleName.OWNER
-            or not ctx.acts_in_person
+            or not in_person_for(ctx)
             or ctx.key_scopes is not None
             or ctx.subject_is_publisher_fallback
             or current_impersonator() is not None
@@ -720,7 +723,7 @@ class MemoryService:
 
     @staticmethod
     def _require_shared_edit(ctx: AuthContext) -> None:
-        if ctx.scope_for(Perm.CONTEXT_EDIT) != Scope.ALL:
+        if PrincipalService.scope_for(ctx, Perm.CONTEXT_EDIT) != Scope.ALL:
             raise AuthorizationError(message="Editing shared memory requires context:edit")
 
     async def create_claim(
@@ -936,7 +939,7 @@ class MemoryService:
     async def resolve_shared_conflict(
         self, ctx: AuthContext, claim_id: UUID, data: MemoryConflictResolve
     ) -> MemoryClaimRead:
-        if ctx.scope_for(Perm.CONTEXT_EDIT) != Scope.ALL:
+        if PrincipalService.scope_for(ctx, Perm.CONTEXT_EDIT) != Scope.ALL:
             raise AuthorizationError(message="Resolving shared memory requires context:edit")
         claim = await self._shared_claim(ctx, claim_id)
         await _claims._hold_scope(
@@ -1184,7 +1187,7 @@ class MemoryService:
         - and no content, because an audit entry holding what it looked at is a
         second copy of the thing being protected.
         """
-        if not ctx.is_app_admin:
+        if not PrincipalService.app_admin_bypass_for(ctx):
             raise AuthorizationError(
                 message="Only a deployment administrator may read another person's memory"
             )
@@ -1550,7 +1553,7 @@ class MemoryService:
         somebody who may edit one agent should not thereby be able to reach into
         what every other agent learned about a colleague.
         """
-        if ctx.user_id != user_id and not ctx.has(Perm.MEMBERS_MANAGE):
+        if ctx.user_id != user_id and not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(message="You may only erase your own memory")
         await hold_subject(self.db, LockScope.PERSONAL_DATA_PER_USER, user_id)
         owner_key = person_owner_key(user_id)

@@ -80,6 +80,19 @@ a membership row plus this catalog.
 Only two user aliases exist: `CurrentUser` and `CurrentAppAdmin`. Anything
 org-scoped goes through `Auth` (`AuthContext`) plus a permission.
 
+## Who acts: `PrincipalService`
+
+Outside a request, take the context from `PrincipalService(db)`
+(`from app.services.authz import PrincipalService`), the method for your identity
+origin: `for_member`, `for_agent_tool`, `for_job`, `for_trigger_fire`,
+`for_workflow_dispatch`, `for_public_surface`, `for_continuation`,
+`for_agent_identity` (requests and keys use `from_request` and `for_api_key` through
+`Auth`). Each reads current state - active account, active membership, current role -
+and refuses on its own terms. Do not read a membership and build `AuthContext(...)`
+yourself; a new origin is a new method there, built through `_context`, the one place
+`is_app_admin` is set. See `docs/plans/authz/AGENTICOS_AUTHZ_CENTRALIZATION_PLAN.md`,
+§5 [A].
+
 ## Adding a permission
 
 1. Add to `Perm` in `app/core/permissions.py`.

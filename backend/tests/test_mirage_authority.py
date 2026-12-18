@@ -12,8 +12,9 @@ from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext
 from app.repositories import organization_secret_repo
 from app.schemas.routine_sources import RoutineSourcePolicy
-from app.services import mcp_connection, mirage_mounts
+from app.services import mirage_mounts
 from app.services.agent_runner import AgentRunnerService, PausedRunState
+from app.services.authz import PrincipalService
 from app.services.mcp_connection import McpConnectionService
 from app.services.mirage_mounts import MirageMountService
 from app.services.routine_access import routine_effect
@@ -52,7 +53,7 @@ async def test_personal_account_keeps_the_issuing_tenant_and_current_client(monk
         if changed == "rotation"
         else SOURCE_GENERATION
     )
-    monkeypatch.setattr(mcp_connection, "decider_context", member)
+    monkeypatch.setattr(PrincipalService, "for_continuation", member)
     monkeypatch.setattr(organization_secret_repo, "authorization_generation", generation)
     result = await McpConnectionService(AsyncMock()).account_grant(
         account, organization_id=uuid4() if changed == "tenant" else SOURCE_ORG

@@ -91,6 +91,7 @@ async def _fire(
     with (
         patch("app.services.agent_trigger.agent_trigger_repo") as repo,
         patch("app.services.agent_trigger.member_repo") as members,
+        patch("app.services.authz.principals.member_repo", new=members),
         patch("app.services.agent_trigger.conversation_repo") as conversations,
         patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
         patch("app.services.agent_trigger.ConversationService") as access,

@@ -1,5 +1,5 @@
 ---
-source_sha: "74e013a04917"
+source_sha: "c90536c365da"
 ---
 
 # Berechtigungen { #permissions }
@@ -386,9 +386,19 @@ flowchart TD
 Die Mandantenzugehörigkeit wird vor allem anderen geprüft, und ein Kontext ohne
 Subjekt wird abgelehnt, was seine Rolle auch sagt.
 
+### Arbeit, die nach der Anfrage läuft { #work-that-runs-after-the-request }
+
+Eine Knowledge-Gap-Prüfung wird als angemeldete Sitzung zugelassen und danach
+als Job für dasselbe Mitglied ausgeführt. `AuthorizationService` entscheidet
+beide Fragen anhand von Fakten, die `PrincipalService` baut (`request_facts` /
+`direct_job_facts`). Das App-Admin-Flag des Kontos wird in beiden Fällen
+erfasst; nur ein lebendiges Anfrage-Credential kann daraus einen Bypass machen.
+Die Anfrage prüft daher die Job-Befugnis vor dem Einreihen, und jeder
+Worker-Batch fragt erneut mit der aktuellen Mitgliedschaft.
+
 ### Eine Oberfläche, vor der niemand steht { #a-surface-with-nobody-in-front-of-it }
 
-`publisher_context` beantwortet im selben Modul eine andere Frage: **Welche Rolle
+`PrincipalService.for_public_surface` (`app/services/authz/`) beantwortet eine andere Frage: **Welche Rolle
 nimmt ein Zug an, wenn die Person nicht benannt werden kann?** Ein Widget auf der
 Website von jemandem, eine gehostete Seite hinter einem Link, ein an einen
 Slack-Kanal gebundener Agent — der Besucher ist anonym oder ein Chat-Konto ohne

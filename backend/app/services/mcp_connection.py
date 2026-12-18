@@ -127,7 +127,8 @@ from app.schemas.mcp_connection import (
 from app.schemas.resource_grant import AudienceChoice
 from app.schemas.resource_usage import AgentUsage
 from app.services import mcp_policy, portal_catalog, portals
-from app.services.access import MCP_CONNECTION, accessible_ids, decider_context, resolve_access
+from app.services.access import MCP_CONNECTION, accessible_ids, resolve_access
+from app.services.authz import PrincipalService
 from app.services.impersonation import refuse_binding_while_impersonating
 from app.services.integrations import IntegrationSetup, slack_oauth
 from app.services.mcp_catalog import (
@@ -2554,6 +2555,19 @@ class McpConnectionService:
     ) -> McpConnection:
         """Bind a permitted vault credential as a named personal or organization account."""
         refuse_binding_while_impersonating("Connecting an account")
+        from app.repositories import member_repo
+        from app.services.integrations import PRODUCTS, application_scopes
+
+        # Same stale-context refuse as account_start / IMAP / Odoo / Slack (F-972).
+        if (
+            await member_repo.get_active(
+                self.db, organization_id=ctx.organization_id, user_id=ctx.subject_id
+            )
+            is None
+        ):
+            raise AuthorizationError(
+                message="Connecting an account requires current organization membership"
+            )
         existing = await self._reconnect_account(
             ctx,
             connection_id,
@@ -2561,7 +2575,6 @@ class McpConnectionService:
             auth_type="application",
             for_organization=for_organization,
         )
-        from app.services.integrations import PRODUCTS, application_scopes
 
         expected = SecretKind.GCP_SERVICE_ACCOUNT if provider == "google" else SecretKind.ENTRA_APP
         # Choosing an application subject can impersonate any provider user.
@@ -3258,8 +3271,8 @@ class McpConnectionService:
             return False
         if account.scope == "user":
             membership = (
-                await decider_context(
-                    self.db, organization_id=organization_id, user_id=account.user_id
+                await PrincipalService(self.db).for_deferred_member(
+                    organization_id=organization_id, user_id=account.user_id
                 )
                 if account.user_id is not None
                 else None
@@ -3463,14 +3476,13 @@ class McpConnectionService:
                     "Complete account consent in the browser and account that started it."
                 )
             if connection.scope == "org":
-                authority = await decider_context(
-                    self.db,
+                authority = await PrincipalService(self.db).for_continuation(
                     organization_id=connection_scope(connection).subject_id,
                     user_id=acting_user_id,
                 )
                 if (
                     authority is None
-                    or not authority.has(Perm.MCP_MANAGE)
+                    or not PrincipalService.holds(authority, Perm.MCP_MANAGE)
                     or (
                         payload.account_reconnect_id is not None
                         and not await resolve_access(
@@ -3795,7 +3807,7 @@ class McpConnectionService:
     ) -> McpFieldTemplateRead | None:
         """Publish public field metadata or withdraw it. An edit always retires the old grant."""
         key = f"org-{slug}-{ctx.organization_id.hex}"
-        if not ctx.has(Perm.MCP_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.MCP_MANAGE):
             raise AuthorizationError(message="Only MCP managers can publish templates", details={})
         if template_owner(key) != ctx.organization_id:
             raise refused_field("slug", "Use up to 26 lowercase letters, digits and hyphens")

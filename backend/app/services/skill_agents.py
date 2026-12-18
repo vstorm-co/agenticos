@@ -58,6 +58,7 @@ from app.services.agent_registry import (
     AgentRegistryService,
     delegation_binding,
 )
+from app.services.authz import PrincipalService
 from app.services.skill_versions import SkillVersionService, changes_since
 
 
@@ -378,7 +379,7 @@ class SkillAgentService:
         reader = await self._reader(skill, lines)
         checks: dict[UUID, dict[UUID, AgentCheckRef]] = {}
         # What a check found on an agent is eval results, read like a check itself.
-        checked = [] if not ctx.has(Perm.RUNS_VIEW) else agents
+        checked = [] if not PrincipalService.holds(ctx, Perm.RUNS_VIEW) else agents
         for agent_id, version_id, found, at in await skill_check_repo.checked_versions(
             self.db,
             organization_id=skill.organization_id,

@@ -139,6 +139,7 @@ Skills live in `.claude/skills/<name>/SKILL.md`. Read the skills matching the ta
 | A reusable workflow node, ports, retries or handler | `workflow-node` |
 | Changing `AgentSpec`, `SPEC_VERSION` or publish validation | `agent-spec` |
 | Anything authorization | `permissions-rbac` |
+| Filling or verifying the M0 authorization inventory | `authz-inventory` |
 | Anything with a credential at rest | `vault-secrets` |
 | MCP servers, or an integration with a SaaS product | `mcp-connections` |
 | Ingestion, retrieval, connectors, parsers | `rag-knowledge` |

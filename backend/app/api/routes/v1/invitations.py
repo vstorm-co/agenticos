@@ -74,9 +74,7 @@ async def create_invitation(
     caller that assumed it had told the inviter so on a deployment that mails
     nobody (#1484).
     """
-    invite, delivered = await service.invite(
-        org_id, data.email, data.role, requester_id=ctx.subject_id
-    )
+    invite, delivered = await service.invite(org_id, data.email, data.role, ctx)
     return InvitationCreated(
         id=invite.id,
         organization_id=invite.organization_id,
@@ -116,7 +114,7 @@ async def create_invite_link(
     invite = await service.create_link(
         org_id,
         data.role,
-        requester_id=ctx.subject_id,
+        ctx,
         max_uses=data.max_uses,
         email_domain=data.email_domain,
     )
@@ -152,9 +150,7 @@ async def list_invitations(
 
     Without the tokens. Revoking from this list goes through the id below.
     """
-    invites = await service.list_for_org(
-        org_id, ctx.subject_id, status=status_filter, skip=skip, limit=limit
-    )
+    invites = await service.list_for_org(org_id, ctx, status=status_filter, skip=skip, limit=limit)
     items = [
         InvitationRead(
             id=inv.id,
@@ -192,7 +188,7 @@ async def revoke_invitation_by_id(
     reason to put a live credential in a URL, where it reaches server logs and
     browser history. An invitation belonging to another organization answers 404.
     """
-    await service.revoke_by_id(org_id, invitation_id, requester_id=ctx.subject_id)
+    await service.revoke_by_id(org_id, invitation_id, ctx)
 
 
 @token_router.get("/invitations/received", response_model=list[ReceivedInvitation])

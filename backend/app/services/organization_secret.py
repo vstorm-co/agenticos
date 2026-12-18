@@ -94,6 +94,7 @@ from app.services.access import (
     resolve_access,
     visible_resource_ids,
 )
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.dropbox_oauth import DropboxOAuth, PreviousAuthorization, revoke_authorization
 from app.services.notifications import NotificationService
@@ -229,7 +230,7 @@ class OrganizationSecretService:
         )
         protected = (
             set()
-            if ctx.has(Perm.BUDGETS_MANAGE)
+            if PrincipalService.holds(ctx, Perm.BUDGETS_MANAGE)
             else await credential_repo.custom_priced_secret_ids(
                 self.db, organization_id=ctx.organization_id, secret_ids=editable
             )
@@ -447,7 +448,7 @@ class OrganizationSecretService:
             update_data["description"] = description
         if value is not None:
             self._refuse_kind_change(secret, value)
-            if not ctx.has(Perm.BUDGETS_MANAGE):
+            if not PrincipalService.holds(ctx, Perm.BUDGETS_MANAGE):
                 # A pricing approval on this key and a credential replacement
                 # must observe each other's committed state.
                 await hold_subject(self.db, LockScope.MODEL_PRICING_PER_SECRET, secret_id)
@@ -1086,12 +1087,11 @@ class OrganizationSecretService:
         """
         from app.agents.pi_keys import NativeRuntimeKey
 
-        membership = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=user_id
+        ctx = await PrincipalService(self.db).for_member(
+            organization_id=organization_id, user_id=user_id
         )
-        if membership is None:
+        if ctx is None:
             raise NotFoundError(message="Secret not found")
-        ctx = AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)
         row = await self.get_usable(ctx, secret_id, kind=SecretKind.API_KEY)
         # Gemini keys are stored under the Google model-provider purpose.
         if row.purpose not in {"google" if provider == "gemini" else provider, CUSTOM}:

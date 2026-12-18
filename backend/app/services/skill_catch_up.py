@@ -75,6 +75,7 @@ from app.schemas.skill_version import (
 )
 from app.services.access import AGENT, SKILL, accessible_ids, resolve_access
 from app.services.agent_registry import delegation_binding
+from app.services.authz import PrincipalService
 from app.services.skill_agents import Line, SkillAgentService, lines_of
 from app.services.skill_merge import (
     MAX_LINES,
@@ -1030,7 +1031,7 @@ def _file_side(entry: ManifestEntry | None) -> MergeFileSide | None:
 
 
 def _require_runs_view(ctx: AuthContext) -> None:
-    if not ctx.has(Perm.RUNS_VIEW):
+    if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
         raise AuthorizationError(
             message="A skill session reads runs, which needs runs:view",
             details={"permission": Perm.RUNS_VIEW.value},

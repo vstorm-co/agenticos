@@ -66,9 +66,9 @@ from app.schemas.agent_embed import (
     WidgetConfig,
 )
 from app.services import rate_limit
-from app.services.access import publisher_context
 from app.services.agent_registry import AgentRegistryService
 from app.services.attachment_reading import AttachmentReadingService
+from app.services.authz import PrincipalService
 from app.services.file_storage import IMAGE_MIME_TYPES, MAX_AVATAR_SIZE, get_file_storage
 from app.services.file_upload import FileUploadService
 from app.services.ml import MLService
@@ -181,7 +181,7 @@ class AgentEmbedService:
         and hiding it from somebody who can already read the agent would make
         the Builder lie by omission.
         """
-        agent = await self.agents.get(ctx, agent_id)
+        agent = await self.agents.get(ctx, agent_id, perm=Perm.AGENTS_VIEW)
         rows = await agent_embed_repo.list_for_agent(
             self.db, agent_id=agent.id, organization_id=ctx.organization_id
         )
@@ -525,8 +525,7 @@ class AgentEmbedService:
             )
         # Read the way the page's agent reads, as the turn will: an upload commits on
         # its own, so a reader chosen later could not undo a parser already called.
-        ctx = await publisher_context(
-            self.db,
+        ctx = await PrincipalService(self.db).for_public_surface(
             organization_id=embed.organization_id,
             publisher_user_id=embed.owner_user_id,
         )

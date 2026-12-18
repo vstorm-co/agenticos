@@ -18,6 +18,7 @@ from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.main import app
 from app.schemas.run_outcome import RunOutcomeCreate
 from app.services import run_outcome as module
+from app.services.authz import PrincipalService
 from app.services.run_outcome import RunOutcomeService
 
 pytestmark = pytest.mark.anyio
@@ -208,7 +209,7 @@ class TestTheRoutes:
     async def test_reporting_needs_runs_view(self) -> None:
         service = MagicMock(report=AsyncMock())
         ctx = _ctx(OrgRoleName.MEMBER)
-        assert not ctx.has(Perm.RUNS_VIEW)
+        assert not PrincipalService.holds(ctx, Perm.RUNS_VIEW)
 
         async with _client(service, ctx) as client:
             response = await client.post(

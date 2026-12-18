@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import ConcurrentChangeError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent, AgentStatus
 from app.repositories import agent_repo, member_repo, organization_assistant_repo
 from app.schemas.agent import ShippedAgentChange, ShippedAgentUpdate
@@ -27,6 +27,7 @@ from app.services.agent_defaults import (
     template_release,
 )
 from app.services.agent_registry import AgentRegistryService, slugify
+from app.services.authz import PrincipalService
 from app.services.context_proposal import ContextProposalService
 from app.services.sandbox_connection import SandboxConnectionService
 from app.services.skills import SkillService
@@ -116,18 +117,21 @@ class ShippedAgentService:
         Architect is also the organization's assistant, which only `org:settings`
         changes. Everybody else is pointed at an administrator instead.
         """
-        if not (ctx.has(Perm.CONNECTIONS_MANAGE) and ctx.has(Perm.AGENTS_EDIT)):
+        if not (
+            PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
+            and PrincipalService.holds(ctx, Perm.AGENTS_EDIT)
+        ):
             return False
         template = agent.shipped_template or {}
-        return template.get("key") == STARTER or ctx.has(Perm.ORG_SETTINGS)
+        return template.get("key") == STARTER or PrincipalService.holds(ctx, Perm.ORG_SETTINGS)
 
     async def canonical_starter_spec(self, ctx: AuthContext) -> AgentSpec:
         """Read deployment-owned starter defaults, without installing or borrowing draft edits."""
         owner = await member_repo.first_owner_id(self.db, organization_id=ctx.organization_id)
         if owner is None:
             raise NotFoundError(message="This organization has no owner")
-        canonical_context = AuthContext(
-            user_id=owner, organization_id=ctx.organization_id, role=OrgRoleName.OWNER
+        canonical_context = PrincipalService(self.db).for_provisioning_owner(
+            organization_id=ctx.organization_id, owner_id=owner
         )
         return await self._target(canonical_context, self._template(STARTER), prepare=False)
 
@@ -138,7 +142,9 @@ class ShippedAgentService:
         if owner is None:
             raise NotFoundError(message="This organization has no owner")
         await SkillService(self.db).synchronize_library(
-            AuthContext(user_id=owner, organization_id=organization_id, role=OrgRoleName.OWNER)
+            PrincipalService(self.db).for_provisioning_owner(
+                organization_id=organization_id, owner_id=owner
+            )
         )
 
     async def starter(self, ctx: AuthContext) -> Agent:
