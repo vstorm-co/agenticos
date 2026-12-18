@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: 0bd055ee59
+  commit: f11a0672c3
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -619,7 +619,7 @@ entries:
         shows: "POST /workflows repeats require(workflows:create) on the route."
       - ref: "backend/app/services/workflow_portable.py:94"
         shows: "The workflow import calls create through the service, not the route."
-      - ref: "backend/app/services/portability/facade.py:829"
+      - ref: "backend/app/services/portability/facade.py:828"
         shows: "The portability bundle import calls create through the service, not the route."
   - id: R-014
     name: WorkflowRegistryService.prepare
@@ -4330,7 +4330,7 @@ entries:
         shows: "collections:edit is checked on the request context."
       - ref: "backend/app/api/routes/v1/portability.py:36"
         shows: "The import routes require agents:edit or workflows:create, not collections:edit."
-      - ref: "backend/app/services/portability/facade.py:866"
+      - ref: "backend/app/services/portability/facade.py:865"
         shows: "The portability import calls create_portable_snapshot for a knowledge base resource."
   - id: R-209
     name: keyed service connection needs connections:view
@@ -6640,7 +6640,7 @@ entries:
         shows: "A catch-up merge session refuses without runs:view."
       - ref: "backend/app/services/skill_improvement.py:3416"
         shows: "A skill improvement session refuses without runs:view."
-      - ref: "backend/app/services/skills.py:310"
+      - ref: "backend/app/services/skills.py:319"
         shows: "Skill usage refuses without runs:view."
       - ref: "backend/app/api/routes/v1/skill_checks.py:108"
         shows: "The per-skill check routes carry only the ASSISTANT dependency, no require(runs:view)."
@@ -6675,8 +6675,8 @@ entries:
         field: existing_tests
         note: >-
           Use backend/tests/test_skill_proposals.py::TestReading::test_a_reviewer_without_runs_view_cannot_read_generated_text.
-          The test at backend/tests/test_skill_proposals.py:557 belongs to
-          TestReading at line 539.
+          The test at backend/tests/test_skill_proposals.py:563 belongs to
+          TestReading at line 545.
         resolved: true
     evidence:
       - ref: "backend/app/services/skill_proposal.py:276"

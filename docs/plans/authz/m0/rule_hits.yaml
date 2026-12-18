@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: 0bd055ee59
+  commit: f11a0672c3
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -703,25 +703,25 @@ entries:
         shows: "Eval answers stay only at datasets:view scope ALL."
   - search: S-11
     file: backend/app/services/skills.py
-    line: 445
+    line: 454
     disposition: rule
     rule_id: R-054
     filled_by: agent:knowledge-filler
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/skills.py:445"
+      - ref: "backend/app/services/skills.py:454"
         shows: "The skill listing uses skills:view scope and grants for both flat and sectioned results."
   - search: S-11
     file: backend/app/services/skills.py
-    line: 1445
+    line: 1461
     disposition: rule
     rule_id: R-054
     filled_by: agent:knowledge-filler
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/skills.py:1445"
+      - ref: "backend/app/services/skills.py:1461"
         shows: "Gallery installation markers count only skills visible under skills:view and grants."
   - search: S-11
     file: backend/app/services/task_access.py
