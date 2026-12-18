@@ -11,13 +11,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.services.channels.base import OutgoingMessage
 from app.services.channels.teams import TeamsAdapter
+from app.services.channels.teams_card import TeamsCardFields
 from app.workflows.contracts.results import Completed, NodeResult
 from app.workflows.nodes._channels import ChannelBotConfig, failed
 from app.workflows.nodes._teams import TEXT_MAX_CHARS, bad_message_id, in_channel
 from app.workflows.nodes.teams_message_send._handler import TeamsMessageOutput
 
 
-class TeamsMessageUpdateInput(BaseModel):
+class TeamsMessageUpdateInput(TeamsCardFields):
     """The message a Send step returned, and its new text."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -53,11 +54,16 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
         return refused
 
     async def update(adapter: TeamsAdapter, token: str, chat_id: str) -> NodeResult:
-        await adapter.update_reply(
-            token,
-            OutgoingMessage(platform_chat_id=chat_id, text=node_input.text),
-            node_input.message_id,
-        )
+        if node_input.card_title:
+            await adapter.replace_card(
+                token, chat_id, node_input.message_id, node_input.text, node_input
+            )
+        else:
+            await adapter.update_reply(
+                token,
+                OutgoingMessage(platform_chat_id=chat_id, text=node_input.text),
+                node_input.message_id,
+            )
         return Completed[TeamsMessageOutput](
             output=TeamsMessageOutput(
                 conversation_id=node_input.conversation_id,

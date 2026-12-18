@@ -1264,7 +1264,9 @@
     "callsShown": "Im Chat sichtbar",
     "callsShownAll": "Alles",
     "callsShownArgs": "Name und Argumente, kein Ergebnis",
-    "callsShownNone": "Nichts"
+    "callsShownNone": "Nichts",
+    "callsShownForTool": "Wer die Aufrufe sieht: {tool}",
+    "callsShownNow": "Im Chat sichtbar: {shown}"
   },
   "auth": {
     "mfa": {
@@ -2590,6 +2592,10 @@
         "shareAndSend": "Teilen und senden"
       },
       "more": "{count} weitere · zum Finden tippen"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {Der Skill {name} ist nicht verfügbar: Die Version, an die dieser Agent gebunden ist, wurde gelöscht. Der Agent antwortet ohne ihn.} fork_deleted {Der Skill {name} ist nicht verfügbar: Der Fork, dem dieser Agent folgt, wurde gelöscht. Der Agent antwortet ohne ihn.} other {Der Skill {name} ist nicht verfügbar: Er wurde gelöscht. Der Agent antwortet ohne ihn.}}",
+      "unnamed": "{reason, select, version_deleted {Ein Skill dieses Agenten ist nicht verfügbar: Die angeheftete Version wurde gelöscht. Der Agent antwortet ohne ihn.} fork_deleted {Ein Skill dieses Agenten ist nicht verfügbar: Der Fork, dem er folgt, wurde gelöscht. Der Agent antwortet ohne ihn.} other {Ein Skill dieses Agenten ist nicht verfügbar: Er wurde gelöscht. Der Agent antwortet ohne ihn.}}"
     },
     "workspace": {
       "title": "Arbeitsbereich",
@@ -9820,6 +9826,10 @@
       "runTestDescription": "Ein Test-Run des Entwurfs, so wie er beim Start war.",
       "runRealDescription": "Ein Run der veröffentlichten Version.",
       "cancelRun": "Run abbrechen",
+      "activeRuns": "Aktive Runs",
+      "noCancellableRunsOnPage": "Auf dieser Seite können keine Runs abgebrochen werden.",
+      "runAttemptsDraining": "Run abgebrochen. Für diese Schrittversuche steht das endgültige Ergebnis noch aus.",
+      "runExternalWorkMayContinue": "Bereits gestartete externe Arbeit kann weiterlaufen.",
       "runDuration": "Dauer",
       "runCost": "Kosten",
       "runBudget": "von ${limit} Budget",
@@ -12448,6 +12458,7 @@
     "githubAppInstallTitle": "GitHub App verbinden",
     "githubAppInstallHelp": "Installieren Sie die App in Ihren Repositorys und geben Sie die Installations-ID aus der GitHub-Installations-URL ein.",
     "installationIdLabel": "Installations-ID",
+    "gmailBodyLimit": "Zeichenlimit für den Nachrichtentext (1–20.000)",
     "mailLabelFilter": "Gmail-Label-ID",
     "mailFolderFilter": "Postfachordner",
     "sharedMailboxFilter": "Freigegebenes Postfach",
@@ -13298,6 +13309,21 @@
     "dataSourceWhole": "alles, was er weitergibt",
     "dataSourceInsert": "Daten aus einem früheren Schritt in {field} einfügen",
     "dataSourceRead": "{field} aus einem früheren Schritt übernehmen",
+    "teamsCard": {
+      "section": "Adaptive Teams-Karte",
+      "hint": "Ein Titel aktiviert die Karte. Gib zu jeder Beschriftung einen Wert an. Verwende öffentliche HTTPS-Adressen. Binde den Link beim Aktualisieren erneut ein, um ihn zu behalten.",
+      "title": "Kartentitel",
+      "completed": "Als erledigt anzeigen",
+      "status": "Status",
+      "subtitle": "Untertitel",
+      "logo": "Logo-URL",
+      "label": "Beschriftung {index}",
+      "value": "Wert {index}",
+      "linkLabel": "Text der Linkschaltfläche",
+      "linkUrl": "Link-URL",
+      "details": "Ausklappbare Details",
+      "toggle": "Text der Detailschaltfläche"
+    },
     "messageButtons": {
       "title": "Schaltflächen",
       "label": "Beschriftung",
@@ -22236,7 +22262,7 @@
       },
       "outlook_message_mark": {
         "name": "Nachricht markieren",
-        "description": "Einer Nachricht im Outlook-Postfach der Organisation Kategorien hinzufügen, sie als gelesen markieren oder in einen Ordner verschieben."
+        "description": "Einer Nachricht im Outlook-Postfach der Organisation Kategorien hinzufügen, sie als gelesen oder ungelesen markieren oder in einen Ordner verschieben."
       },
       "slack_channels_find": {
         "name": "Kanäle finden",
@@ -22300,11 +22326,11 @@
       },
       "teams_message_send": {
         "name": "Nachricht senden",
-        "description": "Eine Nachricht als einer Ihrer Bots in einem Teams-Kanal oder einem Thread darin posten und ihre ID zurückerhalten."
+        "description": "Als Bot Text oder eine adaptive Karte in einem Teams-Kanal oder Thread veröffentlichen und die Nachrichten-ID erhalten."
       },
       "teams_message_update": {
         "name": "Nachricht aktualisieren",
-        "description": "Den Text einer Nachricht ersetzen, die einer Ihrer Teams-Bots gepostet hat."
+        "description": "Eine Teams-Botnachricht anhand ihrer ID durch Text oder eine adaptive Karte ersetzen."
       },
       "telegram_members_list": {
         "name": "Administratoren auflisten",
@@ -24396,6 +24422,10 @@
           "mark_read": {
             "title": "Als gelesen markieren"
           },
+          "mark_unread": {
+            "title": "Als ungelesen markieren",
+            "description": "Schalten Sie zuerst „Als gelesen markieren“ aus. Lassen Sie beide Optionen ausgeschaltet, um den Lesestatus beizubehalten."
+          },
           "move_to_folder": {
             "title": "In Ordner verschieben",
             "description": "Ein bekannter Ordner (archive, deleteditems) oder ein Pfad aus Anzeigenamen (Inbox/Done), so wie der Trigger einen Ordner nennt; leer lässt sie, wo sie ist"
@@ -24874,6 +24904,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Kartentitel"
+          },
+          "card_completed": {
+            "title": "Als erledigt anzeigen"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Untertitel"
+          },
+          "card_logo_url": {
+            "title": "Logo-URL"
+          },
+          "card_link_label": {
+            "title": "Text der Linkschaltfläche"
+          },
+          "card_link_url": {
+            "title": "Link-URL"
+          },
+          "card_details": {
+            "title": "Ausklappbare Details"
+          },
+          "card_details_label": {
+            "title": "Text der Detailschaltfläche"
+          },
+          "card_label_1": {
+            "title": "Beschriftung 1"
+          },
+          "card_value_1": {
+            "title": "Wert 1"
+          },
+          "card_label_2": {
+            "title": "Beschriftung 2"
+          },
+          "card_value_2": {
+            "title": "Wert 2"
+          },
+          "card_label_3": {
+            "title": "Beschriftung 3"
+          },
+          "card_value_3": {
+            "title": "Wert 3"
+          },
           "conversation_id": {
             "title": "Teams-Kanal",
             "description": "Die ID des Kanals, wie GET /channels/teams-conversations sie auflistet"
@@ -24911,6 +24986,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Kartentitel"
+          },
+          "card_completed": {
+            "title": "Als erledigt anzeigen"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Untertitel"
+          },
+          "card_logo_url": {
+            "title": "Logo-URL"
+          },
+          "card_link_label": {
+            "title": "Text der Linkschaltfläche"
+          },
+          "card_link_url": {
+            "title": "Link-URL"
+          },
+          "card_details": {
+            "title": "Ausklappbare Details"
+          },
+          "card_details_label": {
+            "title": "Text der Detailschaltfläche"
+          },
+          "card_label_1": {
+            "title": "Beschriftung 1"
+          },
+          "card_value_1": {
+            "title": "Wert 1"
+          },
+          "card_label_2": {
+            "title": "Beschriftung 2"
+          },
+          "card_value_2": {
+            "title": "Wert 2"
+          },
+          "card_label_3": {
+            "title": "Beschriftung 3"
+          },
+          "card_value_3": {
+            "title": "Wert 3"
+          },
           "conversation_id": {
             "title": "Teams-Kanal",
             "description": "Die ID des Kanals, wie GET /channels/teams-conversations sie auflistet"
@@ -31311,7 +31431,16 @@
     "exportProjectDescription": "Wählen Sie die Inhalte der privaten Projektkopie.",
     "projectRootDefinition": "Projekteinstellungen · erforderlich",
     "projectFiles": "Projektdateien",
-    "projectFilesHint": "Wählen Sie bis zu 500 Dateien. Prüfen Sie vor dem Export jede Datei auf vertrauliche Daten.",
+    "restoreFromCopy": "Vorhandenen Entwurf wiederherstellen (optional)",
+    "chooseCopy": "Importierte Kopie auswählen",
+    "reviewRestore": "Ersetzung prüfen",
+    "restoreTitle": "Entwurf von „{target}“ ersetzen?",
+    "restoreWarning": "Der Entwurf von „{source}“ ersetzt alle unveröffentlichten Änderungen in {id}. Alle mit Zugriff auf den Entwurf können ihn sehen. Veröffentlichte Versionen und Berechtigungen bleiben unverändert.",
+    "replaceDraft": "Entwurf ersetzen",
+    "restoreUnavailable": "Wählen Sie ein anderes bearbeitbares Ziel und eine private Kopie mit Entwurf.",
+    "draftRestored": "Entwurf ersetzt. Prüfen Sie die Verknüpfungen vor der Veröffentlichung.",
+    "sourceRuntime": "Die Quelle verwendete {runtime}. Prüfen Sie nach dem Verschieben der Dateien die Laufzeit in den Projekteinstellungen.",
+    "projectFilesHint": "Wählen Sie bis zu 500 Dateien und Ordner. Ordner mit einem / am Ende werden ohne Inhalt kopiert. Prüfen Sie die Dateien vor dem Export auf vertrauliche Daten.",
     "projectFilesUnavailable": "Die Dateiliste ist unvollständig. Sie können die Konfiguration weiterhin exportieren.",
     "exportWorkflowTitle": "Workflow exportieren",
     "exportWorkflowDescription": "Workflow-Definition und verknüpfte Inhalte auswählen.",

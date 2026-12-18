@@ -26,7 +26,7 @@ from app.agents.capabilities.guardrails import (
 )
 from app.agents.deps import AgentDeps
 from app.agents.failures import run_failure_summary
-from app.agents.observability import inherited_instrumentation
+from app.agents.observability import inherited_instrumentation, run_span
 from app.agents.spec import AgentSpec
 from app.core.background import spawn_after_commit
 from app.core.exceptions import AppException
@@ -230,6 +230,12 @@ class FollowUpService:
         return []
 
     async def _generate(
+        self, runner: AgentRunnerService, prepared: PreparedRun, prompt: str, answer: str
+    ) -> list[str]:
+        with run_span(prepared.run.id, prepared.built.agent.instrument):
+            return await self._generate_in_span(runner, prepared, prompt, answer)
+
+    async def _generate_in_span(
         self, runner: AgentRunnerService, prepared: PreparedRun, prompt: str, answer: str
     ) -> list[str]:
         status = RunStatus.FAILED

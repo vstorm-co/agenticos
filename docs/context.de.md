@@ -1,5 +1,5 @@
 ---
-source_sha: "6ed5be54f7ae"
+source_sha: "76f52dcbed8d"
 ---
 
 # Context-Dateien { #context-files }
@@ -47,9 +47,10 @@ Jede angehängte Context-Datei hat einen Modus in den **Context**-Einstellungen 
 
 === "`inject` — immer da"
 
-    Der Text wird wortwörtlich in die Instruktionen des Agents eingefügt. Das
-    Modell kennt ihn immer, ohne sich zum Nachschauen zu entscheiden und ohne
-    einen Tool-Aufruf.
+    Der Text geht in jeder Runde an das Modell, ohne Tool-Aufruf. Er geht auf
+    der Stufe `user`, unter den eigenen Anweisungen des Agents: Der Agent befolgt
+    ihn, wo er diesen Anweisungen nicht widerspricht
+    ([Autorität von Anweisungen](security.md#instruction-authority)).
 
     Nehmen Sie das für Dinge, die der Agent nie falsch machen darf: wie Ihre
     Produkte heißen, an wen eskaliert wird, wie das Unternehmen zu nennen ist.

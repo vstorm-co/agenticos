@@ -210,6 +210,59 @@ def test_gmail_compose_scope_allows_sending_only_with_local_write_opt_in(
             IntegrationService.check_operation_scopes(connected, product, send)
 
 
+@pytest.mark.parametrize("kind", ["thread", "message"])
+@pytest.mark.parametrize("mode", [None, "minimal", "metadata", "full"])
+async def test_gmail_reads_narrow_the_provider_response(
+    monkeypatch: pytest.MonkeyPatch, kind: str, mode: str | None
+) -> None:
+    seen: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"id": "abc"})
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        client.httpx,
+        "AsyncClient",
+        lambda **kw: real_client(transport=httpx.MockTransport(handle), **kw),
+    )
+    op = next(op for op in PRODUCTS["gmail"].operations if op.id == f"read_{kind}")
+    query = {"format": mode, "fields": "id"} if mode else {}
+    if mode == "metadata":
+        query["metadataHeaders"] = "From, Subject"
+    result = await client.execute(
+        op, SecretStr("token"), parameters={f"{kind}_id": "abc"}, query=query, body=None
+    )
+    assert result == {"id": "abc"}
+    (request,) = seen
+    assert request.method == "GET"
+    assert request.url.path == f"/gmail/v1/users/me/{kind}s/abc"
+    expected = {"format": [mode], "fields": ["id"]} if mode else {}
+    if mode == "metadata":
+        expected["metadataHeaders"] = ["From", "Subject"]
+    assert parse_qs(request.url.query.decode()) == expected
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        {"format": "raw"},
+        {"metadataHeaders": "From"},
+        {"format": "metadata", "metadataHeaders": "From,"},
+    ],
+)
+async def test_gmail_read_rejects_invalid_projections(query: dict[str, str]) -> None:
+    with pytest.raises(BadRequestError, match="metadata"):
+        await client.execute(
+            PRODUCTS["gmail"].operations[1],
+            SecretStr("token"),
+            parameters={"thread_id": "abc"},
+            query=query,
+            body=None,
+        )
+
+
 async def test_the_native_transport_encodes_identifiers_and_never_follows_redirects(monkeypatch):
     seen: list[httpx.Request] = []
 

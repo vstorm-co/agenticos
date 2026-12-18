@@ -508,7 +508,8 @@ What happens, in order:
 2. The window then sees a navigation to the _deployment's_
    `/api/v1/oauth/<provider>/login`, hands it to the system browser with
    `client=desktop` and a freshly minted `desktop_nonce` appended, and does not
-   follow it.
+   follow it. The desktop app discovers the deployment's public API origin
+   from the console when the API and console use separate origins.
 3. You sign in there, in a real browser with your own passwords, your own
    extensions and whatever second factor you use.
 4. The deployment's callback sees that this attempt was a desktop one - recorded

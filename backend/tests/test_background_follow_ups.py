@@ -7,12 +7,17 @@ from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from pydantic_ai import Agent
+from pydantic_ai.models.instrumented import InstrumentationSettings
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.usage import UsageLimits
 
 from app.agents.capabilities.budget import BudgetGuard, SpendLedger
 from app.agents.deps import AgentDeps
+from app.agents.observability import current_trace_id
 from app.agents.spec import AgentSpec
 from app.core.exceptions import NotFoundError
 from app.db.models.agent_run import RunStatus
@@ -235,9 +240,28 @@ def prepared_run(model=None):
 async def test_real_helper_has_no_main_agent_tools_or_instructions_and_is_metered(monkeypatch):
     monkeypatch.setattr(module, "run_heartbeat", no_heartbeat)
     prepared = prepared_run()
-    runner = SimpleNamespace(finish=AsyncMock())
+    provider = TracerProvider()
+    exporter = InMemorySpanExporter()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    prepared.built.agent.instrument = InstrumentationSettings(tracer_provider=provider)
+    settled_trace = None
+
+    async def finish_trace(*args: object, **kwargs: object) -> None:
+        nonlocal settled_trace
+        settled_trace = current_trace_id()
+
+    runner = SimpleNamespace(finish=AsyncMock(side_effect=finish_trace))
     service = FollowUpService(AsyncMock())
-    assert await service._generate(runner, prepared, "Question", "Answer") == ["Make a table"]
+    with provider.get_tracer(__name__).start_as_current_span("answer"):
+        answer_trace = current_trace_id()
+        assert await service._generate(runner, prepared, "Question", "Answer") == ["Make a table"]
+        assert current_trace_id() == answer_trace
+    spans = exporter.get_finished_spans()
+    run_span = next(span for span in spans if span.name == "agent run")
+    assert run_span.context is not None
+    assert settled_trace == f"{run_span.context.trace_id:032x}"
+    assert settled_trace != answer_trace
+    assert any(span.parent == run_span.context for span in spans)
     assert prepared.built.ledger.input_tokens > 0
     assert prepared.built.ledger.output_tokens > 0
     assert runner.finish.await_args.kwargs["status"] == RunStatus.COMPLETED
@@ -266,7 +290,7 @@ async def test_failure_timeout_and_cancellation_always_settle(monkeypatch, failu
 
 async def test_unusable_model_still_settles(monkeypatch):
     prepared = prepared_run()
-    prepared.built.agent = SimpleNamespace(model=None)
+    prepared.built.agent = SimpleNamespace(model=None, instrument=None)
     runner = SimpleNamespace(finish=AsyncMock())
     assert await FollowUpService(AsyncMock())._generate(runner, prepared, "q", "a") == []
     runner.finish.assert_awaited_once()

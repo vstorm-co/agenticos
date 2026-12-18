@@ -1,5 +1,5 @@
 ---
-source_sha: "7a4c44e4688e"
+source_sha: "ea21de120c7c"
 ---
 
 # Governance { #governance }
@@ -1771,7 +1771,7 @@ Monatliche Routinenlimits bewahren sechs USD-Nachkommastellen. Höhere Nachkomma
 
 ## Verborgene Tool-Aufrufe { #hidden-tool-calls }
 
-Ein Tool kann zurückgeben, was der Agent braucht und die Menschen im Chat nicht lesen sollen: einen Kontostand, eine interne Kennung, eine Abfrage in einem anderen System. Setzen Sie **Im Chat sichtbar** beim Tool im Builder oder `ui_visibility` in seinem `tool_overrides`-Eintrag, um seine Aufrufe vor Personen zu verbergen, die die Konfiguration des Agents nicht sehen dürfen.
+Ein Tool kann zurückgeben, was der Agent braucht und die Menschen im Chat nicht lesen sollen: einen Kontostand, eine interne Kennung, eine Abfrage in einem anderen System. Setzen Sie **Im Chat sichtbar** beim Tool im Builder oder `ui_visibility` in seinem `tool_overrides`-Eintrag, um seine Aufrufe vor Personen zu verbergen, die die Konfiguration des Agents nicht sehen dürfen. Ein Tool eines MCP-Servers erhält dieselbe Einstellung über das Auge daneben, gespeichert in `tool_ui_visibility` des Bindings (siehe [Wer die Aufrufe eines Tools sieht](mcp.md#who-sees-a-tools-calls)).
 
 | Einstellung | Was alle anderen sehen |
 |---|---|
@@ -1791,7 +1791,7 @@ Bei einem Agent mit einem privaten Tool darf nur fragen, wer seine Konfiguration
 
 Die Prüfung läuft beim Start des Turns und erneut vor dem ersten Modellaufruf, wenn ein Toolset ein Tool erst zur Laufzeit privat macht. Wird ein angehaltener Run fortgesetzt, prüft sie die Person, die den Modus eingeschaltet hat, nicht die Person, die die Karte freigegeben hat, denn diese hat den Aufruf auf der Karte schon gesehen. Hat die Person, die ihn eingeschaltet hat, den Zugriff seitdem verloren, wird die Fortsetzung abgelehnt, der Run bleibt angehalten, und sein Turn im Chat sagt, warum.
 
-Einige Fälle sind fest. Ein privater Aufruf, der auf eine Antwort wartet, fehlt im Live-Chat und erscheint nach der Antwort oder einem Neuladen des Chats als `redacted`. Ausgabe-Tools und externe Tools werden immer gezeigt. Code Mode faltet ein verborgenes Tool nie in ein Skript, weil die Aufrufe eines Skripts als ein Schritt gezeigt werden. Ein Tool eines MCP-Servers hat diese Einstellung noch nicht.
+Einige Fälle sind fest. Ein privater Aufruf, der auf eine Antwort wartet, fehlt im Live-Chat und erscheint nach der Antwort oder einem Neuladen des Chats als `redacted`. Ausgabe-Tools und externe Tools werden immer gezeigt. Code Mode faltet ein verborgenes Tool nie in ein Skript, weil die Aufrufe eines Skripts als ein Schritt gezeigt werden. Ein MCP-Server kann weder seine eigenen Aufrufe verbergen noch verborgene zeigen: Die Einstellung des Bindings ersetzt, was der Server schreibt.
 
 ## Freigaben { #approvals }
 

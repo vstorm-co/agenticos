@@ -13,10 +13,13 @@ from uuid import uuid4
 import anyio
 import pytest
 from fastapi import WebSocketDisconnect
+from opentelemetry.sdk.trace import TracerProvider
 from pydantic import SecretStr
+from pydantic_ai.models.instrumented import InstrumentationSettings
 from pydantic_ai.usage import RunUsage
 
 from app.agents.deps import AgentDeps
+from app.agents.observability import current_trace_id
 from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret
 from app.db.models.agent_run import RunStatus
@@ -120,6 +123,7 @@ def _started(
         ),
         realtime=MagicMock(return_value=MagicMock()),
         built=SimpleNamespace(
+            agent=SimpleNamespace(instrument=None),
             deps=AgentDeps(),
             budget=SimpleNamespace(
                 can_afford_next_request=AsyncMock(return_value=True), refresh_baselines=MagicMock()
@@ -285,6 +289,28 @@ async def test_every_exit_path_hangs_up_the_provider_call(frames, realtime, reas
     repo.mark_hung_up.assert_awaited_once()
     assert started.runner.finish.await_args.kwargs["status"] is status
     assert socket.sent[-1]["type"] == "ended" and socket.sent[-1]["reason"] == reason.value
+
+
+async def test_voice_setup_and_settlement_share_the_calls_own_trace() -> None:
+    provider = TracerProvider()
+    started = _started(FakeRealtime(hold=True))
+    started.prepared.built.agent.instrument = InstrumentationSettings(tracer_provider=provider)
+    traces: list[str | None] = []
+
+    async def record_trace(*args: object, **kwargs: object) -> None:
+        traces.append(current_trace_id())
+
+    started.prepared.answer_offer.side_effect = record_trace
+    started.runner.finish.side_effect = record_trace
+    socket = FakeSocket([_START, json.dumps({"type": "end"})])
+    with provider.get_tracer(__name__).start_as_current_span("socket"):
+        socket_trace = current_trace_id()
+        await _run(socket, started)
+        assert current_trace_id() == socket_trace
+
+    setup_trace, finished_trace = traces
+    assert setup_trace is not None and setup_trace != socket_trace
+    assert finished_trace == setup_trace
 
 
 async def test_a_cancelled_call_still_hangs_up_and_records_its_cost():

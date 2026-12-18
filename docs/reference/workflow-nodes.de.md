@@ -1,5 +1,5 @@
 ---
-source_sha: "fb645448f772"
+source_sha: "78bba240a933"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -868,6 +868,12 @@ Füge in **Nachricht senden** für Teams, Slack, Telegram oder WhatsApp bis zu d
 
 Bei reinen Links geht es sofort weiter. Ohne Antwort endet der Schritt nach 24 Stunden mit `CHANNEL_CHOICE_TIMEOUT`. Verwende bei `whatsapp.message.send` die unternehmensbezogene Benutzer-ID des Kunden als `channel_id` und lasse den Thread leer. Ohne offenes 24-Stunden-Fenster meldet der Schritt `CHANNEL_WINDOW_CLOSED`. Jeder Link kommt einzeln an.
 
+**Adaptive Karten in Teams.** Gib in beiden Teams-Schritten `card_title` an, um den erforderlichen `text` als Karte zu zeigen. Du kannst `card_status`, `card_subtitle`, `card_logo_url` und bis zu drei Paare von `card_label_1` und `card_value_1` bis `card_label_3` und `card_value_3` binden. Vergleiche etwa *Geplant* (12 Stück) mit *Gezählt* (15 Stück). Teams bestimmt die Gestaltung. Verwende öffentliche HTTPS-Adressen ohne Zugangsdaten. Teams lädt das Logo.
+
+Gib in `card_details` Zusatztext an und in `card_details_label` optional die Beschriftung der Schaltfläche. Alle Empfänger erhalten auch den verborgenen Text. Beim Aufklappen oder Öffnen eines Links wartet der Workflow weiter auf eine Antwort. Lass wichtige Informationen für Clients ohne diese Funktion in `text`.
+
+Binde nach einer Auswahl die drei IDs des Sendeschritts im Aktualisierungsschritt. Für eine kompakte Bestätigung setze `card_completed` auf true, gib einen kurzen Titel und Text ein und lass den Vergleich weg. Die Aktualisierung ersetzt die ganze Nachricht und zeigt ✅ neben dem Titel. Binde `card_link_label` und `card_link_url` erneut, um einen Link zu behalten. Antwortschaltflächen sind beim Aktualisieren ausgeschlossen. Bei mehr als 24.000 serialisierten Bytes schlägt die Karte vor dem Versand mit `CHANNEL_CARD_TOO_LARGE` fehl.
+
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
 ::: app.workflows.nodes.channel_read._handler.ChannelReadConfig
@@ -1158,10 +1164,14 @@ Idempotenzschlüssel, daher sendet ein wiederholter Schritt erneut.
 
 **Nachricht markieren** gibt einer Nachricht im Outlook-Postfach der Organisation
 einen Status, den man in Outlook sieht und nach dem man filtern kann. Der Schritt fügt
-`categories` hinzu, markiert die Nachricht auf Wunsch als gelesen und verschiebt sie
+`categories` hinzu, markiert die Nachricht als gelesen oder ungelesen und verschiebt sie
 auf Wunsch nach `move_to_folder`. Binden Sie `message_id` und `mailbox` an die Ausgabe
 von [trigger.outlook](#trigger-outlook). Der Ordner wird wie der Ordner des Triggers
 geschrieben: ein bekannter Name oder ein Pfad aus Anzeigenamen.
+
+Aktivieren Sie entweder `mark_read` oder `mark_unread`. Sind beide Optionen aus,
+bleibt der Lesestatus erhalten. Sind beide aktiv, schlägt die Validierung bei der
+Ausführung fehl, bevor der Schritt Outlook kontaktiert.
 
 Der Schritt liest zuerst die Kategorien der Nachricht und fügt nur die fehlenden
 hinzu, ohne Groß- und Kleinschreibung zu unterscheiden. Eine Kategorie, die jemand von
@@ -1198,7 +1208,7 @@ erreichbar, drosselt es den Schritt oder antwortet es mit einem 5xx-Status, sche
 der Schritt mit `OUTLOOK_UNREACHABLE` und wird wiederholt. Ein Fehler enthält den
 Status und die Fehlercodes von Graph, nie seinen Fehlertext. Scheitert das
 Verschieben, nachdem sich Kategorien oder Lesestatus geändert haben, nennt `applied`
-im Fehler diese Änderungen (`categories`, `read`).
+im Fehler diese Änderungen (`categories`, `read`, `unread`).
 
 ::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
 

@@ -63,6 +63,8 @@ Before saving a Slack trigger, watch or knowledge source, AgenticOS checks histo
 
 Google products: Gmail (search/read, labels, draft/send), Calendar (events and free/busy), Drive (search, metadata, read/upload/copy), Docs, Sheets and Slides (read/create/update). Sheets includes range reads, append and cell updates.
 
+For long threads, call `gmail_read_thread` with `format=metadata`, `metadataHeaders=From,Subject` and `fields=messages(id,payload/headers)` in `query`. Then call `gmail_read_message` for one ID. Both reads support `minimal`, `metadata` and `full` (default). Use comma-separated header names only with `metadata`.
+
 Microsoft products: Outlook mail, Calendar, OneDrive/SharePoint files, Excel and Word documents, and Teams chats/channels. Slack offers search, my mentions, history/threads, channels/users, lookup, posting/replies, DMs and reactions. IMAP offers search and message reads without marking them seen.
 
 A Google Calendar or Outlook Calendar connected as your own account also shows you to colleagues as **In a meeting** ([Who can be reached](console.md#presence)). About every five minutes AgenticOS asks that account for your busy times over the next eight hours and keeps only when the current meeting ends; Outlook needs a work or school account for this. **Show meetings from my calendar** under **Status** in the account menu stops it. An account connected before AgenticOS showed meetings starts with it off, until you turn it on there.
@@ -71,7 +73,7 @@ Choose **personal** to use the accounts of the person talking to the agent. The 
 
 Choose **organization** and select the accounts the agent may use. Existing specs with one `connection_id` remain valid; `connection_ids` admits several accounts. Publication checks every selected account and its enabled operations. Each operation rechecks the binding author's current access.
 
-The model receives account names and labels before answering. It selects an account with the tool's `account_name` argument and can use several accounts in one request. If the request does not identify an account, it asks before accessing data. Missing access is explained with directions to Chat settings or Vault. Workflow operations also accept `account_name` in their input when several accounts are configured. Adding or reauthorizing an account requires reviewing a routine's sources before that routine may use it.
+The model receives account names and labels before answering, as information rather than instructions, because members choose them ([instruction authority](security.md#instruction-authority)). It selects an account with the tool's `account_name` argument and can use several accounts in one request. If the request does not identify an account, it asks before accessing data. Missing access is explained with directions to Chat settings or Vault. Workflow operations also accept `account_name` in their input when several accounts are configured. Adding or reauthorizing an account requires reviewing a routine's sources before that routine may use it.
 
 Each write requires human approval in agent runs, even if a per-tool override requests otherwise. Disable tools individually to remove them. Workflows expose the same operations as `integration.<product>.<operation>` nodes, with the same account and transport checks. Writes are not automatically retried; place an approval node before writes that need human review in a workflow.
 

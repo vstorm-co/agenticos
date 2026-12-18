@@ -1238,7 +1238,9 @@
     "callsShown": "Hiển thị trong chat",
     "callsShownAll": "Tất cả",
     "callsShownArgs": "Tên và đối số, không có kết quả",
-    "callsShownNone": "Không gì cả"
+    "callsShownNone": "Không gì cả",
+    "callsShownForTool": "Ai thấy các lệnh gọi {tool}",
+    "callsShownNow": "Hiển thị trong chat: {shown}"
   },
   "auth": {
     "agreeToTerms": "Khi tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.",
@@ -2566,6 +2568,10 @@
         "shareAndSend": "Chia sẻ và gửi"
       },
       "more": "Còn {count} · gõ để tìm"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {Skill {name} không khả dụng: phiên bản mà agent này được ghim đã bị xóa. Agent trả lời mà không có nó.} fork_deleted {Skill {name} không khả dụng: fork mà agent này theo dõi đã bị xóa. Agent trả lời mà không có nó.} other {Skill {name} không khả dụng: nó đã bị xóa. Agent trả lời mà không có nó.}}",
+      "unnamed": "{reason, select, version_deleted {Một skill của agent này không khả dụng: phiên bản được ghim đã bị xóa. Agent trả lời mà không có nó.} fork_deleted {Một skill của agent này không khả dụng: fork mà nó theo dõi đã bị xóa. Agent trả lời mà không có nó.} other {Một skill của agent này không khả dụng: nó đã bị xóa. Agent trả lời mà không có nó.}}"
     },
     "visuals": {
       "drawing": "Đang vẽ…",
@@ -7544,6 +7550,10 @@
       "runTestDescription": "Một run kiểm thử của bản nháp như lúc nó bắt đầu.",
       "runRealDescription": "Một run của phiên bản đã xuất bản.",
       "cancelRun": "Huỷ run",
+      "activeRuns": "Run đang hoạt động",
+      "noCancellableRunsOnPage": "Không thể hủy run nào trên trang này.",
+      "runAttemptsDraining": "Đã hủy run. Các lần thực hiện bước này vẫn đang chờ kết quả cuối cùng.",
+      "runExternalWorkMayContinue": "Công việc bên ngoài đã bắt đầu có thể tiếp tục.",
       "runDuration": "Thời lượng",
       "runCost": "Chi phí",
       "runBudget": "trên budget ${limit}",
@@ -12617,6 +12627,7 @@
     "githubAppInstallTitle": "Kết nối GitHub App",
     "githubAppInstallHelp": "Hãy cài ứng dụng lên các repository của bạn, rồi nhập ID cài đặt của nó từ URL cài đặt GitHub.",
     "installationIdLabel": "ID cài đặt",
+    "gmailBodyLimit": "Giới hạn ký tự nội dung thư (1–20.000)",
     "mailLabelFilter": "ID nhãn Gmail",
     "mailFolderFilter": "Thư mục hộp thư",
     "sharedMailboxFilter": "Hộp thư dùng chung",
@@ -13658,6 +13669,21 @@
     "dataSourceWhole": "mọi thứ nó chuyển tiếp",
     "dataSourceInsert": "Chèn dữ liệu từ bước trước vào {field}",
     "dataSourceRead": "Lấy {field} từ bước trước",
+    "teamsCard": {
+      "section": "Thẻ thích ứng Teams",
+      "hint": "Nhập tiêu đề để bật thẻ. Ghép mỗi nhãn với một giá trị. Dùng URL HTTPS công khai. Để giữ liên kết khi cập nhật, hãy liên kết lại.",
+      "title": "Tiêu đề thẻ",
+      "completed": "Hiển thị là đã hoàn tất",
+      "status": "Trạng thái",
+      "subtitle": "Phụ đề",
+      "logo": "URL biểu trưng",
+      "label": "Nhãn {index}",
+      "value": "Giá trị {index}",
+      "linkLabel": "Nội dung nút liên kết",
+      "linkUrl": "URL liên kết",
+      "details": "Chi tiết có thể mở rộng",
+      "toggle": "Nội dung nút chi tiết"
+    },
     "messageButtons": {
       "title": "Nút",
       "label": "Nhãn nút",
@@ -22834,7 +22860,7 @@
       },
       "outlook_message_mark": {
         "name": "Đánh dấu tin nhắn",
-        "description": "Thêm danh mục cho một tin nhắn trong hộp thư Outlook của tổ chức, đánh dấu đã đọc hoặc chuyển nó vào một thư mục."
+        "description": "Thêm danh mục cho một tin nhắn trong hộp thư Outlook của tổ chức, đánh dấu là đã đọc hoặc chưa đọc, hay chuyển nó vào một thư mục."
       },
       "slack_channels_find": {
         "name": "Tìm kênh",
@@ -22898,11 +22924,11 @@
       },
       "teams_message_send": {
         "name": "Gửi tin nhắn",
-        "description": "Đăng tin nhắn vào một kênh Teams, hoặc một luồng trong đó, bằng một trong các bot của bạn và nhận lại id của tin nhắn."
+        "description": "Đăng văn bản hoặc thẻ thích ứng vào kênh hoặc luồng Teams bằng bot và nhận ID tin nhắn."
       },
       "teams_message_update": {
         "name": "Cập nhật tin nhắn",
-        "description": "Thay thế nội dung của một tin nhắn mà một trong các bot Teams của bạn đã đăng."
+        "description": "Dùng ID để thay tin nhắn của bot Teams bằng văn bản hoặc thẻ thích ứng."
       },
       "telegram_members_list": {
         "name": "Liệt kê quản trị viên",
@@ -24975,6 +25001,10 @@
           "mark_read": {
             "title": "Đánh dấu đã đọc"
           },
+          "mark_unread": {
+            "title": "Đánh dấu chưa đọc",
+            "description": "Trước tiên, hãy tắt tùy chọn “Đánh dấu đã đọc”. Để giữ nguyên trạng thái hiện tại, hãy tắt cả hai tùy chọn."
+          },
           "move_to_folder": {
             "title": "Chuyển vào thư mục",
             "description": "Một thư mục quen thuộc (archive, deleteditems) hoặc đường dẫn tên hiển thị (Inbox/Done), như cách trình kích hoạt đặt tên thư mục; để trống thì giữ nguyên vị trí"
@@ -25453,6 +25483,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Tiêu đề thẻ"
+          },
+          "card_completed": {
+            "title": "Hiển thị là đã hoàn tất"
+          },
+          "card_status": {
+            "title": "Trạng thái"
+          },
+          "card_subtitle": {
+            "title": "Phụ đề"
+          },
+          "card_logo_url": {
+            "title": "URL biểu trưng"
+          },
+          "card_link_label": {
+            "title": "Nội dung nút liên kết"
+          },
+          "card_link_url": {
+            "title": "URL liên kết"
+          },
+          "card_details": {
+            "title": "Chi tiết có thể mở rộng"
+          },
+          "card_details_label": {
+            "title": "Nội dung nút chi tiết"
+          },
+          "card_label_1": {
+            "title": "Nhãn 1"
+          },
+          "card_value_1": {
+            "title": "Giá trị 1"
+          },
+          "card_label_2": {
+            "title": "Nhãn 2"
+          },
+          "card_value_2": {
+            "title": "Giá trị 2"
+          },
+          "card_label_3": {
+            "title": "Nhãn 3"
+          },
+          "card_value_3": {
+            "title": "Giá trị 3"
+          },
           "conversation_id": {
             "title": "Kênh Teams",
             "description": "Id của kênh như GET /channels/teams-conversations liệt kê"
@@ -25490,6 +25565,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Tiêu đề thẻ"
+          },
+          "card_completed": {
+            "title": "Hiển thị là đã hoàn tất"
+          },
+          "card_status": {
+            "title": "Trạng thái"
+          },
+          "card_subtitle": {
+            "title": "Phụ đề"
+          },
+          "card_logo_url": {
+            "title": "URL biểu trưng"
+          },
+          "card_link_label": {
+            "title": "Nội dung nút liên kết"
+          },
+          "card_link_url": {
+            "title": "URL liên kết"
+          },
+          "card_details": {
+            "title": "Chi tiết có thể mở rộng"
+          },
+          "card_details_label": {
+            "title": "Nội dung nút chi tiết"
+          },
+          "card_label_1": {
+            "title": "Nhãn 1"
+          },
+          "card_value_1": {
+            "title": "Giá trị 1"
+          },
+          "card_label_2": {
+            "title": "Nhãn 2"
+          },
+          "card_value_2": {
+            "title": "Giá trị 2"
+          },
+          "card_label_3": {
+            "title": "Nhãn 3"
+          },
+          "card_value_3": {
+            "title": "Giá trị 3"
+          },
           "conversation_id": {
             "title": "Kênh Teams",
             "description": "Id của kênh như GET /channels/teams-conversations liệt kê"
@@ -31767,7 +31887,16 @@
     "exportProjectDescription": "Chọn nội dung cho bản sao dự án riêng tư.",
     "projectRootDefinition": "Cài đặt dự án · bắt buộc",
     "projectFiles": "Tệp dự án",
-    "projectFilesHint": "Chọn tối đa 500 tệp. Kiểm tra dữ liệu bí mật trong từng tệp trước khi xuất.",
+    "restoreFromCopy": "Khôi phục bản nháp hiện có (không bắt buộc)",
+    "chooseCopy": "Chọn bản sao đã nhập",
+    "reviewRestore": "Xem lại trước khi thay thế",
+    "restoreTitle": "Thay thế bản nháp của {target}?",
+    "restoreWarning": "Bản nháp từ {source} sẽ thay thế mọi thay đổi chưa xuất bản trong {id}. Mọi người có quyền truy cập bản nháp đều có thể xem. Các phiên bản đã xuất bản và quyền truy cập vẫn giữ nguyên.",
+    "replaceDraft": "Thay thế bản nháp",
+    "restoreUnavailable": "Chọn một đích khác mà bạn có thể chỉnh sửa và một bản sao riêng tư có bản nháp.",
+    "draftRestored": "Đã thay thế bản nháp. Kiểm tra liên kết trước khi xuất bản.",
+    "sourceRuntime": "Nguồn dùng {runtime}. Sau khi di chuyển tệp, hãy kiểm tra môi trường trong cài đặt dự án.",
+    "projectFilesHint": "Chọn tối đa 500 tệp và thư mục. Thư mục có dấu / ở cuối được sao chép mà không kèm nội dung. Kiểm tra dữ liệu bí mật trong từng tệp trước khi xuất.",
     "projectFilesUnavailable": "Danh sách tệp chưa đầy đủ. Bạn vẫn có thể xuất cấu hình.",
     "exportWorkflowTitle": "Xuất quy trình",
     "exportWorkflowDescription": "Chọn định nghĩa quy trình và nội dung liên kết cần đưa vào.",

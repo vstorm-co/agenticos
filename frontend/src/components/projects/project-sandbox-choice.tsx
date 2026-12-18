@@ -217,12 +217,20 @@ export function ProjectSandboxChoice({
   );
 }
 
-export function ProjectSandboxSummary({ project }: { project: Project }) {
+export function ProjectSandboxSummary({
+  project,
+  suggestedConnectionId,
+}: {
+  project: Project;
+  suggestedConnectionId?: string;
+}) {
   const t = useTranslations("projects.sandbox");
   const { moveWorkspace } = useProject(project.id);
-  const [changing, setChanging] = useState(false);
+  const [changing, setChanging] = useState(Boolean(suggestedConnectionId));
   const [target, setTarget] = useState(
-    project.backend === "state" ? "state" : (project.sandbox_connection_id ?? ""),
+    project.backend === "state"
+      ? (suggestedConnectionId ?? "state")
+      : (project.sandbox_connection_id ?? ""),
   );
   const [confirm, setConfirm] = useState(false);
   const transfer = project.workspace_move;

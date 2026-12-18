@@ -342,6 +342,8 @@ def test_invalid_tagged_costs_cannot_reduce_spending_or_become_a_catalog_price(c
         ("atlara", "DeepSeek-V4.1-Flash"),
         ("straitly", "claude-sonnet-5-5"),
         ("straitly", "deepseek/deepseek-v4-1-flash-1017"),
+        ("bf16", "deepseek/deepseek-v4-flash"),
+        ("bf16", "deepseek/deepseek-v4.1-flash-uncensored"),
     ],
 )
 async def test_gateway_price_cannot_borrow_the_vendor_snapshot(
@@ -387,6 +389,7 @@ async def test_gateway_price_cannot_borrow_the_vendor_snapshot(
         ("requesty", "openai/gpt-4o@eu"),
         ("atlara", "DeepSeek-V4.1-Flash"),
         ("straitly", "claude-sonnet-5-5"),
+        ("bf16", "deepseek/deepseek-v4.1-flash-uncensored"),
     ],
 )
 async def test_gateway_explicit_profile_rates_support_a_capped_run(

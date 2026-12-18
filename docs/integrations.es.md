@@ -1,5 +1,5 @@
 ---
-source_sha: "b2cc9e56c0aa"
+source_sha: "9512a4410cb0"
 ---
 
 # Integraciones incorporadas { #built-in-integrations }
@@ -69,6 +69,8 @@ Antes de guardar un trigger, watch o fuente de conocimiento Slack, AgenticOS com
 
 Google: Gmail (búsqueda, lectura, etiquetas, borradores/envío), Calendar (eventos y disponibilidad), Drive (búsqueda, metadatos, lectura, subida y copia), Docs, Sheets y Slides (lectura/creación/edición). Sheets incluye rangos, añadir filas y actualizar celdas.
 
+Para hilos largos, llama a `gmail_read_thread` con `format=metadata`, `metadataHeaders=From,Subject` y `fields=messages(id,payload/headers)` en `query`. Luego usa `gmail_read_message` para un solo ID. Ambas operaciones admiten `minimal`, `metadata` y `full` (predeterminado). Indica los nombres de cabecera separados por comas solo con `metadata`.
+
 Microsoft: correo Outlook, Calendar, archivos OneDrive/SharePoint, Excel, documentos Word y chats/canales Teams. Slack ofrece búsqueda, mis menciones, historial/hilos, canales/usuarios, consultas, publicaciones/respuestas, DM y reacciones. IMAP busca y lee sin marcar mensajes como leídos.
 
 Un calendario de Google o de Outlook conectado como cuenta propia también te muestra a los demás como **En una reunión** ([Quién está disponible](console.md#presence)). Cada cinco minutos aproximadamente, AgenticOS pregunta a esa cuenta tus horas ocupadas de las próximas ocho horas y solo guarda cuándo termina la reunión en curso; Outlook necesita para ello una cuenta profesional o educativa. **Mostrar reuniones de mi calendario** en **Estado**, en el menú de la cuenta, lo desactiva. Una cuenta conectada antes de que AgenticOS mostrara reuniones empieza con esto desactivado, hasta que lo actives ahí.
@@ -79,7 +81,7 @@ Seleccione **personal** para usar las cuentas propias de la persona actual. Deje
 
 Seleccione **organization** y las cuentas permitidas para el agente. Las especificaciones existentes con una `connection_id` siguen siendo válidas; `connection_ids` permite varias cuentas. La publicación comprueba cada cuenta y las operaciones activadas. Cada operación vuelve a comprobar el acceso actual del autor de la configuración.
 
-El modelo recibe nombres y etiquetas antes de responder. Selecciona la cuenta mediante el argumento `account_name` y puede usar varias cuentas en una petición. Si la petición no identifica la cuenta, pregunta antes de acceder a los datos. Cuando falta acceso, explica el problema e indica la configuración del chat o Vault. Las operaciones de workflow también aceptan `account_name` en su entrada cuando hay varias cuentas configuradas. Añadir o volver a autorizar una cuenta exige revisar las fuentes de la rutina antes de que pueda usarla.
+El modelo recibe nombres y etiquetas antes de responder, como información y no como instrucciones, porque los eligen los miembros ([autoridad de las instrucciones](security.md#instruction-authority)). Selecciona la cuenta mediante el argumento `account_name` y puede usar varias cuentas en una petición. Si la petición no identifica la cuenta, pregunta antes de acceder a los datos. Cuando falta acceso, explica el problema e indica la configuración del chat o Vault. Las operaciones de workflow también aceptan `account_name` en su entrada cuando hay varias cuentas configuradas. Añadir o volver a autorizar una cuenta exige revisar las fuentes de la rutina antes de que pueda usarla.
 
 Toda escritura en ejecuciones de agentes requiere aprobación humana, incluso con una configuración individual más permisiva. Las herramientas desactivadas desaparecen. Los workflows usan las mismas operaciones como `integration.<product>.<operation>` y las mismas comprobaciones de cuenta y transporte. No se reintentan escrituras automáticamente; ponga un nodo de aprobación antes de las que deban revisarse en un workflow.
 

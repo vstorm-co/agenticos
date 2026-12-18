@@ -1,5 +1,5 @@
 ---
-source_sha: "775a8cfea349"
+source_sha: "0e92c3868fc0"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -37,7 +37,7 @@ Atlassian funciona junto a uno de HTTP en streaming sin nada que configurar.
 | `auth_token` | Sellado en el [vault](secrets.md), nunca devuelto por ningún endpoint |
 | `allowed_tools` | Una lista de permitidos, o null para «todo lo que ofrezca el servidor». Una vinculación estrecha dentro de ella — ver más abajo |
 | `is_enabled` | Apagarla sin perder la credencial |
-| `include_instructions` | Añade las instrucciones propias del servidor en `initialize` a las del agent. Apagado por defecto - es texto del operador del servidor, leído como instrucciones del agent - y se enciende en el diálogo Edit de la conexión |
+| `include_instructions` | Envía al modelo las instrucciones propias del servidor en `initialize`. Llegan como información, en el nivel `none`, nunca como instrucciones ([autoridad de las instrucciones](security.md#instruction-authority)). Una [llamada de voz](voice.md#what-a-call-can-use) las omite. Apagado por defecto - es texto del operador del servidor - y se enciende en el diálogo Edit de la conexión |
 | `mcp_apps` | Muestra la página que trae una herramienta ([MCP Apps](#pages-a-tool-comes-with)) bajo la respuesta en el chat web, y le deja llamar a las herramientas de este servidor. Apagado por defecto - la página es código del operador del servidor - y se enciende en el diálogo Edit de la conexión |
 | `last_status` | Qué encontró el último sondeo, y cuándo |
 
@@ -294,6 +294,35 @@ Las reglas también se aplican a canales y acciones de rutinas. No otorgan ident
 vinculada, conexión, acceso a recursos ni ámbitos OAuth adicionales. Solo el catálogo
 interno de confianza de la plataforma proporciona excepciones; un servidor remoto
 no puede obtenerlas anunciando los mismos metadatos.
+
+### Quién ve las llamadas de una herramienta { #who-sees-a-tools-calls }
+
+Una herramienta de un servidor puede devolver lo que el agent necesita y las
+personas que lo usan no deberían leer. Su vinculación oculta esas llamadas como
+lo hace [**Visible en el chat**](governance.md#hidden-tool-calls) en una
+herramienta de una capability. En el Builder, el ojo junto al escudo de la
+herramienta elige **Todo**, **Nombre y argumentos, sin resultado** o **Nada**. La
+spec guarda la elección en `tool_ui_visibility` de la vinculación, con el nombre
+que el servidor da a la herramienta, y solo almacena las herramientas ocultas:
+
+```yaml
+mcp_servers:
+  - account: organization
+    connection_id: 7b1e…
+    tool_ui_visibility:
+      get_balance: redacted
+      lookup_customer: private
+```
+
+Una herramienta que el mapa no nombra es pública. Quien puede ver la
+configuración del agent sigue viendo cada llamada. El ajuste es de la
+vinculación, no del servidor: lo que un servidor escriba en su propia definición
+de la herramienta se sustituye, así que un servidor no puede ocultar sus propias
+llamadas ni mostrar las que un autor ocultó. Solo la lleva
+una vinculación de la organización. Una vinculación personal y el servidor
+propio de la plataforma no, porque sus llamadas actúan con la cuenta de la
+persona que pregunta, que debería ver lo que se hizo en su nombre. Una
+propuesta de mejora nunca lo cambia.
 
 ### A través de qué cuenta habla una vinculación { #whose-account-a-binding-speaks-through }
 
@@ -722,6 +751,12 @@ En una conexión con `mcp_apps` encendido:
   firmada que dura cinco minutos, con la credencial de la conexión. Aquí no se
   guarda nada de la página.
 
+- Una página es el resultado de su llamada. Cuando el autor del agent oculta la
+  llamada, como `redacted` o `private`, solo quien puede ver la configuración
+  del agent recibe la página, sus llamadas de herramientas y sus recursos; a
+  los demás se les dice que ya no está. Vea
+  [Quién ve las llamadas de una herramienta](#who-sees-a-tools-calls).
+
 - Una página corresponde al mensaje y a la llamada de herramienta exactos que
   se guardaron: si un provider reutiliza un ID de llamada en otro turno, no
   sustituye una página anterior. Cada carga de la dirección firmada vuelve a
@@ -1115,6 +1150,26 @@ Un servidor que no está en ninguna de las dos listas sigue siendo alcanzable:
     tipo, no miles de servidores que alguien revisó. Las dos formas son útiles, y no
     son la misma afirmación.
 
+### Aplicar restricciones de acceso a servidores { #enforce-server-access }
+
+Las preferencias de la galería controlan la visibilidad. Para limitar el uso, configure `MCP_SERVER_POLICY_FILE` en cada proceso de API y de trabajo. Monte el mismo directorio en modo de solo lectura y reemplace el archivo JSON de forma atómica. La siguiente comprobación leerá las reglas nuevas incluso en chats abiertos. Si falta el archivo, no es válido o supera 1 MiB, se bloquea el acceso. Sin esta opción se conserva el comportamiento actual.
+
+```json
+{
+  "deployment": {"mode": "allow-list", "keys": ["notion", "linear"]},
+  "personal": {"mode": "allow-list", "keys": []},
+  "organizations": {
+    "5faca47a-18d2-4856-a476-07359600fa43": {"mode": "allow-list", "keys": ["notion"]}
+  }
+}
+```
+
+Cada conexión debe cumplir `deployment`. La regla del UUID de la organización puede restringirla más. Los espacios personales sin regla propia y las solicitudes sin organización usan `personal` cuando existe. Aquí la organización indicada solo puede usar Notion. Otras organizaciones compartidas también pueden usar Linear. Los espacios personales no pueden usar ninguno.
+
+Cada regla admite `mode` con `all` (predeterminado) o `allow-list` con claves del catálogo en `keys`. Las direcciones propias requieren una coincidencia exacta en `custom_urls` o `allow_custom: true`. Esta opción con `all` permite todos los servidores. Con restricciones, la URL debe coincidir con la del catálogo. Para entradas variables o privadas, asigne a cada clave su URL exacta en `endpoints` en el nivel superior. Omita las credenciales.
+
+La comprobación cubre creación, inicio de sesión, pruebas, publicación de agentes, llamadas de flujos, MCP Apps y herramientas de agentes en chat y API. Las conexiones bloqueadas conservan sus credenciales y se pueden eliminar. Los permisos y controles de red siguen vigentes. El servidor interno de la plataforma y las cuentas nativas conectadas funcionan por separado.
+
 ### Cómo se mantiene el catálogo { #how-the-catalog-is-kept }
 
 La promesa se degrada. El servidor de referencia oficial de Postgres se archivó
@@ -1228,6 +1283,7 @@ el proveedor emite un endpoint por cuenta.
 | GitBook | token | `https://mcp.gitbook.com/mcp` |
 | Sanity | token | `https://mcp.sanity.io/mcp` |
 | DeepWiki | none | `https://mcp.deepwiki.com/mcp` |
+| Health Vietnam | none | `https://healthvietnam.com/mcp` |
 | Supermemory | token | `https://mcp.supermemory.ai/mcp` |
 | Contentful | token | `https://mcp.contentful.com/mcp` |
 | Storyblok | token | `https://mcp.storyblok.com/mcp` |

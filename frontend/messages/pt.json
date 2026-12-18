@@ -1265,7 +1265,9 @@
     "callsShown": "Visível no chat",
     "callsShownAll": "Tudo",
     "callsShownArgs": "Nome e argumentos, sem resultado",
-    "callsShownNone": "Nada"
+    "callsShownNone": "Nada",
+    "callsShownForTool": "Quem vê as chamadas de {tool}",
+    "callsShownNow": "Visível no chat: {shown}"
   },
   "auth": {
     "mfa": {
@@ -2594,6 +2596,10 @@
         "shareAndSend": "Partilhar e enviar"
       },
       "more": "Mais {count} · digite para encontrar"
+    },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {O skill {name} não está disponível: a versão fixada para este agent foi excluída. O agent responde sem ele.} fork_deleted {O skill {name} não está disponível: o fork que este agent segue foi excluído. O agent responde sem ele.} other {O skill {name} não está disponível: foi excluído. O agent responde sem ele.}}",
+      "unnamed": "{reason, select, version_deleted {Um skill deste agent não está disponível: a versão fixada foi excluída. O agent responde sem ele.} fork_deleted {Um skill deste agent não está disponível: o fork que ele segue foi excluído. O agent responde sem ele.} other {Um skill deste agent não está disponível: foi excluído. O agent responde sem ele.}}"
     },
     "visuals": {
       "drawing": "Desenhando…",
@@ -7467,6 +7473,10 @@
       "runTestDescription": "Uma execução de teste do rascunho como estava quando foi iniciada.",
       "runRealDescription": "Uma execução da versão publicada.",
       "cancelRun": "Cancelar execução",
+      "activeRuns": "Runs ativos",
+      "noCancellableRunsOnPage": "Não é possível cancelar nenhum run nesta página.",
+      "runAttemptsDraining": "Run cancelado. Estas tentativas de execução de etapas ainda aguardam um resultado final.",
+      "runExternalWorkMayContinue": "O trabalho externo que já começou pode continuar.",
       "runDuration": "Duração",
       "runCost": "Custo",
       "runBudget": "de orçamento de ${limit}",
@@ -12540,6 +12550,7 @@
     "githubAppInstallTitle": "Conectar GitHub App",
     "githubAppInstallHelp": "Instale o app nos seus repositórios e, em seguida, informe o ID da instalação na URL de instalação do GitHub.",
     "installationIdLabel": "ID da instalação",
+    "gmailBodyLimit": "Limite de caracteres da mensagem (1–20 000)",
     "mailLabelFilter": "ID do rótulo do Gmail",
     "mailFolderFilter": "Pasta da caixa de e-mail",
     "sharedMailboxFilter": "Caixa de e-mail compartilhada",
@@ -13582,6 +13593,21 @@
     "dataSourceWhole": "tudo o que ela repassa",
     "dataSourceInsert": "Inserir dados de uma etapa anterior em {field}",
     "dataSourceRead": "Usar {field} de uma etapa anterior",
+    "teamsCard": {
+      "section": "Cartão adaptável do Teams",
+      "hint": "Insira um título para ativar o cartão. Associe cada rótulo a um valor. Use URLs HTTPS públicas. Para manter um link na atualização, vincule-o novamente.",
+      "title": "Título do cartão",
+      "completed": "Mostrar como concluído",
+      "status": "Status",
+      "subtitle": "Subtítulo",
+      "logo": "URL do logotipo",
+      "label": "Rótulo {index}",
+      "value": "Valor {index}",
+      "linkLabel": "Texto do botão de link",
+      "linkUrl": "URL do link",
+      "details": "Detalhes expansíveis",
+      "toggle": "Texto do botão de detalhes"
+    },
     "messageButtons": {
       "title": "Botões",
       "label": "Rótulo",
@@ -22798,7 +22824,7 @@
       },
       "outlook_message_mark": {
         "name": "Marcar uma mensagem",
-        "description": "Adicionar categorias a uma mensagem na caixa do Outlook da organização, marcá-la como lida ou movê-la para uma pasta."
+        "description": "Adicionar categorias a uma mensagem na caixa do Outlook da organização, marcá-la como lida ou não lida ou movê-la para uma pasta."
       },
       "slack_channels_find": {
         "name": "Encontrar canais",
@@ -22862,11 +22888,11 @@
       },
       "teams_message_send": {
         "name": "Enviar uma mensagem",
-        "description": "Publica uma mensagem em um canal do Teams, ou em um thread dele, como um dos seus bots, e devolve o id dela."
+        "description": "Publica texto ou um cartão adaptável em um canal ou conversa do Teams como bot e devolve o ID da mensagem."
       },
       "teams_message_update": {
         "name": "Atualizar uma mensagem",
-        "description": "Substitui o texto de uma mensagem que um dos seus bots do Teams publicou."
+        "description": "Substitui uma mensagem do bot do Teams por texto ou um cartão adaptável usando o ID da mensagem."
       },
       "telegram_members_list": {
         "name": "Listar administradores",
@@ -24939,6 +24965,10 @@
           "mark_read": {
             "title": "Marcar como lida"
           },
+          "mark_unread": {
+            "title": "Marcar como não lida",
+            "description": "Desative primeiro a opção «Marcar como lida». Deixe ambas as opções desativadas para manter o estado de leitura atual."
+          },
           "move_to_folder": {
             "title": "Mover para a pasta",
             "description": "Uma pasta conhecida (archive, deleteditems) ou um caminho de nomes de exibição (Inbox/Done), como o gatilho nomeia uma pasta; vazio a deixa onde está"
@@ -25417,6 +25447,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Título do cartão"
+          },
+          "card_completed": {
+            "title": "Mostrar como concluído"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Subtítulo"
+          },
+          "card_logo_url": {
+            "title": "URL do logotipo"
+          },
+          "card_link_label": {
+            "title": "Texto do botão de link"
+          },
+          "card_link_url": {
+            "title": "URL do link"
+          },
+          "card_details": {
+            "title": "Detalhes expansíveis"
+          },
+          "card_details_label": {
+            "title": "Texto do botão de detalhes"
+          },
+          "card_label_1": {
+            "title": "Rótulo 1"
+          },
+          "card_value_1": {
+            "title": "Valor 1"
+          },
+          "card_label_2": {
+            "title": "Rótulo 2"
+          },
+          "card_value_2": {
+            "title": "Valor 2"
+          },
+          "card_label_3": {
+            "title": "Rótulo 3"
+          },
+          "card_value_3": {
+            "title": "Valor 3"
+          },
           "conversation_id": {
             "title": "Canal do Teams",
             "description": "O id do canal como GET /channels/teams-conversations o lista"
@@ -25454,6 +25529,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Título do cartão"
+          },
+          "card_completed": {
+            "title": "Mostrar como concluído"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Subtítulo"
+          },
+          "card_logo_url": {
+            "title": "URL do logotipo"
+          },
+          "card_link_label": {
+            "title": "Texto do botão de link"
+          },
+          "card_link_url": {
+            "title": "URL do link"
+          },
+          "card_details": {
+            "title": "Detalhes expansíveis"
+          },
+          "card_details_label": {
+            "title": "Texto do botão de detalhes"
+          },
+          "card_label_1": {
+            "title": "Rótulo 1"
+          },
+          "card_value_1": {
+            "title": "Valor 1"
+          },
+          "card_label_2": {
+            "title": "Rótulo 2"
+          },
+          "card_value_2": {
+            "title": "Valor 2"
+          },
+          "card_label_3": {
+            "title": "Rótulo 3"
+          },
+          "card_value_3": {
+            "title": "Valor 3"
+          },
           "conversation_id": {
             "title": "Canal do Teams",
             "description": "O id do canal como GET /channels/teams-conversations o lista"
@@ -31743,7 +31863,16 @@
     "exportProjectDescription": "Escolha o conteúdo da cópia privada do projeto.",
     "projectRootDefinition": "Configurações do projeto · obrigatórias",
     "projectFiles": "Arquivos do projeto",
-    "projectFilesHint": "Selecione até 500 arquivos. Verifique se há dados confidenciais antes de exportar.",
+    "restoreFromCopy": "Restaurar um rascunho existente (opcional)",
+    "chooseCopy": "Escolha uma cópia importada",
+    "reviewRestore": "Verificar substituição",
+    "restoreTitle": "Substituir o rascunho de «{target}»?",
+    "restoreWarning": "O rascunho de «{source}» substituirá todas as alterações não publicadas em {id}. Todas as pessoas com acesso ao rascunho poderão vê-lo. As versões publicadas e as permissões permanecem inalteradas.",
+    "replaceDraft": "Substituir rascunho",
+    "restoreUnavailable": "Escolha outro destino editável e uma cópia privada com um rascunho.",
+    "draftRestored": "Rascunho substituído. Verifique as ligações antes de publicar.",
+    "sourceRuntime": "A origem usava {runtime}. Depois de mover os arquivos, confira o ambiente nas configurações do projeto.",
+    "projectFilesHint": "Selecione até 500 arquivos e pastas. Pastas com / no fim são copiadas sem o conteúdo. Verifique se os arquivos contêm dados confidenciais antes de exportar.",
     "projectFilesUnavailable": "Lista de arquivos incompleta. Você ainda pode exportar a configuração.",
     "exportWorkflowTitle": "Exportar workflow",
     "exportWorkflowDescription": "Escolha a definição do workflow e o conteúdo vinculado.",

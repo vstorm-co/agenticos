@@ -143,3 +143,158 @@ async def test_only_the_first_reply_in_the_destination_wakes_the_send(
             async with seeded.factory.begin() as db:
                 assert await channel_buttons.receive(db, stale) is None
             lock.assert_not_awaited()
+
+
+@pytest.mark.parametrize("early", [True, False])
+async def test_teams_card_choice_replaces_the_original_without_reposting(
+    engine: AsyncEngine, early: bool
+):
+    """The Connector may show the card before the send attempt has settled."""
+    import json
+
+    import httpx
+
+    from app.services.channels.teams import TeamsAdapter
+    from app.services.channels.teams_auth import TeamsCredentials
+    from app.workflows.nodes import _teams
+
+    bot_id, conversation_id = uuid4(), uuid4()
+    send, update = (
+        NodeInstance(
+            id=uuid4(),
+            definition_id=f"teams.message.{op}",
+            definition_version=1,
+            layout=NodePosition(x=0, y=0),
+            config={"bot_id": str(bot_id)},
+        )
+        for op in ("send", "update")
+    )
+
+    def bind(node: NodeInstance, **fields: object) -> list[Binding]:
+        return [
+            Binding(target_node_id=node.id, target_field=k, source=LiteralValue(value=v))
+            for k, v in fields.items()
+        ]
+
+    def output(field: str, target: str) -> Binding:
+        return Binding(
+            target_node_id=update.id,
+            target_field=target,
+            source=NodeOutputRef(node_id=send.id, port="out", field_path=(field,)),
+        )
+
+    graph = WorkflowGraph(
+        entry_node_id=send.id,
+        nodes=(send, update),
+        edges=(
+            Edge(
+                id=uuid4(),
+                source_node_id=send.id,
+                source_port="out",
+                target_node_id=update.id,
+                target_port="in",
+            ),
+        ),
+        bindings=(
+            *bind(
+                send,
+                conversation_id=str(conversation_id),
+                text="Choose",
+                card_title="Inspection",
+                card_details="Check inventory.",
+                buttons=[{"label": "Confirm", "value": "confirmed"}],
+            ),
+            *bind(
+                update,
+                card_title="Recorded",
+                card_completed=True,
+                card_link_url="https://example.org/item",
+                card_link_label="Open",
+            ),
+            output("choice", "text"),
+            output("message_id", "message_id"),
+            output("conversation_id", "conversation_id"),
+            output("thread_id", "thread_id"),
+        ),
+    )
+    seeded = await seed_run(engine, graph)
+    bot = SimpleNamespace(
+        id=bot_id,
+        platform="teams",
+        access_policy={},
+        organization_id=seeded.org.id,
+        is_active=True,
+        api_base_url=None,
+    )
+    row = SimpleNamespace(
+        bot_id=bot_id,
+        organization_id=seeded.org.id,
+        conversation_id="19:example@thread.tacv2",
+        conversation_type="channel",
+        service_url="https://smba.trafficmanager.net/emea/",
+        tenant_id="tenant",
+        name="Inspection",
+    )
+    requests: list[httpx.Request] = []
+    adapter = TeamsAdapter()
+
+    async def click() -> None:
+        actions = json.loads(requests[0].content)["attachments"][0]["content"]["actions"]
+        assert actions[1]["type"] == "Action.ToggleVisibility"
+        press = adapter.parse_press(
+            {
+                "type": "invoke",
+                "name": "adaptiveCard/action",
+                "replyToId": "123",
+                "from": {"id": "member"},
+                "serviceUrl": row.service_url,
+                "conversation": {
+                    "id": row.conversation_id + ";messageid=123",
+                    "conversationType": "channel",
+                },
+                "value": {"action": actions[0]},
+            },
+            str(bot_id),
+        )
+        assert press is not None
+        async with seeded.factory.begin() as db:
+            assert await channel_buttons.receive(db, press) == (None if early else "confirmed")
+        async with seeded.factory.begin() as db:
+            assert await channel_buttons.receive(db, press) is None
+
+    async def connector(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if early and request.method == "POST":
+            await click()
+        return httpx.Response(200, json={"id": "123"})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(connector)) as client:
+        with (
+            patch.object(_channels, "get_worker_db_context", seeded.factory),
+            patch.object(_channels.channel_bot_repo, "get_for_org", AsyncMock(return_value=bot)),
+            patch.object(
+                _channels.channel_bot_repo, "get_for_inbound", AsyncMock(return_value=bot)
+            ),
+            patch.object(_teams.teams_conversation_repo, "get_by_id", AsyncMock(return_value=row)),
+            patch.object(
+                _channels,
+                "unseal_bot_token",
+                return_value=TeamsCredentials("app", "tenant", "test").encode(),
+            ),
+            patch.object(_channels, "teams_adapter", return_value=adapter),
+            patch.object(adapter, "_client", client),
+            patch.object(adapter.auth, "access_token", AsyncMock(return_value="test")),
+        ):
+            async with seeded.factory() as db:
+                await validate_graph(db, seeded.ctx, graph)
+            if not early:
+                assert (await drive(seeded)).status == "running"
+                await click()
+            assert (await drive(seeded)).status == "succeeded"
+    assert [r.method for r in requests] == ["POST", "PUT"]
+    assert str(requests[1].url) == f"{requests[0].url}/123"
+    card = json.loads(requests[1].content)["attachments"][0]["content"]
+    assert card["body"][-1]["text"] == "confirmed"
+    assert card["actions"] == [
+        {"type": "Action.OpenUrl", "title": "Open", "url": "https://example.org/item"}
+    ]

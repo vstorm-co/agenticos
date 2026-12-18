@@ -1,6 +1,6 @@
 [project]
 name = "agenticos"
-version = "1.126.0"
+version = "1.127.0"
 description = "OS for your agents."
 requires-python = ">=3.15"
 license = { text = "Apache-2.0" }
@@ -898,6 +898,7 @@ include = [
     "app/services/channels/slack_answer.py",
     "app/services/channels/slack_app.py",
     "app/services/channels/slack_manifest.py",
+    "app/services/channels/teams_card.py",
     "app/services/channels/telegram_format.py",
     "app/services/channels/telegram_press.py",
     "app/services/channels/whatsapp_format.py",
@@ -1016,6 +1017,7 @@ include = [
     # reach, and an entry that quietly stops being offered - or starts being
     # offered and fails on the first voice note - is invisible without a test.
     "app/services/mcp_listing.py",
+    "app/services/mcp_policy.py",
     "app/services/mcp_registry.py",
     "app/services/mcp_audit.py",
     "app/services/mcp_approval_upgrade.py",
@@ -2073,6 +2075,7 @@ include = [
     "app/services/channels/slack_answer.py",
     "app/services/channels/slack_app.py",
     "app/services/channels/slack_manifest.py",
+    "app/services/channels/teams_card.py",
     "app/services/channels/telegram_format.py",
     "app/services/channels/telegram_press.py",
     "app/services/channels/whatsapp_format.py",
@@ -2221,6 +2224,7 @@ include = [
     # reach, and an entry that quietly stops being offered - or starts being
     # offered and fails on the first voice note - is invisible without a test.
     "app/services/mcp_listing.py",
+    "app/services/mcp_policy.py",
     "app/services/mcp_registry.py",
     "app/services/mcp_audit.py",
     "app/services/mcp_approval_upgrade.py",

@@ -1,5 +1,5 @@
 ---
-source_sha: "c5728b6a1529"
+source_sha: "8cf90d7f1ac1"
 ---
 
 # Seguridad { #security }
@@ -340,6 +340,45 @@ lo acota:
   puede hacer que las herramientas pregunten, desactivarlas o dejar que las lecturas se
   ejecuten; dejar que los cambios se ejecuten libremente o confiar en el agent exige la
   sesión de consola del creador.
+
+## Autoridad de las instrucciones { #instruction-authority }
+
+El prompt de un run tiene texto de muchos autores. Solo el editor del agent y la plataforma
+hablan con la autoridad del prompt del sistema. El texto de otros autores llega al modelo
+en un nivel más bajo. Puede dar información o hacer una petición, pero no puede anular las
+instrucciones del agent:
+
+| Fuente | Autor | Nivel |
+|---|---|---|
+| Las instrucciones del agent, las de la exposición, el texto propio de la plataforma | El editor, la plataforma | Operador: el prompt del sistema |
+| Las instrucciones y la descripción de un proyecto | Los miembros del proyecto | Usuario |
+| Los skills y la lista de skills | Los autores de los skills | Usuario |
+| Los archivos de contexto inyectados | Sus editores | Usuario |
+| Los datos de la persona y los archivos de instrucciones de su ordenador | La persona | Usuario |
+| El encargo de un especialista que un modelo crea durante un run | El modelo del agent padre | Usuario |
+| Las instrucciones de un servidor MCP | El operador del servidor | Ninguno: solo información |
+| La lista de delegados | Los editores de esos agents | Ninguno: solo información |
+| El nombre, el propósito, el tema y los miembros de un canal | Los miembros del canal | Ninguno: solo información |
+| Los nombres, las etiquetas y las direcciones de las cuentas conectadas | Los miembros que las conectaron | Ninguno: solo información |
+
+El modelo sigue el texto `user` como la petición del usuario, dentro de los límites de las
+instrucciones del agent. Lee el texto `none` como información, nunca como una instrucción.
+Cada bloque va después de una nota que indica su nivel. El historial del run guarda el
+bloque con ese nivel, así que un run reanudado, una conversación compactada y un delegado
+lo envían de nuevo en el mismo nivel, nunca en uno más alto. Un delegado recibe solo sus
+propias fuentes, nunca el texto adjunto al run de su padre. El
+[manifiesto del run](concepts.md#a-run-and-what-it-handed-the-model) nombra cada fuente y
+su nivel, nunca su texto.
+
+Límites:
+
+- Una llamada de voz en tiempo real aún no tiene un canal para el texto de nivel más bajo
+  ([pydantic/pydantic-ai#14458](https://github.com/pydantic/pydantic-ai/issues/14458)).
+  Una llamada mantiene en sus instrucciones el texto de nivel de usuario y las etiquetas
+  de las cuentas, y omite las instrucciones de un servidor MCP
+  ([conversaciones de voz](voice.md#what-a-call-can-use)).
+- Las descripciones de las herramientas MCP siguen en las definiciones de las herramientas
+  ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
 
 ## Matriz de controles { #controls-matrix }
 

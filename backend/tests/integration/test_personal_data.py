@@ -1207,9 +1207,7 @@ async def test_channel_authors_are_erased_without_copying_labels_into_message_bo
 
     agent = Agent(
         RecordingModel(FunctionModel(respond), recorder),
-        capabilities=[
-            ChannelReference("", authors_by_timestamp=channel_author_references(history))
-        ],
+        capabilities=[ChannelReference(authors_by_timestamp=channel_author_references(history))],
     )
     await agent.run("Who said what?", message_history=history)
     assert "U-GONE" in str(seen) and "Deleted Person" in str(seen)

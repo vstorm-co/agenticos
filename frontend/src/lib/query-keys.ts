@@ -309,11 +309,12 @@ export const qk = {
     // A workflow's runs, and one run's state, steps and graph. Under the workflow
     // so starting a run from its page refreshes the list beside it.
     runs: (id: string) => ["workflows", id, "runs"] as const,
+    allRuns: () => ["workflows", "all-runs"] as const,
     // A filtered page of runs: one workflow's, under it, or every workflow's.
     runHistory: (query: RunHistoryQuery) =>
       [
         ...(query.workflowId === undefined
-          ? ["workflows", "all-runs"]
+          ? qk.workflows.allRuns()
           : ["workflows", query.workflowId, "runs"]),
         "history",
         query,

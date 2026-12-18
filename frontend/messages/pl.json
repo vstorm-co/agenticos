@@ -1542,6 +1542,10 @@
       },
       "more": "Jeszcze {count} · wpisz, by znaleźć"
     },
+    "skillsUnavailable": {
+      "named": "{reason, select, version_deleted {Skill {name} jest niedostępny: wersja, do której przypięto agenta, została usunięta. Agent odpowiada bez niego.} fork_deleted {Skill {name} jest niedostępny: fork, za którym podąża agent, został usunięty. Agent odpowiada bez niego.} other {Skill {name} jest niedostępny: został usunięty. Agent odpowiada bez niego.}}",
+      "unnamed": "{reason, select, version_deleted {Jeden ze skilli tego agenta jest niedostępny: przypięta wersja została usunięta. Agent odpowiada bez niego.} fork_deleted {Jeden ze skilli tego agenta jest niedostępny: fork, za którym podąża, został usunięty. Agent odpowiada bez niego.} other {Jeden ze skilli tego agenta jest niedostępny: został usunięty. Agent odpowiada bez niego.}}"
+    },
     "workspace": {
       "title": "Obszar roboczy",
       "visuals": "Wizualizacje",
@@ -5139,6 +5143,10 @@
       "runTestDescription": "Testowy run wersji roboczej takiej, jaka była w chwili startu.",
       "runRealDescription": "Run opublikowanej wersji.",
       "cancelRun": "Anuluj run",
+      "activeRuns": "Aktywne runy",
+      "noCancellableRunsOnPage": "Na tej stronie nie ma runów, które możesz anulować.",
+      "runAttemptsDraining": "Run anulowany. Te próby wykonania kroków nadal czekają na końcowy wynik.",
+      "runExternalWorkMayContinue": "Rozpoczęta już praca zewnętrzna może trwać dalej.",
       "runDuration": "Czas",
       "runCost": "Koszt",
       "runBudget": "z budżetu ${limit}",
@@ -11249,6 +11257,7 @@
     "githubAppInstallTitle": "Podłącz GitHub App",
     "githubAppInstallHelp": "Zainstaluj aplikację w repozytoriach, a następnie podaj ID instalacji z adresu jej strony w GitHub.",
     "installationIdLabel": "ID instalacji",
+    "gmailBodyLimit": "Limit znaków w treści wiadomości (1–20 000)",
     "mailLabelFilter": "ID etykiety Gmail",
     "mailFolderFilter": "Folder skrzynki",
     "sharedMailboxFilter": "Skrzynka współdzielona",
@@ -12432,7 +12441,9 @@
     "callsShown": "Widoczne na czacie",
     "callsShownAll": "Wszystko",
     "callsShownArgs": "Nazwa i argumenty, bez wyniku",
-    "callsShownNone": "Nic"
+    "callsShownNone": "Nic",
+    "callsShownForTool": "Kto widzi wywołania: {tool}",
+    "callsShownNow": "Widoczne na czacie: {shown}"
   },
   "steps": {
     "skills-gallery": {
@@ -14513,6 +14524,21 @@
     "dataSourceWhole": "wszystko, co przekazuje",
     "dataSourceInsert": "Wstaw do pola {field} dane z wcześniejszego kroku",
     "dataSourceRead": "Weź {field} z wcześniejszego kroku",
+    "teamsCard": {
+      "section": "Karta adaptacyjna Teams",
+      "hint": "Wpisz tytuł, aby włączyć kartę. Do każdej etykiety dodaj wartość. Użyj publicznych adresów HTTPS. Aby zachować link po aktualizacji, powiąż go ponownie.",
+      "title": "Tytuł karty",
+      "completed": "Pokaż jako zakończone",
+      "status": "Status",
+      "subtitle": "Podtytuł",
+      "logo": "Adres URL logo",
+      "label": "Etykieta {index}",
+      "value": "Wartość {index}",
+      "linkLabel": "Tekst przycisku linku",
+      "linkUrl": "Adres URL linku",
+      "details": "Rozwijane szczegóły",
+      "toggle": "Tekst przycisku szczegółów"
+    },
     "messageButtons": {
       "title": "Przyciski",
       "label": "Etykieta",
@@ -22685,7 +22711,7 @@
       },
       "outlook_message_mark": {
         "name": "Oznacz wiadomość",
-        "description": "Dodaj kategorie do wiadomości w skrzynce Outlook organizacji, oznacz ją jako przeczytaną lub przenieś do folderu."
+        "description": "Dodaj kategorie do wiadomości w skrzynce Outlook organizacji, oznacz ją jako przeczytaną lub nieprzeczytaną albo przenieś do folderu."
       },
       "slack_channels_find": {
         "name": "Znajdź kanały",
@@ -22749,11 +22775,11 @@
       },
       "teams_message_send": {
         "name": "Wyślij wiadomość",
-        "description": "Opublikuj wiadomość na kanale Teams lub w jego wątku jako jeden z Twoich botów i otrzymaj jej identyfikator."
+        "description": "Wyślij jako bot tekst lub kartę adaptacyjną do kanału lub wątku Teams i pobierz identyfikator wiadomości."
       },
       "teams_message_update": {
         "name": "Zaktualizuj wiadomość",
-        "description": "Zastąp tekst wiadomości opublikowanej przez jednego z Twoich botów Teams."
+        "description": "Zastąp wiadomość bota Teams tekstem lub kartą adaptacyjną, podając identyfikator wiadomości."
       },
       "telegram_members_list": {
         "name": "Wypisz administratorów",
@@ -24845,6 +24871,10 @@
           "mark_read": {
             "title": "Oznacz jako przeczytaną"
           },
+          "mark_unread": {
+            "title": "Oznacz jako nieprzeczytaną",
+            "description": "Najpierw wyłącz opcję „Oznacz jako przeczytaną”. Aby zachować bieżący stan wiadomości, pozostaw obie opcje wyłączone."
+          },
           "move_to_folder": {
             "title": "Przenieś do folderu",
             "description": "Folder znany (archive, deleteditems) lub ścieżka nazw wyświetlanych (Inbox/Done), tak jak wyzwalacz nazywa folder; puste zostawia ją na miejscu"
@@ -25323,6 +25353,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Tytuł karty"
+          },
+          "card_completed": {
+            "title": "Pokaż jako zakończone"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Podtytuł"
+          },
+          "card_logo_url": {
+            "title": "Adres URL logo"
+          },
+          "card_link_label": {
+            "title": "Tekst przycisku linku"
+          },
+          "card_link_url": {
+            "title": "Adres URL linku"
+          },
+          "card_details": {
+            "title": "Rozwijane szczegóły"
+          },
+          "card_details_label": {
+            "title": "Tekst przycisku szczegółów"
+          },
+          "card_label_1": {
+            "title": "Etykieta 1"
+          },
+          "card_value_1": {
+            "title": "Wartość 1"
+          },
+          "card_label_2": {
+            "title": "Etykieta 2"
+          },
+          "card_value_2": {
+            "title": "Wartość 2"
+          },
+          "card_label_3": {
+            "title": "Etykieta 3"
+          },
+          "card_value_3": {
+            "title": "Wartość 3"
+          },
           "conversation_id": {
             "title": "Kanał Teams",
             "description": "Identyfikator kanału, tak jak podaje go GET /channels/teams-conversations"
@@ -25360,6 +25435,51 @@
           }
         },
         "input": {
+          "card_title": {
+            "title": "Tytuł karty"
+          },
+          "card_completed": {
+            "title": "Pokaż jako zakończone"
+          },
+          "card_status": {
+            "title": "Status"
+          },
+          "card_subtitle": {
+            "title": "Podtytuł"
+          },
+          "card_logo_url": {
+            "title": "Adres URL logo"
+          },
+          "card_link_label": {
+            "title": "Tekst przycisku linku"
+          },
+          "card_link_url": {
+            "title": "Adres URL linku"
+          },
+          "card_details": {
+            "title": "Rozwijane szczegóły"
+          },
+          "card_details_label": {
+            "title": "Tekst przycisku szczegółów"
+          },
+          "card_label_1": {
+            "title": "Etykieta 1"
+          },
+          "card_value_1": {
+            "title": "Wartość 1"
+          },
+          "card_label_2": {
+            "title": "Etykieta 2"
+          },
+          "card_value_2": {
+            "title": "Wartość 2"
+          },
+          "card_label_3": {
+            "title": "Etykieta 3"
+          },
+          "card_value_3": {
+            "title": "Wartość 3"
+          },
           "conversation_id": {
             "title": "Kanał Teams",
             "description": "Identyfikator kanału, tak jak podaje go GET /channels/teams-conversations"
@@ -31764,7 +31884,16 @@
     "exportProjectDescription": "Wybierz zawartość prywatnej kopii projektu.",
     "projectRootDefinition": "Ustawienia projektu · wymagane",
     "projectFiles": "Pliki projektu",
-    "projectFilesHint": "Wybierz do 500 plików. Przed eksportem sprawdź, czy zawierają dane poufne.",
+    "restoreFromCopy": "Przywróć istniejący szkic (opcjonalnie)",
+    "chooseCopy": "Wybierz zaimportowaną kopię",
+    "reviewRestore": "Sprawdź przed zastąpieniem",
+    "restoreTitle": "Zastąpić szkic „{target}”?",
+    "restoreWarning": "Wszystkie nieopublikowane zmiany w {id} zastąpi szkic z „{source}”. Zobaczą go osoby z dostępem do szkicu. Opublikowane wersje i uprawnienia pozostaną bez zmian.",
+    "replaceDraft": "Zastąp szkic",
+    "restoreUnavailable": "Wybierz inny zasób z prawem do edycji i prywatną kopię ze szkicem.",
+    "draftRestored": "Zastąpiono szkic. Przed publikacją sprawdź powiązania.",
+    "sourceRuntime": "Projekt źródłowy korzystał ze środowiska {runtime}. Po przeniesieniu plików sprawdź środowisko w ustawieniach projektu.",
+    "projectFilesHint": "Wybierz do 500 plików i folderów. Folder z końcowym / kopiuje się bez zawartości. Przed eksportem sprawdź, czy pliki zawierają dane poufne.",
     "projectFilesUnavailable": "Lista plików jest niepełna. Nadal możesz wyeksportować konfigurację.",
     "exportWorkflowTitle": "Eksportuj workflow",
     "exportWorkflowDescription": "Wybierz definicję workflow i powiązane treści do dołączenia.",

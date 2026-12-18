@@ -1051,6 +1051,53 @@ class TestGet:
 
 
 class TestList:
+    @pytest.mark.parametrize("scoped", [False, True])
+    @pytest.mark.parametrize(
+        ("role", "expected"),
+        [
+            (OrgRoleName.OWNER, [True, True, False]),
+            (OrgRoleName.MEMBER, [True, False, False]),
+            (OrgRoleName.VIEWER, [False, False, False]),
+        ],
+    )
+    async def test_live_rows_report_who_may_cancel(
+        self, scoped: bool, role: OrgRoleName, expected: list[bool]
+    ):
+        ctx = _ctx(role.value)
+        workflow = _workflow(visibility=Visibility.ORG.value)
+        rows = [
+            _run_row(workflow_id=workflow.id, execution_principal_user_id=ctx.user_id),
+            _run_row(workflow_id=workflow.id, execution_principal_user_id=uuid.uuid4()),
+            _run_row(
+                workflow_id=workflow.id,
+                execution_principal_user_id=ctx.user_id,
+                status=WorkflowRunStatus.CANCELLED.value,
+            ),
+        ]
+
+        db = MagicMock()
+        with (
+            patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
+            patch(
+                f"{FACADE_PATH}.workflow_repo.get_by_ids", new=AsyncMock(return_value=[workflow])
+            ) as workflows,
+            patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=[])),
+            patch("app.services.access.visible_resource_ids", new=AsyncMock(return_value=[])),
+            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
+            patch(
+                f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=(rows, 3))
+            ),
+        ):
+            result = await WorkflowExecutionService(db).list(
+                ctx, workflow_id=workflow.id if scoped else None
+            )
+
+        assert [row.can_cancel for row in result.items] == expected
+        if scoped:
+            workflows.assert_not_awaited()
+        elif any(expected):
+            workflows.assert_awaited_once_with(db, [workflow.id], organization_id=_ORGANIZATION_ID)
+
     @pytest.mark.security
     async def test_listing_narrowed_to_an_unreachable_workflow_is_not_found(self):
         service = WorkflowExecutionService(MagicMock())

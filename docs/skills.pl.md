@@ -1,5 +1,5 @@
 ---
-source_sha: "2782e98a54d7"
+source_sha: "b772a737767c"
 ---
 
 # Skille { #skills }
@@ -145,6 +145,10 @@ a otwieraną na żądanie:
 | `read_skill` | Pełna treść jednego skilla, wciągnięta do rozmowy |
 | `read_skill_resource` | Jeden plik obok skilla |
 
+Lista skilli i treść każdego skilla trafiają do modelu na poziomie `user`. Agent
+stosuje się do skilla jak do prośby użytkownika, ale skill nie może nadpisać własnych
+instrukcji agenta ([uprawnienia instrukcji](security.md#instruction-authority)).
+
 `read_skill` nadaje natywnemu loaderowi frameworka nazwy dotyczące skilli.
 Polityki zgód zachowują stały klucz `load_capability`, dzięki czemu opublikowane
 specy i oczekujące zgody nadal działają. Dawny klucz zgody `load_skill` nadal jest
@@ -269,9 +273,11 @@ propozycję, nie trzy. Recenzent zapytany trzy razy o to samo dostał więcej pr
 a nie więcej informacji.
 Propozycje z workspace mają te same limity metadanych co zapisane skille: nazwa
 od 1 do 64 znaków i opis do 500 znaków. Zmiana poza limitem jest pomijana z
-ostrzeżeniem; oryginalne pliki pozostają bez zmian. Zapis propozycji używa
-savepointu, więc odrzucona propozycja nie wycofa tury ani nie zablokuje zapisania
-jej statusu i kosztu.
+ostrzeżeniem; oryginalne pliki pozostają bez zmian. Plik, który workspace
+wymienia, ale nie daje odczytać, jest pomijany z ostrzeżeniem, a zmiany
+pozostałych skilli wracają normalnie. Zapis propozycji używa savepointu, więc
+odrzucona propozycja nie wycofa tury ani nie zablokuje zapisania jej statusu i
+kosztu.
 
 Zmiana zapisuje wersję skilla, dla której powstała: przy runie jest to wersja,
 którą ten run dostał, a późniejsza tura, która ją nadpisuje, zapisuje swoją. Apply
@@ -1111,8 +1117,16 @@ Alternatywa jest gorsza na dwa konkretne sposoby:
   daje budującemu, a różnica nie byłaby widoczna nigdzie.
 
 Skille nie mają osobnego przełącznika aktywności: agent może używać przypisanych
-mu skilli. Aby przestał używać skilla, usuń przypisanie i opublikuj agenta. Skill
-usunięty po publikacji jest pomijany z ostrzeżeniem, zamiast przerywać run.
+mu skilli. Aby przestał używać skilla, usuń przypisanie i opublikuj agenta.
+
+Przypisany skill usunięty po publikacji albo skill, którego przypięta wersja lub
+śledzony fork zostały usunięte, nie przerywa runa. Agent odpowiada bez niego, a
+jego instrukcje mówią, którego skilla brakuje i dlaczego, więc mówi to osobie,
+zamiast improwizować procedurę. W czacie to samo mówi komunikat. Nazwę skilla
+widzi tylko osoba, która może go oglądać; pozostali czytają, że jeden ze skilli
+agenta jest niedostępny, i dlaczego. Runy z API, widżetu i kanałów dostają
+instrukcje i wpis w logu `bound_skill_unavailable`. Opublikuj agenta ponownie,
+aby usunąć przypisanie, albo przypisz inną wersję.
 
 ## Podsumowanie { #recap }
 

@@ -71,6 +71,15 @@ describe("EventOptions", () => {
   it("offers Gmail's label filter without unrelated switches", () => {
     render(<Editor source="gmail" />);
     expect(screen.getByLabelText("Gmail label ID")).toBeInTheDocument();
+    const input = screen.getByRole("spinbutton", { name: /Message body limit/ });
+    expect(input).toHaveValue(2000);
+    fireEvent.change(input, { target: { value: "" } });
+    expect(input).toHaveValue(null);
+    fireEvent.change(input, { target: { value: "12000" } });
+    expect(screen.getByTestId("config")).toHaveTextContent('"body_limit":12000');
+    for (const limit of [0, 20001, 1.5, "1"])
+      expect(eventOptionsValid({ body_limit: limit })).toBe(false);
+    for (const limit of [1, 20000]) expect(eventOptionsValid({ body_limit: limit })).toBe(true);
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 });

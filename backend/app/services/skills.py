@@ -11,7 +11,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
-from typing import Annotated, TypedDict
+from typing import Annotated, Literal, TypedDict
 from uuid import UUID
 
 from pydantic import JsonValue, StringConstraints, TypeAdapter
@@ -124,6 +124,24 @@ MAX_SECTION_CARDS = 240
 
 SKILL_BODY_CHARS = 4000
 """How much of one skill's body an agent's improver reads."""
+
+
+UnavailableReason = Literal["deleted", "version_deleted", "fork_deleted"]
+
+
+@dataclass(frozen=True)
+class UnavailableSkill:
+    """A skill an agent binds that a run could not serve, and why.
+
+    `skill` is the organization's row when it still exists - the pinned version
+    or fork is what went - and `None` when the row itself is gone. A row of
+    another organization is reported as deleted with no row: from inside one
+    tenant the two leave the same absence, and naming it would leak it.
+    """
+
+    skill_id: UUID
+    reason: UnavailableReason
+    skill: Skill | None = None
 
 
 def improver_skill_chars(skills: Sequence[Skill], used: Mapping[UUID, set[UUID]]) -> int:
@@ -707,6 +725,7 @@ class SkillService:
         *,
         bindings: Sequence[SkillBindingSpec] = (),
         projected: Mapping[UUID, SkillBody] | None = None,
+        unavailable: list[UnavailableSkill] | None = None,
     ) -> list[Skill]:
         """The skills an agent is bound to, each as the version its binding names.
 
@@ -730,11 +749,17 @@ class SkillService:
         same published version than a builder does, with the difference visible
         nowhere.
 
-        A skill deleted after publish is skipped rather than failing
-        the run: the agent is less capable, not broken. Named in the log with the
-        organization, because from inside one tenant a row that was deleted and a
-        row that belongs to another tenant leave the same absence - and the second
-        is a spec somebody should look at rather than a skill somebody removed.
+        A skill deleted after publish, or a pinned version or fork deleted since,
+        is left out rather than failing the run: the agent is less capable, not
+        broken. Each is added to `unavailable`, for the run to tell its model and
+        the person, and named in the log with the organization, because from inside
+        one tenant a row that was deleted and a row that belongs to another tenant
+        leave the same absence - and the second is a spec somebody should look at
+        rather than a skill somebody removed.
+
+        Args:
+            unavailable: Where each bound skill that could not be served is added,
+                for a caller that tells somebody; the rest only need the log line.
         """
         if not skill_ids:
             return []
@@ -749,7 +774,8 @@ class SkillService:
             organization_id=ctx.organization_id,
         )
         pinned = {binding.skill_id: binding for binding in bindings}
-        resolved = []
+        resolved: list[Skill] = []
+        missing: list[UnavailableSkill] = []
         for skill_id in skill_ids:
             body = virtual.get(skill_id)
             skill = (
@@ -769,19 +795,37 @@ class SkillService:
             )
             if skill is None:
                 logger.warning(
-                    "Agent references skill %s which is deleted or not org %s's",
-                    skill_id,
-                    ctx.organization_id,
+                    "bound_skill_unavailable",
+                    extra={
+                        "skill_id": str(skill_id),
+                        "organization_id": str(ctx.organization_id),
+                        "reason": "deleted",
+                    },
                 )
+                missing.append(UnavailableSkill(skill_id=skill_id, reason="deleted"))
                 continue
             binding = pinned.get(skill_id) if body is None else None
             served = skill if binding is None else await self._as_bound(skill, binding)
             if served is None:
-                logger.warning(
-                    "Agent binds skill %s to a version or fork it no longer has", skill_id
+                assert binding is not None, "only a pinned binding can lose what it names"
+                reason: UnavailableReason = (
+                    "version_deleted" if binding.version is not None else "fork_deleted"
                 )
+                logger.warning(
+                    "bound_skill_unavailable",
+                    extra={
+                        "skill_id": str(skill_id),
+                        "organization_id": str(ctx.organization_id),
+                        "reason": reason,
+                        "version": binding.version,
+                        "fork_id": None if binding.fork_id is None else str(binding.fork_id),
+                    },
+                )
+                missing.append(UnavailableSkill(skill_id=skill_id, reason=reason, skill=skill))
                 continue
             resolved.append(served)
+        if unavailable is not None:
+            unavailable.extend(missing)
         return resolved
 
     async def read_by_improver(
