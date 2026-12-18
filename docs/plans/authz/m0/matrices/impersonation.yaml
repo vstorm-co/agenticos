@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: c1197e4f0a
+  commit: bdadb4e7b7
   scope: "Impersonation: what an app admin acting as a member may and may not do"
   prefix: IMP
 # Read README.md before adding a case.
@@ -675,7 +675,7 @@ entries:
       - *id003
       - ref: backend/app/services/routine_access.py:383
         shows: _human refuses while current_impersonator() is set.
-      - ref: backend/app/services/agent_trigger.py:1933
+      - ref: backend/app/services/agent_trigger.py:1935
         shows: access hands the owned routine to RoutineAccessService.review, which checks _human first.
   - id: M-IMP-031
     principal: P-IMPERSONATED
@@ -695,7 +695,7 @@ entries:
       - *id001
       - *id002
       - *id003
-      - ref: backend/app/services/agent_trigger.py:1939
+      - ref: backend/app/services/agent_trigger.py:1941
         shows: set_access hands the owned routine to RoutineAccessService.replace.
       - ref: backend/app/services/routine_access.py:569
         shows: replace checks _human first.

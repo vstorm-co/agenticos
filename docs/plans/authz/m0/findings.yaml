@@ -1,7 +1,7 @@
 meta:
   kind: findings
   schema_version: 1
-  commit: c1197e4f0a
+  commit: bdadb4e7b7
   scope: "One suspicious behaviour, to be filed as a GitHub issue and fixed in a separate PR"
 # Read README.md before adding an entry.
 entries:
@@ -1445,15 +1445,15 @@ entries:
     verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/services/agent_trigger.py:3501"
+      - ref: "backend/app/services/agent_trigger.py:3503"
         shows: "The fire re-reads the source review as the creator before its run check."
       - ref: "backend/app/services/routine_sources.py:444"
         shows: "_review fetches the runnable spec as the creator, which checks agents:run and raises NotFoundError when it is lost."
-      - ref: "backend/app/services/agent_trigger.py:3502"
+      - ref: "backend/app/services/agent_trigger.py:3504"
         shows: "The fire catches that NotFoundError as a source-review refusal."
-      - ref: "backend/app/services/agent_trigger.py:3512"
+      - ref: "backend/app/services/agent_trigger.py:3514"
         shows: "It records a blocked attempt with reason source_review_required and returns without disabling the routine."
-      - ref: "backend/app/services/agent_trigger.py:3488"
+      - ref: "backend/app/services/agent_trigger.py:3490"
         shows: "The grants-aware run check, and the creator_cannot_run_agent disable after it, came later and were not reached; they now run before the source review."
   - id: F-952
     summary: >-

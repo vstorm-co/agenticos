@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: c1197e4f0a
+  commit: bdadb4e7b7
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -465,9 +465,9 @@ entries:
         shows: "Organization connections are listed only with mcp:manage, or for the organization_only gallery pass."
       - ref: "backend/app/services/mcp_connection.py:3730"
         shows: "list_for_org keeps narrowed connections only where accessible_ids grants mcp:manage, so scope and grants decide each row."
-      - ref: "backend/app/services/mcp_listing.py:181"
+      - ref: "backend/app/services/mcp_listing.py:183"
         shows: "Personal accounts need a user and a key that allows agents:run."
-      - ref: "backend/app/services/mcp_listing.py:278"
+      - ref: "backend/app/services/mcp_listing.py:280"
         shows: "The organization_only pass is used only to compute the gallery's allowed keys."
       - ref: "backend/app/api/routes/v1/agents.py:394"
         shows: "GET /agents/mcp-servers calls page(), which calls _connected; its route gate is agents:view, not mcp:manage."
@@ -951,9 +951,9 @@ entries:
         shows: "A changed SharePoint site without mcp:manage raises AuthorizationError."
       - ref: "backend/app/services/agent_trigger.py:461"
         shows: "A changed Outlook mailbox without mcp:manage raises AuthorizationError."
-      - ref: "backend/app/services/agent_trigger.py:1236"
+      - ref: "backend/app/services/agent_trigger.py:1238"
         shows: "AgentTriggerService.create applies the guard with no previous config."
-      - ref: "backend/app/services/agent_trigger.py:1652"
+      - ref: "backend/app/services/agent_trigger.py:1654"
         shows: "AgentTriggerService.update applies it against the stored event_config."
       - ref: "backend/app/api/routes/v1/agent_triggers.py:3"
         shows: "The per-agent trigger routes carry no require(...) gate, so this check is not a duplicate."
@@ -1003,9 +1003,9 @@ entries:
         shows: An impersonated request is refused.
       - ref: backend/app/services/agent_trigger.py:1096
         shows: create raises AuthorizationError when runs_as_creator is asked for by anyone not acting as themselves.
-      - ref: backend/app/services/agent_trigger.py:1838
+      - ref: backend/app/services/agent_trigger.py:1840
         shows: _guard_acting_as_creator uses it to refuse resuming or extending a routine that acts as its creator.
-      - ref: backend/app/services/agent_trigger.py:1896
+      - ref: backend/app/services/agent_trigger.py:1898
         shows: _guard_local_target refuses naming a local folder to anyone but the creator in person.
       - ref: backend/app/services/routine_access.py:382
         shows: RoutineAccessService._human applies the same acts_in_person test to a routine access review (R-023); the per-routine action_mode edit it used to guard no longer exists.
@@ -8189,7 +8189,7 @@ entries:
     name: moving a routine to another event source drops its allow settings
     location:
       file: backend/app/services/agent_trigger.py
-      line: 1631
+      line: 1633
       symbol: AgentTriggerService.update
       anchor: 'if source.id != trigger.source_id:'
     area: routines
@@ -8210,11 +8210,11 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:1635
-        shows: "A source other than the current one triggers the consent reset."
       - ref: backend/app/services/agent_trigger.py:1637
+        shows: "A source other than the current one triggers the consent reset."
+      - ref: backend/app/services/agent_trigger.py:1639
         shows: "The routine is paused."
-      - ref: backend/app/services/agent_trigger.py:1640
+      - ref: backend/app/services/agent_trigger.py:1642
         shows: "The saved review becomes a pending review that keeps off and ask settings only."
       - ref: backend/app/services/routine_access.py:117
         shows: "pending_review keeps the restrictions of the old review and no allow."
