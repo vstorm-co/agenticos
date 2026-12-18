@@ -1,5 +1,5 @@
 ---
-source_sha: "16a20e10c270"
+source_sha: "2787005ed27b"
 ---
 
 # Configuración { #configuration }
@@ -724,6 +724,25 @@ ahora no hace nada.
 
 La única credencial de modelo que se queda en el entorno es la de embeddings — ver
 RAG más abajo.
+
+### El piloto de delegación en Harness { #harness-subagents-pilot }
+
+| Variable | Por defecto | Notas |
+| --- | --- | --- |
+| `HARNESS_SUBAGENTS_PILOT` | `false` | Ejecuta una delegación que cumple los requisitos en Pydantic AI Harness `SubAgents` en lugar de subagents-pydantic-ai |
+
+Un run cumple los requisitos solo cuando su agente delega en `sync` en exactamente un
+agente publicado fijado a una versión, y no permite preguntas, especialistas
+inventados ni otros agentes. El delegado solo puede leer: sin servidores MCP, sin
+espacio de trabajo, sin delegación propia y solo con capacidades de lectura. Todo
+otro run usa subagents-pydantic-ai. La herramienta `task`, el panel de la
+delegación, el coste y las aprobaciones son iguales en ambos motores.
+
+Un run que se aparca dentro de una delegación conserva el motor con el que empezó.
+Desactivar el ajuste no devuelve un run en pausa a subagents-pydantic-ai. Si la
+delegación ya no cumple los requisitos cuando el run continúa, la continuación se
+rechaza con un mensaje que lo dice. La conversación del delegado hasta la parada se
+guarda en el run en pausa, hasta 2 MiB por delegación.
 
 ## Observabilidad (Logfire) { #observability-logfire }
 

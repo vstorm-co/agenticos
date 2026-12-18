@@ -2443,6 +2443,13 @@ it stopped rather than delegating again, which is what makes the approval apply 
 the call the reviewer actually saw. [Governance](../governance.md) has the shape of
 the stored state and why re-running would answer differently.
 
+**One kind of delegation can run on Pydantic AI Harness instead.** With
+[`HARNESS_SUBAGENTS_PILOT`](../configuration.md#harness-subagents-pilot) on, an agent
+that delegates `sync` to exactly one pinned, read-only published agent, and allows
+no questions, no invented specialists and no other agents, runs that delegation on
+Harness `SubAgents`. The `task` tool, the delegation panel, its cost and its
+approvals stay the same. Every other delegation uses subagents-pydantic-ai.
+
 **A background delegation cannot stop to ask a person.**
 
 A gated tool inside one is refused rather than parked, and the refusal tells the

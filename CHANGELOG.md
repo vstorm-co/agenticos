@@ -19,6 +19,21 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Run a qualifying delegation on Pydantic AI Harness `SubAgents` with
+  `HARNESS_SUBAGENTS_PILOT`. It applies only when an agent delegates `sync`
+  to exactly one pinned, read-only published agent. The `task` tool, the
+  delegation panel, costs and approvals stay the same. Off by default.
+  (#3573)
+
+### Upgrading
+
+- A paused run can now store `delegation_engine` and `harness_delegations`
+  in its paused state. Runs paused before this release load unchanged and
+  continue on subagents-pydantic-ai. A run paused on the Harness engine
+  keeps that engine if `HARNESS_SUBAGENTS_PILOT` is turned off.
+
 ## [1.127.0] - 2026-12-18
 
 ### Security

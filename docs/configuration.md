@@ -696,6 +696,25 @@ general assistant; setting them now does nothing.
 The one model credential that stays in the environment is the embeddings key —
 see RAG below.
 
+### The Harness delegation pilot { #harness-subagents-pilot }
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `HARNESS_SUBAGENTS_PILOT` | `false` | Runs a qualifying delegation on Pydantic AI Harness `SubAgents` instead of subagents-pydantic-ai |
+
+A run qualifies only when its agent delegates `sync` to exactly one published agent
+pinned to a version, and does not allow questions, invented specialists or other
+agents. The delegate must only read: no MCP servers, no workspace, no delegation of
+its own, and only read-only capabilities. Every other run uses subagents-pydantic-ai.
+The `task` tool, the delegation panel, the cost and the approvals are the same on
+both engines.
+
+A run that parks inside a delegation keeps the engine it started on. Turning the
+setting off does not move a paused run back to subagents-pydantic-ai. If the
+delegation no longer qualifies when the run continues, the continuation is refused
+with a message that says so. The delegate's conversation up to the stop is saved in
+the paused run, up to 2 MiB for each delegation.
+
 ## Observability (Logfire)
 
 Optional, and off until a token is set. Nothing in this section has to be

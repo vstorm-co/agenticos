@@ -1,5 +1,5 @@
 ---
-source_sha: "ee20b459e399"
+source_sha: "b073d80286f1"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -2693,6 +2693,14 @@ statt erneut zu delegieren — und genau das lässt die Genehmigung für den Auf
 gelten, den die prüfende Person tatsächlich gesehen hat.
 [Governance](../governance.md) beschreibt die Form des gespeicherten Zustands und
 warum ein erneuter Lauf anders antworten würde.
+
+**Eine Art von Delegation kann stattdessen auf Pydantic AI Harness laufen.** Ist
+[`HARNESS_SUBAGENTS_PILOT`](../configuration.md#harness-subagents-pilot)
+eingeschaltet, führt ein Agent, der `sync` an genau einen angehefteten, nur
+lesenden veröffentlichten Agenten delegiert und weder Fragen noch selbst erfundene
+Spezialisten noch andere Agenten erlaubt, diese Delegation auf Harness `SubAgents`
+aus. Das Tool `task`, das Delegationspanel, seine Kosten und seine Genehmigungen
+bleiben gleich. Jede andere Delegation verwendet subagents-pydantic-ai.
 
 **Eine Hintergrund-Delegation kann nicht anhalten, um eine Person zu fragen.**
 

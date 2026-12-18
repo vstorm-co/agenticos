@@ -1,5 +1,5 @@
 ---
-source_sha: "ee20b459e399"
+source_sha: "b073d80286f1"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2588,6 +2588,14 @@ reanuda ese delegado desde donde se detuvo en lugar de delegar otra vez, que es 
 que hace que la aprobación se aplique a la llamada que el revisor vio de verdad.
 [Gobernanza](../governance.md) tiene la forma del estado almacenado y por qué
 volver a ejecutar respondería de otro modo.
+
+**Un tipo de delegación puede ejecutarse en Pydantic AI Harness.** Con
+[`HARNESS_SUBAGENTS_PILOT`](../configuration.md#harness-subagents-pilot) activado,
+un agente que delega en `sync` en exactamente un agente publicado, fijado y de solo
+lectura, y que no permite preguntas, especialistas inventados ni otros agentes,
+ejecuta esa delegación en Harness `SubAgents`. La herramienta `task`, el panel de la
+delegación, su coste y sus aprobaciones siguen igual. Toda otra delegación usa
+subagents-pydantic-ai.
 
 **Una delegación en segundo plano no puede detenerse para preguntar a una persona.**
 

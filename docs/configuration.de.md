@@ -1,5 +1,5 @@
 ---
-source_sha: "16a20e10c270"
+source_sha: "2787005ed27b"
 ---
 
 # Konfiguration { #configuration }
@@ -738,6 +738,26 @@ der Vorlage entfernt; sie zu setzen bewirkt heute nichts.
 
 Die eine Modell-Zugangsinformation, die in der Umgebung bleibt, ist der Key für
 die Embeddings — siehe RAG weiter unten.
+
+### Der Harness-Delegationspilot { #harness-subagents-pilot }
+
+| Variable | Standard | Hinweise |
+| --- | --- | --- |
+| `HARNESS_SUBAGENTS_PILOT` | `false` | Führt eine qualifizierte Delegation auf Pydantic AI Harness `SubAgents` statt auf subagents-pydantic-ai aus |
+
+Ein Run qualifiziert sich nur, wenn sein Agent `sync` an genau einen veröffentlichten,
+auf eine Version angehefteten Agenten delegiert und weder Fragen noch selbst
+erfundene Spezialisten noch andere Agenten erlaubt. Die Delegierte darf nur lesen:
+keine MCP-Server, kein Workspace, keine eigene Delegation und nur lesende
+Fähigkeiten. Jeder andere Run verwendet subagents-pydantic-ai. Das Tool `task`, das
+Delegationspanel, die Kosten und die Genehmigungen sind auf beiden Engines gleich.
+
+Ein Run, der innerhalb einer Delegation parkt, behält die Engine, auf der er begann.
+Das Ausschalten der Einstellung bringt einen pausierten Run nicht zurück auf
+subagents-pydantic-ai. Qualifiziert sich die Delegation bei der Fortsetzung nicht
+mehr, wird die Fortsetzung mit einer Meldung abgelehnt, die das sagt. Das Gespräch
+der Delegierten bis zum Halt wird im pausierten Run gespeichert, bis zu 2 MiB je
+Delegation.
 
 ## Observability (Logfire) { #observability-logfire }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "ee20b459e399"
+source_sha: "b073d80286f1"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2519,6 +2519,14 @@ zatwierdzenie wznawia tego delegata od miejsca, w którym stanął, zamiast dele
 ponownie, i to właśnie sprawia, że zatwierdzenie dotyczy tego wywołania, które
 recenzent naprawdę widział. [Nadzór](../governance.md) ma kształt zapisanego stanu
 i powód, dla którego ponowny przebieg odpowiedziałby inaczej.
+
+**Jeden rodzaj delegowania może zamiast tego działać na Pydantic AI Harness.** Gdy
+[`HARNESS_SUBAGENTS_PILOT`](../configuration.md#harness-subagents-pilot) jest
+włączone, agent, który deleguje `sync` do dokładnie jednego przypiętego,
+tylko odczytującego opublikowanego agenta i nie pozwala na pytania, wymyślonych
+specjalistów ani innych agentów, uruchamia to delegowanie na Harness `SubAgents`.
+Narzędzie `task`, panel delegowania, jego koszt i zatwierdzenia pozostają takie same.
+Każde inne delegowanie używa subagents-pydantic-ai.
 
 **Delegowanie w tle nie może się zatrzymać, żeby o coś zapytać człowieka.**
 
