@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: 96a421e07b
+  commit: 2378910ba2
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -370,7 +370,7 @@ entries:
     name: McpConnectionService.oauth_callback (account consent)
     location:
       file: backend/app/services/mcp_connection.py
-      line: 3424
+      line: 3440
       symbol: McpConnectionService.oauth_callback
       anchor: async def oauth_callback(
     area: sandbox
@@ -399,7 +399,7 @@ entries:
     disagreements:
       - by: agent:sandbox-verifier
         field: target_milestone
-        note: M5. The rule decides who may complete a consent (the initiator relation at backend/app/services/mcp_connection.py:3454 plus a fresh mcp:manage at :2329); it reads no owner_user_id, visibility or grant of the connection row (no resolve_access/accessible_ids in this branch), and the README lists consent under M5.
+        note: M5. The rule decides who may complete a consent (the initiator relation at backend/app/services/mcp_connection.py:3470 plus a fresh mcp:manage at :2329); it reads no owner_user_id, visibility or grant of the connection row (no resolve_access/accessible_ids in this branch), and the README lists consent under M5.
         resolved: true
       - by: agent:sandbox-verifier
         field: on_refusal
@@ -407,7 +407,7 @@ entries:
         resolved: true
       - by: agent:sandbox-verifier
         field: inputs
-        note: '[other_relation, credential_type, role_perm, app_admin]. The authority is rebuilt with decider_context at backend/app/services/mcp_connection.py:3467, which accepts a non-member app admin (backend/app/services/authz/principals.py:428) and gives that context mcp:manage (backend/app/core/permissions.py:802), so an app admin initiator passes :2329 without membership.'
+        note: '[other_relation, credential_type, role_perm, app_admin]. The authority is rebuilt with decider_context at backend/app/services/mcp_connection.py:3483, which accepts a non-member app admin (backend/app/services/authz/principals.py:428) and gives that context mcp:manage (backend/app/core/permissions.py:802), so an app admin initiator passes :2329 without membership.'
         resolved: true
       - by: agent:repin-inventory
         field: location
@@ -420,15 +420,15 @@ entries:
     evidence:
       - ref: backend/app/services/authz/principals.py:429
         shows: decider_context accepts an app admin who is not a member.
-      - ref: backend/app/services/mcp_connection.py:3454
+      - ref: backend/app/services/mcp_connection.py:3470
         shows: The acting user must equal the consent's initiator, after the browser nonce digest matched.
-      - ref: backend/app/services/mcp_connection.py:3467
+      - ref: backend/app/services/mcp_connection.py:3483
         shows: For an org-scoped account the initiator's authority is rebuilt now with decider_context.
-      - ref: backend/app/services/mcp_connection.py:3485
+      - ref: backend/app/services/mcp_connection.py:3501
         shows: Losing mcp:manage refuses with an OAuthError.
       - ref: backend/app/api/routes/v1/me_mcp_connections.py:152
         shows: The route turns OAuthError into ok=false in the result body.
-      - ref: backend/app/services/mcp_connection.py:3476
+      - ref: backend/app/services/mcp_connection.py:3492
         shows: A reconnect also needs mcp:manage on the existing connection through resolve_access.
   - id: R-009
     name: mcp_listing._connected
@@ -463,7 +463,7 @@ entries:
     evidence:
       - ref: "backend/app/services/mcp_listing.py:178"
         shows: "Organization connections are listed only with mcp:manage, or for the organization_only gallery pass."
-      - ref: "backend/app/services/mcp_connection.py:3730"
+      - ref: "backend/app/services/mcp_connection.py:3746"
         shows: "list_for_org keeps narrowed connections only where accessible_ids grants mcp:manage, so scope and grants decide each row."
       - ref: "backend/app/services/mcp_listing.py:183"
         shows: "Personal accounts need a user and a key that allows agents:run."
@@ -696,35 +696,38 @@ entries:
       symbol: WorkflowExposureService._guard_shared_mailbox
       anchor: "def _guard_shared_mailbox(ctx: AuthContext, version: WorkflowVersion, node_id: UUID) -> None:"
     area: workflows
-    kind: perm_check
+    kind: scope_check
     resource: workflow_exposure
     action: listen_shared_mailbox
-    inputs: [role_perm, resource_state]
+    inputs: [scope, resource_state]
     monotonic: true
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
-      An Outlook trigger that names a shared mailbox needs mcp:manage at any scope from
+      An Outlook trigger that names a shared mailbox needs mcp:manage at SHARED or above from
       the publisher when the version is published, and from the exposure's principal
-      on every fire; a fire whose principal lost it starts nothing. A trigger on the
+      on every fire. A trigger on the
       account's own mailbox needs nothing more.
     finding_ids: []
     existing_tests:
+      - backend/tests/test_workflow_exposure_contracts.py::test_shared_mail_requires_organization_scope_at_publish_and_fire
       - backend/tests/integration/test_workflow_exposures.py::TestOutlook::test_naming_a_shared_mailbox_needs_the_permission_to_manage_connections
       - backend/tests/integration/test_workflow_exposures.py::TestOutlook::test_a_shared_mailbox_stops_starting_runs_once_its_publisher_loses_mcp_manage
     filled_by: agent:workflows-filler
     status: verified
     verified_by: agent:workflows-verifier
     evidence:
+      - ref: backend/app/services/mcp_connection.py:1044
+        shows: The shared target requires effective mcp:manage scope of at least SHARED.
       - ref: "backend/app/services/workflow_exposure.py:624"
-        shows: "No mailbox, or mcp:manage, passes; otherwise the next lines refuse."
+        shows: "The default mailbox needs no extra permission. Other mailboxes require the shared scope check."
       - ref: "backend/app/services/workflow_exposure.py:627"
         shows: "The publish-time refusal is an AuthorizationError on the mailbox field."
       - ref: "backend/app/services/workflow_exposure.py:598"
         shows: "switch_on_outlook runs the guard when the version is published."
-      - ref: "backend/app/services/workflow_exposure.py:1882"
+      - ref: "backend/app/services/workflow_exposure.py:1876"
         shows: "_still_publishable repeats the mcp:manage check at fire time for a shared mailbox."
-      - ref: "backend/app/services/workflow_exposure.py:1871"
+      - ref: "backend/app/services/workflow_exposure.py:1865"
         shows: "A fire context that fails _still_publishable returns None, so nothing starts."
   - id: R-017
     name: _usable_bot (workflow channel bot)
@@ -762,7 +765,7 @@ entries:
         shows: "The Channel message trigger's publish check uses the same helper."
       - ref: "backend/app/workflows/nodes/_channels.py:173"
         shows: "At run time the bot is re-read against the run's principal and the step fails with CHANNEL_NOT_USABLE."
-      - ref: "backend/app/services/workflow_exposure.py:1879"
+      - ref: "backend/app/services/workflow_exposure.py:1877"
         shows: "A channel listener's fire re-checks channels:manage on the principal."
   - id: R-018
     name: table_create.check_resources
@@ -915,27 +918,28 @@ entries:
           which R-019 lists as credential_type.
         resolved: true
   - id: R-021
-    name: _guard_shared_mailbox
+    name: guard_portal_target
     location:
-      file: backend/app/services/agent_trigger.py
-      line: 423
-      symbol: _guard_shared_mailbox
-      anchor: "def _guard_shared_mailbox("
+      file: backend/app/services/routine_sources.py
+      line: 247
+      symbol: guard_portal_target
+      anchor: "def guard_portal_target("
     area: routines
-    kind: perm_check
+    kind: scope_check
     resource: agent_trigger
     action: choose_shared_mailbox
-    inputs: [role_perm, app_admin, credential_type, resource_state]
+    inputs: [scope, resource_state]
     monotonic: true
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
       Pointing an Outlook trigger at a new or changed mailbox, or a Microsoft Files
-      trigger at a new or changed SharePoint site, needs mcp:manage at any scope,
+      trigger at a new or changed SharePoint site, needs mcp:manage at SHARED or above,
       because the organization's grant reads every shared mailbox and site the
-      consenting account can open. Leaving the value as it was needs nothing.
+      consenting account can open. An unchanged target can be saved but the creator must still qualify at run time.
     finding_ids: []
     existing_tests:
+      - backend/tests/test_routine_source_ceiling.py::test_portal_admission_rechecks_the_creators_scope
       - backend/tests/test_agent_triggers.py::TestASharedMailbox::test_an_operator_cannot_point_a_trigger_at_a_shared_mailbox
       - backend/tests/test_agent_triggers.py::TestASharedMailbox::test_the_connected_accounts_own_mailbox_needs_nothing_more
       - backend/tests/test_agent_triggers.py::TestASharedMailbox::test_an_operator_cannot_move_a_trigger_to_another_shared_mailbox
@@ -943,17 +947,21 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/services/authz/policies.py:23"
-        shows: "An app admin holds every permission at ALL."
-      - ref: "backend/app/services/authz/policies.py:23"
-        shows: "A key context drops every permission the key was not issued for."
-      - ref: "backend/app/services/agent_trigger.py:450"
-        shows: "A changed SharePoint site without mcp:manage raises AuthorizationError."
-      - ref: "backend/app/services/agent_trigger.py:461"
-        shows: "A changed Outlook mailbox without mcp:manage raises AuthorizationError."
-      - ref: "backend/app/services/agent_trigger.py:1238"
+      - ref: backend/app/services/mcp_connection.py:1044
+        shows: The shared target requires effective mcp:manage scope of at least SHARED.
+      - ref: backend/app/services/routine_sources.py:1191
+        shows: Admission rechecks the full target against the current principal.
+      - ref: "backend/app/services/authz/policies.py:61"
+        shows: "An applicable app-admin bypass yields ALL within the key ceiling."
+      - ref: "backend/app/services/authz/policies.py:59"
+        shows: "A key missing the permission gets no scope."
+      - ref: "backend/app/services/routine_sources.py:262"
+        shows: "A changed SharePoint site below the required scope raises AuthorizationError."
+      - ref: "backend/app/services/routine_sources.py:273"
+        shows: "A changed Outlook mailbox below the required scope raises AuthorizationError."
+      - ref: "backend/app/services/agent_trigger.py:1194"
         shows: "AgentTriggerService.create applies the guard with no previous config."
-      - ref: "backend/app/services/agent_trigger.py:1654"
+      - ref: "backend/app/services/agent_trigger.py:1610"
         shows: "AgentTriggerService.update applies it against the stored event_config."
       - ref: "backend/app/api/routes/v1/agent_triggers.py:3"
         shows: "The per-agent trigger routes carry no require(...) gate, so this check is not a duplicate."
@@ -971,7 +979,7 @@ entries:
     name: _acts_as_themselves
     location:
       file: backend/app/services/agent_trigger.py
-      line: 367
+      line: 368
       symbol: _acts_as_themselves
       anchor: 'def _acts_as_themselves(ctx: AuthContext, person: UUID | None) -> bool:'
     area: routines
@@ -995,17 +1003,17 @@ entries:
     status: verified
     verified_by: agent:repin-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:377
+      - ref: backend/app/services/agent_trigger.py:378
         shows: The caller must be the named person.
       - ref: backend/app/core/permissions.py:822
         shows: acts_in_person is false for publisher fallbacks, fired routines and keys without personal:consent.
-      - ref: backend/app/services/agent_trigger.py:379
+      - ref: backend/app/services/agent_trigger.py:380
         shows: An impersonated request is refused.
-      - ref: backend/app/services/agent_trigger.py:1096
+      - ref: backend/app/services/agent_trigger.py:1056
         shows: create raises AuthorizationError when runs_as_creator is asked for by anyone not acting as themselves.
-      - ref: backend/app/services/agent_trigger.py:1840
+      - ref: backend/app/services/agent_trigger.py:1800
         shows: _guard_acting_as_creator uses it to refuse resuming or extending a routine that acts as its creator.
-      - ref: backend/app/services/agent_trigger.py:1898
+      - ref: backend/app/services/agent_trigger.py:1858
         shows: _guard_local_target refuses naming a local folder to anyone but the creator in person.
       - ref: backend/app/services/routine_access.py:382
         shows: RoutineAccessService._human applies the same acts_in_person test to a routine access review (R-023); the per-routine action_mode edit it used to guard no longer exists.
@@ -1360,7 +1368,7 @@ entries:
     name: RoutineSourceService._human
     location:
       file: backend/app/services/routine_sources.py
-      line: 424
+      line: 460
       symbol: RoutineSourceService._human
       anchor: 'def _human(ctx: AuthContext, trigger: AgentTrigger) -> None:'
     area: routines
@@ -1384,11 +1392,11 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: backend/app/services/routine_sources.py:427
+      - ref: backend/app/services/routine_sources.py:463
         shows: The caller must be the trigger's creator.
-      - ref: backend/app/services/routine_sources.py:428
+      - ref: backend/app/services/routine_sources.py:464
         shows: acts_in_person admits a session, a personal:consent key or the person's private chat.
-      - ref: backend/app/services/routine_sources.py:429
+      - ref: backend/app/services/routine_sources.py:465
         shows: Impersonation is refused.
       - ref: backend/app/core/permissions.py:836
         shows: A key passes acts_in_person when it is external and holds personal:consent.
@@ -7376,7 +7384,7 @@ entries:
     name: McpConnectionService.create (token binding while impersonating)
     location:
       file: backend/app/services/mcp_connection.py
-      line: 1147
+      line: 1160
       symbol: McpConnectionService.create
       anchor: "refuse_binding_while_impersonating(\"Adding an integration token\")"
     area: sandbox
@@ -7400,16 +7408,16 @@ entries:
     status: verified
     verified_by: agent:rules-verifier-r233
     evidence:
-      - ref: "backend/app/services/mcp_connection.py:1146"
+      - ref: "backend/app/services/mcp_connection.py:1159"
         shows: "Only a request that supplies a token reaches the refusal."
-      - ref: "backend/app/services/mcp_connection.py:1147"
+      - ref: "backend/app/services/mcp_connection.py:1160"
         shows: "create calls refuse_binding_while_impersonating before sealing the token."
       - ref: "backend/app/services/impersonation.py:116"
         shows: "The helper raises AuthorizationError whenever an impersonation is current."
     disagreements:
       - by: agent:rules-verifier-r233
         field: existing_tests
-        note: "[] -> [backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_with_a_token_is_refused_under_an_impersonation, backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_without_a_token_is_allowed_under_an_impersonation]. Both call McpConnectionService.create under _impersonating() (#1492): with auth_token it raises AuthorizationError and repo.create is not called; without a token repo.create is called once. All other judgment fields agree with backend/app/services/mcp_connection.py:1146-1147 and backend/app/services/impersonation.py:116-117 (AuthorizationError, 403 to the POST /api/v1/me/mcp-connections caller via backend/app/core/exceptions.py:119); no other R- entry covers this line."
+        note: "[] -> [backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_with_a_token_is_refused_under_an_impersonation, backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_create_without_a_token_is_allowed_under_an_impersonation]. Both call McpConnectionService.create under _impersonating() (#1492): with auth_token it raises AuthorizationError and repo.create is not called; without a token repo.create is called once. All other judgment fields agree with backend/app/services/mcp_connection.py:1159-1147 and backend/app/services/impersonation.py:116-117 (AuthorizationError, 403 to the POST /api/v1/me/mcp-connections caller via backend/app/core/exceptions.py:119); no other R- entry covers this line."
         resolved: true
   - id: R-234
     name: _authenticate_api_key (route surface gate for API keys)
@@ -7510,7 +7518,7 @@ entries:
     name: trust_blocked (routine may trust its agent)
     location:
       file: backend/app/services/routine_sources.py
-      line: 1430
+      line: 1470
       symbol: trust_blocked
       anchor: 'async def trust_blocked('
     area: routines
@@ -7537,11 +7545,11 @@ entries:
     status: verified
     verified_by: agent:repin-verifier
     evidence:
-      - ref: backend/app/services/routine_sources.py:1435
+      - ref: backend/app/services/routine_sources.py:1475
         shows: An event-driven routine can never trust its agent.
-      - ref: backend/app/services/routine_sources.py:1437
+      - ref: backend/app/services/routine_sources.py:1477
         shows: Without approvals:decide the answer is "permission".
-      - ref: backend/app/services/routine_sources.py:1440
+      - ref: backend/app/services/routine_sources.py:1480
         shows: Without the organization setting the answer is "organization".
       - ref: backend/app/services/routine_access.py:647
         shows: replace answers "console" first for any caller outside a console session.
@@ -8080,7 +8088,7 @@ entries:
         shows: "The review's spec_hash must be among compatible_spec_fingerprints(spec)."
       - ref: backend/app/services/routine_authority.py:246
         shows: "A mismatch raises RoutineSourcesRequired."
-      - ref: backend/app/services/routine_sources.py:75
+      - ref: backend/app/services/routine_sources.py:76
         shows: "_NON_SOURCE_FIELDS lists the spec fields the fingerprint ignores, with the comment that publishing instructions or model settings alone may still follow."
       - ref: backend/app/services/agent_runner.py:5414
         shows: "The run applies require_spec to the spec it is about to execute."
@@ -8088,7 +8096,7 @@ entries:
     name: RoutineSourceService.require_behavior (skills and context fingerprints)
     location:
       file: backend/app/services/routine_sources.py
-      line: 968
+      line: 1004
       symbol: RoutineSourceService.require_behavior
       anchor: 'if not _within_behavior('
     area: routines
@@ -8110,11 +8118,11 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/routine_sources.py:963
+      - ref: backend/app/services/routine_sources.py:999
         shows: "trust_agent mode and a review with no behavior skip the check."
-      - ref: backend/app/services/routine_sources.py:969
+      - ref: backend/app/services/routine_sources.py:1005
         shows: "The current behavior fingerprints must be within the reviewed ones."
-      - ref: backend/app/services/routine_sources.py:975
+      - ref: backend/app/services/routine_sources.py:1011
         shows: "Otherwise RoutineSourcesRequired."
       - ref: backend/app/services/routine_authority.py:227
         shows: "require_materialized applies the same comparison to the skills and context files the run loaded, again skipped for trust_agent or no behavior."
@@ -8124,7 +8132,7 @@ entries:
     name: RoutineSourceService.current (admission of the saved review)
     location:
       file: backend/app/services/routine_sources.py
-      line: 1157
+      line: 1197
       symbol: RoutineSourceService.current
       anchor: or policy.scope_hash != source_scope(trigger)
     area: routines
@@ -8146,21 +8154,21 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/routine_sources.py:1156
+      - ref: backend/app/services/routine_sources.py:1196
         shows: "The review's id must be the expected one."
-      - ref: backend/app/services/routine_sources.py:1157
+      - ref: backend/app/services/routine_sources.py:1197
         shows: "The review's consented_by must be the routine's creator."
-      - ref: backend/app/services/routine_sources.py:1158
+      - ref: backend/app/services/routine_sources.py:1198
         shows: "The review's scope_hash must equal source_scope(trigger)."
-      - ref: backend/app/services/routine_sources.py:1159
+      - ref: backend/app/services/routine_sources.py:1199
         shows: "The intent_hash must equal routine_intent(trigger), unless the review has none."
-      - ref: backend/app/services/routine_sources.py:1161
+      - ref: backend/app/services/routine_sources.py:1201
         shows: "A mismatch raises RoutineSourcesRequired."
   - id: R-255
     name: RoutineSourceService.current (ceiling of a reviewed routine)
     location:
       file: backend/app/services/routine_sources.py
-      line: 1171
+      line: 1211
       symbol: RoutineSourceService.current
       anchor: 'if not _within_ceiling(current, ceiling, review):'
     area: routines
@@ -8182,19 +8190,19 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/routine_sources.py:1168
+      - ref: backend/app/services/routine_sources.py:1208
         shows: "The ceiling is the review's approved_ceiling."
-      - ref: backend/app/services/routine_sources.py:1176
+      - ref: backend/app/services/routine_sources.py:1216
         shows: "A restricted routine outside its ceiling raises RoutineSourcesRequired."
-      - ref: backend/app/services/routine_sources.py:1172
+      - ref: backend/app/services/routine_sources.py:1212
         shows: "A trusting routine outside its ceiling is expanded rather than refused."
-      - ref: backend/app/services/routine_sources.py:1271
+      - ref: backend/app/services/routine_sources.py:1311
         shows: "_within_ceiling compares behavior (or the spec hash), accounts, MCP tools and project."
   - id: R-256
     name: moving a routine to another event source drops its allow settings
     location:
       file: backend/app/services/agent_trigger.py
-      line: 1633
+      line: 1593
       symbol: AgentTriggerService.update
       anchor: 'if source.id != trigger.source_id:'
     area: routines
@@ -8215,11 +8223,11 @@ entries:
     status: verified
     verified_by: agent:routines-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_trigger.py:1637
+      - ref: backend/app/services/agent_trigger.py:1597
         shows: "A source other than the current one triggers the consent reset."
-      - ref: backend/app/services/agent_trigger.py:1639
+      - ref: backend/app/services/agent_trigger.py:1599
         shows: "The routine is paused."
-      - ref: backend/app/services/agent_trigger.py:1642
+      - ref: backend/app/services/agent_trigger.py:1602
         shows: "The saved review becomes a pending review that keeps off and ask settings only."
       - ref: backend/app/services/routine_access.py:117
         shows: "pending_review keeps the restrictions of the old review and no allow."
@@ -8892,7 +8900,7 @@ entries:
     name: McpConnectionService._reconnect_account (organization reconnect)
     location:
       file: backend/app/services/mcp_connection.py
-      line: 2290
+      line: 2306
       symbol: McpConnectionService._reconnect_account
       anchor: if for_organization and not await resolve_access(
     area: sandbox
@@ -8916,15 +8924,15 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2290
+      - ref: backend/app/services/mcp_connection.py:2306
         shows: Organization reconnects check mcp:manage on the row.
-      - ref: backend/app/services/mcp_connection.py:2293
+      - ref: backend/app/services/mcp_connection.py:2309
         shows: The refusal is NotFoundError.
   - id: R-297
     name: McpConnectionService account connect flows (impersonation and membership)
     location:
       file: backend/app/services/mcp_connection.py
-      line: 2328
+      line: 2344
       symbol: McpConnectionService.account_start
       anchor: refuse_binding_while_impersonating("Connecting an account")
     area: sandbox
@@ -8956,24 +8964,24 @@ entries:
     verified_by: agent:integrations-matrix-verifier
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:2328
+      - ref: backend/app/services/mcp_connection.py:2344
         shows: account_start refuses an impersonated request.
-      - ref: backend/app/services/mcp_connection.py:2461
+      - ref: backend/app/services/mcp_connection.py:2477
         shows: account_start re-reads the membership.
-      - ref: backend/app/services/mcp_connection.py:2557
+      - ref: backend/app/services/mcp_connection.py:2573
         shows: >-
           connect_application_account refuses an impersonated request (it does not re-read the membership).
-      - ref: backend/app/services/mcp_connection.py:2737
+      - ref: backend/app/services/mcp_connection.py:2753
         shows: connect_imap_account refuses it.
-      - ref: backend/app/services/mcp_connection.py:2742
+      - ref: backend/app/services/mcp_connection.py:2758
         shows: connect_imap_account re-reads the membership.
-      - ref: backend/app/services/mcp_connection.py:2856
+      - ref: backend/app/services/mcp_connection.py:2872
         shows: connect_odoo_account refuses it.
-      - ref: backend/app/services/mcp_connection.py:2861
+      - ref: backend/app/services/mcp_connection.py:2877
         shows: connect_odoo_account re-reads the membership.
-      - ref: backend/app/services/mcp_connection.py:2976
+      - ref: backend/app/services/mcp_connection.py:2992
         shows: connect_slack_token refuses it.
-      - ref: backend/app/services/mcp_connection.py:2982
+      - ref: backend/app/services/mcp_connection.py:2998
         shows: connect_slack_token re-reads the membership.
   - id: R-298
     name: DropboxAuthorizationService (start, hold, save, discard)
@@ -10632,26 +10640,27 @@ entries:
       - ref: backend/app/api/routes/v1/conversations.py:846
         shows: The response exposes the result as lesson_queued.
   - id: R-428
-    name: McpConnectionService.publish_template
+    name: can_manage_shared_mcp
     location:
       file: backend/app/services/mcp_connection.py
-      line: 3818
-      symbol: McpConnectionService.publish_template
-      anchor: "if PrincipalService.scope_for(ctx, Perm.MCP_MANAGE) < Scope.SHARED:"
+      line: 1044
+      symbol: can_manage_shared_mcp
+      anchor: "return PrincipalService.scope_for(ctx, Perm.MCP_MANAGE) >= Scope.SHARED"
     area: sandbox
     kind: scope_check
-    resource: mcp_template
+    resource: shared_mcp_grant
     action: manage
     inputs: [scope]
     monotonic: true
-    on_refusal: authorization_error
+    on_refusal: returns_false
     target_milestone: M5
     description: >-
-      Creating, editing or withdrawing a personal server template in the
-      organization's gallery requires at least SHARED scope on mcp:manage.
-      A grant on an individual connection cannot satisfy this check.
+      Managing an organization-wide template or portal grant, selecting
+      shared targets and writing Outlook mail require mcp:manage at SHARED
+      or above. A grant on an individual connection cannot satisfy this check.
     finding_ids: []
     existing_tests:
+      - backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_own_scope_cannot_replace_or_reconfigure_a_shared_portal
       - backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_templates_require_access_to_organization_visible_connections
       - backend/tests/test_mcp_connections.py::TestMcpConnectionService::test_publish_personal_server_bind_and_revoke
       - backend/tests/integration/test_mcp_connection_audience.py::test_personal_template_publish_and_withdraw_are_audited
@@ -10659,15 +10668,33 @@ entries:
     status: verified
     verified_by: agent:sandbox-verifier
     evidence:
+      - ref: backend/app/services/mcp_connection.py:3834
+        shows: The template service requires shared MCP access before editing the gallery.
+      - ref: backend/app/services/mcp_connection.py:1048
+        shows: The common guard checks the effective scope before performing the operation.
+      - ref: backend/app/services/mcp_connection.py:1785
+        shows: Starting GitHub portal consent requires the same guard.
+      - ref: backend/app/services/mcp_connection.py:2066
+        shows: Starting consent for a polled portal requires the same guard.
+      - ref: backend/app/services/mcp_connection.py:2201
+        shows: The GitHub App grant requires the same guard.
+      - ref: backend/app/services/mcp_connection.py:4219
+        shows: A shared polling interval requires the same guard.
+      - ref: backend/app/services/routine_sources.py:262
+        shows: The shared target check applies to SharePoint sites.
+      - ref: backend/app/services/routine_sources.py:273
+        shows: The shared target check applies to Outlook mailboxes.
+      - ref: backend/app/workflows/nodes/outlook_message_mark/_handler.py:89
+        shows: Writing Outlook mail checks shared MCP access for the run principal.
       - ref: backend/app/api/routes/v1/org_mcp_connections.py:63
         shows: The PUT route passes a definition and an optional revision for creation or editing.
       - ref: backend/app/api/routes/v1/org_mcp_connections.py:79
         shows: The DELETE route calls the same method without a definition to withdraw the template.
-      - ref: backend/app/services/mcp_connection.py:3818
+      - ref: backend/app/services/mcp_connection.py:1044
         shows: The service compares only the caller's effective mcp:manage scope with SHARED.
-      - ref: backend/app/services/mcp_connection.py:3819
+      - ref: backend/app/services/mcp_connection.py:1049
         shows: Any lower scope raises AuthorizationError before the template lookup.
       - ref: backend/app/db/models/organization.py:303
         shows: The organization stores the templates together in its mcp_field_templates column.
-      - ref: backend/tests/test_mcp_connections.py:3520
+      - ref: backend/tests/test_mcp_connections.py:3540
         shows: The test covers all three operations with OWN and checks that a Builder reaches the lookup.

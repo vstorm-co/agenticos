@@ -1,7 +1,7 @@
 meta:
   kind: findings
   schema_version: 1
-  commit: 96a421e07b
+  commit: 2378910ba2
   scope: "One suspicious behaviour, to be filed as a GitHub issue and fixed in a separate PR"
 # Read README.md before adding an entry.
 entries:
@@ -678,7 +678,7 @@ entries:
         shows: "An MCP OAuth access token is issued as an API key, whose context carries api_key_id and key_scopes."
       - ref: "backend/app/services/routine_access.py:382"
         shows: "One owner check for the whole review: ctx.acts_in_person, creator only, no impersonation."
-      - ref: "backend/app/services/routine_sources.py:428"
+      - ref: "backend/app/services/routine_sources.py:464"
         shows: "The source snapshot keeps the same condition (acts_in_person), so both agree."
       - ref: "backend/app/core/permissions.py:836"
         shows: "acts_in_person is true for an external key holding personal:consent."
@@ -1445,15 +1445,15 @@ entries:
     verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/services/agent_trigger.py:3503"
+      - ref: "backend/app/services/agent_trigger.py:3463"
         shows: "The fire re-reads the source review as the creator before its run check."
-      - ref: "backend/app/services/routine_sources.py:444"
+      - ref: "backend/app/services/routine_sources.py:480"
         shows: "_review fetches the runnable spec as the creator, which checks agents:run and raises NotFoundError when it is lost."
-      - ref: "backend/app/services/agent_trigger.py:3504"
+      - ref: "backend/app/services/agent_trigger.py:3464"
         shows: "The fire catches that NotFoundError as a source-review refusal."
-      - ref: "backend/app/services/agent_trigger.py:3514"
+      - ref: "backend/app/services/agent_trigger.py:3474"
         shows: "It records a blocked attempt with reason source_review_required and returns without disabling the routine."
-      - ref: "backend/app/services/agent_trigger.py:3490"
+      - ref: "backend/app/services/agent_trigger.py:3450"
         shows: "The grants-aware run check, and the creator_cannot_run_agent disable after it, came later and were not reached; they now run before the source review."
   - id: F-952
     summary: >-
@@ -1474,7 +1474,7 @@ entries:
     verified_by: agent:routines-matrix-verifier
     disagreements: []
     evidence:
-      - ref: "backend/app/services/agent_trigger.py:1060"
+      - ref: "backend/app/services/agent_trigger.py:1020"
         shows: "create checks agents:run on the agent with the request context."
       - ref: "backend/app/core/permissions.py:803"
         shows: "An app admin context holds every permission at ALL."
@@ -1604,11 +1604,11 @@ entries:
     verified_by: agent:findings-verifier-d
     disagreements: []
     evidence:
-      - ref: "backend/app/services/mcp_connection.py:2557"
+      - ref: "backend/app/services/mcp_connection.py:2573"
         shows: "connect_application_account refuses impersonation and then goes straight to the credential lookup."
-      - ref: "backend/app/services/mcp_connection.py:2742"
+      - ref: "backend/app/services/mcp_connection.py:2758"
         shows: "connect_imap_account re-reads the active membership first."
-      - ref: "backend/app/services/mcp_connection.py:2461"
+      - ref: "backend/app/services/mcp_connection.py:2477"
         shows: "account_start re-reads it too."
   - id: F-981
     summary: >-

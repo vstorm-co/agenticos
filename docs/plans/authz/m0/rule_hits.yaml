@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: 96a421e07b
+  commit: 2378910ba2
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -161,25 +161,25 @@ entries:
     verified_by: agent:agents-verifier
   - search: S-11
     file: backend/app/services/agent_trigger.py
-    line: 691
+    line: 651
     disposition: rule
     rule_id: R-054
     filled_by: agent:routines-filler
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/services/agent_trigger.py:691"
+      - ref: "backend/app/services/agent_trigger.py:651"
         shows: "Routine readiness uses agents:view scope to select visible triggers from the requested IDs."
   - search: S-11
     file: backend/app/services/agent_trigger.py
-    line: 780
+    line: 740
     disposition: rule
     rule_id: R-054
     filled_by: agent:routines-filler
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/services/agent_trigger.py:780"
+      - ref: "backend/app/services/agent_trigger.py:740"
         shows: "The organization trigger list and its total use the caller's agents:view scope."
   - search: S-11
     file: backend/app/services/approvals.py
@@ -525,14 +525,14 @@ entries:
         shows: "The router requires runs:view at any scope; ALL is added here."
   - search: S-11
     file: backend/app/services/mcp_connection.py
-    line: 3818
+    line: 1044
     disposition: rule
     rule_id: R-428
     filled_by: agent:sandbox-filler
     status: verified
     verified_by: agent:sandbox-verifier
     evidence:
-      - ref: backend/app/services/mcp_connection.py:3818
+      - ref: backend/app/services/mcp_connection.py:1044
         shows: The service requires at least SHARED scope even when the caller holds mcp:manage at OWN.
   - search: S-11
     file: backend/app/services/memory/_runtime.py
