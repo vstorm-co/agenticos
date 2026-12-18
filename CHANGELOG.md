@@ -43,6 +43,9 @@ Two things are versioned separately from this file and worth knowing about:
   stay the system prompt. The run manifest names each source and its level,
   never its text. A realtime voice call is unchanged. See
   [instruction authority](docs/security.md#instruction-authority). (#3562)
+- Project chat menus hide Rename, Archive, Restore, and Delete from teammates
+  who did not start the chat. A refused deletion reports that the action failed
+  (#4211).
 - A channel's name, purpose, topic and members, and the names, labels and
   addresses of connected accounts, now go to the model as information only,
   outside the system prompt. A placeholder such as `{channel_name}` in a
