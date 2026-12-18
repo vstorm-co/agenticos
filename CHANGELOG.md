@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Recover from closed idle PostgreSQL connections when checking out from the
+  database and vector pools. (#4250)
+
 ## [1.127.0] - 2026-12-18
 
 ### Security
