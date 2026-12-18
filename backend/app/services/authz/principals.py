@@ -683,7 +683,7 @@ class PrincipalService:
             role_perms=role_perms,
             is_app_admin=account_is_app_admin,
             deployment_admin_granted=deployment_admin_granted,
-            execution=execution.value,  # type: ignore[arg-type]
+            execution=execution.value,
         )
 
     @staticmethod
