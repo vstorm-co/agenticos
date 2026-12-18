@@ -37,7 +37,13 @@ function catalog(manages: boolean): RoleCatalog {
   return {
     all_permissions: ["agents:view", "audit:read", "roles:manage"],
     resource_permissions: ["agents:view"],
-    roles: [{ name: "owner", permissions: [] }, AUDITOR],
+    roles: [
+      { name: "owner", permissions: [] },
+      {
+        ...AUDITOR,
+        permissions: [...AUDITOR.permissions, { permission: "audit:read", scope: "none" }],
+      },
+    ],
     not_in_custom_roles: ["roles:manage"],
     can_manage_roles: manages,
   };
@@ -137,6 +143,26 @@ describe("the organization's custom roles", () => {
         name: "Auditor",
         description: "Reads everything",
         permissions: { "agents:view": "shared", "audit:read": "all" },
+      }),
+    );
+  });
+
+  it("drops a removed grant and never sends explicit none entries back", async () => {
+    vi.mocked(apiClient.patch).mockResolvedValue({});
+    mount();
+    await userEvent.click(screen.getByRole("button", { name: "Edit Auditor" }));
+    const dialog = await screen.findByRole("dialog");
+    const scope = within(dialog).getByLabelText("Scope for agents:view");
+    await waitFor(() => expect(scope).toBeEnabled());
+    await userEvent.click(scope);
+    await userEvent.click(screen.getByRole("option", { name: "Not allowed" }));
+    expect(within(dialog).getByRole("status")).toHaveTextContent("They lose: agents:view");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save role" }));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/roles/custom/r-1", {
+        name: "Auditor",
+        description: "Reads everything",
+        permissions: {},
       }),
     );
   });
