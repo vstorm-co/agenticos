@@ -53,18 +53,17 @@ from app.schemas.agent_run import ToolConsentRead
 from app.services.approval_policy import (
     answers_for,
     described_for,
-    may_approve,
-    may_decide,
     runs_as_its_person,
+)
+from app.services.approval_policy import (
+    may_approve as may_approve,
+)
+from app.services.approval_policy import (
+    may_decide as may_decide,
 )
 from app.services.approval_policy import (
     own_run as _own_run_facts,
 )
-from app.services.personal_policy import as_themselves
-
-# Re-export for callers that still import from this module (ty needs the bind).
-may_decide = may_decide
-may_approve = may_approve
 from app.services.authz import PrincipalService
 from app.services.channels.handback import (
     EXPIRED_NOTICE,
@@ -76,6 +75,7 @@ from app.services.channels.handback import (
 from app.services.channels.handback_jobs import queue_notices
 from app.services.operator_plan import PLAN_TOOL, PlanGrant, is_next_step
 from app.services.outcome import OutcomeService
+from app.services.personal_policy import as_themselves
 from app.services.transcript import TranscriptService
 from app.services.workflow_execution.approval_wake import wake_after_approval_decision
 from app.worker.jobs import CONTINUE_WEB_CHAT
