@@ -1,5 +1,5 @@
 ---
-source_sha: "ee20b459e399"
+source_sha: "263b5efca061"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -263,7 +263,7 @@ ein Eval anhält und aufzeichnet:
 | `outlook_calendar` | `outlook_calendar_create_event`, `outlook_calendar_update_event` |
 | `outlook_mail` | `outlook_mail_create_draft`, `outlook_mail_send_mail` |
 | `phone_calls` | `get_phone_contact_policy`, `list_phone_transfer_contacts`, `call_me`, `transfer_phone_call`, `end_phone_call` |
-| `sandbox` | `write_file`, `edit_file`, `execute` |
+| `sandbox` | `write_file`, `edit_file`, `execute`, `open_preview` |
 | `slack` | `slack_open_dm`, `slack_post_message`, `slack_react` |
 | `teams` | `teams_post_channel`, `teams_post_message` |
 | `text_to_speech` | `generate_speech` |
@@ -1584,6 +1584,9 @@ behalten die Auswahl; die nächste gewöhnliche Gesprächsrunde nicht.
 `present_file` — _eine Datei, die ein Skript gespeichert hat, unter der Antwort als Karte
 mit **Open** und **Download** zeigen, dort, wo sie schon liegt: nichts wird kopiert oder
 neu geschrieben._
+`open_preview` — _eine Web-App, die der Agent im Workspace ausführt, live im Tab
+Vorschau (Preview) neben dem Chat zeigen. Nur mit eingeschaltetem
+`dev_server_preview`; siehe [Live-Vorschau für Apps](../sandbox.md#live-app-previews)._
 
 Ein Workspace, der zwischen den Zügen überdauert. `code_execution` rechnet und
 vergisst; dieser merkt sich, und auf einem containergestützten Backend hat er eine
@@ -1598,6 +1601,7 @@ denn dieses hat gar keine Shell.
 | `session_scope` | `conversation` | `run`, `conversation`, `channel`, `user`, `agent` |
 | `runtime` | null | ein Alias, den der Dienst dieser Verbindung zulässt; nur `service` |
 | `include_execute` | `true` | entfernt die Shell vollständig, wenn ausgeschaltet, statt sie zu gaten |
+| `dev_server_preview` | `false` | fügt `open_preview` hinzu. Nur `service` und nur auf einem Deployment mit gesetztem `SANDBOX_PREVIEW_BASE_URL`; sonst lehnt die Veröffentlichung es ab |
 
 Es gibt kein `docker`- oder `daytona`-Backend zur Auswahl. _Wo_ eine Sandbox läuft,
 ist eine Eigenschaft der Verbindung, die ein Betreiber registriert hat — Sandboxes

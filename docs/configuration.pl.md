@@ -1,5 +1,5 @@
 ---
-source_sha: "16a20e10c270"
+source_sha: "5b00d63b138a"
 ---
 
 # Konfiguracja { #configuration }
@@ -1002,6 +1002,20 @@ poniżej dotyczą wyłącznie workspace'u opartego na kontenerze.
 | `SANDBOXD_MAX_READ_BYTES` | `104857600` | Limit odczytu lub zapisu pliku w bajtach na hoście sandboxd w dołączonych plikach Compose. Sprawdź oddzielnie hosty zdalne |
 | `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Na **przechowywany** workspace. Po jego przekroczeniu zapis zostaje odrzucony komunikatem, który czyta model |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Powyżej tej wartości załączony obraz jest zapisywany do workspace'u i nie jest dodatkowo wysyłany inline |
+| `SANDBOX_PREVIEW_BASE_URL` | (puste) | Witryna, z której serwowany jest [podgląd aplikacji na żywo](sandbox.md#live-app-previews), np. `https://preview.example.net`. Puste wyłącza podglądy. Tylko origin: `https` albo `http` na hoście `localhost` do developmentu; bez ścieżki. Start odrzuca witrynę, która jest hostem konsoli, leży w nim albo jest jego domeną nadrzędną |
+| `SANDBOX_PREVIEW_TTL_SECONDS` | `3600` | Jak długo jeden podgląd pozostaje otwarty, od 60 do 86400. Ponowne otwarcie zaczyna nowy |
+
+**Witryna podglądów potrzebuje wildcardu.** Każdy podgląd jest serwowany z
+własnego hosta, `<preview id>.<the site's host>`, więc `SANDBOX_PREVIEW_BASE_URL`
+potrzebuje wieloznacznego rekordu DNS (`*.preview.example.net`) i wieloznacznego
+certyfikatu TLS, który wystawia wyzwanie DNS-01, oba wskazujące na to API. Użyj
+domeny rejestrowalnej oddzielnej od domeny konsoli, z tego samego powodu co przy
+`ARTIFACT_ORIGIN`: strona na sąsiednim hoście konsoli mogłaby w przeciwnym razie
+ustawiać cookies, które konsola czyta. Ustaw zmienną w środowisku backendu i w
+środowisku frontendu; konsola dodaje witrynę do swojego `frame-src`, a wartość
+tylko w jednym z nich daje pustą kartę Podgląd (Preview). Do developmentu
+`http://preview.localhost:8000` działa bez DNS, bo przeglądarki rozwiązują każdy
+host `*.localhost` na ten komputer.
 
 **Procent w czacie to dwa różne sufity i mówi, który.** Przechowywany workspace
 zapełnia się względem `SANDBOX_STATE_MAX_BYTES` powyżej — bajty, a ich wyczerpanie

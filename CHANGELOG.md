@@ -19,6 +19,21 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- An agent can show a web app it runs in its sandbox, live, in a **Preview**
+  tab beside a web chat. Turn on **Live app previews** in the agent's Sandbox
+  capability. It needs `SANDBOX_PREVIEW_BASE_URL` and a `sandboxd` that
+  supports previews, which the bundled one does not yet. See
+  [Live app previews](docs/sandbox.md#live-app-previews). (#3184)
+
+### Upgrading
+
+- Migration `0492_sandbox_previews` adds the `sandbox_previews` table. Nothing
+  changes until you set `SANDBOX_PREVIEW_BASE_URL`, which needs a wildcard DNS
+  record and certificate on a domain separate from the console's; see
+  [Configuration](docs/configuration.md#agent-workspaces).
+
 ## [1.127.0] - 2026-12-18
 
 ### Security

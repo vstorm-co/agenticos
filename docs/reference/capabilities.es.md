@@ -1,5 +1,5 @@
 ---
-source_sha: "ee20b459e399"
+source_sha: "263b5efca061"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -264,7 +264,7 @@ y que un eval retiene y registra:
 | `outlook_calendar` | `outlook_calendar_create_event`, `outlook_calendar_update_event` |
 | `outlook_mail` | `outlook_mail_create_draft`, `outlook_mail_send_mail` |
 | `phone_calls` | `get_phone_contact_policy`, `list_phone_transfer_contacts`, `call_me`, `transfer_phone_call`, `end_phone_call` |
-| `sandbox` | `write_file`, `edit_file`, `execute` |
+| `sandbox` | `write_file`, `edit_file`, `execute`, `open_preview` |
 | `slack` | `slack_open_dm`, `slack_post_message`, `slack_react` |
 | `teams` | `teams_post_channel`, `teams_post_message` |
 | `text_to_speech` | `generate_speech` |
@@ -1519,6 +1519,9 @@ turno normal no.
 `write_file`, `edit_file`, `execute` — _escritura y ejecución._
 `present_file` — _mostrar bajo la respuesta, como tarjeta con **Open** y **Download**, un
 archivo que guardó un script, allí donde ya está: no se copia ni se reescribe nada._
+`open_preview` — _mostrar en vivo, en una pestaña Preview junto al chat, una
+aplicación web que el agent ejecuta en el workspace. Solo con `dev_server_preview`
+activado; ver [Vistas previas en vivo de aplicaciones](../sandbox.md#live-app-previews)._
 
 Un workspace que sobrevive entre turnos. `code_execution` calcula y olvida; este
 recuerda, y en un backend respaldado por contenedores tiene una shell de verdad. Un
@@ -1533,6 +1536,7 @@ en absoluto.
 | `session_scope` | `conversation` | `run`, `conversation`, `channel`, `user`, `agent` |
 | `runtime` | null | un alias que permita el servicio de esa conexión; solo `service` |
 | `include_execute` | `true` | apagado, quita la shell por completo en lugar de ponerle una puerta |
+| `dev_server_preview` | `false` | añade `open_preview`. Solo `service`, y solo en un despliegue con `SANDBOX_PREVIEW_BASE_URL` fijado; si no, la publicación lo rechaza |
 
 No hay un backend `docker` ni `daytona` que elegir. _Dónde_ se ejecuta una sandbox
 es una propiedad de la conexión que registró un operador — Sandboxes en la

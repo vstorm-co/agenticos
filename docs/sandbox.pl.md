@@ -1,5 +1,5 @@
 ---
-source_sha: "d4b284a854cc"
+source_sha: "b1ee4bc911b9"
 ---
 
 # Sandbox { #the-sandbox }
@@ -739,6 +739,56 @@ już jest folderem na tym komputerze.
 
 Archiwa działają też w drugą stronę: `.zip` albo `.tar.gz` załączone do czatu
 jest rozpakowywane do `uploads/` — zob. [Archiwa](file-processing.md#archives).
+
+## Podgląd aplikacji na żywo { #live-app-previews }
+
+Agent, który buduje aplikację internetową, może pokazać ją działającą na karcie
+**Podgląd (Preview)** obok czatu, a osoba może z niej tam korzystać, podczas gdy
+agent dalej ją edytuje. Agent uruchamia serwer deweloperski przez `execute`, w
+tle, a potem wywołuje `open_preview` z numerem portu. Karta podąża za serwerem:
+zmianę, którą przeładuje serwer deweloperski, przeładowuje też podgląd.
+
+Podgląd jest wyłączony podwójnie i oba warunki muszą być spełnione:
+
+- Wdrożenie ustawia `SANDBOX_PREVIEW_BASE_URL`, witrynę z hostem wieloznacznym
+  (wildcard); zob. [Konfiguracja](configuration.md#agent-workspaces).
+- Binding Sandbox agenta włącza **Podgląd aplikacji na żywo (Live app previews)**
+  (`dev_server_preview`). Publikacja go odrzuca na backendzie `state` i na
+  wdrożeniu bez tego ustawienia.
+
+!!! warning "Usługa sandboksa też musi obsługiwać podglądy"
+
+    Przekaźnik podglądu to funkcja `sandboxd`, a `sandboxd` dostarczany z tym
+    wydaniem jeszcze jej nie ma. Dopóki jej nie ma, `open_preview` mówi agentowi,
+    że podglądy nie są dostępne w tej usłudze sandboksa, a agent mówi osobie, jak
+    zamiast tego uruchomić aplikację. Połączenia Daytona, E2B i boxd nie są
+    obsługiwane.
+
+**Gdzie podgląd działa.** Tylko w czacie webowym, w rozmowie, która ma własny
+kontener: workspace `service` o zakresie `conversation`, poza projektem, nie
+izolowany run. W każdym innym miejscu agent dostaje informację, że podglądy są
+pokazywane tylko w czacie webowym. Na sandbox rozmowy przypada jeden otwarty
+podgląd; otwarcie kolejnego zamyka pierwszy. Podgląd pozostaje otwarty przez
+`SANDBOX_PREVIEW_TTL_SECONDS`, domyślnie godzinę, i kończy się wcześniej, gdy
+serwer się zatrzyma, sandbox zostanie uśpiony albo ktoś zamknie podgląd z karty.
+
+**Kto go widzi.** Osoby, które mogą wykonać turę w tej rozmowie, zalogowane do
+konsoli. Karta nigdy nie trzyma sesji konsoli: dostaje link ważny przez minutę,
+który host podglądu wymienia na własne cookie, ważne tylko na tym jednym hoście.
+Każde żądanie z tym cookie sprawdza ponownie, czy osoba nadal jest członkiem z
+aktywnym logowaniem i nadal ma dostęp do rozmowy oraz czy podgląd jest nadal
+otwarty. Pozytywny wynik sprawdzenia jest używany ponownie przez pięć sekund, bo
+pierwsze ładowanie serwera deweloperskiego to setki żądań, a otwarty WebSocket
+jest sprawdzany ponownie co 30 sekund. Klucz API nie może otworzyć podglądu,
+podobnie jak sesja impersonacji.
+
+**Co aplikacja dostaje, a czego nie.** Każdy podgląd ma własny host w witrynie
+podglądów, więc dwa podglądy nigdy nie dzielą cookies ani pamięci przeglądarki, a
+żaden nie dzieli ich z konsolą. Zanim żądanie dotrze do serwera deweloperskiego,
+API usuwa z niego nagłówki `Cookie` i `Authorization` oraz wszystko, co jest
+adresowane do `sandboxd`. Z odpowiedzi usuwa cookies ustawione dla szerszej
+domeny i odrzuca przekierowanie do innej witryny. Aplikację może osadzić w ramce
+tylko konsola.
 
 ## Jak długo cokolwiek przeżywa { #how-long-anything-survives }
 

@@ -97,14 +97,14 @@ and AgenticOS raises its floor in the same PR that uses it.
 
 ### 3. AgenticOS: opt-in at two levels
 
-- Deployment: `SANDBOX_PREVIEWS_ENABLED: bool = False` and
-  `SANDBOX_PREVIEW_DOMAIN` (required when enabled), following
-  `BROWSER_SANDBOX_ENABLED` (`config.py:1369`).
+- Deployment: `SANDBOX_PREVIEW_BASE_URL`, unset by default. Setting it switches
+  the feature on and names the preview site in one value (see the implementation
+  contract below).
 - Agent: `SandboxConfig.dev_server_preview: bool = False`
   (`agents/capabilities/sandbox/__init__.py:79`). A new optional field with a
   `False` default, so stored specs load unchanged; the `agent-spec` skill decides
-  whether `SPEC_VERSION` moves. Publish refuses `True` when the deployment flag
-  is off or the binding's backend is not `service`.
+  whether `SPEC_VERSION` moves. Publish refuses `True` when the setting is unset
+  or the binding's backend is not `service`.
 
 Existing agents are never switched on.
 
@@ -125,13 +125,13 @@ supervised background process API first.
 
 ### 5. AgenticOS: the preview origin and proxy
 
-Each preview gets its own host: `<preview id>.<SANDBOX_PREVIEW_DOMAIN>`. A path
+Each preview gets its own host: `<preview id>.<preview site host>`. A path
 prefix on one origin does not work: Vite and most frameworks emit root-relative
 imports and expect the HMR socket at the origin root, and two previews on one
 origin would share storage and cookies.
 
-`SANDBOX_PREVIEW_DOMAIN` must be a registrable domain separate from the console
-and from `ARTIFACT_ORIGIN`, for the same reason `ARTIFACT_ORIGIN` is. It needs
+The preview site must be a registrable domain separate from the console and
+from `ARTIFACT_ORIGIN`, for the same reason `ARTIFACT_ORIGIN` is. It needs
 wildcard DNS and a wildcard TLS certificate (DNS-01 challenge). That is a real
 deployment cost and is the main reason the feature is off by default.
 
@@ -147,11 +147,13 @@ Access:
    cookie. The console's session cookie never reaches the preview domain.
 
 The API serves the preview host from the same process, dispatched on `Host`
-before the normal router. For each request it checks: deployment flag, preview
-row not revoked or expired, cookie matches the preview, the person still has
-write access to the conversation in that organization, the workspace row still
-matches, and the agent binding still opts in. That is the
-`recorded_for_task` chain plus the binding. Vite fetches hundreds of modules on
+before the normal router. For each request it checks: the setting, preview row
+not closed or expired, cookie matches the preview, the person is still a member
+whose sign-in session is live (and second factor, where the deployment requires
+one), the person still has write access to the conversation in that
+organization, and the workspace row still matches. The agent binding is not
+rechecked: turning the option off stops new previews, and open ones end within
+their lifetime. Vite fetches hundreds of modules on
 first load, so a positive check is cached per preview for a few seconds;
 WebSockets are rechecked on the same interval as
 `conversation_environment_stream.py` and closed on refusal.
@@ -164,9 +166,10 @@ The iframe uses `allow-scripts allow-same-origin allow-forms allow-modals`:
 preview and outside the console's site.
 
 A new table, `sandbox_previews`: id, organization, conversation, workspace,
-created-by user, sandboxd registration id, port, title, state, reason, created,
-expires, revoked. The proxy reads authority from it, never from the host name
-alone.
+created-by user, sandboxd registration id, port, path, title, state, reason,
+created, expires, closed. At most one preview per workspace is open, held by a
+partial unique index; opening another closes the previous one. The proxy reads
+authority from it, never from the host name alone.
 
 ### 6. AgenticOS: the workspace tab
 
@@ -184,6 +187,63 @@ behaves like the other workspace tabs. All copy goes through next-intl.
 "Open in a new tab" is the fallback where the browser blocks the partitioned
 cookie in an iframe (see open questions); there the preview host is first-party.
 
+## Implementation contract (AgenticOS)
+
+Settled on 2026-12-18 for the first AgenticOS implementation, which is built and
+tested against the sandboxd routes above before sandboxd ships them. Until it
+does, sandboxd answers 404 on them and `open_preview` tells the agent previews are
+unsupported on this sandbox service.
+
+**Setting.** One setting instead of a flag and a domain:
+`SANDBOX_PREVIEW_BASE_URL` (for example `https://preview.example.net`, or
+`http://preview.localhost:8000` in development). Unset means the feature is off.
+A preview's origin is `<scheme>://<preview id as 32 hex>.<host>[:port]`. The
+frontend reads the same variable for `frame-src`
+(`<scheme>://*.<host>[:port]`).
+
+**Spec.** `SandboxConfig.dev_server_preview: bool = False`, titled "Live app
+previews". Publish refuses it unless `backend` is `service`. At run time the
+tool is offered only when the setting is set and the run's workspace is a
+`service` workspace scoped to the web chat conversation.
+
+**Tool result.** `open_preview` returns JSON:
+`{"sandbox_preview": {"id", "title", "state", "reason", "port", "path"}, "message"}`.
+The console draws it as a card that opens the Preview tab on that preview.
+
+**REST, under `/api/v1/conversations/{conversation_id}/sandbox-previews`.**
+Access is the conversation's write access; anything else is 404.
+
+| Route | Answer |
+| --- | --- |
+| `GET ""` | `{items: SandboxPreviewRead[], total}`, newest first |
+| `GET /{preview_id}/entry` | `{url, expires_at}`: a one-minute entry address for an iframe or a new tab |
+| `DELETE /{preview_id}` | 204. Closes the preview here and in sandboxd |
+
+`SandboxPreviewRead`: `id`, `conversation_id`, `title`, `port`, `path`,
+`state` (`starting`, `ready`, `stopped`, `expired`, `error`, `closed`),
+`reason` (text or null), `created_at`, `updated_at`, `expires_at`.
+
+**Preview host.** `GET /__agenticos/enter?token=` sets the preview cookie and
+redirects to the preview's path. Every other path and WebSocket upgrade on the
+host is the app. A refused or expired request answers a small HTML page saying
+to reopen the preview from the chat; a refused WebSocket closes with 4403.
+
+**Who.** A signed-in person only: API keys, key-scoped sessions and the
+publisher fallback are refused, so an impersonation session cannot open or
+reach a preview. The person needs write and turn access to the conversation.
+
+**sandboxd relay.** AgenticOS forwards to `/{id}/http/{path}` and
+`/{id}/ws/{path}` with the connection's `X-Sandbox-Token`. sandboxd must:
+
+- mark every answer it makes itself (unknown, stopped or expired registration,
+  limit reached) with `X-Sandbox-Preview-Error: <state>`, so the proxy can tell
+  sandboxd's refusal from the app's own 404 or 502 and never shows the former
+  as the app;
+- send the dev server `Host: localhost:<port>`, so a dev server's host check
+  accepts the request without the agent configuring it (open question 3);
+- answer `404` or `405` on the routes while it does not support previews, which
+  AgenticOS reports as unsupported.
+
 ## Delivery
 
 | Phase | Where | Content |
@@ -198,7 +258,7 @@ Phases 2 to 4 can be one PR or two; phase 1 must be released first.
 
 ## Acceptance before it is switched on anywhere
 
-- With the flag off, Visuals, Browser and Files behave as before.
+- With the setting unset, Visuals, Browser and Files behave as before.
 - A real Vite edit reaches the open preview through HMR, including a new route
   and a new asset.
 - Startup failure, port not ready, stopped process, expired session and revoked
@@ -223,7 +283,9 @@ Phases 2 to 4 can be one PR or two; phase 1 must be released first.
    refuse an unknown `Host` header unless it is in `server.allowedHosts`, and the HMR client must use port 443
    (`server.hmr.clientPort`). Either the proxy rewrites `Host` to `localhost` and
    the briefing sets the client port, or the briefing tells the agent the
-   preview host. Rewriting is simpler and keeps the agent out of it.
+   preview host. Rewriting is simpler and keeps the agent out of it. Settled in
+   the implementation contract: sandboxd's relay sends `Host: localhost:<port>`;
+   the client port is checked in the spike.
 4. **Live inspection.** Should the agent be able to see the running app?
    Not in v1; `preview_visual` checks a fresh render, not a live server, and the
    browser's private-address refusal stays.

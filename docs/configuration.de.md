@@ -1,5 +1,5 @@
 ---
-source_sha: "16a20e10c270"
+source_sha: "5b00d63b138a"
 ---
 
 # Konfiguration { #configuration }
@@ -1051,6 +1051,21 @@ bekommt — die Einstellungen unten gelten also nur für einen containergestütz
 | `SANDBOXD_MAX_READ_BYTES` | `104857600` | Bytes pro Lese- oder Schreibvorgang auf dem sandboxd-Host in den mitgelieferten Compose-Dateien. Prüfe entfernte Hosts separat |
 | `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Pro **gespeichertem** Workspace. Darüber hinaus wird ein Schreibvorgang mit einer Nachricht abgelehnt, die das Modell liest |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Darüber wird ein angehängtes Bild in den Workspace geschrieben und nicht zusätzlich inline gesendet |
+| `SANDBOX_PREVIEW_BASE_URL` | (leer) | Die Site, von der die [Live-Vorschau für Apps](sandbox.md#live-app-previews) ausgeliefert wird, etwa `https://preview.example.net`. Leer schaltet Vorschauen aus. Nur ein Origin: `https`, oder `http` auf einem `localhost`-Host für die Entwicklung; kein Pfad. Der Start lehnt eine Site ab, die der Host der Konsole ist, darin liegt oder ihm übergeordnet ist |
+| `SANDBOX_PREVIEW_TTL_SECONDS` | `3600` | Wie lange eine Vorschau offen bleibt, von 60 bis 86400. Erneutes Öffnen startet eine neue |
+
+**Eine Vorschau-Site braucht eine Wildcard.** Jede Vorschau wird von einem
+eigenen Host ausgeliefert, `<preview id>.<the site's host>`, daher braucht
+`SANDBOX_PREVIEW_BASE_URL` einen Wildcard-DNS-Eintrag (`*.preview.example.net`)
+und ein Wildcard-TLS-Zertifikat, das eine DNS-01-Challenge ausstellt, beide auf
+diese API gerichtet. Verwenden Sie eine registrierbare Domain, getrennt von der
+der Konsole, aus demselben Grund wie bei `ARTIFACT_ORIGIN`: Eine Seite auf einem
+Nachbarhost der Konsole könnte sonst Cookies setzen, die die Konsole liest.
+Setzen Sie die Variable in der Umgebung des Backends und in der des Frontends;
+die Konsole nimmt die Site in ihr `frame-src` auf, und ein Wert in nur einer der
+beiden zeigt einen leeren Tab Vorschau (Preview). Für die Entwicklung
+funktioniert `http://preview.localhost:8000` ohne DNS, weil Browser jeden
+`*.localhost`-Host auf diesen Rechner auflösen.
 
 **Der Prozentsatz im Chat sind zwei verschiedene Obergrenzen, und er sagt,
 welche.** Ein gespeicherter Workspace füllt sich gegen
