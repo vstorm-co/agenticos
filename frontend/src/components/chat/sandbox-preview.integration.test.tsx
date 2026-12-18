@@ -16,6 +16,8 @@ const root = "/conversations/chat/sandbox-previews";
 const entry = root + "/aa-bb/entry";
 const url = "https://aabb.preview.example.net/__agenticos/enter?token=";
 const button = (name: string) => screen.getByRole("button", { name });
+// The card offers Open once the list has the preview, as the person may open only that.
+const listed = () => screen.findByRole("button", { name: "Open" });
 function Files() {
   const workspace = useRequiredChatWorkspace();
   return (
@@ -74,7 +76,7 @@ afterEach(() => {
 
 it("opens the card selection, preserves the frame across keyboard tab switches and mints fresh entries", async () => {
   const { get, rerender, tree } = setup();
-  fireEvent.click(button("Open"));
+  fireEvent.click(await listed());
   const frame = await screen.findByTitle("Demo");
   expect(frame).toHaveAttribute("src", url + "1");
   expect(frame).toHaveAttribute(
@@ -144,13 +146,15 @@ it("does nothing without the setting", () => {
   expect(screen.queryByRole("tab", { name: "Preview" })).toBeNull();
 });
 it("refetches on card arrival and handles missing previews, refused lists and invalid entry origins", async () => {
-  const items = [old];
-  const { get, tree, rerender } = setup(items, false);
+  const { get, tree, rerender } = setup([app], false);
   await waitFor(() => expect(get).toHaveBeenCalled());
   get.mockClear();
   rerender(tree("chat", true));
   expect(get).toHaveBeenCalled();
-  fireEvent.click(button("Open"));
+  fireEvent.click(await listed());
+  await screen.findByTitle("Demo");
+  get.mockImplementation(async () => ({ items: [old], total: 1 }));
+  fireEvent.click(button("Refresh"));
   expect(await screen.findByRole("alert")).toHaveTextContent("unavailable");
   get.mockRejectedValueOnce(new Error("404"));
   fireEvent.click(button("Refresh"));
@@ -162,6 +166,12 @@ it("refetches on card arrival and handles missing previews, refused lists and in
   await waitFor(() => expect(get).toHaveBeenCalledWith(entry, { cache: "no-store" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("unavailable");
   expect(screen.queryByTitle("Demo")).toBeNull();
+});
+it("offers no Open on a card whose preview the list does not return", async () => {
+  const { get } = setup([old]);
+  await waitFor(() => expect(get).toHaveBeenCalled());
+  expect(await screen.findByText("Demo")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Open" })).toBeNull();
 });
 it("polls starting previews every five seconds only while shown", async () => {
   vi.useFakeTimers();
@@ -188,7 +198,7 @@ it("polls starting previews every five seconds only while shown", async () => {
 
 it("removes a revoked preview after a refused close", async () => {
   const { get } = setup([app]);
-  fireEvent.click(button("Open"));
+  fireEvent.click(await listed());
   await screen.findByTitle("Demo");
   vi.spyOn(apiClient, "delete").mockRejectedValue(new ApiError(404, "gone"));
   get.mockRejectedValue(new ApiError(404, "gone"));

@@ -9388,7 +9388,10 @@
     "callsShownArgs": "Ad ve argümanlar, sonuç yok",
     "callsShownNone": "Hiçbir şey",
     "callsShownForTool": "{tool} çağrılarını kimler görür",
-    "callsShownNow": "Sohbette görünür: {shown}"
+    "callsShownNow": "Sohbette görünür: {shown}",
+    "livePreviews": "Canlı uygulama önizlemeleri",
+    "livePreviewsHint": "Ajanın çalıştırdığı bir web uygulamasını, örneğin bir Vite geliştirme sunucusunu, sohbetin yanındaki Önizleme sekmesinde gösterir. Yalnızca web sohbetinde, konuşmanın kendi konteynerinde.",
+    "livePreviewsNoSite": "Bu kurulumun önizleme sitesi yok, bu yüzden yayınlama önizlemeleri reddeder. Bunu kapatın ya da bir operatörden SANDBOX_PREVIEW_BASE_URL ayarlamasını isteyin."
   },
   "dashboard": {
     "edit": {

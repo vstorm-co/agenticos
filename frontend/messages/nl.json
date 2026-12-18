@@ -1267,7 +1267,10 @@
     "callsShownArgs": "Naam en argumenten, geen resultaat",
     "callsShownNone": "Niets",
     "callsShownForTool": "Wie de aanroepen van {tool} ziet",
-    "callsShownNow": "Zichtbaar in chat: {shown}"
+    "callsShownNow": "Zichtbaar in chat: {shown}",
+    "livePreviews": "Live app-voorbeelden",
+    "livePreviewsHint": "Toont een webapp die de agent draait, zoals een Vite-ontwikkelserver, in een Voorbeeld-tabblad naast de chat. Alleen in webchat, in de eigen container van het gesprek.",
+    "livePreviewsNoSite": "Deze implementatie heeft geen voorbeeldsite, dus publiceren weigert voorbeelden. Zet dit uit, of vraag een beheerder SANDBOX_PREVIEW_BASE_URL in te stellen."
   },
   "auth": {
     "mfa": {

@@ -1259,7 +1259,10 @@
     "callsShownArgs": "Nom et arguments, sans résultat",
     "callsShownNone": "Rien",
     "callsShownForTool": "Qui voit les appels de {tool}",
-    "callsShownNow": "Visible dans le chat : {shown}"
+    "callsShownNow": "Visible dans le chat : {shown}",
+    "livePreviews": "Aperçus d'application en direct",
+    "livePreviewsHint": "Affiche une application web que l'agent exécute, comme un serveur de développement Vite, dans un onglet Aperçu à côté du chat. Uniquement dans le chat web, dans le conteneur propre à la conversation.",
+    "livePreviewsNoSite": "Ce déploiement n'a pas de site d'aperçu, la publication refuse donc les aperçus. Désactivez cette option ou demandez à un opérateur de définir SANDBOX_PREVIEW_BASE_URL."
   },
   "auth": {
     "mfa": {

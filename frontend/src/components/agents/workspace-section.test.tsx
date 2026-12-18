@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { WorkspaceSection } from "./workspace-section";
+import { PublicConfigProvider } from "@/components/public-config/public-config-provider";
+import { DEFAULT_PUBLIC_CONFIG } from "@/lib/public-config";
 import type { SandboxConnectionRecord, SandboxPolicy } from "@/lib/sandbox-connections-api";
 import type { CapabilityBindingSpec, CapabilityCatalogEntry } from "@/types/agents";
 
@@ -631,6 +633,93 @@ describe("WorkspaceSection", () => {
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({ config: expect.objectContaining({ include_execute: false }) }),
     );
+  });
+
+  describe("live app previews", () => {
+    function withSite(site: string | undefined) {
+      return function Wrapper({ children }: { children: ReactNode }) {
+        return wrapper({
+          children: (
+            <PublicConfigProvider config={{ ...DEFAULT_PUBLIC_CONFIG, previewBaseUrl: site }}>
+              {children}
+            </PublicConfigProvider>
+          ),
+        });
+      };
+    }
+
+    it("are offered on a container where the deployment has a preview site", async () => {
+      const onChange = vi.fn();
+      render(
+        <WorkspaceSection
+          definition={SANDBOX}
+          binding={binding({ backend: "service" })}
+          onChange={onChange}
+        />,
+        { wrapper: withSite("https://preview.example.net") },
+      );
+
+      await userEvent.click(screen.getByLabelText("Live app previews"));
+
+      expect(onChange).toHaveBeenCalledWith(
+        expect.objectContaining({ config: expect.objectContaining({ dev_server_preview: true }) }),
+      );
+    });
+
+    it("are not offered without a preview site or a container", () => {
+      const { rerender } = render(
+        <WorkspaceSection
+          definition={SANDBOX}
+          binding={binding({ backend: "service" })}
+          onChange={vi.fn()}
+        />,
+        { wrapper: withSite(undefined) },
+      );
+      expect(screen.queryByLabelText("Live app previews")).toBeNull();
+
+      rerender(
+        <WorkspaceSection
+          definition={SANDBOX}
+          binding={binding({ backend: "state" })}
+          onChange={vi.fn()}
+        />,
+      );
+      expect(screen.queryByLabelText("Live app previews")).toBeNull();
+    });
+
+    it("stay switchable off where the site has gone, saying why publish refuses them", () => {
+      render(
+        <WorkspaceSection
+          definition={SANDBOX}
+          binding={binding({ backend: "service", dev_server_preview: true })}
+          onChange={vi.fn()}
+        />,
+        { wrapper: withSite(undefined) },
+      );
+
+      expect(screen.getByLabelText("Live app previews")).toBeChecked();
+      expect(screen.getByText(/no preview site/)).toBeVisible();
+    });
+
+    it("are turned off when moving to a backend without a container", async () => {
+      const onChange = vi.fn();
+      render(
+        <WorkspaceSection
+          definition={SANDBOX}
+          binding={binding({ backend: "service", dev_server_preview: true })}
+          onChange={onChange}
+        />,
+        { wrapper: withSite("https://preview.example.net") },
+      );
+
+      await userEvent.click(screen.getByRole("button", { name: /^Files/ }));
+
+      expect(onChange).toHaveBeenCalledWith(
+        expect.objectContaining({
+          config: expect.objectContaining({ backend: "state", dev_server_preview: false }),
+        }),
+      );
+    });
   });
 
   it("a choice made before the binding exists cannot write to nothing", async () => {

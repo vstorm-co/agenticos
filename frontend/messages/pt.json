@@ -1267,7 +1267,10 @@
     "callsShownArgs": "Nome e argumentos, sem resultado",
     "callsShownNone": "Nada",
     "callsShownForTool": "Quem vê as chamadas de {tool}",
-    "callsShownNow": "Visível no chat: {shown}"
+    "callsShownNow": "Visível no chat: {shown}",
+    "livePreviews": "Pré-visualizações de apps ao vivo",
+    "livePreviewsHint": "Mostra uma aplicação web que o agente executa, como um servidor de desenvolvimento Vite, num separador Pré-visualização ao lado do chat. Apenas no chat web, no contentor próprio da conversa.",
+    "livePreviewsNoSite": "Esta implementação não tem site de pré-visualização, por isso a publicação recusa pré-visualizações. Desative esta opção ou peça a um operador para definir SANDBOX_PREVIEW_BASE_URL."
   },
   "auth": {
     "mfa": {

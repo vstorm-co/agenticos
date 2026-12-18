@@ -1266,7 +1266,10 @@
     "callsShownArgs": "Name und Argumente, kein Ergebnis",
     "callsShownNone": "Nichts",
     "callsShownForTool": "Wer die Aufrufe sieht: {tool}",
-    "callsShownNow": "Im Chat sichtbar: {shown}"
+    "callsShownNow": "Im Chat sichtbar: {shown}",
+    "livePreviews": "Live-App-Vorschauen",
+    "livePreviewsHint": "Zeigt eine Web-App, die der Agent ausführt, etwa einen Vite-Entwicklungsserver, in einem Vorschau-Tab neben dem Chat. Nur im Web-Chat, im eigenen Container des Gesprächs.",
+    "livePreviewsNoSite": "Diese Bereitstellung hat keine Vorschau-Site, daher lehnt die Veröffentlichung Vorschauen ab. Schalte dies aus oder bitte einen Betreiber, SANDBOX_PREVIEW_BASE_URL zu setzen."
   },
   "auth": {
     "mfa": {

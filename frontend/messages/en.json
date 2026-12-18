@@ -1267,7 +1267,10 @@
     "callsShownArgs": "Name and arguments, no result",
     "callsShownNone": "Nothing",
     "callsShownForTool": "Who sees the calls of {tool}",
-    "callsShownNow": "Shown in chat: {shown}"
+    "callsShownNow": "Shown in chat: {shown}",
+    "livePreviews": "Live app previews",
+    "livePreviewsHint": "Shows a web app the agent runs, such as a Vite dev server, in a Preview tab beside the chat. Web chat only, in the conversation's own container.",
+    "livePreviewsNoSite": "This deployment has no preview site, so publish refuses previews. Turn this off, or ask an operator to set SANDBOX_PREVIEW_BASE_URL."
   },
   "auth": {
     "mfa": {

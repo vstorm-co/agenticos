@@ -12447,7 +12447,10 @@
     "callsShownArgs": "Nazwa i argumenty, bez wyniku",
     "callsShownNone": "Nic",
     "callsShownForTool": "Kto widzi wywołania: {tool}",
-    "callsShownNow": "Widoczne na czacie: {shown}"
+    "callsShownNow": "Widoczne na czacie: {shown}",
+    "livePreviews": "Podglądy działających aplikacji",
+    "livePreviewsHint": "Pokazuje aplikację webową uruchomioną przez agenta, na przykład serwer deweloperski Vite, w karcie Podgląd obok czatu. Tylko w czacie webowym, we własnym kontenerze rozmowy.",
+    "livePreviewsNoSite": "To wdrożenie nie ma witryny podglądów, więc publikacja odrzuca podglądy. Wyłącz tę opcję albo poproś operatora o ustawienie SANDBOX_PREVIEW_BASE_URL."
   },
   "steps": {
     "skills-gallery": {

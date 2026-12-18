@@ -1240,7 +1240,10 @@
     "callsShownArgs": "Tên và đối số, không có kết quả",
     "callsShownNone": "Không gì cả",
     "callsShownForTool": "Ai thấy các lệnh gọi {tool}",
-    "callsShownNow": "Hiển thị trong chat: {shown}"
+    "callsShownNow": "Hiển thị trong chat: {shown}",
+    "livePreviews": "Xem trước ứng dụng trực tiếp",
+    "livePreviewsHint": "Hiển thị ứng dụng web mà tác tử chạy, chẳng hạn máy chủ phát triển Vite, trong thẻ Xem trước bên cạnh cuộc trò chuyện. Chỉ trong trò chuyện web, trong container riêng của cuộc trò chuyện.",
+    "livePreviewsNoSite": "Triển khai này không có trang xem trước, nên việc xuất bản sẽ từ chối xem trước. Hãy tắt tùy chọn này hoặc nhờ người vận hành đặt SANDBOX_PREVIEW_BASE_URL."
   },
   "auth": {
     "agreeToTerms": "Khi tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.",
