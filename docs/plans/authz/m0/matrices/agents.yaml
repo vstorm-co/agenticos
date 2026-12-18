@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: f11a0672c3
+  commit: c1197e4f0a
   scope: "Agents: view, configuration, edit, publish and run; use_only, read, use and edit grants; agents:run against read grants"
   prefix: AGT
 # Read README.md before adding a case.
@@ -708,7 +708,7 @@ entries:
         shows: set_metadata fetches the agent through get with agents:edit.
       - ref: backend/app/api/deps.py:1627
         shows: get_auth_context carries the user's is_app_admin flag.
-      - ref: backend/app/services/authz/policies.py:15
+      - ref: backend/app/services/authz/policies.py:23
         shows: An app admin context holds every permission at ALL.
       - ref: backend/app/services/access.py:135
         shows: Scope ALL reaches every row of the organization.
@@ -765,7 +765,7 @@ entries:
         shows: set_metadata fetches the agent through get with agents:edit.
       - ref: backend/app/services/api_key.py:171
         shows: The full-access preset holds every grantable permission the issuer has but personal consent and personal MCP use.
-      - ref: backend/app/services/authz/policies.py:64
+      - ref: backend/app/services/authz/policies.py:72
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
       - ref: backend/app/core/permissions.py:465
         shows: Member holds agents:edit at OWN.
@@ -790,9 +790,9 @@ entries:
         shows: set_metadata fetches the agent through get with agents:edit.
       - ref: backend/app/services/api_key.py:68
         shows: The read-only preset holds agents:view and agents:configuration, not agents:edit.
-      - ref: backend/app/services/authz/policies.py:64
+      - ref: backend/app/services/authz/policies.py:72
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
-      - ref: backend/app/services/authz/policies.py:64
+      - ref: backend/app/services/authz/policies.py:72
         shows: key_allows is false for a permission outside the key's scopes, so a grant cannot widen a key.
       - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
@@ -813,7 +813,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_registry.py:4679
         shows: set_metadata fetches the agent through get with agents:edit.
-      - ref: backend/app/services/authz/policies.py:64
+      - ref: backend/app/services/authz/policies.py:72
         shows: key_allows is false for a permission outside the key's scopes, so a grant cannot widen a key.
       - ref: backend/app/services/access.py:209
         shows: With no role scope, a grant is consulted only when the permission has a minimum grant level and the credential allows the permission.
@@ -838,7 +838,7 @@ entries:
         shows: card fetches the agent through get with agents:view.
       - ref: backend/app/services/api_key.py:68
         shows: The read-only preset holds agents:view and agents:configuration, not agents:edit.
-      - ref: backend/app/services/authz/policies.py:64
+      - ref: backend/app/services/authz/policies.py:72
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
       - ref: backend/app/core/permissions.py:463
         shows: Member holds agents:view at SHARED.
@@ -944,7 +944,7 @@ entries:
         shows: get_runnable_spec (through _runnable) fetches the agent with agents:run.
       - ref: backend/app/api/deps.py:1627
         shows: get_auth_context carries the user's is_app_admin flag.
-      - ref: backend/app/services/authz/policies.py:15
+      - ref: backend/app/services/authz/policies.py:23
         shows: An app admin context holds every permission at ALL.
   - id: M-AGT-043
     principal: P-APP-ADMIN-MEMBER
@@ -967,7 +967,7 @@ entries:
         shows: The web chat runner's context includes is_app_admin=user.is_app_admin.
       - ref: backend/app/services/agent_chat.py:619
         shows: refuse_system_agent fetches the agent through get with agents:run under that context.
-      - ref: backend/app/services/authz/policies.py:15
+      - ref: backend/app/services/authz/policies.py:23
         shows: is_app_admin grants every permission at ALL, including agents:run.
   - id: M-AGT-044
     principal: P-VIEWER

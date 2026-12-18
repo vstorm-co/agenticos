@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: f11a0672c3
+  commit: c1197e4f0a
   scope: "API keys: key scopes intersected with the current role, issuing keys, internal run keys"
   prefix: KEY
 # Read README.md before adding a case.
@@ -180,7 +180,7 @@ entries:
     evidence:
       - ref: backend/app/services/api_key.py:487
         shows: A key context carries is_app_admin only when the issuer is an app admin and the key is an OAuth grant carrying deployment:admin.
-      - ref: backend/app/services/authz/policies.py:64
+      - ref: backend/app/services/authz/policies.py:72
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
       - ref: backend/app/core/permissions.py:508
         shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
@@ -380,7 +380,7 @@ entries:
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/services/authz/policies.py:15
+      - ref: backend/app/services/authz/policies.py:23
         shows: An app admin's session context holds every permission at Scope.ALL.
       - ref: backend/app/services/api_key.py:365
         shows: Another issuer's key without api_keys:manage, or no key, raises NotFoundError.
@@ -403,7 +403,7 @@ entries:
         shows: The read-only preset includes members:view.
       - ref: backend/app/core/permissions.py:494
         shows: Member holds members:view.
-      - ref: backend/app/services/authz/policies.py:64
+      - ref: backend/app/services/authz/policies.py:72
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
       - ref: backend/app/api/routes/v1/members.py:33
         shows: GET /orgs/{org_id}/members requires members:view in the path organization.
@@ -441,7 +441,7 @@ entries:
     evidence:
       - ref: backend/app/services/api_key.py:463
         shows: The issuer's active membership, and so their role, is read again on every key authentication.
-      - ref: backend/app/services/authz/policies.py:64
+      - ref: backend/app/services/authz/policies.py:72
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
       - ref: backend/app/core/permissions.py:508
         shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
@@ -470,7 +470,7 @@ entries:
     evidence:
       - ref: backend/app/services/api_key.py:171
         shows: The full-access preset holds the issuer's grantable permissions at issue time, minus personal consent and personal MCP use.
-      - ref: backend/app/services/authz/policies.py:64
+      - ref: backend/app/services/authz/policies.py:72
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
       - ref: backend/app/api/routes/v1/runs.py:69
         shows: GET /runs requires runs:view.
@@ -619,7 +619,7 @@ entries:
     evidence:
       - ref: backend/app/services/api_key.py:323
         shows: A run credential holds every grantable permission of the run's context, or none when reporting_only.
-      - ref: backend/app/services/authz/policies.py:64
+      - ref: backend/app/services/authz/policies.py:72
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
       - ref: backend/app/services/access.py:209
         shows: With no role scope, a grant is consulted only when the key allows the permission; otherwise refused.
@@ -643,7 +643,7 @@ entries:
         shows: A run credential holds every grantable permission of the run's context, or none when reporting_only.
       - ref: backend/app/services/api_key.py:463
         shows: The issuer's active membership, and so their role, is read again on every key authentication.
-      - ref: backend/app/services/authz/policies.py:64
+      - ref: backend/app/services/authz/policies.py:72
         shows: A key's permissions are the issuer's role permissions narrowed to the key's scopes.
       - ref: backend/app/core/permissions.py:508
         shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.

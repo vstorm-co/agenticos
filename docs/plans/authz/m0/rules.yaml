@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: f11a0672c3
+  commit: c1197e4f0a
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -69,9 +69,9 @@ entries:
     evidence:
       - ref: "backend/app/services/memory/facade.py:1555"
         shows: "Self (ctx.user_id == user_id) passes unconditionally; otherwise ctx.has(MEMBERS_MANAGE) is required."
-      - ref: "backend/app/services/authz/policies.py:35"
+      - ref: "backend/app/services/authz/policies.py:43"
         shows: "has() is true at any scope, and permissions are filtered by key_scopes (line 751), so the other-person branch respects the key's scopes."
-      - ref: "backend/app/services/authz/policies.py:15"
+      - ref: "backend/app/services/authz/policies.py:23"
         shows: "An app admin context holds every permission, including members:manage."
       - ref: "backend/app/api/routes/v1/memory.py:569"
         shows: "DELETE /memory/person/{user_id} takes Auth, which can be a key-built context, and has no require(...) gate."
@@ -833,7 +833,7 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/services/authz/policies.py:15"
+      - ref: "backend/app/services/authz/policies.py:23"
         shows: "An app admin holds every permission at ALL."
       - ref: "backend/app/services/task_access.py:16"
         shows: "Subject-less contexts and publisher fallbacks are refused before any scope is considered."
@@ -893,7 +893,7 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/services/authz/policies.py:15"
+      - ref: "backend/app/services/authz/policies.py:23"
         shows: "An app admin holds every permission at ALL."
       - ref: "backend/app/services/task_access.py:99"
         shows: "Board edit access through board_allows/scope_allows is required first."
@@ -943,9 +943,9 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/services/authz/policies.py:15"
+      - ref: "backend/app/services/authz/policies.py:23"
         shows: "An app admin holds every permission at ALL."
-      - ref: "backend/app/services/authz/policies.py:15"
+      - ref: "backend/app/services/authz/policies.py:23"
         shows: "A key context drops every permission the key was not issued for."
       - ref: "backend/app/services/agent_trigger.py:450"
         shows: "A changed SharePoint site without mcp:manage raises AuthorizationError."
@@ -1107,7 +1107,7 @@ entries:
         shows: Without the organization setting the answer is "organization".
       - ref: backend/app/services/routine_access.py:634
         shows: replace raises AuthorizationError when an allow is chosen while allow_blocked says no.
-      - ref: backend/app/services/authz/policies.py:15
+      - ref: backend/app/services/authz/policies.py:23
         shows: An app admin context holds every permission, so the permission check passes for an app admin of any role.
     forbid_condition: 'The caller is not in a signed-in session of their own (in_console: an API key of any kind, a routine or fired-as-creator context, a publisher fallback or an impersonation): refused whatever role, approvals:decide or app-admin flag.'
     disagreements:
@@ -1530,7 +1530,7 @@ entries:
         shows: "The caller is stored as the observation's execution account."
       - ref: "backend/app/services/agent_exposure.py:487"
         shows: "The exposure route itself requires only agents:publish on the agent."
-      - ref: "backend/app/services/authz/policies.py:15"
+      - ref: "backend/app/services/authz/policies.py:23"
         shows: "An app admin context holds every permission at scope ALL."
   - id: R-035
     name: "channels.observation._authority"
@@ -2370,7 +2370,7 @@ entries:
         shows: "Scope ALL reaches every row."
       - ref: "backend/app/repositories/artifact.py:228"
         shows: "list_visible passes _editable as the listing's archived_reach."
-      - ref: "backend/app/services/artifact.py:2750"
+      - ref: "backend/app/services/artifact.py:2763"
         shows: "edit_scope is the caller's artifacts:edit scope."
   - id: R-058
     name: "artifact_repo.list_for_agent (a run's reader)"
@@ -2405,7 +2405,7 @@ entries:
         shows: "A room lists organization-wide pages only, even at ALL scope."
       - ref: "backend/app/repositories/artifact.py:297"
         shows: "Outside rooms visible_to_caller uses the reader’s scope and explicit grants."
-      - ref: "backend/app/services/artifact.py:1812"
+      - ref: "backend/app/services/artifact.py:1815"
         shows: "PrincipalService resolves current membership before the service looks up scope and grants outside a room."
   - id: R-059
     name: "conversation_repo._own_routine_log"
@@ -5424,7 +5424,7 @@ entries:
         shows: "member_context's is_app_admin is the user row's flag."
       - ref: "backend/app/services/authz/principals.py:109"
         shows: "A key context is app admin only with the deployment-admin scope."
-      - ref: "backend/app/services/authz/policies.py:15"
+      - ref: "backend/app/services/authz/policies.py:23"
         shows: "An app admin context holds every permission at Scope.ALL, still filtered by key_scopes."
     disagreements:
       - by: agent:coordinator
@@ -7204,7 +7204,7 @@ entries:
     name: artifact auto-consent toggle
     location:
       file: backend/app/services/artifact.py
-      line: 3666
+      line: 3679
       symbol: ArtifactService.set_auto_consent
       anchor: "async def set_auto_consent("
     area: knowledge
@@ -7226,17 +7226,17 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:3684"
+      - ref: "backend/app/services/artifact.py:3697"
         shows: "Turning on needs owner and as_themselves."
-      - ref: "backend/app/services/artifact.py:3689"
+      - ref: "backend/app/services/artifact.py:3702"
         shows: "Turning off needs owner or artifacts:edit at scope ALL."
-      - ref: "backend/app/services/artifact.py:2660"
+      - ref: "backend/app/services/artifact.py:2673"
         shows: "The consent read reports may_disable_auto_consent with the same test."
   - id: R-229
     name: artifact _may (a run's reach)
     location:
       file: backend/app/services/artifact.py
-      line: 2126
+      line: 2139
       symbol: _may
       anchor: "if artifact.owner_user_id == user_id:"
     area: knowledge
@@ -7262,13 +7262,13 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:2122"
+      - ref: "backend/app/services/artifact.py:2135"
         shows: "Every person, owner included, is re-read with member_context first."
-      - ref: "backend/app/services/artifact.py:2125"
+      - ref: "backend/app/services/artifact.py:2138"
         shows: "No active membership: no reach, the owner's own pages included."
-      - ref: "backend/app/services/artifact.py:2126"
+      - ref: "backend/app/services/artifact.py:2139"
         shows: "The owner passes only after the membership read."
-      - ref: "backend/app/services/artifact.py:1864"
+      - ref: "backend/app/services/artifact.py:1867"
         shows: "The run's listing sets may_edit by the same owner rule, for an active editor, or an edit reach."
   - id: R-230
     name: knowledge gaps need runs:view at scope ALL

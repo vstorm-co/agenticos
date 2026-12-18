@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: f11a0672c3
+  commit: c1197e4f0a
   scope: "Routines and triggers: fire as the creator, event-fired memory is read-only, a demoted or departed creator"
   prefix: RTN
 # Read README.md before adding a case.
@@ -148,7 +148,7 @@ entries:
     evidence:
       - ref: backend/app/services/api_key.py:171
         shows: "The full-access preset carries the issuer's ordinary permissions, agents:run included."
-      - ref: backend/app/services/authz/policies.py:64
+      - ref: backend/app/services/authz/policies.py:72
         shows: "A key's permissions are the issuer's role narrowed to the key's scopes."
       - ref: backend/app/services/agent_trigger.py:1007
         shows: "create first fetches the agent through get with agents:run, as the caller."
@@ -170,7 +170,7 @@ entries:
     evidence:
       - ref: backend/app/services/api_key.py:68
         shows: "The read-only preset holds view permissions, not agents:run."
-      - ref: backend/app/services/authz/policies.py:64
+      - ref: backend/app/services/authz/policies.py:72
         shows: "A key's permissions are the issuer's role narrowed to the key's scopes."
       - ref: backend/app/services/access.py:209
         shows: "A grant cannot widen a key that was not issued for the permission."
@@ -268,7 +268,7 @@ entries:
         shows: "create first fetches the agent through get with agents:run, as the caller."
       - ref: backend/app/api/deps.py:1627
         shows: "get_auth_context carries the user's is_app_admin flag."
-      - ref: backend/app/services/authz/policies.py:15
+      - ref: backend/app/services/authz/policies.py:23
         shows: "An app admin context holds every permission at ALL."
   - id: M-RTN-014
     principal: P-MEMBER
@@ -415,7 +415,7 @@ entries:
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
       - ref: backend/app/services/agent_trigger.py:4440
         shows: "_owned lets anyone but the creator manage the routine only with agents:edit on the agent."
-      - ref: backend/app/services/authz/policies.py:15
+      - ref: backend/app/services/authz/policies.py:23
         shows: "An app admin context holds every permission at ALL."
   - id: M-RTN-021
     principal: P-KEY-READONLY
@@ -435,7 +435,7 @@ entries:
         shows: "_owned fetches the agent through get with agents:run before it looks at the routine."
       - ref: backend/app/services/api_key.py:68
         shows: "The read-only preset holds no agents:run."
-      - ref: backend/app/services/authz/policies.py:64
+      - ref: backend/app/services/authz/policies.py:72
         shows: "A key's permissions are the issuer's role narrowed to the key's scopes."
       - ref: backend/app/services/agent_registry.py:1369
         shows: "get raises NotFoundError (Agent not found) when resolve_access refuses the permission."
@@ -988,7 +988,7 @@ entries:
         shows: "The task projection runs only for a context that holds tables:create at any scope."
       - ref: "backend/app/services/access.py:352"
         shows: "member_context reads the active membership and carries is_app_admin from the user row."
-      - ref: "backend/app/services/authz/policies.py:15"
+      - ref: "backend/app/services/authz/policies.py:23"
         shows: "An app admin holds every permission at scope ALL whatever the role, so a Viewer app admin gets the task a Viewer cannot."
   - id: M-RTN-045
     principal: P-REMOVED-MIDRUN
@@ -1094,7 +1094,7 @@ entries:
         shows: "delete_view asks _changeable_view, which answers _manageable_view for an ordinary view."
       - ref: "backend/app/services/virtual_tables/table_views.py:864"
         shows: "_manageable_view answers _view_not_found when _may_manage is false."
-      - ref: "backend/app/services/authz/policies.py:15"
+      - ref: "backend/app/services/authz/policies.py:23"
         shows: "An app admin holds tables:edit at scope ALL whatever the role, so _may_manage is true."
       - ref: "backend/app/services/virtual_tables/table_views.py:731"
         shows: "delete_view needs only tables:view on the table, which a Viewer holds."
@@ -1160,7 +1160,7 @@ entries:
         shows: "_visible_view answers _view_not_found when _visible_to is false."
       - ref: "backend/app/services/virtual_tables/table_views.py:870"
         shows: "_visible_to reads only visibility and ownership; no role, scope or app admin flag."
-      - ref: "backend/app/services/authz/policies.py:15"
+      - ref: "backend/app/services/authz/policies.py:23"
         shows: "The app admin flag gives every permission, which _visible_to never reads."
   - id: M-RTN-053
     principal: P-VIEWER
@@ -1277,7 +1277,7 @@ entries:
         shows: "replace refuses an allow on an effectful tool only when allow_blocked says so."
       - ref: backend/app/services/routine_access.py:376
         shows: "Only the routine's creator may save the review, and this is the creator."
-      - ref: backend/app/services/authz/policies.py:15
+      - ref: backend/app/services/authz/policies.py:23
         shows: "The app admin context holds every permission, approvals:decide included, although a Builder role does not."
   - id: M-RTN-058
     principal: P-APP-ADMIN-BUILDER

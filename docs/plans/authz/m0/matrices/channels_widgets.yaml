@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: f11a0672c3
+  commit: c1197e4f0a
   scope: 'Widgets, public links and channels: publisher authority, a departed publisher becomes viewer, memory routing (#788)'
   prefix: CHN
   not_pinned:
@@ -256,7 +256,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_embed.py:200
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
-      - ref: backend/app/services/authz/policies.py:15
+      - ref: backend/app/services/authz/policies.py:23
         shows: An app admin's context holds every permission at ALL, whatever their role (viewer here).
       - ref: backend/app/services/agent_embed.py:216
         shows: The widget records the app admin as owner_user_id.
@@ -866,7 +866,7 @@ entries:
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
       - ref: backend/app/services/agent_registry.py:1369
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
-      - ref: backend/app/services/authz/policies.py:15
+      - ref: backend/app/services/authz/policies.py:23
         shows: The same person signed in to web chat holds every permission as an app admin.
   - id: M-CHN-036
     principal: P-MEMBER
@@ -1061,7 +1061,7 @@ entries:
     evidence:
       - ref: backend/app/services/channels/observation.py:84
         shows: "validate_configuration asks ctx.has(CHANNELS_MANAGE) on the request context."
-      - ref: backend/app/services/authz/policies.py:15
+      - ref: backend/app/services/authz/policies.py:23
         shows: "An app admin's context holds every permission, whatever the role (viewer here)."
       - ref: backend/app/services/agent_exposure.py:414
         shows: "AgentExposureService.update calls validate_configuration, then stores the result."

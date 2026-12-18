@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: f11a0672c3
+  commit: c1197e4f0a
   scope: 'Native integration accounts and account-consent flows: binding authority, run author rebuild, reviewed accounts, watch source approval, account connect membership and impersonation checks, Dropbox authorization'
   prefix: INT
   not_pinned:

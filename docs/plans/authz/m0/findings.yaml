@@ -1,7 +1,7 @@
 meta:
   kind: findings
   schema_version: 1
-  commit: f11a0672c3
+  commit: c1197e4f0a
   scope: "One suspicious behaviour, to be filed as a GitHub issue and fixed in a separate PR"
 # Read README.md before adding an entry.
 entries:
@@ -459,7 +459,7 @@ entries:
           into work with no person acting, without saying that it is also called on
           live request paths, e.g. ApprovalService._may_remember for a person
           deciding an approval (backend/app/services/approvals.py:675) and artifact
-          readers (backend/app/services/artifact.py:1513). "Stop carrying the flag
+          readers (backend/app/services/artifact.py:1516). "Stop carrying the flag
           on these paths" at CS-003 itself would also drop it from those live
           callers, against the first maintainer rule; the summary should say the
           fix is per deferred caller (as it does for CS-021 "on its worker path"
@@ -984,7 +984,7 @@ entries:
         shows: "served requires reads_every_workflow for a log-reading page."
       - ref: "backend/app/services/artifact_consent.py:261"
         shows: "served_many gives the latest version on reads_every_table alone."
-      - ref: "backend/app/services/artifact.py:2761"
+      - ref: "backend/app/services/artifact.py:2774"
         shows: "The console listing uses served_many for each page's current version."
   - id: F-240
     summary: >-
@@ -1024,15 +1024,15 @@ entries:
           data through open_for_run (:1406). Both added.
         resolved: true
     evidence:
-      - ref: "backend/app/services/artifact.py:2126"
+      - ref: "backend/app/services/artifact.py:2139"
         shows: "owner_user_id == user_id returned True before any membership read; it now follows the read at line 2048."
-      - ref: "backend/app/services/artifact.py:2115"
+      - ref: "backend/app/services/artifact.py:2128"
         shows: "The docstring promises a departed or deactivated member's run keeps no reach."
-      - ref: "backend/app/services/artifact.py:1542"
+      - ref: "backend/app/services/artifact.py:1545"
         shows: "Followers are filtered by _may, so a departed owner still passes."
-      - ref: "backend/app/services/artifact.py:1517"
+      - ref: "backend/app/services/artifact.py:1520"
         shows: "_served_to served the page's owner the latest version with data=True before any membership read; the membership is now read first, at line 1444."
-      - ref: "backend/app/services/artifact.py:2008"
+      - ref: "backend/app/services/artifact.py:2021"
         shows: "A comment beside request_share_with's membership read called the owner shortcut in _may deliberate, member or not; the membership is now read first, before any page is shown."
       - ref: "backend/tests/test_artifact_pages.py:371"
         shows: "The departed-member test uses a stranger, not the owner."

@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: f11a0672c3
+  commit: c1197e4f0a
   scope: "Workflows: edit, run and cancel; the starter is checked again at every node (PrincipalRevokedError)"
   prefix: WF
 # Read README.md before adding a case.
@@ -753,7 +753,7 @@ entries:
         shows: update loads the workflow through _load with workflows:edit.
       - ref: backend/app/api/deps.py:1627
         shows: get_auth_context carries the user's is_app_admin flag.
-      - ref: backend/app/services/authz/policies.py:15
+      - ref: backend/app/services/authz/policies.py:23
         shows: An app admin context holds every permission at ALL.
   - id: M-WF-033
     principal: P-OTHER-ORG-OWNER
@@ -862,7 +862,7 @@ entries:
         shows: update loads the workflow through _load with workflows:edit.
       - ref: backend/app/services/api_key.py:171
         shows: The full-access preset holds every grantable permission the issuer has but personal consent and personal MCP use.
-      - ref: backend/app/services/authz/policies.py:64
+      - ref: backend/app/services/authz/policies.py:72
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
       - ref: backend/app/core/permissions.py:477
         shows: Member holds workflows:edit at OWN.
@@ -888,9 +888,9 @@ entries:
         shows: get loads the workflow through _load with workflows:view.
       - ref: backend/app/services/api_key.py:68
         shows: The read-only preset holds no workflows permission at all.
-      - ref: backend/app/services/authz/policies.py:64
+      - ref: backend/app/services/authz/policies.py:72
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
-      - ref: backend/app/services/authz/policies.py:64
+      - ref: backend/app/services/authz/policies.py:72
         shows: key_allows is false for a permission outside the key's scopes, so no grant widens a key.
       - ref: backend/app/services/workflow_registry.py:1815
         shows: _load raises NotFoundError (Workflow not found) when resolve_access refuses.
@@ -913,7 +913,7 @@ entries:
         shows: start authorizes the workflow with workflows:run through _authorize.
       - ref: backend/app/services/api_key.py:68
         shows: The read-only preset holds no workflows permission at all.
-      - ref: backend/app/services/authz/policies.py:64
+      - ref: backend/app/services/authz/policies.py:72
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
       - ref: backend/app/services/workflow_execution/facade.py:1611
         shows: _authorize raises NotFoundError (Workflow not found) when the workflow is out of reach.
