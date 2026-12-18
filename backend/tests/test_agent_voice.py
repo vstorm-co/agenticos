@@ -12,7 +12,6 @@ import anyio
 import pytest
 from pydantic_ai import Agent
 from pydantic_ai.capabilities import Capability, HandleDeferredToolCalls, ToolSearch
-from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.messages import FunctionToolResultEvent, ModelMessage, ToolCallPart
 from pydantic_ai.models import ModelRequestParameters
 from pydantic_ai.providers.openai import OpenAIProvider
@@ -30,6 +29,7 @@ from pydantic_ai.realtime.openai import OpenAIRealtimeModel
 from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.toolsets import FunctionToolset
 
+from app.agents.approval import ApprovalGranted
 from app.agents.capabilities import get as capability_def
 from app.agents.capabilities import load_builtins
 from app.agents.capabilities.clock import Clock
@@ -49,7 +49,6 @@ from app.agents.voice import (
     ToolVerdict,
     VoiceOptions,
     WithoutApprovalTools,
-    asks_now,
     enabled_binding,
     handed_off,
     thinking_effort,
@@ -474,6 +473,9 @@ class _Verdicts:
     async def verdict(self, call: ToolCallPart, tool_def: ToolDefinition) -> ToolVerdict:
         return self._verdicts.get(tool_def.name, "allowed")
 
+    def decide(self, name: str, verdict: ToolVerdict) -> None:
+        self._verdicts[name] = verdict
+
     def for_delegate(self) -> _Verdicts:
         return _Verdicts({})
 
@@ -601,6 +603,81 @@ async def test_an_allowed_verdict_never_lifts_a_gate_the_call_connected_with():
     assert ran == []
 
 
+def _approving(channel: ApprovalChannel, *, before=None):
+    """Approves each call on the channel, as the call's approval bridge does on a person's yes."""
+
+    async def approve(ctx, requests):
+        if before is not None:
+            before()
+        for call in requests.approvals:
+            channel.decided[call.tool_call_id] = ApprovalGranted({})
+        return requests.build_results(approve_all=True)
+
+    return approve
+
+
+@pytest.mark.security
+@pytest.mark.anyio
+@pytest.mark.parametrize("revoked", [True, False], ids=["revoked-meanwhile", "still-allowed"])
+async def test_access_withdrawn_while_a_person_decides_is_not_lifted_by_their_approval(revoked):
+    """The gate waits on a person for as long as they take; the last check is after them."""
+    authority = _Verdicts({})
+    channel = ApprovalChannel(organization_id=uuid4(), agent_id=uuid4(), run_id=uuid4())
+    ran: list[str] = []
+    built = build_agent(
+        AgentSpec(name="a"),
+        _model_spec(),
+        organization_id=uuid4(),
+        voice=VoiceOptions(
+            on_deferred=_approving(
+                channel,
+                before=(lambda: authority.decide("delete_contact", "withdrawn"))
+                if revoked
+                else None,
+            ),
+            tool_authority=authority,
+        ),
+        extra_toolsets=[_office_tools(ran)],
+    )
+    built.deps.request_approval = channel
+
+    results = await _settle(built, _ScriptedRealtime(["delete_contact"]), 1)
+
+    if revoked:
+        assert ran == []
+        assert json.loads(results[0]) == {"error": WITHDRAWN_TOOL.format(name="delete_contact")}
+    else:
+        assert ran == ["delete_contact"]
+
+
+@pytest.mark.security
+@pytest.mark.anyio
+async def test_access_withdrawn_while_the_gate_settles_an_approval_is_refused_after_it():
+    """Validation runs before the gate; only a check inside it sees what the gate waited through."""
+    authority = _Verdicts({})
+    channel = ApprovalChannel(organization_id=uuid4(), agent_id=uuid4(), run_id=uuid4())
+
+    async def settle(request):
+        if request.tool_call_id in channel.decided:
+            authority.decide(request.tool_name, "withdrawn")
+        return await channel(request)
+
+    ran: list[str] = []
+    built = build_agent(
+        AgentSpec(name="a"),
+        _model_spec(),
+        organization_id=uuid4(),
+        voice=VoiceOptions(on_deferred=_approving(channel), tool_authority=authority),
+        extra_toolsets=[_office_tools(ran)],
+    )
+    built.deps.request_approval = settle
+
+    results = await _settle(built, _ScriptedRealtime(["delete_contact"]), 1)
+
+    assert ran == []
+    assert json.loads(results[0]) == {"error": WITHDRAWN_TOOL.format(name="delete_contact")}
+
+
 def test_a_calls_text_twin_is_held_to_the_same_authority():
     built_authority = _Verdicts({"send_invoice": "withdrawn"})
     built = build_agent(
@@ -643,16 +720,6 @@ async def test_read_skill_keeps_native_realtime_instruction_delivery():
     assert "PRIVATE_VOICE_POLICY" in model.connection.results[0]
     assert "Skill 'refunds' loaded" in model.connection.results[0]
     assert "agenticos.read-skill" in json.dumps(stored_history)
-
-
-@pytest.mark.anyio
-async def test_a_tool_withdrawn_after_it_was_validated_is_refused_where_it_would_run():
-    authority = _Verdicts({"send_invoice": "withdrawn"})
-    call = ToolCallPart(tool_name="send_invoice", tool_call_id="c1")
-
-    with pytest.raises(ToolFailed, match="withdrawn"):
-        await asks_now(authority, call, ToolDefinition(name="send_invoice"))
-    assert await asks_now(_Verdicts({"x": "ask"}), call, ToolDefinition(name="x")) is True
 
 
 def test_a_delegate_gets_the_calls_options_with_its_own_tool_authority():

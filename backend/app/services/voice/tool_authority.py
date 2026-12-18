@@ -284,7 +284,13 @@ class CallToolAuthority:
         return _CallerAccess(self)
 
     async def newly_withdrawn(self, db: AsyncSession, ctx: AuthContext) -> list[str]:
-        """The call's tools withdrawn since the last time this was asked, for a note to the model."""
+        """The call's tools withdrawn since the last time this was asked, for a note to the model.
+
+        Named by what was switched off: a capability, a connection, a server. A tool a
+        republished binding's allow-list dropped is not named here, because the note is
+        built from tool names and the allow-list holds the server's own; calling it is
+        refused all the same.
+        """
         standing = await self._standing(db, ctx)
         origins = {} if self._prepared is None else self._prepared.mcp_origins
         if standing is None:

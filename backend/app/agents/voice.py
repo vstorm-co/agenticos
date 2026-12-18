@@ -23,7 +23,13 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
 from typing import Any, Literal, Protocol
 
-from pydantic_ai.capabilities import AbstractCapability, Capability, CapabilityOrdering, ToolSearch
+from pydantic_ai.capabilities import (
+    AbstractCapability,
+    Capability,
+    CapabilityOrdering,
+    ToolSearch,
+    WrapToolExecuteHandler,
+)
 from pydantic_ai.capabilities.abstract import RawToolArgs
 from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.messages import ToolCallPart
@@ -34,6 +40,7 @@ from pydantic_ai.toolsets.abstract import ToolsetTool
 from pydantic_core import SchemaValidator, core_schema
 
 from app.agents.capabilities import get as capability_def
+from app.agents.capabilities.approval import ApprovalGate
 from app.agents.capabilities.skills import Skills
 from app.agents.capabilities.thinking import ThinkingConfig
 from app.agents.deps import AgentDeps
@@ -347,15 +354,8 @@ class AnswerUnknownTools(AbstractCapability[AgentDeps]):
 
 
 async def asks_now(authority: ToolAuthority, call: ToolCallPart, tool_def: ToolDefinition) -> bool:
-    """Whether a call's tool needs a person's approval now that it did not need at connect.
-
-    Asked again where the tool is about to run, so a tool withdrawn since it was
-    validated is refused here rather than run.
-    """
-    verdict = await authority.verdict(call, tool_def)
-    if verdict == "withdrawn":
-        raise ToolFailed(WITHDRAWN_TOOL.format(name=call.tool_name))
-    return verdict == "ask"
+    """Whether a call's tool needs a person's approval now that it did not need at connect."""
+    return await authority.verdict(call, tool_def) == "ask"
 
 
 @dataclass
@@ -364,10 +364,14 @@ class RefuseWithdrawnTools(AbstractCapability[AgentDeps]):
 
     Refused before validation, as an unknown name is, so no approval is asked
     about a tool that may not run, and the model is answered rather than the
-    call ended.
+    call ended. Asked again inside the approval gate, right before the tool runs:
+    access withdrawn while a person was deciding is not lifted by their answer.
     """
 
     tools: ToolAuthority
+
+    def get_ordering(self) -> CapabilityOrdering:
+        return CapabilityOrdering(wrapped_by=[ApprovalGate])
 
     async def before_tool_validate(
         self,
@@ -380,6 +384,19 @@ class RefuseWithdrawnTools(AbstractCapability[AgentDeps]):
         if await self.tools.verdict(call, tool_def) == "withdrawn":
             raise ToolFailed(WITHDRAWN_TOOL.format(name=call.tool_name))
         return args
+
+    async def wrap_tool_execute(
+        self,
+        ctx: RunContext[AgentDeps],
+        *,
+        call: ToolCallPart,
+        tool_def: ToolDefinition,
+        args: dict[str, Any],
+        handler: WrapToolExecuteHandler,
+    ) -> Any:
+        if await self.tools.verdict(call, tool_def) == "withdrawn":
+            raise ToolFailed(WITHDRAWN_TOOL.format(name=call.tool_name))
+        return await handler(args)
 
 
 def voice_configured(configured: list[AbstractCapability[Any]]) -> list[AbstractCapability[Any]]:
