@@ -7388,6 +7388,14 @@
         "title": "Open the memory form",
         "body": "Describe the fact and add a typed value or effective date if needed.",
         "absent": "Open the Claims view in Personal or switch to an organization library you can edit."
+      },
+      "org-custom-roles": {
+        "title": "Your own roles",
+        "body": "Roles your organization defines from the permissions above. Owner and Admin create them here; a change reaches everyone holding the role at once."
+      },
+      "org-custom-roles-new": {
+        "title": "Define a role",
+        "body": "Name it and choose its permissions, never wider than your own. Before saving, the editor says how many people hold the role and what they gain or lose."
       }
     },
     "chooseLanguage": "Language",
@@ -8499,7 +8507,8 @@
       "limitsDefault": "Server default",
       "limitsSingleHint": "Set 1–100 MiB or leave empty. Server ceilings still apply. Projects and knowledge bases allow {upload} MiB per file, chat allows {chat} MiB. Files above 100 MiB go directly to a connected sandboxd container and count toward the project or chat total.",
       "limitsStorage": "Files mode stores up to {size} MiB of encoded data per workspace. For large folders choose a container. Shell writes depend on host disk quotas.",
-      "limitsLinked": "Use the project limit"
+      "limitsLinked": "Use the project limit",
+      "defaultOrganizationCustomRole": "A custom role"
     },
     "agentDetail": {
       "perMonth": "${amount} per month"
@@ -9221,7 +9230,40 @@
       "backgroundServices": "Background services",
       "deploymentAdminHint": "Has all organization permissions here, regardless of the assigned role.",
       "removeFromOrganization": "Remove from organization",
-      "removeMemberHint": "{name} loses access to this organization at once. Their account and other organizations stay."
+      "removeMemberHint": "{name} loses access to this organization at once. Their account and other organizations stay.",
+      "customRoles": "Custom roles",
+      "customRolesBody": "Your organization's own roles, made from the permissions above. Only Owner and Admin define them, never wider than their own role.",
+      "newCustomRole": "New role",
+      "editCustomRole": "Edit role",
+      "customRoleEditorBody": "Choose what this role may do. You can give a permission only as widely as you hold it yourself, and administering roles and members stays with Owner and Admin.",
+      "customRoleName": "Name",
+      "customRoleDescription": "Description",
+      "customRolePermissions": "Permissions",
+      "scopeFor": "Scope for {permission}",
+      "scopeNone": "Not allowed",
+      "scope": {
+        "own": "Own",
+        "shared": "Shared",
+        "team": "Team",
+        "all": "All"
+      },
+      "scopeOn": "Allowed",
+      "customRoleReaches": "{count, plural, =0 {Nobody holds this role yet.} =1 {1 person holds this role and is affected at once.} other {# people hold this role and are affected at once.}}",
+      "customRoleGains": "They gain: {permissions}",
+      "customRoleLoses": "They lose: {permissions}",
+      "customRoleKeysToo": "Their API keys change too, within the permissions each key lists.",
+      "cancelCustomRole": "Cancel",
+      "saveCustomRole": "Save role",
+      "createCustomRole": "Create role",
+      "noCustomRoles": "No custom roles yet.",
+      "customRoleHolders": "{count, plural, =0 {Nobody holds it} =1 {1 person holds it} other {# people hold it}}",
+      "editCustomRoleNamed": "Edit {name}",
+      "deleteCustomRoleNamed": "Delete {name}",
+      "deleteCustomRoleBody": "A role somebody holds, a pending invitation offers, or a directory or Discord mapping hands out cannot be deleted. Move them to another role first.",
+      "deleteCustomRole": "Delete role",
+      "customRoleCreated": "Role created",
+      "customRoleSaved": "Role saved",
+      "customRoleDeleted": "Role deleted"
     },
     "rag": {
       "active": "Active",
@@ -15916,7 +15958,9 @@
     "cancel": "Cancel",
     "add": "Add",
     "mappingAdded": "Mapping added",
-    "mappingDeleted": "Mapping deleted"
+    "mappingDeleted": "Mapping deleted",
+    "priority": "Priority",
+    "priorityHint": "An Admin mapping always wins. Otherwise the mapping with the highest priority wins."
   },
   "apiKeys": {
     "personalMcpWhy": "Personal MCP delegation is excluded from every preset. Select mcp:personal:use and agents:run under Custom to let this key or app use your own MCP connections in external agent runs. Anyone holding the credential can use those connections as you. It does not open personal memory, chat history or signed-in browser sessions.",

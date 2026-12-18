@@ -120,7 +120,7 @@ function useOrgSnapshot(): {
   const agents = useAgents();
   const { can } = usePermissions();
   // The ceiling route needs `agents:edit`; without it there is no create to gate.
-  const agentCeiling = useAgentCeiling({ enabled: can(Perm.agentsEdit) });
+  const agentCeiling = useAgentCeiling({ enabled: can(Perm.agentsCreate) });
   const models = useModelProviders();
   const skills = useSkills();
   const kb = useKnowledgeBases();

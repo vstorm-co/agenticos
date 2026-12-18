@@ -127,6 +127,7 @@ async def test_a_thread_opened_by_its_link_carries_its_drawings(mock_redis: Magi
                 ui_visibility=None,
             )
         ],
+        role_perms=None,
     )
     conversation = SimpleNamespace(
         id=uuid4(), organization_id=uuid4(), project_id=None, title="Shared", messages=[message]

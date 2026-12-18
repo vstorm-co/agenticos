@@ -1,5 +1,5 @@
 ---
-source_sha: "ef45379ac06b"
+source_sha: "ed01f69ba957"
 ---
 
 # Governance { #governance }
@@ -647,7 +647,7 @@ wymian, które nigdy nie zostały zapisane; zapisy zbyt duże wyraźnie mówią,
 zostały przycięte.
 
 Pole modelu korzysta z tego samego wyboru dostawcy, modelu i klucza z sejfu co
-Builder agenta. Uprawnienie `connections:manage` pozwala utworzyć tam profil
+Builder agenta. Uprawnienie `models:manage` pozwala utworzyć tam profil
 modelu; bez niego wybiera się istniejący profil. Nowy profil jest zapisywany
 od razu. **Zapisz** stosuje wybór do nocnych sugestii. Briefing wylicza istniejące znaleziska bez wywołania modelu. Obserwacje wybranego
 agenta współdzielą limit na osobę.

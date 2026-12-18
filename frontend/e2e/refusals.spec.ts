@@ -32,12 +32,12 @@ test.use({ storageState: AUTH_STATE });
  * access.
  */
 const GOVERNED: { permission: string; path: string; heading: string; control: string }[] = [
-  { permission: "agents:edit", path: "/agents", heading: "Agents", control: "New agent" },
-  { permission: "skills:edit", path: "/skills", heading: "Skills", control: "New skill" },
-  // `secrets:edit`, not `connections:manage`: a Member holds the first at OWN
-  // scope, and gating the button on the second made the vault read-only for
-  // exactly the people who store their own keys.
-  { permission: "secrets:edit", path: "/vault", heading: "Vault", control: "Add key" },
+  { permission: "agents:create", path: "/agents", heading: "Agents", control: "New agent" },
+  { permission: "skills:create", path: "/skills", heading: "Skills", control: "New skill" },
+  // `secrets:create`, not `connections:manage`: a Member holds the first, and
+  // gating the button on the second made the vault read-only for exactly the
+  // people who store their own keys.
+  { permission: "secrets:create", path: "/vault", heading: "Vault", control: "Add key" },
 ];
 
 test.describe("Refusals", () => {

@@ -107,6 +107,8 @@ const ORG_STEPS = [
   "org-reports",
   "org-members",
   "org-roles",
+  "org-custom-roles",
+  "org-custom-roles-new",
 ];
 
 describe("pageKey", () => {
@@ -586,6 +588,8 @@ describe("stepsForPage", () => {
       "org-reports",
       "org-members",
       "org-roles",
+      "org-custom-roles",
+      "org-custom-roles-new",
     ]);
   });
 
@@ -602,7 +606,7 @@ describe("stepsForPage", () => {
   );
 
   it("requires both budget and connection permissions for inline model guidance", () => {
-    for (const missing of [Perm.budgetsManage, Perm.connectionsManage]) {
+    for (const missing of [Perm.budgetsManage, Perm.modelsManage]) {
       expect(
         stepsForPage("/orgs/id/members", (permission) => permission !== missing).some(
           (step) => step.id === "org-proactivity-model",
@@ -619,6 +623,8 @@ describe("stepsForPage", () => {
   it("walks only the roles matrix from a roles route — the last page of the flow", () => {
     expect(stepsForPage("/orgs/some-id/roles", () => true).map((step) => step.id)).toEqual([
       "org-roles",
+      "org-custom-roles",
+      "org-custom-roles-new",
     ]);
   });
 

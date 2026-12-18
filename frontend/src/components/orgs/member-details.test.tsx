@@ -40,6 +40,7 @@ function open(canManage: boolean) {
       canManage={canManage}
       showMfa={false}
       roles={["admin", "member"]}
+      roleLabel={(role) => role}
       onClose={vi.fn()}
       onRoleChange={vi.fn()}
       onRemove={onRemove}

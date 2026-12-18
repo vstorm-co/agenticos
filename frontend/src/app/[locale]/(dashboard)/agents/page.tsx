@@ -130,7 +130,8 @@ export default function AgentsPage() {
   });
   const { can } = usePermissions();
   const canEdit = can(Perm.agentsEdit);
-  const { ceiling, known: ceilingKnown } = useAgentCeiling({ enabled: canEdit });
+  const canCreate = can(Perm.agentsCreate);
+  const { ceiling, known: ceilingKnown } = useAgentCeiling({ enabled: canCreate });
   const atLimit = isAtAgentLimit(ceiling);
   const tLimit = useTranslations("agentLimit");
   // Which agents need a look over the last thirty days - read only by whoever may see runs.
@@ -265,7 +266,7 @@ export default function AgentsPage() {
         title={t("agents")}
         description={t("agentConfigurationNotCode")}
         secondaryActions={
-          canEdit ? (
+          canCreate ? (
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
@@ -287,7 +288,7 @@ export default function AgentsPage() {
           ) : undefined
         }
         actions={
-          canEdit ? (
+          canCreate ? (
             <Button
               data-tour="agents-new"
               disabled={!ceilingKnown || atLimit}
@@ -301,7 +302,7 @@ export default function AgentsPage() {
         }
       />
 
-      {canEdit && atLimit ? (
+      {canCreate && atLimit ? (
         <AgentLimitNotice ceiling={ceiling} id={AGENT_LIMIT_NOTICE_ID} />
       ) : null}
 
@@ -341,7 +342,7 @@ export default function AgentsPage() {
               description={
                 filtersActive
                   ? t("noAgentHereMatches")
-                  : canEdit
+                  : canCreate
                     ? !ceilingKnown
                       ? undefined
                       : atLimit
@@ -355,7 +356,7 @@ export default function AgentsPage() {
                       label: t("clearFilters"),
                       onClick: clearFilters,
                     }
-                  : canEdit && ceilingKnown && !atLimit
+                  : canCreate && ceilingKnown && !atLimit
                     ? {
                         label: (
                           <>

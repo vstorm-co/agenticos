@@ -147,7 +147,7 @@ async def list_secrets(
     "",
     response_model=SecretRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.SECRETS_EDIT))],
+    dependencies=[Depends(require(Perm.SECRETS_CREATE))],
 )
 async def create_secret(data: SecretCreate, service: SecretSvc, ctx: Auth) -> Any:
     """Store a secret, sealed for this organization."""
@@ -311,7 +311,7 @@ async def start_dropbox_reauthorization(
     "/openai-codex",
     response_model=SecretRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.SECRETS_EDIT))],
+    dependencies=[Depends(require(Perm.SECRETS_CREATE))],
 )
 async def create_openai_codex_secret(
     data: OpenAICodexSecretCreate, service: OpenAICodexSvc, ctx: Auth
@@ -347,7 +347,7 @@ async def start_official_chatgpt_sign_in(service: ChatGPTPlanSvc, ctx: Auth) -> 
     "/openai-chatgpt",
     response_model=ChatGPTPlanComplete,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.SECRETS_EDIT))],
+    dependencies=[Depends(require(Perm.SECRETS_CREATE))],
 )
 async def complete_official_chatgpt_sign_in(
     data: ChatGPTPlanCreate, service: ChatGPTPlanSvc, ctx: Auth

@@ -2458,7 +2458,7 @@ class AgentRegistryService:
             AlreadyExistsError: If the derived handle is taken.
         """
         source = await self.get(ctx, agent_id)
-        if not PrincipalService.holds(ctx, Perm.AGENTS_EDIT):
+        if not PrincipalService.holds(ctx, Perm.AGENTS_CREATE):
             raise AuthorizationError(
                 message="Cloning an agent creates one, which your role does not allow"
             )

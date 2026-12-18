@@ -317,7 +317,7 @@ export function InlineChatGPTSignIn({
   const person = user?.full_name || user?.email;
   const name = person ? t("chatgptNameOf", { name: suggestedName, person }) : suggestedName;
 
-  if (!can(Perm.secretsEdit)) {
+  if (!can(Perm.secretsCreate)) {
     return <p className="text-muted-foreground text-xs">{t("storingNeedsPermission")}</p>;
   }
 

@@ -7,7 +7,13 @@ import { ROLE_CATALOG } from "@/test-utils/role-catalog";
 import RolesPage from "./page";
 
 vi.mock("@/hooks", () => ({
-  usePermissions: () => ({ role: "owner", isAppAdmin: false }),
+  usePermissions: () => ({
+    role: "owner",
+    customRoleName: null,
+    isAppAdmin: false,
+    scopeOf: () => "none",
+  }),
+  useCustomRoleMutations: () => ({ create: {}, update: {}, remove: {} }),
   useRoleCatalog: () => ({
     isLoading: false,
     catalog: {

@@ -101,7 +101,7 @@ export function AddToDatasetDialog({
     !search?.value &&
     editable.length === 0 &&
     target === undefined &&
-    can(Perm.datasetsEdit);
+    can(Perm.datasetsCreate);
   const busy = add.isPending || create.isPending;
   const [failure, setFailure] = useState<string | null>(null);
 

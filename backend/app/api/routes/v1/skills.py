@@ -97,7 +97,7 @@ async def _read_package_uploads(
     "/import/preview",
     form_limits={"max_files": MAX_SKILL_PACKAGE_FILES, "max_fields": 1},
     response_model=SkillPackagePreview,
-    dependencies=[Depends(require(Perm.SKILLS_EDIT))],
+    dependencies=[Depends(require(Perm.SKILLS_CREATE))],
 )
 async def preview_package(
     ctx: Auth,
@@ -117,7 +117,7 @@ async def preview_package(
     form_limits={"max_files": MAX_SKILL_PACKAGE_FILES, "max_fields": 2},
     response_model=SkillPackageApplied,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.SKILLS_EDIT))],
+    dependencies=[Depends(require(Perm.SKILLS_CREATE))],
 )
 async def import_package(
     ctx: Auth,
@@ -231,7 +231,7 @@ async def list_skill_sections(
     "",
     response_model=SkillRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.SKILLS_EDIT))],
+    dependencies=[Depends(require(Perm.SKILLS_CREATE))],
 )
 async def create_skill(data: SkillCreate, service: SkillSvc, ctx: Auth) -> Any:
     skill = await service.create(
@@ -296,7 +296,7 @@ async def preview_gallery_skill(
 @router.post(
     "/gallery/install",
     response_model=GalleryInstallResult,
-    dependencies=[Depends(require(Perm.SKILLS_EDIT))],
+    dependencies=[Depends(require(Perm.SKILLS_CREATE))],
 )
 async def install_from_gallery(data: GalleryInstallRequest, service: SkillSvc, ctx: Auth) -> Any:
     """Copy one gallery skill, or a whole shelf, into this organization.

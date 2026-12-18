@@ -7272,6 +7272,14 @@
         "title": "Open het geheugenformulier",
         "body": "Beschrijf het feit en voeg zo nodig een getypeerde waarde of ingangsdatum toe.",
         "absent": "Open de feiten in je persoonlijke bibliotheek of ga naar een organisatiebibliotheek die je kunt bewerken."
+      },
+      "org-custom-roles": {
+        "title": "Je eigen rollen",
+        "body": "Rollen die je organisatie definieert uit de rechten hierboven. Owner en Admin maken ze hier aan; een wijziging bereikt iedereen met de rol meteen."
+      },
+      "org-custom-roles-new": {
+        "title": "Een rol definiëren",
+        "body": "Geef hem een naam en kies zijn rechten, nooit ruimer dan je eigen. Voor het opslaan toont de editor hoeveel mensen de rol hebben en wat ze winnen of verliezen."
       }
     },
     "chooseLanguage": "Taal",
@@ -8383,7 +8391,8 @@
       "limitsDefault": "Serverstandaard",
       "limitsSingleHint": "Vul 1–100 MiB in of laat leeg. De server staat {upload} MiB per bestand toe voor projecten en kennisbanken en {chat} MiB voor chats. Bestanden boven 100 MiB gaan rechtstreeks naar de verbonden sandboxd-container en tellen mee voor het project- of chatquotum.",
       "limitsStorage": "Bestanden bewaart maximaal {size} MiB gecodeerde gegevens per werkruimte. Kies voor grote mappen een container. Shellopdrachten vallen onder de schijfquota van de host.",
-      "limitsLinked": "Projectlimiet gebruiken"
+      "limitsLinked": "Projectlimiet gebruiken",
+      "defaultOrganizationCustomRole": "Een eigen rol"
     },
     "agentDetail": {
       "perMonth": "${amount} per maand"
@@ -9105,7 +9114,40 @@
       "backgroundServices": "Achtergrondservices",
       "deploymentAdminHint": "Heeft alle rechten in deze organisatie, ongeacht de toegewezen rol.",
       "removeFromOrganization": "Uit organisatie verwijderen",
-      "removeMemberHint": "{name} verliest direct toegang tot deze organisatie. Het account en andere organisaties blijven."
+      "removeMemberHint": "{name} verliest direct toegang tot deze organisatie. Het account en andere organisaties blijven.",
+      "customRoles": "Eigen rollen",
+      "customRolesBody": "De eigen rollen van je organisatie, samengesteld uit de rechten hierboven. Alleen Owner en Admin definiëren ze, nooit ruimer dan hun eigen rol.",
+      "newCustomRole": "Nieuwe rol",
+      "editCustomRole": "Rol bewerken",
+      "customRoleEditorBody": "Kies wat deze rol mag. Je kunt een recht alleen zo ruim geven als je het zelf hebt, en het beheer van rollen en leden blijft bij Owner en Admin.",
+      "customRoleName": "Naam",
+      "customRoleDescription": "Beschrijving",
+      "customRolePermissions": "Rechten",
+      "scopeFor": "Bereik voor {permission}",
+      "scopeNone": "Niet toegestaan",
+      "scope": {
+        "own": "Eigen",
+        "shared": "Gedeeld",
+        "team": "Team",
+        "all": "Alles"
+      },
+      "scopeOn": "Toegestaan",
+      "customRoleReaches": "{count, plural, =0 {Nog niemand heeft deze rol.} =1 {1 persoon heeft deze rol en merkt de wijziging meteen.} other {# personen hebben deze rol en merken de wijziging meteen.}}",
+      "customRoleGains": "Ze krijgen erbij: {permissions}",
+      "customRoleLoses": "Ze verliezen: {permissions}",
+      "customRoleKeysToo": "Hun API-sleutels veranderen ook, binnen de rechten die elke sleutel noemt.",
+      "cancelCustomRole": "Annuleren",
+      "saveCustomRole": "Rol opslaan",
+      "createCustomRole": "Rol aanmaken",
+      "noCustomRoles": "Nog geen eigen rollen.",
+      "customRoleHolders": "{count, plural, =0 {Niemand heeft hem} =1 {1 persoon heeft hem} other {# personen hebben hem}}",
+      "editCustomRoleNamed": "{name} bewerken",
+      "deleteCustomRoleNamed": "{name} verwijderen",
+      "deleteCustomRoleBody": "Een rol die iemand heeft, die een openstaande uitnodiging aanbiedt of die een directory- of Discord-koppeling uitdeelt, kan niet worden verwijderd. Zet hen eerst op een andere rol.",
+      "deleteCustomRole": "Rol verwijderen",
+      "customRoleCreated": "Rol aangemaakt",
+      "customRoleSaved": "Rol opgeslagen",
+      "customRoleDeleted": "Rol verwijderd"
     },
     "rag": {
       "active": "Actief",
@@ -15800,7 +15842,9 @@
     "cancel": "Annuleren",
     "add": "Toevoegen",
     "mappingAdded": "Koppeling toegevoegd",
-    "mappingDeleted": "Koppeling verwijderd"
+    "mappingDeleted": "Koppeling verwijderd",
+    "priority": "Prioriteit",
+    "priorityHint": "Een koppeling met Admin gaat altijd voor. Anders wint de hoogste prioriteit."
   },
   "apiKeys": {
     "personalMcpWhy": "Persoonlijke MCP-delegatie is uitgesloten van elke voorinstelling. Kies mcp:personal:use en agents:run onder Aangepast om deze sleutel of app je eigen MCP-koppelingen te laten gebruiken in externe agentruns. Iedereen met deze inloggegevens kan die koppelingen namens jou gebruiken. Het geeft geen toegang tot persoonlijk geheugen, chatgeschiedenis of ingelogde browsersessies.",

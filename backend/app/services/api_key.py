@@ -84,7 +84,9 @@ _READ_ONLY = frozenset(
         Perm.MEMBERS_VIEW,
     }
 )
-_KNOWLEDGE_INGEST = frozenset({Perm.COLLECTIONS_VIEW, Perm.COLLECTIONS_EDIT})
+_KNOWLEDGE_INGEST = frozenset(
+    {Perm.COLLECTIONS_VIEW, Perm.COLLECTIONS_EDIT, Perm.COLLECTIONS_CREATE}
+)
 
 
 def api_key_prefix(raw: str) -> str:
@@ -168,6 +170,7 @@ class ApiKeyService:
 
                 refused = refused_scopes(
                     role=ctx.role,
+                    role_perms=ctx.role_perms,
                     requested=requested_scopes,
                     key_scopes=ctx.key_scopes,
                 )
@@ -197,7 +200,9 @@ class ApiKeyService:
         """Scopes grantable on a key — member role only, never app-admin bypass (F-901)."""
         from app.services.api_key_policy import grantable_scopes
 
-        return sorted(grantable_scopes(role=ctx.role, key_scopes=ctx.key_scopes))
+        return sorted(
+            grantable_scopes(role=ctx.role, role_perms=ctx.role_perms, key_scopes=ctx.key_scopes)
+        )
 
     def scope_catalog(self, ctx: AuthContext) -> ApiKeyScopeCatalog:
         """The permissions the caller may put on a key, and the presets over them.
@@ -395,13 +400,13 @@ class ApiKeyService:
         return key
 
     async def list_keys(self, ctx: AuthContext) -> ApiKeyList:
-        """Every key in the organization for `api_keys:manage`, otherwise the caller's own."""
+        """Every key in the organization for `api_keys:view`, otherwise the caller's own."""
         from app.services.api_key_policy import may_list_all_org_keys
 
         mine_only = (
             None
             if may_list_all_org_keys(
-                holds_api_keys_manage=PrincipalService.holds(ctx, Perm.API_KEYS_MANAGE)
+                holds_api_keys_view=PrincipalService.holds(ctx, Perm.API_KEYS_VIEW)
             )
             else ctx.subject_id
         )
@@ -417,14 +422,14 @@ class ApiKeyService:
 
         Raises:
             NotFoundError: Not this organization's key, or somebody else's for a
-                caller without `api_keys:manage` - the same answer, so an id cannot
+                caller without `api_keys:revoke` - the same answer, so an id cannot
                 be used to learn which keys exist.
         """
         from app.services.api_key_policy import may_revoke_key
 
         key = await api_key_repo.get(self.db, key_id, organization_id=ctx.organization_id)
         if key is None or not may_revoke_key(
-            holds_api_keys_manage=PrincipalService.holds(ctx, Perm.API_KEYS_MANAGE),
+            holds_api_keys_revoke=PrincipalService.holds(ctx, Perm.API_KEYS_REVOKE),
             caller_user_id=ctx.subject_id,
             key_user_id=key.user_id,
         ):

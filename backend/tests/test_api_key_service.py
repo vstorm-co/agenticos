@@ -67,7 +67,11 @@ class TestPresets:
 
         presets = {preset.id: set(preset.scopes) for preset in catalog.presets}
         assert "runs:view" not in presets["read_only"]
-        assert presets["knowledge_ingest"] == {"collections:view", "collections:edit"}
+        assert presets["knowledge_ingest"] == {
+            "collections:view",
+            "collections:edit",
+            "collections:create",
+        }
         assert presets["full_access"] == set(catalog.scopes) - {
             "personal:consent",
             "mcp:personal:use",

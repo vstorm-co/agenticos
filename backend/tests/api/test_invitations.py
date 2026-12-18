@@ -55,6 +55,8 @@ def _invitation() -> SimpleNamespace:
         token=_TOKEN,
         expires_at=datetime.now(UTC) + timedelta(days=7),
         created_at=datetime.now(UTC),
+        custom_role_id=None,
+        custom_role=None,
     )
 
 
@@ -114,7 +116,7 @@ async def client(service: MagicMock, staging: MagicMock) -> AsyncIterator[AsyncC
     caller = uuid4()
     app.dependency_overrides[deps.get_current_user] = lambda: SimpleNamespace(id=caller)
     app.dependency_overrides[deps.get_path_org_context] = lambda: AuthContext(
-        user_id=caller, organization_id=uuid4(), role=OrgRoleName.ADMIN
+        user_id=caller, organization_id=_ORGANIZATION_ID, role=OrgRoleName.ADMIN
     )
     app.dependency_overrides[deps.get_invitation_service] = lambda: service
     app.dependency_overrides[deps.get_invitation_staging_service] = lambda: staging
@@ -212,7 +214,9 @@ class TestRevokingAsAnAdministrator:
         response = await client.delete(_org_url(f"/invitations/{_INVITATION_ID}"))
 
         assert response.status_code == 204
-        assert service.revoke_by_id.await_args.args == (_ORGANIZATION_ID, _INVITATION_ID)
+        org_id, invitation_id, authority = service.revoke_by_id.await_args.args
+        assert (org_id, invitation_id) == (_ORGANIZATION_ID, _INVITATION_ID)
+        assert authority.organization_id == org_id and authority.role == OrgRoleName.ADMIN
 
     async def test_a_token_cannot_be_passed_where_the_id_goes(self, client: AsyncClient) -> None:
         """The segment is typed as a UUID, so this route can never carry a credential.

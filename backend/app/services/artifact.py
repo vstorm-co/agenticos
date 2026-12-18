@@ -86,6 +86,7 @@ from app.repositories import (
     agent_run_repo,
     artifact_repo,
     artifact_share_request_repo,
+    custom_role_repo,
     group_repo,
     member_repo,
     organization_repo,
@@ -3431,7 +3432,15 @@ class ArtifactService:
             visibility=artifact.visibility,
             people=people,
             groups=groups,
-            roles=list(PAGE_ROLES),
+            roles=[
+                *PAGE_ROLES,
+                *await custom_role_repo.names_holding(
+                    self.db,
+                    artifact.organization_id,
+                    permission=Perm.ARTIFACTS_VIEW.value,
+                    scopes=[Scope.ALL.value],
+                ),
+            ],
             problem=problem,
         )
 

@@ -21,7 +21,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthenticationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, RoleGrants, Scope
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.api_key import ApiKey
 from app.db.models.organization import OrganizationMember
@@ -37,6 +37,14 @@ from app.services.authz.types import (
     OrganizationTarget,
     Principal,
 )
+
+
+def _custom_role_id(member: OrganizationMember | None) -> UUID | None:
+    return member.custom_role_id if member is not None and member.role == CUSTOM_ROLE else None
+
+
+def _role_perms(member: OrganizationMember | None) -> RoleGrants | None:
+    return member.role_perms if member is not None and member.role == CUSTOM_ROLE else None
 
 
 class PrincipalService:
@@ -67,6 +75,8 @@ class PrincipalService:
             user_id=user.id,
             organization_id=organization_id,
             role=membership.role if membership else "",
+            custom_role_id=_custom_role_id(membership),
+            role_perms=_role_perms(membership),
             account_is_app_admin=user.is_app_admin,
         )
 
@@ -76,6 +86,8 @@ class PrincipalService:
         user_id: UUID,
         organization_id: UUID,
         role: str,
+        role_perms: RoleGrants | None = None,
+        custom_role_id: UUID | None = None,
         account_is_app_admin: bool = False,
     ) -> AuthContext:
         """A bag from an already-resolved membership role (no user re-read).
@@ -88,6 +100,8 @@ class PrincipalService:
             user_id=user_id,
             organization_id=organization_id,
             role=role,
+            custom_role_id=custom_role_id,
+            role_perms=role_perms,
             account_is_app_admin=account_is_app_admin,
         )
 
@@ -111,6 +125,8 @@ class PrincipalService:
                 user_id=key.user_id,
                 organization_id=key.organization_id,
                 role=membership.role,
+                custom_role_id=_custom_role_id(membership),
+                role_perms=_role_perms(membership),
                 account_is_app_admin=issuer.is_app_admin,
                 deployment_admin_granted=deployment_admin_granted,
             ),
@@ -141,6 +157,8 @@ class PrincipalService:
             user_id=user_id,
             organization_id=organization_id,
             role=member.role,
+            custom_role_id=_custom_role_id(member),
+            role_perms=_role_perms(member),
             account_is_app_admin=user.is_app_admin,
         )
 
@@ -182,6 +200,8 @@ class PrincipalService:
             user_id=user_id,
             organization_id=organization_id,
             role=member.role,
+            custom_role_id=_custom_role_id(member),
+            role_perms=_role_perms(member),
             account_is_app_admin=user.is_app_admin,
             execution=Execution.JOB,
         )
@@ -202,6 +222,8 @@ class PrincipalService:
             user_id=user.id,
             organization_id=organization_id,
             role=member.role,
+            custom_role_id=_custom_role_id(member),
+            role_perms=_role_perms(member),
             account_is_app_admin=user.is_app_admin,
             execution=Execution.SOCKET,
         )
@@ -222,6 +244,8 @@ class PrincipalService:
             user_id=user_id,
             organization_id=organization_id,
             role=member.role,
+            custom_role_id=_custom_role_id(member),
+            role_perms=_role_perms(member),
             account_is_app_admin=False,
         )
 
@@ -291,6 +315,8 @@ class PrincipalService:
                 user_id=user_id,
                 organization_id=organization_id,
                 role=membership.role,
+                custom_role_id=_custom_role_id(membership),
+                role_perms=_role_perms(membership),
                 account_is_app_admin=user.is_app_admin,
                 execution=Execution.JOB,
             ),
@@ -330,6 +356,8 @@ class PrincipalService:
                 user_id=trigger.created_by_user_id,
                 organization_id=trigger.organization_id,
                 role=facts.active_member_role,
+                custom_role_id=facts.custom_role_id,
+                role_perms=facts.role_perms,
                 account_is_app_admin=facts.account_is_app_admin,
                 execution=Execution.TRIGGER_FIRE,
             ),
@@ -396,6 +424,8 @@ class PrincipalService:
             user_id=user_id,
             organization_id=run.organization_id,
             role=facts.active_member_role,
+            custom_role_id=facts.custom_role_id,
+            role_perms=facts.role_perms,
             account_is_app_admin=facts.account_is_app_admin,
             execution=Execution.WORKFLOW_DISPATCH,
         )
@@ -452,6 +482,7 @@ class PrincipalService:
         would make a channel run claim the sender's authority, which is exactly what an
         unlinked sender does not have.
         """
+        membership = None
         role = OrgRoleName.VIEWER.value
         if publisher_user_id is not None:
             membership = await member_repo.get_active(
@@ -468,6 +499,8 @@ class PrincipalService:
                 user_id=publisher_user_id,
                 organization_id=organization_id,
                 role=role,
+                custom_role_id=_custom_role_id(membership),
+                role_perms=_role_perms(membership),
                 account_is_app_admin=account_admin,
                 execution=Execution.CHANNEL,
             ),
@@ -499,6 +532,8 @@ class PrincipalService:
             user_id=user_id,
             organization_id=organization_id,
             role=membership.role if membership else "",
+            custom_role_id=_custom_role_id(membership),
+            role_perms=_role_perms(membership),
             account_is_app_admin=user.is_app_admin,
         )
 
@@ -530,6 +565,8 @@ class PrincipalService:
         recipient: User,
         organization_id: UUID,
         role: str,
+        role_perms: RoleGrants | None = None,
+        custom_role_id: UUID | None = None,
     ) -> AuthContext:
         """Recipient standing for a delivery content gate only - not act-as.
 
@@ -542,6 +579,8 @@ class PrincipalService:
             user_id=recipient.id,
             organization_id=organization_id,
             role=role,
+            custom_role_id=custom_role_id,
+            role_perms=role_perms,
             account_is_app_admin=recipient.is_app_admin,
         )
 
@@ -599,6 +638,8 @@ class PrincipalService:
         user_id: UUID | None,
         organization_id: UUID,
         role: str,
+        role_perms: RoleGrants | None = None,
+        custom_role_id: UUID | None = None,
         account_is_app_admin: bool,
         deployment_admin_granted: bool = False,
         execution: Execution = Execution.REQUEST,
@@ -613,6 +654,8 @@ class PrincipalService:
             user_id=user_id,
             organization_id=organization_id,
             role=role,
+            custom_role_id=custom_role_id,
+            role_perms=role_perms,
             is_app_admin=account_is_app_admin,
             deployment_admin_granted=deployment_admin_granted,
             execution=execution.value,  # type: ignore[arg-type]
@@ -633,6 +676,8 @@ class PrincipalService:
             subject_id=user.id,
             organization_id=admitted.organization_id,
             active_member_role=admitted.role or None,
+            custom_role_id=admitted.custom_role_id,
+            role_perms=admitted.role_perms,
             account_is_app_admin=user.is_app_admin,
             execution=Execution.REQUEST,
             credential=Credential.SESSION if admitted.api_key_id is None else Credential.API_KEY,
@@ -666,6 +711,8 @@ class PrincipalService:
             subject_id=ctx.subject_id,
             organization_id=ctx.organization_id,
             active_member_role=ctx.role or None,
+            custom_role_id=ctx.custom_role_id,
+            role_perms=ctx.role_perms,
             account_is_app_admin=account_admin,
             execution=resolved_execution,
             credential=(Credential.API_KEY if ctx.api_key_id is not None else Credential.SESSION),
@@ -752,6 +799,7 @@ class PrincipalService:
         principal = PrincipalService.context_facts(ctx)
         return effective_permissions(
             role=ctx.role,
+            role_perms=ctx.role_perms,
             key_scopes=ctx.key_scopes,
             bypass=app_admin_bypass(principal),
         )
@@ -776,6 +824,8 @@ class PrincipalService:
             active_member_role=membership.role
             if membership is not None and user is not None
             else None,
+            custom_role_id=_custom_role_id(membership),
+            role_perms=_role_perms(membership),
             account_is_app_admin=user is not None and user.is_app_admin,
             execution=Execution.JOB,
             credential=Credential.NONE,
@@ -801,6 +851,8 @@ class PrincipalService:
             subject_id=trigger.created_by_user_id,
             organization_id=trigger.organization_id,
             active_member_role=membership.role if membership is not None else None,
+            custom_role_id=_custom_role_id(membership),
+            role_perms=_role_perms(membership),
             account_is_app_admin=user is not None and user.is_app_admin,
             execution=Execution.TRIGGER_FIRE,
             credential=Credential.NONE,
@@ -831,6 +883,8 @@ class PrincipalService:
             subject_id=user_id,
             organization_id=run.organization_id,
             active_member_role=member.role,
+            custom_role_id=_custom_role_id(member),
+            role_perms=_role_perms(member),
             account_is_app_admin=user.is_app_admin,
             execution=Execution.WORKFLOW_DISPATCH,
             credential=(
@@ -855,6 +909,8 @@ class PrincipalService:
             subject_id=user.id,
             organization_id=organization_id,
             active_member_role=membership.role if membership is not None else None,
+            custom_role_id=_custom_role_id(membership),
+            role_perms=_role_perms(membership),
             account_is_app_admin=user.is_app_admin,
             execution=Execution.SOCKET,
             credential=Credential.SESSION,
@@ -876,6 +932,8 @@ class PrincipalService:
             subject_id=user_id,
             organization_id=organization_id,
             active_member_role=membership.role,
+            custom_role_id=_custom_role_id(membership),
+            role_perms=_role_perms(membership),
             account_is_app_admin=user.is_app_admin,
             execution=Execution.CHANNEL,
             credential=Credential.NONE,

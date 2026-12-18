@@ -94,7 +94,7 @@ class ProjectTrackingService:
 
     @staticmethod
     def _can_create(ctx: AuthContext) -> None:
-        if not PrincipalService.holds(ctx, Perm.AGENTS_EDIT) or not PrincipalService.holds(
+        if not PrincipalService.holds(ctx, Perm.AGENTS_CREATE) or not PrincipalService.holds(
             ctx, Perm.TABLES_CREATE
         ):
             raise AuthorizationError(

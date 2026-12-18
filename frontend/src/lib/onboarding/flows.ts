@@ -527,10 +527,10 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         target: "agent-model-picker",
         activate: "agent-tab-build",
         // Adding a model writes a `/providers/model-profiles`, which is
-        // `connections:manage`, not `agents:view` — the same gate the picker's
+        // `models:manage`, not `agents:view` — the same gate the picker's
         // "add" control carries. A caller with `agents:edit` but not that would
         // otherwise be walked to a control the server hides from them.
-        permission: Perm.connectionsManage,
+        permission: Perm.modelsManage,
         // The *stored draft* gaining a model, not the profile list growing. Adding
         // a profile selects it on the builder's local spec, which is written back
         // behind a 1.2s debounce - and the step after this one crosses to Knowledge,
@@ -547,7 +547,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         activate: "agent-tab-build",
         // Selecting an existing model is part of editing the agent, which the
         // flow's own `agents:edit` gate already implies; it needs no
-        // `connections:manage`.
+        // `models:manage`.
         permission: Perm.agentsView,
         include: (state) => state.hasRunnableModel,
         // The step will not pass until a model is on the draft: an agent with none
@@ -568,7 +568,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         target: "agent-model-picker",
         activate: "agent-tab-build",
         permission: Perm.agentsView,
-        include: (state, can) => !state.hasRunnableModel && !can(Perm.connectionsManage),
+        include: (state, can) => !state.hasRunnableModel && !can(Perm.modelsManage),
       },
       // Knowledge, with a knowledge base already: just show where it attaches.
       {
@@ -865,20 +865,20 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
   // is the part nobody needs help with.
   "create-dataset": {
     id: "create-dataset",
-    permission: Perm.datasetsEdit,
+    permission: Perm.datasetsCreate,
     steps: [
       {
         id: "flow-dataset-create",
         page: ROUTES.DATASETS,
         target: "datasets-new",
-        permission: Perm.datasetsEdit,
+        permission: Perm.datasetsCreate,
         signal: { kind: "opened" },
       },
       {
         id: "flow-dataset-field-name",
         page: ROUTES.DATASETS,
         target: "datasets-dialog-name",
-        permission: Perm.datasetsEdit,
+        permission: Perm.datasetsCreate,
         inOverlay: true,
         blockSubmit: "datasets-create-submit",
       },
@@ -886,7 +886,7 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
         id: "flow-dataset-field-create",
         page: ROUTES.DATASETS,
         target: "datasets-create-submit",
-        permission: Perm.datasetsEdit,
+        permission: Perm.datasetsCreate,
         inOverlay: true,
         signal: { kind: "created", resource: "dataset" },
       },

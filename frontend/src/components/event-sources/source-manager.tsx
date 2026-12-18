@@ -40,7 +40,7 @@ export function SourceManager() {
           title={t("title")}
           description={t("description")}
           actions={
-            can(Perm.eventSourcesEdit) ? (
+            can(Perm.eventSourcesCreate) ? (
               <Button data-tour="event-sources-create" onClick={() => setEditing("new")}>
                 <Plus className="size-4" aria-hidden />
                 {t("createNew")}

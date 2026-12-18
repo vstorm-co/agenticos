@@ -7196,6 +7196,14 @@
         "title": "Erinnerungsformular öffnen",
         "body": "Beschreibe den Fakt und füge bei Bedarf einen typisierten Wert oder ein Gültigkeitsdatum hinzu.",
         "absent": "Öffne die Fakten in deiner persönlichen Bibliothek oder wechsle zu einer Organisationsbibliothek, die du bearbeiten kannst."
+      },
+      "org-custom-roles": {
+        "title": "Eigene Rollen",
+        "body": "Hier legt Ihre Organisation Rollen aus den oben aufgeführten Berechtigungen fest. Owner und Admin erstellen sie. Änderungen gelten sofort für alle Personen mit der Rolle."
+      },
+      "org-custom-roles-new": {
+        "title": "Rolle festlegen",
+        "body": "Geben Sie einen Namen ein und wählen Sie Berechtigungen bis zu Ihrem eigenen Umfang. Vor dem Speichern sehen Sie, wie viele Personen betroffen sind und welche Rechte hinzukommen oder wegfallen."
       }
     },
     "chooseLanguage": "Sprache",
@@ -7667,7 +7675,8 @@
       "limitsDefault": "Serverstandard",
       "limitsSingleHint": "1–100 MiB oder leer lassen. Der Server erlaubt pro Datei {upload} MiB für Projekte und Wissensdatenbanken und {chat} MiB für Chats. Dateien über 100 MiB gehen direkt in den verbundenen sandboxd-Container und zählen zum Projekt- oder Chatlimit.",
       "limitsStorage": "Der Dateimodus speichert pro Arbeitsbereich bis zu {size} MiB kodierter Daten. Für große Ordner einen Container wählen. Für Shell-Befehle gelten die Speicherquoten des Hosts.",
-      "limitsLinked": "Projektlimit übernehmen"
+      "limitsLinked": "Projektlimit übernehmen",
+      "defaultOrganizationCustomRole": "Eine eigene Rolle"
     },
     "agentDetail": {
       "perMonth": "${amount} pro Monat"
@@ -8387,7 +8396,40 @@
       "backgroundServices": "Hintergrunddienste",
       "deploymentAdminHint": "Hat in dieser Organisation unabhängig von der zugewiesenen Rolle alle Berechtigungen.",
       "removeFromOrganization": "Aus der Organisation entfernen",
-      "removeMemberHint": "{name} verliert sofort den Zugang zu dieser Organisation. Das Konto und andere Organisationen bleiben."
+      "removeMemberHint": "{name} verliert sofort den Zugang zu dieser Organisation. Das Konto und andere Organisationen bleiben.",
+      "customRoles": "Eigene Rollen",
+      "customRolesBody": "Owner und Admin erstellen aus den obigen Berechtigungen Rollen für die Organisation. Jede Rolle bleibt unter ihren eigenen Befugnissen.",
+      "newCustomRole": "Neue Rolle",
+      "editCustomRole": "Rolle bearbeiten",
+      "customRoleEditorBody": "Wählen Sie, was die Rolle darf. Sie können nur eigene Berechtigungen im eigenen Umfang vergeben. Rollen und Mitglieder verwalten weiterhin Owner und Admin.",
+      "customRoleName": "Name",
+      "customRoleDescription": "Beschreibung",
+      "customRolePermissions": "Berechtigungen",
+      "scopeFor": "Umfang für {permission}",
+      "scopeNone": "Nicht erlaubt",
+      "scope": {
+        "own": "Eigene",
+        "shared": "Geteilte",
+        "team": "Team",
+        "all": "Alle"
+      },
+      "scopeOn": "Erlaubt",
+      "customRoleReaches": "{count, plural, =0 {Noch niemand hat diese Rolle.} =1 {Die Änderung gilt sofort für eine Person.} other {Die Änderung gilt sofort für # Personen.}}",
+      "customRoleGains": "Neue Rechte für diese Personen sind {permissions}",
+      "customRoleLoses": "Diese Personen verlieren {permissions}",
+      "customRoleKeysToo": "Auch ihre API-Schlüssel ändern sich innerhalb des jeweils ausgestellten Umfangs.",
+      "cancelCustomRole": "Abbrechen",
+      "saveCustomRole": "Rolle speichern",
+      "createCustomRole": "Rolle erstellen",
+      "noCustomRoles": "Noch keine eigenen Rollen.",
+      "customRoleHolders": "{count, plural, =0 {Niemand} =1 {Eine Person} other {# Personen}}",
+      "editCustomRoleNamed": "{name} bearbeiten",
+      "deleteCustomRoleNamed": "{name} löschen",
+      "deleteCustomRoleBody": "Entfernen Sie die Rolle zuerst aus Mitgliedschaften, offenen Einladungen, Verzeichnis- und Discord-Zuordnungen und der Voreinstellung für neue Konten.",
+      "deleteCustomRole": "Rolle löschen",
+      "customRoleCreated": "Rolle erstellt",
+      "customRoleSaved": "Rolle gespeichert",
+      "customRoleDeleted": "Rolle gelöscht"
     },
     "rag": {
       "active": "Aktiv",
@@ -15522,7 +15564,9 @@
     "cancel": "Abbrechen",
     "add": "Hinzufügen",
     "mappingAdded": "Zuordnung hinzugefügt",
-    "mappingDeleted": "Zuordnung gelöscht"
+    "mappingDeleted": "Zuordnung gelöscht",
+    "priority": "Priorität",
+    "priorityHint": "Admin hat Vorrang. Sonst gilt die höchste Priorität. Geben Sie einer eigenen Rolle bei Bedarf einen höheren Wert."
   },
   "apiKeys": {
     "personalMcpWhy": "Die Delegierung persönlicher MCP-Verbindungen ist in keiner Voreinstellung enthalten. Wähle unter Custom mcp:personal:use und agents:run, damit dieser Schlüssel oder diese App deine MCP-Verbindungen in externen Agent-Runs nutzen kann. Wer die Zugangsdaten besitzt, kann diese Verbindungen in deinem Namen nutzen. Persönliche Erinnerungen, Chatverläufe und angemeldete Browsersitzungen bleiben unzugänglich.",

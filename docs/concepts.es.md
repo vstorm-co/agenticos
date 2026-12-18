@@ -1,5 +1,5 @@
 ---
-source_sha: "ace8f4e91586"
+source_sha: "57e1e8a06c52"
 ---
 
 # Conceptos { #concepts }
@@ -711,7 +711,7 @@ puede delegar en qué.
 
 La calificación, la generación de casos y las propuestas de mejora utilizan ayudantes definidos en código. Se configuran en el dataset y no aparecen como agents que crear o editar en el catálogo. Architect y los asistentes de AgenticOS siguen siendo agents normales del producto.
 
-**Grading** elige el modelo, las instrucciones, los criterios y el umbral. **Settings** elige modelos e instrucciones para generación y mejora, con el mismo selector y editor Markdown que Agent Builder. Las instrucciones iniciales vienen del código. Los cambios requieren `datasets:edit`; añadir un modelo también requiere `connections:manage`.
+**Grading** elige el modelo, las instrucciones, los criterios y el umbral. **Settings** elige modelos e instrucciones para generación y mejora, con el mismo selector y editor Markdown que Agent Builder. Las instrucciones iniciales vienen del código. Los cambios requieren `datasets:edit`; añadir un modelo también requiere `models:manage`.
 
 Las generaciones, solicitudes de autoría y sesiones de mejora conservan el modelo y las instrucciones de su inicio. Los cambios afectan a trabajos posteriores. Las identidades históricas y versiones publicadas se mantienen para atribución, budgets y pins antiguos; no consumen el cupo de agents de usuario.
 

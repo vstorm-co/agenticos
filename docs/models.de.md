@@ -1,5 +1,5 @@
 ---
-source_sha: "b1f3d51f00cb"
+source_sha: "256bd23a5391"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -196,7 +196,7 @@ muss etwas neu veröffentlichen.
 Im Builder zeigt das Feld **Schlüssel** die verfügbaren Vault-Schlüssel für den gewählten Anbieter. Beim Öffnen wird die Liste aktualisiert. Ist der gespeicherte Schlüssel nicht verfügbar, wählen Sie einen Ersatz. Mit **Modell aktualisieren** bestätigen Sie die Änderung für alle Agents mit diesem Profil. Um das bisherige Profil zu behalten, öffnen Sie **Profileinstellungen**, geben Sie einen neuen **Namen** ein und wählen Sie **Modell hinzufügen**.
 
 Eine Bearbeitung folgt denselben Regeln wie das Anlegen und braucht dieselbe
-Berechtigung `connections:manage`. Ein neuer Schlüssel muss im Vault dieser
+Berechtigung `models:manage`. Ein neuer Schlüssel muss im Vault dieser
 Organisation liegen, für Sie sichtbar sein und für den Provider des Profils
 gespeichert sein. Ein neuer Endpunkt prüft den gespeicherten Schlüssel genauso,
 denn an den Endpunkt wird der Schlüssel gesendet. Ein Provider, der einen
@@ -210,10 +210,11 @@ bleibt. Das Audit-Log speichert
 Werten. Provider und Modell-id können Sie nicht ändern. Ein anderes Modell ist
 ein anderes Profil.
 
-`connections:manage` ist damit die Befugnis, jeden Agent auf einem Modell
+`models:manage` ist damit die Befugnis, jeden Agent auf einem Modell
 umzustellen, auch Agents, die Sie nicht bearbeiten dürfen: ein neuer Endpunkt
-erhält ihre Anfragen ab dem nächsten Run. Vergeben Sie sie an die Personen, die
-die Modelle der Organisation verwalten.
+erhält ihre Anfragen ab dem nächsten Run. Nur Owner und Admin haben sie; eine
+[benutzerdefinierte Rolle](permissions.md#custom-roles) kann sie den Personen geben, die die
+Modelle der Organisation verwalten.
 
 ### Ein Profil ohne Schlüssel { #a-profile-without-a-key }
 
@@ -406,7 +407,7 @@ Beim Hinzufügen eines Modells **Otari** wählen, einen Otari-API-Key im Vault s
 
 Nach der Auswahl von Endpunkt und Schlüssel **Modelle laden** anklicken. Jede Änderung erfordert eine erneute Bestätigung; beim Tippen einer Adresse wird der Schlüssel nicht gesendet.
 
-Modellvorschläge stammen vom authentifizierten `/models`-Endpunkt dieses Gateways und verwenden den ausgewählten Schlüssel. Ein eigener Endpunkt erfordert `connections:manage` und Zugriff auf diesen Schlüssel. Der Katalog-Cache ist nach Endpunkt und Zugangsdaten getrennt; bei einem Fehler wird ein eigener Katalog nicht durch den gehosteten ersetzt. Das Modellfeld akzeptiert auch einen Selektor wie `anthropic:claude-sonnet-4-6` oder einen in Otari konfigurierten Alias beziehungsweise eine Routing-Policy.
+Modellvorschläge stammen vom authentifizierten `/models`-Endpunkt dieses Gateways und verwenden den ausgewählten Schlüssel. Ein eigener Endpunkt erfordert `models:manage` und Zugriff auf diesen Schlüssel. Der Katalog-Cache ist nach Endpunkt und Zugangsdaten getrennt; bei einem Fehler wird ein eigener Katalog nicht durch den gehosteten ersetzt. Das Modellfeld akzeptiert auch einen Selektor wie `anthropic:claude-sonnet-4-6` oder einen in Otari konfigurierten Alias beziehungsweise eine Routing-Policy.
 
 Die Integration verwendet den in Pydantic AI integrierten `OtariProvider` mit dessen Chat-Completions-Modell. Ein Selektor `provider:model` wie `anthropic:claude-sonnet-4-6` erhält das Modellfamilienprofil dieses Anbieters. Ein Routing-Alias oder ein Selektor, der nur einen Host für mehrere Anbieter und keine Modellfamilie nennt, nutzt die Standardwerte von Chat Completions. Das Gateway erhält weiterhin dieselbe Modell-ID. Prüfe beim Upgrade eines solchen Profils erweiterte Optionen wie die Intensität des Schlussfolgerns.
 

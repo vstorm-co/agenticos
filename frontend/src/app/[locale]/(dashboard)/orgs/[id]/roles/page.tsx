@@ -1,5 +1,7 @@
 "use client";
 
+import { CustomRolesCard } from "@/components/orgs/custom-roles-card";
+import { roleKey, heldRoleKey } from "@/lib/assignable-roles";
 import { useId, useState } from "react";
 import { Search } from "lucide-react";
 
@@ -44,9 +46,11 @@ export default function RolesPage() {
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<string | null>(null);
   const { catalog, isLoading } = useRoleCatalog();
-  const { role: myRole, isAppAdmin } = usePermissions();
+  const { role, customRoleId, customRoleName, isAppAdmin } = usePermissions();
+  const myRole = customRoleName ?? role;
+  const currentKey = heldRoleKey({ role, custom_role_id: customRoleId });
   const catalogRoles = catalog?.roles;
-  const focusedRole = catalogRoles?.find((role) => role.name === (roleFilter ?? myRole));
+  const focusedRole = catalogRoles?.find((role) => roleKey(role) === (roleFilter ?? currentKey));
   const visibleRoles = focusedRole ? [focusedRole] : (catalogRoles ?? []);
 
   const toolbar = (
@@ -57,14 +61,18 @@ export default function RolesPage() {
         placeholder={t("searchPermissions")}
         className="w-full sm:w-64"
       />
-      <Select value={focusedRole?.name ?? "all"} onValueChange={setRoleFilter} disabled={isLoading}>
+      <Select
+        value={focusedRole ? roleKey(focusedRole) : "all"}
+        onValueChange={setRoleFilter}
+        disabled={isLoading}
+      >
         <SelectTrigger className="w-auto min-w-36 capitalize" aria-label={t("filterRole")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">{t("allRoles")}</SelectItem>
           {catalogRoles?.map((role) => (
-            <SelectItem key={role.name} value={role.name} className="capitalize">
+            <SelectItem key={roleKey(role)} value={roleKey(role)} className="capitalize">
               {role.name}
             </SelectItem>
           ))}
@@ -125,18 +133,19 @@ export default function RolesPage() {
       >
         <ul className="divide-border divide-y">
           {catalog.roles.map((role) => (
-            <li key={role.name} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0">
+            <li key={roleKey(role)} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0">
               <span className="flex items-center gap-2 text-sm font-medium capitalize">
                 {role.name}
-                {role.name === myRole && <Badge variant="secondary">{tr("you")}</Badge>}
+                {roleKey(role) === currentKey && <Badge variant="secondary">{tr("you")}</Badge>}
               </span>
-              {ROLE_SUMMARY.has(role.name) && (
+              {!role.custom_role_id && ROLE_SUMMARY.has(role.name) && (
                 <span className="text-muted-foreground text-[13px] leading-5">{tr(role.name)}</span>
               )}
             </li>
           ))}
         </ul>
       </SectionCard>
+      <CustomRolesCard catalog={catalog} />
       <SettingsFold
         title={tr("matrixTitle")}
         summary={tr("matrixSummary", { count: catalog.all_permissions.length })}
@@ -194,7 +203,7 @@ export default function RolesPage() {
                     </th>
                     {visibleRoles.map((role) => (
                       <th
-                        key={role.name}
+                        key={roleKey(role)}
                         scope="col"
                         className="bg-card text-muted-foreground border-b px-3 py-3 text-start text-xs font-medium capitalize"
                       >
@@ -221,7 +230,7 @@ export default function RolesPage() {
                             ?.scope ?? "none";
                         const isResource = resourcePerms.has(permission);
                         return (
-                          <td key={role.name} className="border-b px-3 py-3">
+                          <td key={roleKey(role)} className="border-b px-3 py-3">
                             {scope === "none" ? (
                               <span className="text-muted-foreground">
                                 <span aria-hidden>—</span>

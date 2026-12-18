@@ -34,7 +34,7 @@ const profileRead: { isLoading: boolean; profilesStatus: ProfilesStatus } = {
 };
 /**
  * Two permissions, and this picker needs both. Choosing a model creates an
- * organization-wide profile (`connections:manage`), which is the gate on the form
+ * organization-wide profile (`models:manage`), which is the gate on the form
  * itself; the key it runs on is a vault write (`secrets:edit`), which is the gate
  * inside `InlineSecret`. Everything below describes the form, so it holds both.
  * `chat-model-picker.integration.test.tsx` covers the outer gate against the real
@@ -192,7 +192,7 @@ beforeEach(() => {
   listedModels.mockReturnValue([]);
   refusedModels.mockReturnValue([]);
   loadingModels.mockReturnValue(false);
-  held.permissions = [Perm.connectionsManage, Perm.secretsEdit];
+  held.permissions = [Perm.modelsManage, Perm.secretsEdit, Perm.secretsCreate];
 });
 
 describe("the chat's two-step model picker", () => {
@@ -650,7 +650,7 @@ describe("the chat's two-step model picker", () => {
 
   it("shows the model to a caller who may not change it, and withholds only the fields", () => {
     // Reading which model the conversation runs on is agents:view, not
-    // connections:manage - the person who may not change it most wants to know.
+    // models:manage - the person who may not change it most wants to know.
     held.permissions = [];
     renderExpandedPicker(
       <ChatModelPicker
@@ -686,10 +686,10 @@ describe("storing the key the chosen model runs on", () => {
   });
 
   it("keeps the model form and drops only the key form without secrets:edit", async () => {
-    // The two are separable: `connections:manage` really does allow defining a
+    // The two are separable: `models:manage` really does allow defining a
     // profile on a key somebody else stored, and taking the whole picker away
     // for want of `secrets:edit` would refuse something they hold.
-    held.permissions = [Perm.connectionsManage];
+    held.permissions = [Perm.modelsManage];
     renderExpandedPicker(<ChatModelPicker value={null} agentModel={null} onChange={vi.fn()} />);
     await pickProvider("OpenAI");
 

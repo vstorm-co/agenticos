@@ -232,7 +232,7 @@ class ChatGPTPlanService:
         description: str | None,
         visibility: Visibility,
     ) -> ConnectedChatGPT:
-        if visibility != Visibility.PRIVATE or not PrincipalService.holds(ctx, Perm.SECRETS_EDIT):
+        if visibility != Visibility.PRIVATE or not PrincipalService.holds(ctx, Perm.SECRETS_CREATE):
             raise BadRequestError(
                 message="An official ChatGPT grant must be stored privately by its owner"
             )

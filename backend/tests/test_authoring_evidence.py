@@ -299,7 +299,7 @@ def _row(
 
 
 def _message(role: str, content: str, calls=()) -> SimpleNamespace:
-    return SimpleNamespace(role=role, content=content, tool_calls=list(calls))
+    return SimpleNamespace(role=role, content=content, tool_calls=list(calls), role_perms=None)
 
 
 class TestService:
@@ -392,7 +392,9 @@ class TestTrainingFeedback:
         self, monkeypatch, mock_db_session, evaluated
     ):
         case_id = uuid.uuid4()
-        arm = SimpleNamespace(id=uuid.uuid4(), eval_run_id=uuid.uuid4(), role="candidate")
+        arm = SimpleNamespace(
+            id=uuid.uuid4(), eval_run_id=uuid.uuid4(), role="candidate", role_perms=None
+        )
         newest = _train_row(case_id=case_id, arm=arm, answer="90 days")
         older = _train_row(case_id=case_id, arm=arm, answer="60 days")
         monkeypatch.setattr(
@@ -426,7 +428,9 @@ class TestTrainingFeedback:
         self, monkeypatch, mock_db_session, evaluated
     ):
         case_id = uuid.uuid4()
-        arm = SimpleNamespace(id=uuid.uuid4(), eval_run_id=uuid.uuid4(), role="candidate")
+        arm = SimpleNamespace(
+            id=uuid.uuid4(), eval_run_id=uuid.uuid4(), role="candidate", role_perms=None
+        )
         row = _train_row(case_id=case_id, arm=arm, answer="90 days")
         row.score = SimpleNamespace(
             results=[
@@ -490,7 +494,9 @@ class TestTrainingFeedback:
         self, monkeypatch, mock_db_session, evaluated, uncovered, judged_too, knowledge_only
     ):
         case_id = uuid.uuid4()
-        arm = SimpleNamespace(id=uuid.uuid4(), eval_run_id=uuid.uuid4(), role="baseline")
+        arm = SimpleNamespace(
+            id=uuid.uuid4(), eval_run_id=uuid.uuid4(), role="baseline", role_perms=None
+        )
         row = _train_row(case_id=case_id, arm=arm, answer="Invoice INV-7")
         row.case.dataset_id = evaluated
         row.case.checks = [
@@ -549,8 +555,10 @@ class TestTrainingFeedback:
         self, monkeypatch, mock_db_session, evaluated
     ):
         case_id, run_id = uuid.uuid4(), uuid.uuid4()
-        arm = SimpleNamespace(id=uuid.uuid4(), eval_run_id=run_id, role="candidate")
-        baseline = SimpleNamespace(id=uuid.uuid4(), role="baseline")
+        arm = SimpleNamespace(
+            id=uuid.uuid4(), eval_run_id=run_id, role="candidate", role_perms=None
+        )
+        baseline = SimpleNamespace(id=uuid.uuid4(), role="baseline", role_perms=None)
         row = _train_row(case_id=case_id, arm=arm, answer="90 days")
         monkeypatch.setattr(
             authoring_evidence, "accessible_ids", AsyncMock(return_value={evaluated})
@@ -598,7 +606,9 @@ class TestTrainingFeedback:
     ):
         """A check's baseline arm is the draft itself: its flips belong to the candidate."""
         case_id = uuid.uuid4()
-        arm = SimpleNamespace(id=uuid.uuid4(), eval_run_id=uuid.uuid4(), role="baseline")
+        arm = SimpleNamespace(
+            id=uuid.uuid4(), eval_run_id=uuid.uuid4(), role="baseline", role_perms=None
+        )
         row = _train_row(case_id=case_id, arm=arm, answer="90 days")
         monkeypatch.setattr(
             authoring_evidence, "accessible_ids", AsyncMock(return_value={evaluated})

@@ -1,5 +1,5 @@
 ---
-source_sha: "5fc450982403"
+source_sha: "3ff259f55dd7"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -843,7 +843,8 @@ der API in `$BASE`. Erstellen Sie den Schlüssel unter **Einstellungen → API**
 ihn einmal.
 
 **Ein Dokument in eine Wissensbasis legen und sie durchsuchen** — ein Schlüssel
-mit `collections:view` und `collections:edit` (die Vorlage _Wissen einspeisen_).
+mit `collections:view`, `collections:edit` und `collections:create` (die Vorlage
+_Wissen einspeisen_).
 Das Einlesen läuft im Hintergrund, eine Suche direkt nach dem Hochladen findet das
 Dokument also womöglich noch nicht; `GET /api/v1/kb/$KB_ID/documents` zeigt seinen
 Status, und `GET /api/v1/kb/$KB_ID/ingestion` antwortet `complete`, sobald keines

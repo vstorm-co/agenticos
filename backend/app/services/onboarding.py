@@ -132,9 +132,9 @@ class OnboardingService:
             current_step=None if completed else member.onboarding_current_step,
             updated_at=member.onboarding_updated_at,
             snoozed_until=snoozed_until,
-            can_prepare=PrincipalService.holds(ctx, Perm.AGENTS_EDIT)
+            can_prepare=PrincipalService.holds(ctx, Perm.AGENTS_CREATE)
             and PrincipalService.holds(ctx, Perm.AGENTS_PUBLISH),
-            can_configure_model=PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE),
+            can_configure_model=PrincipalService.holds(ctx, Perm.MODELS_MANAGE),
             support_email=owner.email if owner is not None else None,
             agents=agents,
             hide_member_models=policy.hide_models,
@@ -439,7 +439,7 @@ class OnboardingService:
         and scope validation.
         """
         await self._member(ctx)
-        if not PrincipalService.holds(ctx, Perm.AGENTS_EDIT) or not PrincipalService.holds(
+        if not PrincipalService.holds(ctx, Perm.AGENTS_CREATE) or not PrincipalService.holds(
             ctx, Perm.AGENTS_PUBLISH
         ):
             raise AuthorizationError(

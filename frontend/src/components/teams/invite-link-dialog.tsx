@@ -20,10 +20,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui";
-import { useAssignableRoles, useInvitations, useRoleCatalog } from "@/hooks";
-import { defaultAssignable } from "@/lib/assignable-roles";
+import { useAssignableRoles, useInvitations, useRoleCatalog, useRoleLabel } from "@/hooks";
+import { defaultAssignable, roleChoice } from "@/lib/assignable-roles";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
-import type { OrgRole } from "@/types";
 import { useTranslations } from "next-intl";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 
@@ -55,7 +54,8 @@ export function InviteLinkDialog({ open, onOpenChange, orgId }: InviteLinkDialog
   // Said rather than left to an empty picker (#1028).
   const { error: rolesError } = useRoleCatalog();
 
-  const [chosen, setChosen] = useState<OrgRole | "">("");
+  const [chosen, setChosen] = useState("");
+  const roleLabel = useRoleLabel();
   const [maxUses, setMaxUses] = useState("25");
   const [domain, setDomain] = useState("");
   const [link, setLink] = useState<string | null>(null);
@@ -77,7 +77,7 @@ export function InviteLinkDialog({ open, onOpenChange, orgId }: InviteLinkDialog
     if (role === "") return;
     setPending(true);
     const created = await createLink({
-      role,
+      ...roleChoice(role),
       max_uses: maxUses.trim() === "" ? null : Number(maxUses),
       email_domain: domain.trim() || null,
     });
@@ -108,14 +108,14 @@ export function InviteLinkDialog({ open, onOpenChange, orgId }: InviteLinkDialog
               {rolesError ? (
                 <p className="text-destructive text-sm">{t("rolesUnavailable")}</p>
               ) : (
-                <Select value={role} onValueChange={(value) => setChosen(value as OrgRole)}>
+                <Select value={role} onValueChange={setChosen}>
                   <SelectTrigger id="link-role" className="capitalize">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {assignable.map((option) => (
                       <SelectItem key={option} value={option} className="capitalize">
-                        {option}
+                        {roleLabel(option)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -153,7 +153,7 @@ export function InviteLinkDialog({ open, onOpenChange, orgId }: InviteLinkDialog
             {maxUses.trim() === "" && domain.trim() === "" && (
               <p className="text-muted-foreground border-border rounded-md border border-dashed p-3 text-xs">
                 {t.rich("openLinkWarning", {
-                  role,
+                  role: roleLabel(role),
                   as: (chunks) => <span className="font-medium capitalize">{chunks}</span>,
                 })}
               </p>

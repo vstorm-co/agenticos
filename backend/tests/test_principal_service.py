@@ -15,8 +15,8 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.core.exceptions import AuthenticationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.exceptions import AuthenticationError, AuthorizationError, NotFoundError
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.resource_grant import GrantLevel
 from app.repositories import member as member_repo
 from app.repositories import user as user_repo
@@ -601,3 +601,47 @@ def test_context_facts_optional_account_admin_separate_from_key_bypass() -> None
     assert with_account.account_is_app_admin is True
     assert not with_account.deployment_admin_granted
     assert not app_admin_bypass(with_account)
+
+
+async def test_custom_permissions_follow_the_actor_but_stay_inside_key_and_job_limits() -> None:
+    grants = ((Perm.AGENTS_VIEW, Scope.SHARED), (Perm.AGENTS_CREATE, Scope.ALL))
+    member = SimpleNamespace(role=CUSTOM_ROLE, custom_role_id=uuid4(), role_perms=grants)
+    svc = _service()
+    person = _user()
+    ctx = svc.from_request(user=person, membership=member, organization_id=_ORG)
+    assert svc.effective_permissions(ctx) == dict(grants)
+    assert svc.context_facts(ctx).custom_role_id == member.custom_role_id
+    key = svc.for_api_key(
+        _key(scopes=[Perm.AGENTS_VIEW.value]),
+        issuer=person,
+        membership=member,
+        deployment_admin_granted=False,
+    )
+    assert svc.effective_permissions(key) == {Perm.AGENTS_VIEW: Scope.SHARED}
+    assert ApiKeyService._grantable(key) == [Perm.AGENTS_VIEW]
+    with _rows(user=_user(app_admin=True), active=member):
+        job = await svc.for_deferred_member(organization_id=_ORG, user_id=_USER)
+        assert job is not None and svc.effective_permissions(job) == dict(grants)
+        surface = await svc.for_public_surface(organization_id=_ORG, publisher_user_id=_USER)
+        assert svc.effective_permissions(surface) == dict(grants)
+
+
+async def test_a_routine_stops_before_a_tool_when_its_unchanged_role_id_loses_a_grant() -> None:
+    from app.services.routine_authority import RoutineAuthority
+
+    role_id = uuid4()
+    authority = RoutineAuthority(
+        routine_id=uuid4(),
+        organization_id=_ORG,
+        user_id=_USER,
+        root_agent_id=uuid4(),
+        role=CUSTOM_ROLE,
+        acts_as_creator=True,
+        custom_role_id=role_id,
+        role_perms=((Perm.AGENTS_RUN, Scope.ALL), (Perm.SECRETS_VIEW, Scope.ALL)),
+    )
+    narrowed = SimpleNamespace(
+        role=CUSTOM_ROLE, custom_role_id=role_id, role_perms=((Perm.AGENTS_RUN, Scope.ALL),)
+    )
+    with _rows(user=_user(), active=narrowed), pytest.raises(AuthorizationError):
+        await authority._actor_in(AsyncMock(), authority.root_agent_id)

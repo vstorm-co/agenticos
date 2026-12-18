@@ -67,7 +67,7 @@ export function DirectoryMappingList({
       className: "@max-md/table:w-2/5 @max-md/table:ps-5 @max-md/table:pt-1",
       cell: (mapping) => (
         <Badge variant="secondary" className="capitalize">
-          {mapping.role}
+          {mapping.custom_role_name ?? mapping.role}
         </Badge>
       ),
     },

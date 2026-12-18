@@ -1,5 +1,5 @@
 ---
-source_sha: "70d0740a6acd"
+source_sha: "6266cd3fe3c2"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -476,9 +476,11 @@ Verbindung.
 | Berechtigung | Gewährt |
 |---|---|
 | `secrets:view` | Sehen, dass ein Secret existiert, welche Art es hat, wie es beschriftet ist |
-| `secrets:edit` | Anlegen, rotieren, löschen |
+| `secrets:create` | Ein neues Secret ablegen |
+| `secrets:edit` | Rotieren, löschen |
 | `mcp:manage` | MCP-Verbindungen der Organisation und deren Zugangsdaten |
-| `connections:manage` | Organisationsweite Zugangsdaten: Verbindungen zu Model-Providern und Integrationen von Sync-Sources |
+| `connections:manage` | Organisationsweite Zugangsdaten: Integrationen von Sync-Sources und Sandbox-Hosts |
+| `models:manage` | Model-Profile: ihr Provider, Endpunkt und Schlüssel |
 
 Die Reichweite unterscheidet sich nach Rolle — ein Owner bearbeitet jedes Secret
 der Organisation, ein Member nur seine eigenen. Ein Secret kann außerdem über

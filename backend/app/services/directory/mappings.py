@@ -3,7 +3,7 @@
 A mapping admits people and hands them a role, so it takes both authorities
 that doing those things by hand takes: `members:manage` to add people and
 `roles:manage` to give them a role. The role is bounded the way an invitation's
-is - only one the requester's own strictly outranks (`assignable_roles`) - so a
+is - only one the requester's own strictly outranks (`outranks`) - so a
 mapping is never a way to hand out more than the person who wrote it could.
 
 Reading the mappings takes `members:manage`: they say which directory groups
@@ -23,11 +23,13 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import ROLE_PERMS, AuthContext, Perm, assignable_roles
+from app.core.permissions import AuthContext, Perm
 from app.db.models.directory_mapping import DirectoryGroupMapping
 from app.repositories import directory_mapping_repo, group_repo, organization_repo
 from app.schemas.directory import DirectoryMappingCreate
 from app.services.authz import PrincipalService
+from app.services.custom_role import may_assign, resolve_choice
+from app.services.personal_policy import as_themselves
 
 
 class DirectoryMappingService:
@@ -43,12 +45,6 @@ class DirectoryMappingService:
     def _require_roles_manage(self, ctx: AuthContext) -> None:
         if not PrincipalService.holds(ctx, Perm.ROLES_MANAGE):
             raise AuthorizationError(message="You cannot assign roles in this organization")
-
-    @staticmethod
-    def _role_ceiling(ctx: AuthContext) -> frozenset[str]:
-        if PrincipalService.app_admin_bypass_for(ctx):
-            return frozenset(ROLE_PERMS)
-        return assignable_roles(ctx.role)
 
     async def list_mappings(
         self, ctx: AuthContext
@@ -80,10 +76,21 @@ class DirectoryMappingService:
         """
         self._require_members_manage(ctx)
         self._require_roles_manage(ctx)
-        if data.role not in self._role_ceiling(ctx):
+        choice = await resolve_choice(
+            self.db,
+            organization_id=ctx.organization_id,
+            role=data.role,
+            custom_role_id=data.custom_role_id,
+        )
+        if choice.custom_role_id is not None and not as_themselves(ctx):
+            raise AuthorizationError(
+                message="Custom roles are given by a signed-in person in their own name",
+                details={"authentication": "session_required"},
+            )
+        if not may_assign(PrincipalService.effective_permissions(ctx), choice):
             raise AuthorizationError(
                 message="You cannot map a directory group to a role your own does not outrank",
-                details={"role": data.role},
+                details={"role": choice.label},
             )
         organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
         if organization is not None and organization.is_personal:
@@ -112,7 +119,9 @@ class DirectoryMappingService:
                     self.db,
                     organization_id=ctx.organization_id,
                     external_group=data.external_group,
-                    role=data.role,
+                    role=choice.role,
+                    custom_role_id=choice.custom_role_id,
+                    priority=data.priority,
                     group_id=data.group_id,
                     created_by_user_id=ctx.subject_id,
                 )
@@ -130,7 +139,9 @@ class DirectoryMappingService:
             target_id=str(mapping.id),
             details={
                 "external_group": mapping.external_group,
-                "role": mapping.role,
+                "role": choice.label,
+                "custom_role_id": str(choice.custom_role_id) if choice.custom_role_id else None,
+                "priority": mapping.priority,
                 "group_id": str(mapping.group_id) if mapping.group_id else None,
             },
         )
@@ -154,10 +165,16 @@ class DirectoryMappingService:
         # Deleting a mapping demotes everybody it placed, at their next sign-in,
         # so it takes the same ceiling as creating it: an Admin cannot remove the
         # mapping that makes their peers Admins, as they could not demote one.
-        if mapping.role not in self._role_ceiling(ctx):
+        handed_out = await resolve_choice(
+            self.db,
+            organization_id=ctx.organization_id,
+            role=mapping.role,
+            custom_role_id=mapping.custom_role_id,
+        )
+        if not may_assign(PrincipalService.effective_permissions(ctx), handed_out):
             raise AuthorizationError(
                 message="You cannot remove a mapping to a role your own does not outrank",
-                details={"role": mapping.role},
+                details={"role": handed_out.label},
             )
         external_group = mapping.external_group
         await directory_mapping_repo.delete_mapping(self.db, mapping)

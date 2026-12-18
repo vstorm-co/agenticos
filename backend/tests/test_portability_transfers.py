@@ -19,6 +19,7 @@ from app.core.exceptions import (
 from app.core.permissions import AuthContext
 from app.db.models.portability_operation import PortabilityOperation
 from app.schemas.portability_operation import BundleExportStart, BundleUploadStart
+from app.services.authz import principals
 from app.services.file_storage import LocalFileStorage
 from app.services.portability import transfers
 from app.worker.jobs import PortableTransferPayload
@@ -91,12 +92,16 @@ async def test_worker_rebuilds_live_membership_and_user_authority(
     if missing in ("organization_id", "user_id"):
         setattr(row, missing, None)
     monkeypatch.setattr(
-        transfers.member_repo,
+        principals.member_repo,
         "get_active",
-        AsyncMock(return_value=None if missing == "membership" else SimpleNamespace(role="owner")),
+        AsyncMock(
+            return_value=None
+            if missing in ("membership", "active")
+            else SimpleNamespace(role="owner", role_perms=None)
+        ),
     )
     monkeypatch.setattr(
-        transfers.user_repo,
+        principals.user_repo,
         "get_by_id",
         AsyncMock(
             return_value=None
@@ -119,7 +124,7 @@ async def test_deleted_api_key_never_falls_back_to_session_authority(
     key = AsyncMock(side_effect=AuthenticationError(message="Revoked"))
     member = AsyncMock()
     monkeypatch.setattr(transfers.ApiKeyService, "context_for_key", key)
-    monkeypatch.setattr(transfers.member_repo, "get_active", member)
+    monkeypatch.setattr(principals.member_repo, "get_active", member)
     service = transfers.PortableTransferService(mock_db_session, storage=LocalFileStorage(tmp_path))
     with pytest.raises(AuthenticationError, match="Revoked"):
         await service.context(row)
@@ -388,10 +393,10 @@ async def test_project_export_scopes_transfer_to_a_granted_viewer(
     monkeypatch.setattr(transfers.operations, "create", AsyncMock(return_value=row))
     monkeypatch.setattr(service, "_queue", AsyncMock())
     monkeypatch.setattr(
-        transfers.member_repo, "get_active", AsyncMock(return_value=SimpleNamespace(role="viewer"))
+        principals.member_repo, "get_active", AsyncMock(return_value=SimpleNamespace(role="viewer"))
     )
     monkeypatch.setattr(
-        transfers.user_repo,
+        principals.user_repo,
         "get_by_id",
         AsyncMock(return_value=SimpleNamespace(is_active=True, is_app_admin=False)),
     )

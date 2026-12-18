@@ -3921,7 +3921,40 @@
       "backgroundServices": "Arka plan hizmetleri",
       "deploymentAdminHint": "Atanan rol ne olursa olsun bu kuruluştaki tüm izinlere sahiptir.",
       "removeFromOrganization": "Kuruluştan çıkar",
-      "removeMemberHint": "{name} bu kuruluşa erişimini hemen kaybeder. Hesabı ve diğer kuruluşları kalır."
+      "removeMemberHint": "{name} bu kuruluşa erişimini hemen kaybeder. Hesabı ve diğer kuruluşları kalır.",
+      "customRoles": "Özel roller",
+      "customRolesBody": "Yalnızca Owner ve Admin, yukarıdaki izinlerden kendi yetkilerinin sınırları içinde kuruluşa özel roller tanımlayabilir.",
+      "newCustomRole": "Yeni rol",
+      "editCustomRole": "Rolü düzenle",
+      "customRoleEditorBody": "Bu rolün neler yapabileceğini seçin. İzinlerin kapsamı sizin yetkinizi aşamaz. Rolleri ve üyeleri yalnızca Owner ve Admin yönetebilir.",
+      "customRoleName": "Ad",
+      "customRoleDescription": "Açıklama",
+      "customRolePermissions": "İzinler",
+      "scopeFor": "{permission} kapsamı",
+      "scopeNone": "İzin yok",
+      "scope": {
+        "own": "Kendi",
+        "shared": "Paylaşılan",
+        "team": "Ekip",
+        "all": "Tümü"
+      },
+      "scopeOn": "İzin verildi",
+      "customRoleReaches": "{count, plural, =0 {Bu rol henüz kimsede yok.} =1 {Değişiklik hemen bir kişiyi etkiler.} other {Değişiklik hemen # kişiyi etkiler.}}",
+      "customRoleGains": "Eklenen izinler {permissions}",
+      "customRoleLoses": "Kaldırılan izinler {permissions}",
+      "customRoleKeysToo": "Bu kişilerin API anahtarları da her anahtarın tanımlı izinleri kapsamında değişir.",
+      "cancelCustomRole": "İptal",
+      "saveCustomRole": "Rolü kaydet",
+      "createCustomRole": "Rol oluştur",
+      "noCustomRoles": "Henüz özel rol yok.",
+      "customRoleHolders": "{count, plural, =0 {Kimsede yok} =1 {Bir kişi} other {# kişi}}",
+      "editCustomRoleNamed": "{name} rolünü düzenle",
+      "deleteCustomRoleNamed": "{name} rolünü sil",
+      "deleteCustomRoleBody": "Önce üyelere, bekleyen davetlere, dizin veya Discord eşlemelerine ve varsayılan ayara başka bir rol atayın.",
+      "deleteCustomRole": "Rolü sil",
+      "customRoleCreated": "Rol oluşturuldu",
+      "customRoleSaved": "Rol kaydedildi",
+      "customRoleDeleted": "Rol silindi"
     },
     "admin": {
       "activeSessions": "Etkin oturumlar",
@@ -4104,7 +4137,8 @@
       "limitsDefault": "Sunucu varsayılanı",
       "limitsSingleHint": "1–100 MiB girin veya boş bırakın. Sunucu dosya başına projelerde ve bilgi tabanlarında {upload} MiB, sohbetlerde {chat} MiB kabul eder. 100 MiB üzerindeki dosyalar doğrudan bağlı sandboxd konteynerine gider ve proje veya sohbet kotasına dahil edilir.",
       "limitsStorage": "Dosyalar modu çalışma alanı başına {size} MiB kodlanmış veri saklar. Büyük klasörler için kapsayıcı seçin. Kabuk yazmaları sunucunun disk kotasına bağlıdır.",
-      "limitsLinked": "Proje sınırını kullan"
+      "limitsLinked": "Proje sınırını kullan",
+      "defaultOrganizationCustomRole": "Özel rol"
     },
     "channels": {
       "respondToBroadcasts": "Grup etiketlemelerine yanıt ver",
@@ -11454,6 +11488,14 @@
         "title": "Bellek formunu açın",
         "body": "Olguyu açıklayın ve gerekirse türü belirli bir değer ya da geçerlilik tarihi ekleyin.",
         "absent": "Kişisel kitaplıktaki olguları açın veya düzenleyebildiğiniz bir kuruluş kitaplığına geçin."
+      },
+      "org-custom-roles": {
+        "title": "Kendi rolleriniz",
+        "body": "Kuruluşunuzun rolleri yukarıdaki izinlerden oluşur. Owner ve Admin bu rolleri burada oluşturur. Değişiklikler rolü taşıyan herkese hemen uygulanır."
+      },
+      "org-custom-roles-new": {
+        "title": "Rol tanımla",
+        "body": "Role ad verin ve kendi izinlerinizi aşmayacak izinler seçin. Kaydetmeden önce kaç kişinin etkileneceğini ve hangi izinlerin ekleneceğini veya kaldırılacağını görebilirsiniz."
       }
     }
   },
@@ -16050,7 +16092,9 @@
     "cancel": "İptal",
     "add": "Ekle",
     "mappingAdded": "Eşleme eklendi",
-    "mappingDeleted": "Eşleme silindi"
+    "mappingDeleted": "Eşleme silindi",
+    "priority": "Öncelik",
+    "priorityHint": "Admin her zaman önce gelir. Diğer eşlemeler arasında en yüksek öncelik kazanır. Gerekirse özel role daha yüksek değer verin."
   },
   "liveUpdates": {
     "changedElsewhere": "Siz düzenlerken {actor} bu {surface} üzerinde değişiklik yaptı. Sürümünü görmek için yenileyin veya kendi değişikliklerinizi kaydedip üzerine yazın.",

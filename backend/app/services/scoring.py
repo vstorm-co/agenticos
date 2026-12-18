@@ -430,7 +430,7 @@ class ScoringService:
             AlreadyExistsError: An agent of the organization holds the name.
         """
         dataset = await self.datasets.get(ctx, dataset_id, perm=Perm.DATASETS_EDIT)
-        if not PrincipalService.holds(ctx, Perm.AGENTS_EDIT):
+        if not PrincipalService.holds(ctx, Perm.AGENTS_CREATE):
             raise AuthorizationError(
                 message="Creating a judge creates an agent, which your role does not allow"
             )

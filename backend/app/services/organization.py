@@ -399,6 +399,7 @@ class OrganizationService:
             email,
             placement.default_organization_id,
             role=placement.role,
+            custom_role_id=placement.custom_role_id,
             invitation_token=invitation_token,
         )
         return False
@@ -424,6 +425,7 @@ class OrganizationService:
             email,
             organization_id,
             role=placement.role,
+            custom_role_id=placement.custom_role_id,
             invitation_token=None,
             pending_invitation_id=pending_invitation_id,
         )
@@ -435,6 +437,7 @@ class OrganizationService:
         organization_id: UUID,
         *,
         role: str,
+        custom_role_id: UUID | None = None,
         invitation_token: str | None,
         pending_invitation_id: UUID | None = None,
     ) -> None:
@@ -454,7 +457,11 @@ class OrganizationService:
         ):
             return
         await member_repo.create(
-            self.db, organization_id=organization_id, user_id=user_id, role=role
+            self.db,
+            organization_id=organization_id,
+            user_id=user_id,
+            role=role,
+            custom_role_id=custom_role_id,
         )
         await ProactiveService(self.db).queue_welcome(organization_id, user_id)
 
@@ -553,7 +560,13 @@ class OrganizationService:
     ) -> AuthContext:
         """Request authority for nested org gates (aligned with route `holds`)."""
         if authority is not None:
-            bag = replace(authority, role=membership.role, organization_id=org_id)
+            bag = replace(
+                authority,
+                role=membership.role,
+                role_perms=membership.role_perms,
+                custom_role_id=membership.custom_role_id,
+                organization_id=org_id,
+            )
             if key_scopes is not None:
                 bag = replace(bag, key_scopes=key_scopes)
             return bag
@@ -563,6 +576,8 @@ class OrganizationService:
             user_id=requester_id,
             organization_id=org_id,
             role=membership.role,
+            role_perms=membership.role_perms,
+            custom_role_id=membership.custom_role_id,
         )
         if key_scopes is not None:
             bag = replace(

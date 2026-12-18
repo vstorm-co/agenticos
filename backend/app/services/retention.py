@@ -617,12 +617,20 @@ class RetentionService:
             organization_id, requester_id
         )
         if authority is not None:
-            bag = replace(authority, role=membership.role, organization_id=organization_id)
+            bag = replace(
+                authority,
+                role=membership.role,
+                role_perms=membership.role_perms,
+                custom_role_id=membership.custom_role_id,
+                organization_id=organization_id,
+            )
         else:
             bag = PrincipalService(self.db).for_membership_role(
                 user_id=requester_id,
                 organization_id=organization_id,
                 role=membership.role,
+                role_perms=membership.role_perms,
+                custom_role_id=membership.custom_role_id,
             )
         if not PrincipalService.holds(bag, Perm.ORG_SETTINGS):
             raise AuthorizationError(message="Only Owner or Admin can read or change retention")

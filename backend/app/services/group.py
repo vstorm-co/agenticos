@@ -24,7 +24,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import ROLE_PERMS, AuthContext, Perm, assignable_roles
+from app.core.permissions import AuthContext, Perm
 from app.db.models.group import Group, GroupMember
 from app.db.models.organization import MembershipSource, OrganizationMember
 from app.repositories import (
@@ -52,6 +52,7 @@ from app.services.access import (
     accessible_ids,
 )
 from app.services.authz import PrincipalService
+from app.services.custom_role import choice_of, may_assign
 from app.services.monetary import MonetaryService
 
 
@@ -89,17 +90,6 @@ class GroupService:
             raise AuthorizationError(
                 message="Setting a department's spending cap requires 'budgets:manage'"
             )
-
-    @staticmethod
-    def _role_ceiling(ctx: AuthContext) -> frozenset[str]:
-        """Roles the caller may displace when deleting a group that holds mappings.
-
-        App-admin bypass outranks every organization role; otherwise the membership
-        role's assignable ceiling applies.
-        """
-        if PrincipalService.app_admin_bypass_for(ctx):
-            return frozenset(ROLE_PERMS)
-        return assignable_roles(ctx.role)
 
     async def _require_member_manager(
         self, organization_id: UUID, group_id: UUID, ctx: AuthContext
@@ -264,9 +254,9 @@ class GroupService:
         # Locked before its mappings are read: they cascade with the group, and
         # one committed between this check and the delete would go unchecked.
         group = await self._group(organization_id, group_id, for_update=True)
-        ceiling = self._role_ceiling(ctx)
+        held = PrincipalService.effective_permissions(ctx)
         for mapping in await directory_mapping_repo.list_for_group(self.db, group_id=group.id):
-            if mapping.role not in ceiling:
+            if not may_assign(held, choice_of(mapping.role, mapping.custom_role)):
                 raise AuthorizationError(
                     message=(
                         "A directory mapping to a role your own does not outrank places people "
@@ -284,7 +274,9 @@ class GroupService:
                 )
             if discord_mapping.role is not None and (
                 not PrincipalService.holds(ctx, Perm.ROLES_MANAGE)
-                or discord_mapping.role not in ceiling
+                or not may_assign(
+                    held, choice_of(discord_mapping.role, discord_mapping.custom_role)
+                )
             ):
                 raise AuthorizationError(
                     message=(

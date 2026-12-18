@@ -37,7 +37,7 @@ export function AddTestQuestions({
       </p>
     );
   }
-  if (!can(Perm.datasetsEdit)) return null;
+  if (!can(Perm.datasetsCreate)) return null;
   const refused =
     create.error && !(create.error instanceof ApiError && create.error.status === 409)
       ? getErrorMessage(create.error, tErrors)

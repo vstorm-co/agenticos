@@ -11,9 +11,20 @@ docstrings.
 
 ```
 approvals:decide  audit:read       budgets:manage    channels:manage
-connections:manage  mcp:manage     members:manage    org:delete
-org:settings      roles:manage     runs:view
+connections:manage  models:manage  mcp:manage        members:manage
+org:delete        org:settings     roles:manage      runs:view
+api_keys:create   api_keys:view    api_keys:revoke
 ```
+
+**Create** — one global permission per resource type (`agents:create`,
+`collections:create`, `skills:create`, `context:create`, `tables:create`,
+`workflows:create`, `secrets:create`, `artifacts:create`, `datasets:create`,
+`event_sources:create`, `projects:create`). Gate a route or service path that
+*adds* a row on it, never on `<resource>:edit`: a grant widens `edit` on one row
+and must not become the authority to make new ones. Every built-in role holds
+`create` exactly where it holds the matching `edit` at some scope;
+`tests/test_permissions.py` holds that invariant. MCP connections are the one
+exception - `mcp:manage` covers adding one.
 
 **Resource** — carries a `Scope`, answering *which* rows.
 
@@ -55,6 +66,7 @@ secrets:view  secrets:edit
 | `runs:view` | ✓ | ✓ | ✓ | ✓ | — | — |
 | `mcp:manage` | ✓ | ✓ | ✓ | — | — | — |
 | `connections:manage` | ✓ | ✓ | ✓ | — | — | — |
+| `models:manage` | ✓ | ✓ | — | — | — | — |
 | other global | ✓ | ✓ except `org:delete` | — | — | — | — |
 
 The reasoning behind each row is in the matrix's own comments. Two worth knowing:
@@ -102,3 +114,25 @@ meaning; agent run checks exclude `read` while combining a person's direct and
 group grants, so `read` plus `use_only` preserves both actions. Use the public
 card route for discovery and `agents:configuration` for specs, exports, history
 and binding inspection. See `docs/permissions.md#agent-profiles-and-configuration`.
+
+## Custom roles
+
+An organization's own roles live in `custom_roles` (`app/services/custom_role.py`).
+A membership holding one carries the role string `custom` (`CUSTOM_ROLE`) and a
+`custom_role_id`; the role's permissions arrive with the membership through a joined
+relationship and reach `AuthContext.role_perms`. Rules worth knowing before touching
+anything that reads a role:
+
+- **Read a membership's authority with its grants.** `role_has(member.role, perm,
+  member.role_perms)` and `AuthContext(..., role=member.role,
+  role_perms=member.role_perms)`. A `custom` role without its grants holds nothing -
+  fail closed, never somebody else's authority.
+- **Never list role names to find who may do something.** Use
+  `member_repo.holding(perm, scope=...)` / `list_member_ids_holding`, which match
+  built-in roles by the catalog and custom roles by their stored permissions.
+- **Assigning and defining use `outranks`.** `may_assign` adds `roles:manage` for a
+  custom role; `NOT_IN_CUSTOM_ROLES` (`roles:manage`, `members:manage`,
+  `org:delete`) can never be part of one. Defining, changing and giving a custom
+  role is in person only (no key, no MCP client, no impersonation).
+- **Deleting is `RESTRICT`.** Every reference - membership, invitation, directory
+  and Discord mapping, deployment default - is `ON DELETE RESTRICT`.

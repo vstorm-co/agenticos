@@ -64,7 +64,7 @@ const open = () => userEvent.click(screen.getByRole("button", { name: "Add to da
 describe("Add to dataset", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    state.granted = [Perm.datasetsEdit];
+    state.granted = [Perm.datasetsEdit, Perm.datasetsCreate];
     state.datasets = [
       { id: "d1", name: "refunds", can_edit: true },
       { id: "d2", name: "read only", can_edit: false },
@@ -407,7 +407,7 @@ describe("Add to dataset", () => {
 it.each([true, false])(
   "warns before copying somebody else's private conversation (%s)",
   async (privateToOther) => {
-    state.granted = [Perm.datasetsEdit];
+    state.granted = [Perm.datasetsEdit, Perm.datasetsCreate];
     state.datasets = [{ id: "d1", name: "refunds", can_edit: true }];
     state.isLoading = false;
     state.source = { private_to_other: privateToOther, owner_name: privateToOther ? "Pat" : null };

@@ -205,8 +205,8 @@ class SkillPackageService:
     async def _parse(
         ctx: AuthContext, files: Sequence[tuple[str, bytes]], *, archive: bool
     ) -> SkillPackage:
-        if not PrincipalService.holds(ctx, Perm.SKILLS_EDIT):
-            raise AuthorizationError(message="Creating a skill requires skills:edit")
+        if not PrincipalService.holds(ctx, Perm.SKILLS_CREATE):
+            raise AuthorizationError(message="Creating a skill requires skills:create")
         if archive:
             if len(files) != 1:
                 raise _refuse("Choose exactly one ZIP archive")

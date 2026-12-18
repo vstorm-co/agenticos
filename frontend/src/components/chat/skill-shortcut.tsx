@@ -37,7 +37,7 @@ export function useSkillShortcut(input: SkillShortcutInput | null): MessageActio
   const t = useTranslations("chat.extras");
   const { can } = usePermissions();
   const ask = useAskAgenticOS();
-  if (input === null || !can(Perm.agentsRun) || !can(Perm.skillsEdit)) return null;
+  if (input === null || !can(Perm.agentsRun) || !can(Perm.skillsCreate)) return null;
   const { request, answer, conversationId } = input;
   const question = conversationId
     ? t("makeSkillFromConversation", { request, conversation: conversationId })

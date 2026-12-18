@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from uuid import UUID
 
-from app.core.permissions import Perm, Scope
+from app.core.permissions import Perm, RoleGrants, Scope
 from app.db.models.knowledge_base import KnowledgeBase
 
 
@@ -36,6 +36,8 @@ class Principal:
     impersonator_id: UUID | None
     key_scopes: frozenset[Perm] | None
     deployment_admin_granted: bool
+    custom_role_id: UUID | None = None
+    role_perms: RoleGrants | None = None
 
 
 class Action(StrEnum):
@@ -91,6 +93,8 @@ class MembershipTarget:
     offered_role: str | None = None
     owner_count: int = 0
     member_count: int = 0
+    target_perms: RoleGrants | None = None
+    offered_perms: RoleGrants | None = None
 
 
 @dataclass(frozen=True, slots=True)

@@ -121,7 +121,12 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 beforeEach(() => {
   vi.clearAllMocks();
-  permissions = ["event_sources:view", "event_sources:use", "event_sources:edit"];
+  permissions = [
+    "event_sources:view",
+    "event_sources:use",
+    "event_sources:edit",
+    "event_sources:create",
+  ];
   items = [source];
   subscribers = [];
   vi.mocked(apiClient.get).mockImplementation(async (path) => {

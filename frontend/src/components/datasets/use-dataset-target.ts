@@ -91,7 +91,7 @@ export function useDatasetTarget({ enabled = true }: { enabled?: boolean } = {})
  */
 export function useCanAddToDataset(): boolean {
   const { can } = usePermissions();
-  const byRole = can(Perm.datasetsEdit);
+  const byRole = can(Perm.datasetsEdit) || can(Perm.datasetsCreate);
   const { total } = useDatasets({ limit: 1, editable: true, enabled: !byRole });
   return byRole || total > 0;
 }

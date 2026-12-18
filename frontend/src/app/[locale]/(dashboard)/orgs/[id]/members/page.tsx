@@ -46,6 +46,7 @@ import {
 } from "@/components/ui";
 import {
   useAssignableRoles,
+  useRoleLabel,
   useAuth,
   useInvitations,
   useMembers,
@@ -53,6 +54,7 @@ import {
   useRoleCatalog,
 } from "@/hooks";
 import { Perm } from "@/types/permissions";
+import { heldRoleKey } from "@/lib/assignable-roles";
 import type { OrganizationMember } from "@/types";
 import { formatDate } from "@/lib/utils";
 import { OrgAttachmentReader } from "@/components/teams/org-attachment-reader";
@@ -101,6 +103,7 @@ export default function OrgMembersPage({ params }: PageProps) {
 
   const { can, isLoading: permissionsLoading } = usePermissions();
   const assignable = useAssignableRoles();
+  const roleLabel = useRoleLabel();
   // Every row's role control is derived from the catalog, so a catalog that
   // never arrived leaves the table showing labels - the same pixels a Viewer
   // sees, and a different fact. Said, above the table (#1028).
@@ -116,7 +119,7 @@ export default function OrgMembersPage({ params }: PageProps) {
   const visibleMembers = members.filter((member) => {
     const needle = memberQuery.trim().toLocaleLowerCase(locale);
     return (
-      (roleFilter === "all" || member.role === roleFilter) &&
+      (roleFilter === "all" || heldRoleKey(member) === roleFilter) &&
       `${member.full_name ?? ""} ${member.email}`.toLocaleLowerCase(locale).includes(needle)
     );
   });
@@ -296,11 +299,11 @@ export default function OrgMembersPage({ params }: PageProps) {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">{t("allRoles")}</SelectItem>
-                  {Array.from(new Set(members.map((member) => member.role)))
+                  {Array.from(new Set(members.map(heldRoleKey)))
                     .sort()
                     .map((role) => (
                       <SelectItem key={role} value={role} className="capitalize">
-                        {role}
+                        {roleLabel(role)}
                       </SelectItem>
                     ))}
                 </SelectContent>
@@ -397,7 +400,7 @@ export default function OrgMembersPage({ params }: PageProps) {
                       )}
                     </p>
                   </div>
-                  <MemberRoleBadge role={inv.role} />
+                  <MemberRoleBadge role={inv.role} name={inv.custom_role_name} />
                   {canManage && (
                     <Button
                       variant="ghost"
@@ -469,6 +472,7 @@ export default function OrgMembersPage({ params }: PageProps) {
           showMfa={showMfaStatus}
           activityOrganizationId={canSeeMemberActivity ? id : undefined}
           roles={assignable}
+          roleLabel={roleLabel}
           onClose={() => setSelectedId(null)}
           onRoleChange={(role) => changeRole(memberDetails.user_id, role)}
           onRemove={() => setRemoving(memberDetails)}

@@ -5,10 +5,12 @@ import type {
   ConsoleRoleDefaults,
   ConsoleNotices,
 } from "@/lib/console-experience-api";
-// Mirrors OrgRoleName in the backend permission catalog - the roles a member
-// can hold. What each role may actually do lives in ROLE_PERMS server-side and
-// reaches the UI via /me/permissions, never hardcoded here.
-export type OrgRole = "owner" | "admin" | "builder" | "operator" | "member" | "viewer";
+// Mirrors OrgRoleName in the backend permission catalog - the built-in roles -
+// plus `custom`, which a membership carries while it holds one of the
+// organization's custom roles (named by `custom_role_id`). What each role may
+// actually do lives server-side and reaches the UI via /me/permissions and the
+// role catalog, never hardcoded here.
+export type OrgRole = "owner" | "admin" | "builder" | "operator" | "member" | "viewer" | "custom";
 
 export interface MemberSetupPolicy {
   hide_models: boolean;
@@ -218,6 +220,9 @@ export interface OrganizationMember {
   organization_id: string;
   user_id: string;
   role: OrgRole;
+  /** The custom role held when `role` is `custom`. */
+  custom_role_id?: string | null;
+  custom_role_name?: string | null;
   is_app_admin: boolean;
   email: string;
   full_name: string | null;
@@ -250,6 +255,8 @@ export interface Invitation {
   /** Null makes this a shareable link rather than an invitation to one address. */
   email: string | null;
   role: OrgRole;
+  custom_role_id?: string | null;
+  custom_role_name?: string | null;
   status: "pending" | "accepted" | "expired" | "revoked";
   /** Links only: how many people it admits, null being unlimited. */
   max_uses?: number | null;
@@ -272,6 +279,8 @@ export interface Invitation {
 /** What an administrator asks for when minting a link. */
 export interface NewInviteLink {
   role: OrgRole;
+  /** The custom role, when `role` is `custom`. */
+  custom_role_id?: string | null;
   max_uses?: number | null;
   email_domain?: string | null;
 }
@@ -322,6 +331,8 @@ export interface CreateOrganizationInput {
 export interface InviteMemberInput {
   email: string;
   role: OrgRole;
+  /** The custom role, when `role` is `custom`. */
+  custom_role_id?: string | null;
 }
 
 /** What reads a chat attachment's text: the built-in reader, a parser connection, or nothing. */

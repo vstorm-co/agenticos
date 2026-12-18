@@ -170,7 +170,7 @@ from its next run. Nobody has to republish anything.
 
 In the Builder, **Key** lists the vault keys you can use for the selected provider. Opening the list refreshes it. If a saved key is unavailable, choose a replacement. Confirm the change with **Update model** to apply it to everyone using the profile. To keep the current profile intact, open **Profile settings**, enter a new **Name** and choose **Add model**.
 
-An edit has the same rules as creation and needs the same `connections:manage`
+An edit has the same rules as creation and needs the same `models:manage`
 permission. A new key must be in this organization's vault, be visible to you,
 and be stored for the profile's provider. A new endpoint checks the stored key in
 the same way, because the endpoint is where the key is sent. A provider that needs
@@ -183,9 +183,10 @@ somebody chose stays. The audit log records `model_profile.updated` with the
 names of the changed fields, not their values. You cannot change the provider or
 the model id. Another model is another profile.
 
-`connections:manage` is therefore the authority to move every agent on a model,
+`models:manage` is therefore the authority to move every agent on a model,
 including agents you cannot edit: a new endpoint receives their requests from
-the next run. Grant it to the people who manage the organization's models.
+the next run. Only Owner and Admin hold it; a [custom role](permissions.md#custom-roles)
+can give it to the people who manage the organization's models.
 
 ### A profile without a key
 
@@ -362,7 +363,7 @@ Select **Otari** when adding a model, save an Otari API key in the vault and sel
 
 Click **Load models** after choosing the endpoint and key. Editing either requires confirming the destination again; typing an address never sends the key.
 
-Model suggestions come from that gateway's authenticated `/models` endpoint using the selected key. A custom endpoint requires `connections:manage` and access to that key. Catalog caches are separated by endpoint and credential; a failed custom listing never substitutes the hosted catalog. The model field also accepts a model selector such as `anthropic:claude-sonnet-4-6`, or an alias/routing policy configured in Otari.
+Model suggestions come from that gateway's authenticated `/models` endpoint using the selected key. A custom endpoint requires `models:manage` and access to that key. Catalog caches are separated by endpoint and credential; a failed custom listing never substitutes the hosted catalog. The model field also accepts a model selector such as `anthropic:claude-sonnet-4-6`, or an alias/routing policy configured in Otari.
 
 The integration uses Pydantic AI's built-in `OtariProvider` with its Chat Completions model. A `provider:model` selector such as `anthropic:claude-sonnet-4-6` gets that vendor's model-family profile. A routing alias or a selector that names a multi-vendor host without identifying the model family uses the Chat Completions defaults. The gateway still receives the same model ID. Check advanced options such as reasoning effort when you upgrade a profile with one of these selectors.
 

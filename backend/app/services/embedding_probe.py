@@ -203,7 +203,7 @@ class EmbeddingProbeService:
         target = await self._usable(identity, key_field="embedding_endpoint_id", kb=True)
 
         async def authorize(db: AsyncSession, current: AuthContext) -> None:
-            if not PrincipalService.holds(current, Perm.COLLECTIONS_EDIT) or (
+            if not PrincipalService.holds(current, Perm.COLLECTIONS_CREATE) or (
                 data.scope == KBScope.APP.value
                 and not PrincipalService.app_admin_bypass_for(current)
             ):

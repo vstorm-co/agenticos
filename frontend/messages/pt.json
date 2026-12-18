@@ -7272,6 +7272,14 @@
         "title": "Abrir o formulário de memória",
         "body": "Descreva o facto e, se necessário, indique um valor tipado ou uma data de vigência.",
         "absent": "Abra a lista de factos pessoais ou mude para uma biblioteca da organização que possa editar."
+      },
+      "org-custom-roles": {
+        "title": "As suas próprias funções",
+        "body": "Funções que a sua organização define a partir das permissões acima. Owner e Admin criam-nas aqui; uma alteração chega de imediato a todos os que têm a função."
+      },
+      "org-custom-roles-new": {
+        "title": "Definir uma função",
+        "body": "Dê-lhe um nome e escolha as permissões, nunca mais amplas do que as suas. Antes de guardar, o editor indica quantas pessoas têm a função e o que ganham ou perdem."
       }
     },
     "chooseLanguage": "Idioma",
@@ -8383,7 +8391,8 @@
       "limitsDefault": "Padrão do servidor",
       "limitsSingleHint": "Digite de 1 a 100 MiB ou deixe vazio. O servidor permite {upload} MiB por arquivo em projetos e bases de conhecimento e {chat} MiB em chats. Arquivos acima de 100 MiB vão diretamente para o contêiner sandboxd conectado e contam para a cota do projeto ou da conversa.",
       "limitsStorage": "Arquivos armazena até {size} MiB de dados codificados por espaço. Use um contêiner para pastas grandes. Gravações pelo shell dependem das cotas de disco do host.",
-      "limitsLinked": "Usar o limite do projeto"
+      "limitsLinked": "Usar o limite do projeto",
+      "defaultOrganizationCustomRole": "Uma função personalizada"
     },
     "agentDetail": {
       "perMonth": "${amount} por mês"
@@ -9105,7 +9114,40 @@
       "backgroundServices": "Serviços em segundo plano",
       "deploymentAdminHint": "Tem todas as permissões nesta organização, independentemente da função atribuída.",
       "removeFromOrganization": "Remover da organização",
-      "removeMemberHint": "{name} perde de imediato o acesso a esta organização. A conta e as outras organizações mantêm-se."
+      "removeMemberHint": "{name} perde de imediato o acesso a esta organização. A conta e as outras organizações mantêm-se.",
+      "customRoles": "Funções personalizadas",
+      "customRolesBody": "As funções próprias da sua organização, compostas pelas permissões acima. Só Owner e Admin as definem, nunca mais amplas do que a própria função.",
+      "newCustomRole": "Nova função",
+      "editCustomRole": "Editar função",
+      "customRoleEditorBody": "Escolha o que esta função pode fazer. Só pode dar uma permissão com o alcance que você mesmo tem, e a administração de funções e membros fica com Owner e Admin.",
+      "customRoleName": "Nome",
+      "customRoleDescription": "Descrição",
+      "customRolePermissions": "Permissões",
+      "scopeFor": "Alcance de {permission}",
+      "scopeNone": "Não permitido",
+      "scope": {
+        "own": "Próprios",
+        "shared": "Partilhados",
+        "team": "Equipa",
+        "all": "Todos"
+      },
+      "scopeOn": "Permitido",
+      "customRoleReaches": "{count, plural, =0 {Ninguém tem esta função ainda.} =1 {1 pessoa tem esta função e é afetada de imediato.} other {# pessoas têm esta função e são afetadas de imediato.}}",
+      "customRoleGains": "Ganham: {permissions}",
+      "customRoleLoses": "Perdem: {permissions}",
+      "customRoleKeysToo": "As suas chaves de API também mudam, dentro das permissões que cada chave indica.",
+      "cancelCustomRole": "Cancelar",
+      "saveCustomRole": "Guardar função",
+      "createCustomRole": "Criar função",
+      "noCustomRoles": "Ainda não há funções personalizadas.",
+      "customRoleHolders": "{count, plural, =0 {Ninguém a tem} =1 {1 pessoa a tem} other {# pessoas a têm}}",
+      "editCustomRoleNamed": "Editar {name}",
+      "deleteCustomRoleNamed": "Eliminar {name}",
+      "deleteCustomRoleBody": "Não é possível eliminar uma função que alguém tem, que um convite pendente oferece ou que um mapeamento de diretório ou do Discord atribui. Mude-os primeiro para outra função.",
+      "deleteCustomRole": "Eliminar função",
+      "customRoleCreated": "Função criada",
+      "customRoleSaved": "Função guardada",
+      "customRoleDeleted": "Função eliminada"
     },
     "rag": {
       "active": "Ativo",
@@ -15800,7 +15842,9 @@
     "cancel": "Cancelar",
     "add": "Adicionar",
     "mappingAdded": "Mapeamento adicionado",
-    "mappingDeleted": "Mapeamento excluído"
+    "mappingDeleted": "Mapeamento excluído",
+    "priority": "Prioridade",
+    "priorityHint": "O mapeamento para Admin sempre prevalece. Nos demais casos, vence a maior prioridade."
   },
   "apiKeys": {
     "personalMcpWhy": "A delegação de MCP pessoal fica fora de todos os predefinidos. Selecione mcp:personal:use e agents:run em Personalizado para permitir que esta chave ou aplicativo use suas próprias conexões MCP em execuções de agentes externos. Quem tiver a credencial poderá usar essas conexões como você. Não abre memória pessoal, histórico de chat nem sessões de navegador autenticadas.",

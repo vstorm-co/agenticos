@@ -129,9 +129,9 @@ class PortableTransferService:
         # Project export checks the actual root via resolve_access at preflight,
         # archive creation and download, including explicit resource grants.
         if not project_export and not (
-            PrincipalService.holds(ctx, Perm.AGENTS_EDIT)
+            PrincipalService.holds(ctx, Perm.AGENTS_CREATE)
             or PrincipalService.holds(ctx, Perm.WORKFLOWS_CREATE)
-            or PrincipalService.holds(ctx, Perm.PROJECTS_EDIT)
+            or PrincipalService.holds(ctx, Perm.PROJECTS_CREATE)
         ):
             raise AuthorizationError(
                 message="Resource transfers require a signed-in agent, workflow or project creator"

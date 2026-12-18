@@ -7,7 +7,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, Perm, Scope, assignable_roles
+from app.core.permissions import AuthContext, Perm, Scope
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.organization import OrgRole
 from app.services.api_key_policy import may_issue_scopes
@@ -43,6 +43,7 @@ from app.services.membership_policy import (
     may_manage_roles,
     may_remove_member,
     may_transfer_ownership,
+    outranks_role,
 )
 from app.services.notification_content_policy import org_admin_or_app_admin_visible
 from app.services.personal_policy import may_confirm_page_data, session_as_themselves
@@ -123,8 +124,13 @@ def _authorize_member_change_role(principal: Principal, target: MembershipTarget
     if target.target_role == OrgRole.OWNER.value:
         return Decision(Reason.TARGET_IS_OWNER)
     if app_admin_bypass(principal):
-        ceiling = assignable_roles(OrgRole.OWNER.value)
-        if target.target_role in ceiling and target.new_role in ceiling:
+        if may_assign_role(
+            requester_role=OrgRole.OWNER.value,
+            target_role=target.target_role,
+            new_role=target.new_role,
+            target_perms=target.target_perms,
+            offered_perms=target.offered_perms,
+        ):
             return Decision(Reason.ALLOWED)
         return Decision(Reason.ROLE_CEILING)
     if not may_manage_roles(requester_role=principal.active_member_role):
@@ -132,7 +138,11 @@ def _authorize_member_change_role(principal: Principal, target: MembershipTarget
     role = principal.active_member_role
     assert role is not None
     if not may_assign_role(
-        requester_role=role, target_role=target.target_role, new_role=target.new_role
+        requester_role=role,
+        target_role=target.target_role,
+        new_role=target.new_role,
+        target_perms=target.target_perms,
+        offered_perms=target.offered_perms,
     ):
         return Decision(Reason.ROLE_CEILING)
     return Decision(Reason.ALLOWED)
@@ -154,14 +164,17 @@ def _authorize_member_remove(principal: Principal, target: MembershipTarget) -> 
         role = principal.active_member_role
         assert role is not None
         if not may_remove_member(
-            requester_role=role, target_role=target.target_role, owner_count=target.owner_count
+            requester_role=role,
+            target_role=target.target_role,
+            owner_count=target.owner_count,
+            target_perms=target.target_perms,
         ):
             if target.owner_count <= 1:
                 return Decision(Reason.LAST_OWNER)
             return Decision(Reason.TARGET_IS_OWNER)
         return Decision(Reason.ALLOWED)
     if app_admin_bypass(principal):
-        if target.target_role in assignable_roles(OrgRole.OWNER.value):
+        if outranks_role(OrgRole.OWNER.value, target.target_role, target.target_perms):
             return Decision(Reason.ALLOWED)
         return Decision(Reason.ROLE_CEILING)
     if not may_manage_members(requester_role=principal.active_member_role):
@@ -169,7 +182,10 @@ def _authorize_member_remove(principal: Principal, target: MembershipTarget) -> 
     role = principal.active_member_role
     assert role is not None
     if not may_remove_member(
-        requester_role=role, target_role=target.target_role, owner_count=target.owner_count
+        requester_role=role,
+        target_role=target.target_role,
+        owner_count=target.owner_count,
+        target_perms=target.target_perms,
     ):
         return Decision(Reason.ROLE_CEILING)
     return Decision(Reason.ALLOWED)
@@ -203,11 +219,13 @@ def _authorize_member_invite(principal: Principal, target: MembershipTarget) -> 
     if app_admin_bypass(principal):
         if target.offered_role == OrgRole.OWNER.value:
             return Decision(Reason.ROLE_CEILING)
-        if target.offered_role in assignable_roles(OrgRole.OWNER.value):
+        if outranks_role(OrgRole.OWNER.value, target.offered_role, target.offered_perms):
             return Decision(Reason.ALLOWED)
         return Decision(Reason.ROLE_CEILING)
     if not may_invite(
-        requester_role=principal.active_member_role, offered_role=target.offered_role
+        requester_role=principal.active_member_role,
+        offered_role=target.offered_role,
+        offered_perms=target.offered_perms,
     ):
         if not may_manage_members(requester_role=principal.active_member_role):
             return Decision(Reason.MISSING_PERMISSION)
@@ -230,6 +248,7 @@ def _authorize_api_key_issue(principal: Principal, target: ApiKeyIssuanceTarget)
     # Create: role grantable scopes ∩ key ceiling — never app-admin bypass (F-901).
     if not may_issue_scopes(
         role=principal.active_member_role,
+        role_perms=principal.role_perms,
         requested=target.requested_scopes,
         impersonator_id=principal.impersonator_id,
         key_scopes=principal.key_scopes,
@@ -293,6 +312,8 @@ class AuthorizationService:
             user_id=principal.subject_id,
             organization_id=principal.organization_id,
             role=principal.active_member_role,
+            role_perms=principal.role_perms,
+            custom_role_id=principal.custom_role_id,
             account_is_app_admin=principal.account_is_app_admin,
             deployment_admin_granted=principal.deployment_admin_granted,
             execution=principal.execution,
@@ -305,6 +326,8 @@ class AuthorizationService:
             user_id=principal.subject_id,
             organization_id=principal.organization_id,
             role=principal.active_member_role or "",
+            role_perms=principal.role_perms,
+            custom_role_id=principal.custom_role_id,
             account_is_app_admin=principal.account_is_app_admin,
             deployment_admin_granted=principal.deployment_admin_granted,
             execution=principal.execution,
@@ -319,6 +342,8 @@ class AuthorizationService:
             user_id=principal.subject_id,
             organization_id=principal.organization_id,
             role=principal.active_member_role,
+            role_perms=principal.role_perms,
+            custom_role_id=principal.custom_role_id,
             account_is_app_admin=principal.account_is_app_admin,
             deployment_admin_granted=principal.deployment_admin_granted,
             execution=principal.execution,
