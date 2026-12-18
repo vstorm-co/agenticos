@@ -1,5 +1,5 @@
 ---
-source_sha: "b1f3d51f00cb"
+source_sha: "64ea77b4dfd3"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -442,6 +442,7 @@ Los providers estándar usan la inferencia de modelos y providers de Pydantic AI
 | Atlara | `atlara` | clave de API | ✓ |
 | Straitly | `straitly` | clave de API | ✓ |
 | bf16.ai | `bf16` | clave de API | ✓ |
+| Cheaper Inference | `cheaper_inference` | clave de API | ✓ |
 | Mistral | `mistral` | clave de API | |
 | MiniMax | `minimax` | clave de API | ✓ |
 | Kimi Code (plan) | `kimi_code` | clave de API | ✓ |
@@ -487,7 +488,7 @@ Una clave de plan no es intercambiable con la clave de API facturada por uso del
 
 OpenCode Go está destinado al tráfico típico de agentes de programación. Estos encabezados de enrutamiento no cambian el uso permitido de la suscripción; un perfil Go no ofrece inferencia de uso general sin restricciones.
 
-**Más cuentas compatibles con OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Chutes y Synthetic usan la clave de la consola de cada servicio. Un Endpoint vacío usa el predeterminado de abajo, y la lista de modelos procede del catálogo de la clave. Las suscripciones de Nous Portal, Chutes y Synthetic se tratan sin precio. AgenticOS calcula el coste de los créditos de Cline y del uso de Inception cuando conoce el precio del modelo.
+**Más cuentas compatibles con OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Chutes y Synthetic usan la clave de la consola de cada servicio. Un Endpoint vacío usa el predeterminado de abajo, y la lista de modelos procede del catálogo de la clave. Las suscripciones de Nous Portal, Chutes y Synthetic se tratan sin precio. AgenticOS calcula el coste de los créditos de Cline y del uso de Inception cuando conoce el precio del modelo.
 
 | Provider | Endpoint predeterminado |
 |---|---|
@@ -499,6 +500,7 @@ OpenCode Go está destinado al tráfico típico de agentes de programación. Est
 | Atlara | `https://api.atlara.ai/v1` |
 | Straitly | `https://api.straitly.ai/v1` |
 | bf16.ai | `https://api.bf16.ai/v1` |
+| Cheaper Inference | `https://api.cheaperinference.com/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -511,6 +513,8 @@ OpenCode Go está destinado al tráfico típico de agentes de programación. Est
 **Precios de Straitly.** Straitly cobra sus propias tarifas por token, que pueden ser distintas de las del proveedor del modelo. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en Straitly quedan sin calcular. Consulta los [precios de Straitly](https://straitly.ai/pricing).
 
 **Precios de bf16.ai.** bf16.ai cobra sus propias tarifas por token, que pueden ser distintas de las del proveedor del modelo, y los alias de enrutamiento como `bf16/auto` eligen un modelo por solicitud. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en bf16.ai quedan sin calcular. Consulta los [precios de bf16.ai](https://bf16.ai/pricing) y la [documentación de bf16.ai](https://bf16.ai/docs).
+
+**Precios de Cheaper Inference.** El selector muestra modelos compatibles con Chat Completions. Las [tarifas](https://api.cheaperinference.com/public/models) pueden variar según la ruta. Para usar un límite de gasto, configura los precios de los tokens de entrada y salida en el perfil. Sin esos precios, puedes seguir usando los modelos sin límite de gasto, pero no verás una estimación del coste.
 
 **Precios de MartLLM.** Las tarifas del mercado dependen de la ruta. AgenticOS no calcula una factura a partir del precio del fabricante ni del promedio móvil del catálogo. Configura precios de tokens propios en el perfil para ejecuciones con un límite en dólares; sin ellos se permiten ejecuciones sin límite y su coste queda sin precio. Estos precios son tu política contable, no una factura confirmada del mercado. Consulta [la facturación y los límites de precio de MartLLM](https://martllm.com/docs/pricing).
 
@@ -803,7 +807,7 @@ Los endpoints de catálogo ofrecen las listas actuales de modelos de estos provi
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Las formas de la respuesta no coinciden — el array está en `data`, en `models` o
 en la raíz del documento; el id es `id`, `name` o `model`; Gemini lo prefija con

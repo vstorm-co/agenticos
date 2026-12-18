@@ -460,6 +460,7 @@ COMPATIBLE_ENDPOINTS: dict[str, str] = {
     "atlara": "https://api.atlara.ai/v1",
     "straitly": "https://api.straitly.ai/v1",
     "bf16": "https://api.bf16.ai/v1",
+    "cheaper_inference": "https://api.cheaperinference.com/v1",
     "chutes": "https://llm.chutes.ai/v1",
     "synthetic": "https://api.synthetic.new/openai/v1",
     # Required in the profile. Loopback is never reachable from the server, so the
@@ -470,6 +471,12 @@ COMPATIBLE_ENDPOINTS: dict[str, str] = {
 endpoint each reaches when a profile names none. A plan key works only at its
 plan's endpoint, so the default is the plan's, never the vendor's general API.
 """
+
+
+PROFILE_PRICED_GATEWAYS = frozenset(
+    {"martllm", "requesty", "atlara", "straitly", "bf16", "cheaper_inference"}
+)
+"""Gateways that need profile rates because their bill can differ from the model maker's."""
 
 
 PROVIDERS: dict[str, ProviderSpec] = {
@@ -545,6 +552,12 @@ PROVIDERS: dict[str, ProviderSpec] = {
         _api_key("atlara", "Atlara", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key("straitly", "Straitly", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key("bf16", "bf16.ai", base_url_param="base_url", model_prefix="openai-chat"),
+        _api_key(
+            "cheaper_inference",
+            "Cheaper Inference",
+            base_url_param="base_url",
+            model_prefix="openai-chat",
+        ),
         _api_key("chutes", "Chutes", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key("synthetic", "Synthetic", base_url_param="base_url", model_prefix="openai-chat"),
         # A CLIProxyAPI gateway the operator or person runs: it holds account
@@ -1065,15 +1078,14 @@ def build_model(credential: ResolvedCredential, model: str, session: str | None 
     """
     model_client = _build_model(credential, model, session)
     if (
-        credential.provider in {"llmtr", "martllm", "requesty", "atlara", "straitly", "bf16"}
-        and credential.custom_pricing is None
-    ):
+        credential.provider == "llmtr" or credential.provider in PROFILE_PRICED_GATEWAYS
+    ) and credential.custom_pricing is None:
         from app.agents.profile_pricing import PriceRequiredModel
 
         return PriceRequiredModel(
             model_client,
             credential.provider,
-            unpriced=credential.provider in {"martllm", "requesty", "atlara", "straitly", "bf16"},
+            unpriced=credential.provider in PROFILE_PRICED_GATEWAYS,
         )
     if credential.provider == "stav":
         from app.agents.stav_cost import StavCostModel
