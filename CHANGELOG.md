@@ -76,6 +76,9 @@ Two things are versioned separately from this file and worth knowing about:
 - Workspace `read_file` returns the extracted text beside an uploaded PDF when
   available, so the next model request carries the requested lines as text.
 
+- MCP managers can now publish and withdraw personal server templates without
+  the audit entry blocking the change. (#4193)
+
 ### Upgrading
 
 - Review `openai_codex` Vault secrets before upgrading. An ownerless secret
