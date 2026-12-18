@@ -13,13 +13,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.services.channels.base import OutgoingMessage
 from app.services.channels.teams import TeamsAdapter
+from app.services.channels.teams_card import TeamsCardFields
 from app.services.workflow_execution import channel_buttons, context
 from app.workflows.contracts.results import Completed, NodeResult
 from app.workflows.nodes._channels import ChannelBotConfig, failed
 from app.workflows.nodes._teams import TEXT_MAX_CHARS, bad_message_id, in_channel
 
 
-class TeamsMessageSendInput(channel_buttons.ButtonInput):
+class TeamsMessageSendInput(channel_buttons.ButtonInput, TeamsCardFields):
     """Which channel, what it says, and the thread to answer in if any."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -35,6 +36,9 @@ class TeamsMessageSendInput(channel_buttons.ButtonInput):
         title="Reply to",
         description="A thread's first message id, to answer in its thread; empty posts a new one",
     )
+
+    def action_labels(self) -> list[str]:
+        return super().action_labels() + [button.label for button in self.buttons]
 
 
 class TeamsMessageOutput(BaseModel):
@@ -66,15 +70,17 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
         # posted says so rather than read as one to retry (#3959 review).
         choice = None
         try:
-            if node_input.buttons and (wake := context.current().button_wake):
+            if wake := context.current().button_wake:
                 if wake.choice is None:
                     return failed("CHANNEL_CHOICE_TIMEOUT", "No reply arrived within 24 hours")
                 choice, message_id = wake.choice, wake.message_id
-            elif node_input.buttons:
+            elif node_input.buttons or node_input.card_title:
                 prompt = channel_buttons.prompt_for(
                     config.bot_id, "teams", chat_id, node_input.text, node_input.buttons
                 )
-                message_id = await adapter.post_card(token, prompt)
+                message_id = await adapter.post_card(
+                    token, prompt, layout=node_input if node_input.card_title else None
+                )
                 if message_id and (
                     wait := channel_buttons.wait_for_choice(node_input.buttons, message_id)
                 ):

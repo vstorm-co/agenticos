@@ -28,6 +28,7 @@ import base64
 import hashlib
 import html
 import io
+import json
 import logging
 import mimetypes
 import re
@@ -40,6 +41,7 @@ from urllib.parse import quote
 import httpx
 import httpx2
 from PIL import Image, UnidentifiedImageError
+from pydantic import JsonValue
 
 from app.agents.capabilities.channel_tools import ChannelDetails, ChannelMember
 from app.clients.redis import RedisClient
@@ -63,6 +65,7 @@ from app.services.channels.base import (
 from app.services.channels.exceptions import ChannelNotConfigured, PartlyDelivered
 from app.services.channels.i18n import DEFAULT_LOCALE, phrase
 from app.services.channels.teams_auth import TeamsAuth, TeamsCredentials, is_connector_url
+from app.services.channels.teams_card import CardTooLarge, TeamsCardFields, card_actions, card_body
 from app.services.transcription import MAX_BYTES as TRANSCRIPTION_MAX_BYTES
 
 logger = logging.getLogger(__name__)
@@ -267,6 +270,25 @@ def _card(text: str, choices: list[ChannelChoice]) -> dict[str, Any]:
             for choice in choices
         ],
     }
+
+
+def _card_activity(prompt: PromptMessage, layout: TeamsCardFields | None) -> dict[str, JsonValue]:
+    card = _card(prompt.text, prompt.choices)
+    if layout is not None:
+        card["body"] = card_body(layout, prompt.text)
+        card["actions"].extend(card_actions(layout))
+        card["fallbackText"] = prompt.text
+    activity: dict[str, JsonValue] = {
+        "type": "message",
+        "attachments": [{"contentType": ADAPTIVE_CARD, "content": card}],
+    }
+    # Splitting an activity would break message identity and the signed replies.
+    if (
+        layout is not None
+        and len(json.dumps(activity, ensure_ascii=False).encode()) > MESSAGE_LIMIT_BYTES
+    ):
+        raise CardTooLarge(details={"max_bytes": MESSAGE_LIMIT_BYTES})
+    return activity
 
 
 def _feedback_card(run_id: str, locale: str) -> dict[str, Any]:
@@ -630,17 +652,26 @@ class TeamsAdapter(ChannelAdapter):
         """An approval or a question as an Adaptive Card, a button per choice."""
         await self.post_card(bot_token, prompt)
 
-    async def post_card(self, bot_token: str, prompt: PromptMessage) -> str | None:
+    async def post_card(
+        self, bot_token: str, prompt: PromptMessage, *, layout: TeamsCardFields | None = None
+    ) -> str | None:
         """Return the activity id so a workflow can update this message."""
         return await self._post_activity(
             TeamsCredentials.decode(bot_token),
             prompt.platform_chat_id,
-            {
-                "type": "message",
-                "attachments": [
-                    {"contentType": ADAPTIVE_CARD, "content": _card(prompt.text, prompt.choices)}
-                ],
-            },
+            _card_activity(prompt, layout),
+        )
+
+    async def replace_card(
+        self, bot_token: str, chat_id: str, message_id: str, text: str, layout: TeamsCardFields
+    ) -> None:
+        """Replace one activity with a display card, without opening a new wait."""
+        prompt = PromptMessage(platform_chat_id=chat_id, text=text, choices=[])
+        await self._put_activity(
+            TeamsCredentials.decode(bot_token),
+            chat_id,
+            message_id,
+            _card_activity(prompt, layout),
         )
 
     async def settle_prompt(self, bot_token: str, press: IncomingPress, text: str) -> None:
