@@ -27,6 +27,11 @@ Two things are versioned separately from this file and worth knowing about:
   once. A changed file is named until the agent reads it again. The setting is
   off by default. (#3578)
 
+### Fixed
+
+- Recover from closed idle PostgreSQL connections when checking out from the
+  database and vector pools. (#4250)
+
 ## [1.128.0] - 2026-12-19
 
 ### Added
