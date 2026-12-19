@@ -271,7 +271,9 @@ works with it. A deployment that sets `PROJECT_STALE_FILE_NOTICES`
 changes:
 
 - Before each model request, the run checks the project files it read or wrote
-  in the selected project. It checks the 20 most recent, up to 1 MiB in total.
+  in the selected project. It tracks the 20 most recent and reads up to 1 MiB
+  per check. Files that did not fit get priority on the next check. A file
+  larger than 1 MiB must shrink before the agent can detect a content change.
 - A changed file is named in a notice until the agent reads it again. A deleted
   file is named once. The agent's own writes are not reported.
 - Each path is named as the file tools take it, with the authority of that file.

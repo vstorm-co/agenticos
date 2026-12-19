@@ -74,6 +74,15 @@ _TRACKED_FILES = TypeAdapter(dict[str, FileData])
 MAX_TRANSFER_BYTES = 100 * 1024 * 1024
 
 
+_StaleState = Literal["fresh", "changed", "deleted", "unknown", "dropped"]
+
+
+@dataclass(frozen=True)
+class _SharedRead:
+    digest: bytes
+    last_probe: int
+
+
 @dataclass(frozen=True)
 class ProjectRunAuthority:
     """Revalidate admitted project access for model tools and mounted filesystem RPC."""
@@ -238,7 +247,8 @@ class RunProjectWorkspace(Workspace):
         self.project_generation: UUID | None = None
         self.project_id: UUID | None = None
         self._read_versions: dict[tuple[UUID, str], bytes] = {}
-        self._shared_reads: OrderedDict[tuple[UUID, UUID | None, str], bytes] = OrderedDict()
+        self._shared_reads: OrderedDict[tuple[UUID, UUID | None, str], _SharedRead] = OrderedDict()
+        self._probe_round = 0
         self._require_continuation_reads = False
         self.workspace = self
 
@@ -296,6 +306,7 @@ class RunProjectWorkspace(Workspace):
         selected.origins = self.origins
         selected._read_versions = dict(self._read_versions)
         selected._shared_reads = OrderedDict(self._shared_reads)
+        selected._probe_round = self._probe_round
         return selected.workspace
 
     @property
@@ -1065,7 +1076,7 @@ class RunProjectWorkspace(Workspace):
         if not settings.PROJECT_STALE_FILE_NOTICES:
             return
         key = (project_id, self.project_generation, version_path)
-        self._shared_reads[key] = digest
+        self._shared_reads[key] = _SharedRead(digest, self._probe_round)
         self._shared_reads.move_to_end(key)
         while len(self._shared_reads) > STALE_TRACKED_FILES:
             self._shared_reads.popitem(last=False)
@@ -1080,41 +1091,55 @@ class RunProjectWorkspace(Workspace):
         changed one until the run reads or writes it again.
         """
         project_id = self.project_id
-        tracked = [
-            (path, digest)
-            for (owner, generation, path), digest in reversed(self._shared_reads.items())
-            if owner == project_id and generation == self.project_generation
-        ]
+        generation = self.project_generation
+        tracked = {
+            path: record
+            for (owner, version, path), record in reversed(self._shared_reads.items())
+            if owner == project_id and version == generation
+        }
         if project_id is None or not tracked:
             return None
-        changed: list[str] = []
-        deleted: list[str] = []
-        sources: list[WorkspaceSource] = []
-        forgotten: list[str] = []
-        generation = self.project_generation
+        states: dict[str, _StaleState] = {}
+        notices: dict[str, WorkspaceSource] = {}
         try:
             async with (
                 asyncio.timeout(2),
-                self._open(probe=[path for path, _ in tracked]) as workspace,
+                self._open(probe=list(tracked)) as workspace,
             ):
                 labels = AuthorityWorkspace(workspace, authority="user")
                 working_dir = await workspace.working_dir()
                 budget = STALE_CHECKED_BYTES
-                for path, digest in tracked:
-                    state, read = await _stale_state(workspace, path, digest, budget)
+                # Give files skipped for lack of budget first use of the next
+                # budget. Keep eviction and notices in the run's read order.
+                for path, record in sorted(tracked.items(), key=lambda item: item[1].last_probe):
+                    state, read = await _stale_state(workspace, path, record.digest, budget)
                     budget -= read
-                    if state in ("deleted", "dropped"):
-                        forgotten.append(path)
-                    if state not in ("changed", "deleted"):
-                        continue
-                    shown = _shown(path, working_dir)
-                    (changed if state == "changed" else deleted).append(shown)
-                    sources.append(await WorkspaceSource.from_workspace(labels, path, label=shown))
+                    states[path] = state
+                    if state in ("changed", "deleted"):
+                        notices[path] = await WorkspaceSource.from_workspace(
+                            labels, path, label=_shown(path, working_dir)
+                        )
         except OSError, WorkspaceError, ExternalServiceError, httpx.HTTPError:
             return None
-        # Keep a pending deletion when the transport or transaction failed.
-        for path in forgotten:
-            self._shared_reads.pop((project_id, generation, path), None)
+
+        # A failed check or a concurrent read must not advance or forget a record.
+        changed: list[str] = []
+        deleted: list[str] = []
+        sources: list[WorkspaceSource] = []
+        self._probe_round += 1
+        for path, record in tracked.items():
+            key = (project_id, generation, path)
+            if self._shared_reads.get(key) is not record:
+                continue
+            state = states[path]
+            if state in ("deleted", "dropped"):
+                self._shared_reads.pop(key)
+            elif state in ("fresh", "changed"):
+                self._shared_reads[key] = replace(record, last_probe=self._probe_round)
+            if path in notices:
+                source = notices[path]
+                (changed if state == "changed" else deleted).append(source.path)
+                sources.append(source)
         if not sources:
             return None
         return StaleSharedFiles(tuple(changed), tuple(deleted), tuple(sources))
@@ -1365,7 +1390,7 @@ class RunProjectWorkspace(Workspace):
 
 async def _stale_state(
     workspace: Workspace, path: str, digest: bytes, budget: int
-) -> tuple[Literal["fresh", "changed", "deleted", "unknown", "dropped"], int]:
+) -> tuple[_StaleState, int]:
     """Whether the file at `path` still holds `digest`, and how many bytes were read to tell.
 
     `dropped` when the path now leads elsewhere, so a check never follows a new

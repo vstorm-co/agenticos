@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "12dcfd129be8"
+source_sha: "a91e9a858059"
 ---
 
 # Projekty { #projects }
@@ -274,7 +274,10 @@ pracuje. Wdrożenie, które ustawia `PROJECT_STALE_FILE_NOTICES`
 zmianach:
 
 - Przed każdym żądaniem do modelu run sprawdza pliki projektu, które odczytał
-  lub zapisał w wybranym projekcie. Sprawdza 20 ostatnich, łącznie do 1 MiB.
+  lub zapisał w wybranym projekcie. Śledzi 20 ostatnich plików i odczytuje
+  do 1 MiB na sprawdzenie. Przy kolejnym sprawdzeniu pierwszeństwo mają pliki,
+  które nie zmieściły się w limicie. Zmianę treści pliku większego niż 1 MiB
+  agent wykryje dopiero wtedy, gdy plik zmieści się w limicie.
 - Zmieniony plik jest wymieniany w powiadomieniu, dopóki agent nie odczyta go
   ponownie. Usunięty plik jest wymieniany raz. Własne zapisy agenta nie są
   zgłaszane.

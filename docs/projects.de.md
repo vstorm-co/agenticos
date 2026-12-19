@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "12dcfd129be8"
+source_sha: "a91e9a858059"
 ---
 
 # Projekte { #projects }
@@ -290,8 +290,11 @@ Ein anderes Mitglied, eine App oder ein anderer Run kann eine Projektdatei
 teilt dem Agenten diese Änderungen mit:
 
 - Vor jeder Modellanfrage prüft der Run die Projektdateien, die er im
-  ausgewählten Projekt gelesen oder geschrieben hat. Er prüft die 20 zuletzt
-  verwendeten, insgesamt bis zu 1 MiB.
+  ausgewählten Projekt gelesen oder geschrieben hat. Er merkt sich die 20 zuletzt
+  verwendeten Dateien und liest pro Prüfung bis zu 1 MiB. Dateien, die nicht
+  mehr ins Limit passten, haben bei der nächsten Prüfung Vorrang. Bei Dateien
+  über 1 MiB erkennt der Agent inhaltliche Änderungen erst, wenn die Datei
+  wieder ins Limit passt.
 - Eine geänderte Datei wird in einem Hinweis genannt, bis der Agent sie erneut
   liest. Eine gelöschte Datei wird einmal genannt. Eigene Schreibvorgänge des
   Agenten werden nicht gemeldet.

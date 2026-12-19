@@ -336,6 +336,28 @@ class TestScope:
         assert names[0] in stale.changed and names[1] not in stale.changed
         assert stale.changed[:2] == (names[-1], names[0])
 
+    async def test_budget_deferred_files_take_turns_without_changing_read_recency(
+        self, setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(module, "STALE_CHECKED_BYTES", 10)
+        monkeypatch.setattr(module, "STALE_TRACKED_FILES", 5)
+        await setup.selector.select(uuid4())
+        names = [f"file{i}" for i in range(5)]
+        for name in names:
+            await setup.project.write_text(name, "abcdef")
+            await setup.selector.read_file(name)
+            await setup.project.write_text(name, "edited")
+
+        for name in reversed(names):
+            stale, _, calls = await _check(setup)
+            assert calls.count("read_bytes") == 1
+            assert stale is not None and stale.changed == (name,)
+
+        await setup.selector.write_file("sixth", "new")
+        monkeypatch.setattr(module, "STALE_CHECKED_BYTES", 100)
+        stale, _, _ = await _check(setup)
+        assert stale is not None and stale.changed == tuple(reversed(names[1:]))
+
     async def test_the_byte_budget_is_shared_by_every_file_in_one_check(
         self, setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -460,6 +482,27 @@ class TestObservationFailures:
             patch.setattr(setup.project, "working_dir", AsyncMock(side_effect=error))
             assert await setup.selector.stale_shared_files() is None
         assert (await setup.selector.stale_shared_files()).changed == ("a",)
+
+    async def test_a_reread_during_close_supersedes_the_pending_notice(
+        self, setup: SimpleNamespace
+    ) -> None:
+        await setup.selector.select(uuid4())
+        await setup.selector.write_file("a", "initial")
+        await setup.selector.write_file("b", "initial")
+        await setup.project.remove("a")
+        await setup.project.write_text("b", "edited")
+
+        async def reread(*args: object, **kwargs: object) -> None:
+            setup.service.close.side_effect = None
+            await setup.project.write_text("a", "restored")
+            await setup.selector.read_file("a")
+            await setup.selector.read_file("b")
+
+        setup.service.close.side_effect = reread
+        assert await setup.selector.stale_shared_files() is None
+        await setup.project.write_text("a", "updated")
+        stale = await setup.selector.stale_shared_files()
+        assert stale is not None and stale.changed == ("a",) and not stale.deleted
 
     async def test_unsuccessful_reread_and_check_keep_the_observation(
         self, setup: SimpleNamespace
