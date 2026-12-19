@@ -3,6 +3,13 @@
 A page may also run one of its publishing agent's subagents (#3898); that path is
 `app.services.app_agent_actions`, and the declaration of both is checked here.
 
+A version may also declare one **form**: a workflow bound the same way whose live
+version starts from a published Form trigger. A stranger on the page's public link or
+embed submits values to it (`submit_form`) exactly as the form's own page would - its
+fields, its hidden trap field, its per-form allowance, as the member who published it -
+and the run records the page. It is stored as one more entry of `actions`, keyed
+`form_workflow_id`, so it is versioned, kept and restored with them.
+
 A page cannot act on its own: it names workflows, and a member viewing it starts one as
 themselves. What it may name is part of what its publisher reviewed - the workflows bound
 in the publishing agent's Workflows capability - so the declaration is checked here, at
@@ -13,7 +20,7 @@ that decides what runs.
 """
 
 import unicodedata
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
@@ -25,10 +32,12 @@ from app.core.exceptions import AuthorizationError, NotFoundError, RateLimitErro
 from app.core.permissions import AuthContext, Perm
 from app.db.models.artifact import Artifact, ArtifactVersion
 from app.db.models.workflow import Workflow, WorkflowStatus
+from app.db.models.workflow_exposure import ExposureAdapter
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunTrigger
 from app.repositories import app_task as app_task_repo
 from app.repositories import member_repo
 from app.repositories import workflow as workflow_repo
+from app.repositories import workflow_exposure as workflow_exposure_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.app_task import AppTaskDeliverable
 from app.schemas.artifact import (
@@ -39,7 +48,9 @@ from app.schemas.artifact import (
     ArtifactActionRun,
     ArtifactActionRunStarted,
     ArtifactActionView,
+    ArtifactForm,
 )
+from app.schemas.workflow_exposure import WorkflowFormSubmission, WorkflowFormSubmitted
 from app.schemas.workflow_run import WorkflowRunRead
 from app.services import app_agent_actions, rate_limit
 from app.services.access import WORKFLOW, resolve_access
@@ -47,9 +58,10 @@ from app.services.artifact_consent import as_themselves
 from app.services.workflow_execution import WorkflowExecutionService
 from app.services.workflow_execution.exceptions import WorkflowRunNotFoundError
 from app.services.workflow_execution.staged_files import StagedFile
+from app.services.workflow_exposure import WorkflowExposureService
 from app.workflows.contracts.fields import InputField
 from app.workflows.nodes.core_input._handler import TriggerInputConfig
-from app.workflows.triggers import BY_HAND, DECLARES_FIELDS
+from app.workflows.triggers import BY_HAND, DECLARES_FIELDS, FORM
 
 MAX_ACTIONS = 5
 """The most workflows one page version may declare."""
@@ -69,6 +81,10 @@ LIVE_ACTIONS = (
 """The refusal a run with no member behind it gets for changing a page that has actions."""
 KEPT = "kept"
 """What the publish result says of actions carried from the previous version."""
+FORM_KEY = "form_workflow_id"
+"""The key that tells a version's form from its actions in the `actions` column."""
+NO_FORM = "This page has no form to send to."
+"""What every refusal of a public page's submission that would say more says."""
 
 # Control characters, line and paragraph separators, and Unicode format characters (category
 # Cf: bidi overrides and isolates, zero-width characters), which can disguise a label's text.
@@ -102,9 +118,27 @@ def stored(actions: Sequence[ArtifactAction]) -> list[dict[str, str]]:
     ]
 
 
-def actions_of(rows: Sequence[dict[str, object]]) -> list[ArtifactAction]:
-    """A version's `actions` column, validated."""
-    return [ArtifactAction.model_validate(row) for row in rows]
+def stored_form(form: ArtifactForm | None) -> list[dict[str, str]]:
+    """A form as the version's `actions` column holds it: one entry, or none."""
+    if form is None:
+        return []
+    return [{FORM_KEY: str(form.form_workflow_id), "node_id": str(form.node_id)}]
+
+
+def actions_of(rows: Sequence[Mapping[str, object]]) -> list[ArtifactAction]:
+    """A version's `actions` column, validated, without its form."""
+    return [ArtifactAction.model_validate(row) for row in rows if FORM_KEY not in row]
+
+
+def form_rows[Row: Mapping[str, object]](rows: Sequence[Row]) -> list[Row]:
+    """The entry of a version's `actions` column that is its form, as stored."""
+    return [row for row in rows if FORM_KEY in row]
+
+
+def form_of(rows: Sequence[Mapping[str, object]]) -> ArtifactForm | None:
+    """The form a version's `actions` column declares, validated, or `None`."""
+    found = form_rows(rows)
+    return ArtifactForm.model_validate(found[0]) if found else None
 
 
 async def check_actions(
@@ -218,6 +252,131 @@ async def reresolve_actions(
         if problem is not None:
             problems.append(problem)
     return problems
+
+
+@dataclass(frozen=True)
+class FormChecked:
+    """The outcome of checking a page's form: what to store and say, or what is wrong."""
+
+    form: ArtifactForm | None = None
+    disclosure: str | None = None
+    problem: str | None = None
+
+
+async def check_form(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    requested: UUID | str,
+    person: AuthContext,
+    allowed: Collection[UUID],
+) -> FormChecked:
+    """Resolve and check the workflow a publish names as the page's form.
+
+    Like an action's, it is named by id or exact name and must be one of `allowed`, in
+    this organization, and viewable and runnable by `person`. Its live version must start
+    from a Form trigger whose page is published and not paused, and it must have exactly
+    one: the version stores that trigger's step, so a second form added later is never
+    the one a page sends to.
+    """
+    bound = await _bound(db, organization_id, allowed, person)
+    found = _find(bound, requested)
+    if isinstance(found, str):
+        return FormChecked(problem=found)
+    node_id = await _form_node(db, found)
+    if isinstance(node_id, str):
+        return FormChecked(problem=node_id)
+    return FormChecked(
+        form=ArtifactForm(form_workflow_id=found.id, node_id=node_id), disclosure=found.name
+    )
+
+
+async def reresolve_form(
+    db: AsyncSession,
+    form: ArtifactForm,
+    *,
+    organization_id: UUID,
+    person: AuthContext,
+    allowed: Collection[UUID],
+) -> str | None:
+    """Why a restored version's form no longer stands, or `None` when it still does: still
+    bound, viewable and runnable by `person`, and still that workflow's one open form."""
+    bound = await _bound(db, organization_id, allowed, person)
+    workflow = bound.get(form.form_workflow_id)
+    if workflow is None:
+        return (
+            "The page's form sends to a workflow that the agent no longer has bound in its "
+            "Workflows capability, that is gone, or that you may not run."
+        )
+    node_id = await _form_node(db, workflow)
+    if isinstance(node_id, str):
+        return node_id
+    if node_id != form.node_id:
+        return f"Workflow {workflow.name!r} no longer has the form this version sends to."
+    return None
+
+
+async def _form_node(db: AsyncSession, workflow: Workflow) -> UUID | str:
+    """The step of `workflow`'s one open Form trigger, or why a page cannot send to it."""
+    if workflow.status == WorkflowStatus.ARCHIVED.value:
+        return f"Workflow {workflow.name!r} is archived, so a page cannot send to it."
+    if workflow.live_trigger is None:
+        return f"Workflow {workflow.name!r} has no published version, so a page cannot send to it."
+    if FORM not in (workflow.live_triggers or [workflow.live_trigger]):
+        return (
+            f"Workflow {workflow.name!r} does not start from a Form trigger, so a page "
+            "cannot send to it."
+        )
+    forms = [
+        exposure
+        for exposure in await workflow_exposure_repo.list_for_workflow(
+            db, workflow_id=workflow.id, organization_id=workflow.organization_id
+        )
+        if exposure.adapter == ExposureAdapter.FORM.value and exposure.is_active
+    ]
+    if not forms:
+        return f"Workflow {workflow.name!r} has its form paused, so a page cannot send to it."
+    if len(forms) > 1:
+        return (
+            f"Workflow {workflow.name!r} has several forms, so a page cannot tell which one "
+            "to send to. Use a workflow with one."
+        )
+    return forms[0].node_instance_id
+
+
+async def submit_form(
+    db: AsyncSession,
+    artifact: Artifact,
+    version: ArtifactVersion,
+    submission: WorkflowFormSubmission,
+) -> WorkflowFormSubmitted:
+    """Send a public page's values to the form `version` declares, as that form's page would.
+
+    The caller has decided `version` is the one the public link serves and that the
+    visitor may open it. The form's own checks then decide, unchanged: it must still be
+    published and not paused, its publisher still able to run the workflow, the values
+    must fit its fields, and it takes at most `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` a
+    minute however many pages send to it. The run starts as the form's publisher and
+    records the page and its version (`source`).
+
+    Raises:
+        NotFoundError: `version` declares no form, or the form is not open; told alike.
+        RateLimitError: The form has taken its allowance for this minute.
+        WorkflowRunInputInvalidError: The values do not fit the form's fields.
+        WorkflowRunInputTooLargeError: The values are over the size limit.
+        WorkflowAdmissionQuotaError: Too much of the organization's work is in flight.
+    """
+    form = form_of(version.actions)
+    if form is None:
+        raise NotFoundError(message=NO_FORM, details={"artifact_id": str(artifact.id)})
+    return await WorkflowExposureService(db).submit_from_page(
+        organization_id=artifact.organization_id,
+        workflow_id=form.form_workflow_id,
+        node_id=form.node_id,
+        page_id=artifact.id,
+        page_version=version.number,
+        submission=submission,
+    )
 
 
 async def _bound(

@@ -1,5 +1,5 @@
 ---
-source_sha: "1daa8a37f52d"
+source_sha: "c7ae6c01e00c"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3126,6 +3126,16 @@ besser bei Arbeit, die mehrere Schritte gleichzeitig im Kopf braucht.
 Ungesetzt bedeutet den eigenen Standardaufwand des Providers. Eine Stufe, die ein
 Provider nicht hat, wird auf die nächstliegende abgebildet, sodass ein Spec über
 einen Modellwechsel hinweg portabel bleibt.
+
+**Was eine Person vom Nachdenken sieht.** Auf Anthropic und bei Claude über
+Bedrock fordert ein Agent mit Nachdenken lesbare Zusammenfassungen des Nachdenkens
+des Modells an. Sie fließen beim Eintreffen in den Bereich für das Nachdenken, vor
+der Antwort, und zwar zu den Personen, die das Nachdenken bereits sehen: Mitglieder
+in der Konsole und ein Embed nur, wenn seine Seite das Nachdenken zeigt. Nachdenken,
+das der Provider verschlüsselt zurückgibt, wird nie als Text angezeigt oder
+gespeichert. Es bleibt nur im Verlauf des Runs, damit der nächste Request es
+zurücksenden kann. Ist ein Output-Guardrail konfiguriert, erscheint jedes Stück
+Nachdenken erst vollständig, weil der Guardrail es zuerst ganz liest.
 
 ## Erinnerung an Anweisungen { #system-reminders }
 

@@ -1212,6 +1212,8 @@
     "observationScoreHint": "The LLM returns a structured score from 0 to 100. This is its assessment, not a calibrated probability.",
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Standard generation",
+    "modelApiInteractions": "Interactions API",
+    "modelApiHintGoogle": "Standard generation is the default. With the Interactions API, each request sends the full conversation with store=false. This API ignores top_k and penalty settings and does not support computer use.",
     "observationTitle": "Join conversations automatically",
     "observationSummary": "A separate model decides when a contribution would help.",
     "observationOn": "On",
@@ -13915,6 +13917,13 @@
       "nameInvalid": "Lower-case letters, digits and underscores, starting with a letter.",
       "nameTaken": "Another field already has this name.",
       "add": "Add field",
+      "fromLink": "From the form's link",
+      "fromLinkOptions": {
+        "never": "Not from the link",
+        "prefill": "Filled in from the link",
+        "hidden": "From the link, without a box"
+      },
+      "fromLinkHint": "The form's link fills this in with ?{name}=… added to its address.",
       "types": {
         "text": "Text",
         "string_list": "List of text",
@@ -14679,6 +14688,10 @@
     "openLinkTitle": "Open this link?",
     "openLinkWhy": "The app wants to open another site in a new tab. Check the address before you go on.",
     "openLink": "Open link",
+    "formSending": "Sending to the form: {values}",
+    "formSent": "Sent to the form: {values}",
+    "formNotSent": "Not sent: {values}",
+    "formClose": "Close",
     "linkExpiry": "Stops opening after",
     "linkExpiryWhy": "Leave it empty to keep the link on until you turn it off.",
     "linkVersion": "Shows",
@@ -24178,6 +24191,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "What a choice offers"
+          },
+          "fields__items__from_link": {
+            "title": "From Link",
+            "description": "Whether a form's page fills the field from its link's query parameter of the same name"
           }
         }
       },
@@ -24444,6 +24461,22 @@
           "body": {
             "title": "Body",
             "description": "Plain text."
+          },
+          "attachments": {
+            "title": "Attachments",
+            "description": "Up to five files from this run, 10 MB in total. Each recipient gets the same attachments."
+          },
+          "attachments__items__kind": {
+            "title": "Kind"
+          },
+          "attachments__items__file_id": {
+            "title": "File Id"
+          },
+          "attachments__items__content_type": {
+            "title": "Content Type"
+          },
+          "attachments__items__byte_size": {
+            "title": "Byte Size"
           }
         }
       },
@@ -26170,6 +26203,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "What a choice offers"
+          },
+          "fields__items__from_link": {
+            "title": "From Link",
+            "description": "Whether a form's page fills the field from its link's query parameter of the same name"
           }
         }
       },
@@ -26246,6 +26283,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "What a choice offers"
+          },
+          "fields__items__from_link": {
+            "title": "From Link",
+            "description": "Whether a form's page fills the field from its link's query parameter of the same name"
           }
         }
       },
@@ -26382,6 +26423,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "What a choice offers"
+          },
+          "fields__items__from_link": {
+            "title": "From Link",
+            "description": "Whether a form's page fills the field from its link's query parameter of the same name"
           }
         }
       },

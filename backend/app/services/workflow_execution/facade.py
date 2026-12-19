@@ -552,9 +552,13 @@ class WorkflowExecutionService:
         run_input: dict[str, Any],
         causation: Causation | None = None,
         entry_node_id: UUID | None = None,
+        source_artifact_id: UUID | None = None,
+        source_version_number: int | None = None,
     ) -> tuple[WorkflowRun, UUID]:
         """Admit a run of one pinned version as `ctx` - a webhook's, a schedule's, a
         table trigger's or a failure's fire. `causation` places it in a chain of runs.
+        `source_artifact_id` and `source_version_number` record the public page whose
+        values a form's run was started with, as `start` records an action's page.
 
         The exposure layer has already decided `ctx` may run `workflow` and that
         it is not archived; this is the rest of `start`, on the version the
@@ -598,6 +602,8 @@ class WorkflowExecutionService:
             deadline_seconds=None,
             reply_conversation_id=None,
             causation=causation,
+            source_artifact_id=source_artifact_id,
+            source_version_number=source_version_number,
         )
 
     async def admit_call(

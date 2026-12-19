@@ -1,5 +1,5 @@
 ---
-source_sha: "78bba240a933"
+source_sha: "6bccc5862092"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -1114,6 +1114,13 @@ los alcanza [notification.send](#notification-send) según sus preferencias.
 `to`, `subject` y el texto plano `body` se escriben o se enlazan desde pasos
 anteriores, y `reply_to` manda las respuestas a otro sitio que la dirección de
 respuesta del despliegue.
+
+`attachments` toma hasta cinco archivos del run, como un PDF que generó un paso
+anterior o un archivo que recibió un formulario, y los envía con cada copia, como
+mucho 10 MB en total. Se leen antes de reservar o enviar nada, con la misma
+comprobación que cualquier paso de archivos: un archivo que el run no puede leer
+falla con `FILE_NOT_FOUND`, más de lo que el paso lleva con `FILE_TOO_LARGE`, y no
+se envía correo a nadie.
 
 La salida lista las direcciones que el proveedor aceptó. `delivered` es false
 cuando el proveedor solo registra el correo, lo predeterminado en desarrollo, así

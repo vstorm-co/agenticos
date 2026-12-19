@@ -1,5 +1,5 @@
 ---
-source_sha: "7e697c2b1c26"
+source_sha: "2c72e247f6e2"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -87,7 +87,7 @@ sie sind keine Voraussetzung für die Wahl einer Verbindung.
 
 Beim Verbinden der Desktop-App können Sie statt der Serveradresse den ursprünglichen Einladungslink einfügen. Die App verbindet sich mit dessen Server und öffnet die Einladung; das Ziel bleibt beim Anmelden erhalten. Die Einladung wird nicht automatisch angenommen und ihr Token nicht in den nativen Einstellungen gespeichert. Die optionale Verbindungsprüfung wartet, bis die Einladung abgeschlossen ist.
 
-Der native Start unterstützt Englisch, Polnisch, Deutsch, Türkisch, Niederländisch, brasilianisches Portugiesisch Ukrainisch und Vietnamesisch. Die Konsole unterstützt
+Der native Start unterstützt Englisch, Polnisch, Deutsch, Türkisch, Niederländisch, brasilianisches Portugiesisch Ukrainisch, Vietnamesisch, vereinfachtes Chinesisch und traditionelles Chinesisch. Die Konsole unterstützt
 zusätzlich Französisch.
 Die Auswahl wird an die Konsole übergeben; die gespeicherte Kontosprache hat
 weiterhin Vorrang. Lokal wird ein Arbeitsbereichsname abgefragt; ein separater

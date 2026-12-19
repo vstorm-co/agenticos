@@ -16,6 +16,11 @@ for the same history, so the console and the transcript agree on it.
 A compaction takes messages out of the history a request is sent with, and the
 run still records the calls they held, so an id stays used for the rest of the
 run once a compaction removed it.
+
+A provider marked `response_scoped_tool_call_ids` in the model resolver has
+Pydantic AI qualify each id by its response instead, and get its own id back, so
+its calls normally arrive unique and nothing here renames them. This stays on for
+it anyway: a server that repeats its response id qualifies two calls alike.
 """
 
 from collections.abc import Iterable
@@ -48,14 +53,16 @@ def used_call_ids(
 
 
 def fresh_call_id(call_id: str, used: set[str]) -> str:
-    """`call_id`, or the first `call_id~N` the history has not used, recorded as used.
+    """`call_id`, or the first `call_id_rN` the history has not used, recorded as used.
 
     Deterministic, so the stream and the finished response rename one call alike.
+    The suffix keeps to `[a-zA-Z0-9_-]`, which Anthropic and Bedrock require of a
+    tool use id; a history may still hold the `call_id~N` this once produced.
     """
     candidate, n = call_id, 1
     while candidate in used:
         n += 1
-        candidate = f"{call_id}~{n}"
+        candidate = f"{call_id}_r{n}"
     used.add(candidate)
     return candidate
 

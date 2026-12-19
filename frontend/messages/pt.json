@@ -1208,6 +1208,8 @@
     "observationScoreHint": "O LLM retorna uma pontuação estruturada de 0 a 100. Essa é a avaliação dele, não uma probabilidade calibrada.",
     "modelApiDecisions": "API de decisões",
     "modelApiNative": "Geração padrão",
+    "modelApiInteractions": "API Interactions",
+    "modelApiHintGoogle": "O perfil usa a geração padrão por predefinição. Com a API Interactions, cada pedido envia a conversa completa com store=false. Esta API ignora top_k e as penalizações e não suporta o uso do computador.",
     "observationTitle": "Participar de conversas automaticamente",
     "observationSummary": "Um modelo separado decide quando uma contribuição ajudaria.",
     "observationOn": "Ativado",
@@ -13815,7 +13817,14 @@
       "jsonSchema": "JSON Schema",
       "formatHint": "Escolha campos simples ou um contrato JSON Schema. Cada formato salvo é mantido enquanto este gatilho estiver aberto; somente o formato selecionado é salvo no fluxo.",
       "schemaHint": "Use JSON Schema Draft 2020-12 para objetos aninhados, arrays e referências. As entradas são verificadas antes de a execução começar.",
-      "schemaInvalid": "Digite um objeto JSON. Esta edição não foi salva."
+      "schemaInvalid": "Digite um objeto JSON. Esta edição não foi salva.",
+      "fromLink": "Valor do link do formulário",
+      "fromLinkOptions": {
+        "never": "Ignorar o link",
+        "prefill": "Preencher pelo link",
+        "hidden": "Enviar pelo link sem exibir o campo"
+      },
+      "fromLinkHint": "Adicione ?{name}=… ao endereço do formulário para preencher este campo."
     },
     "pickerHostLabel": "Host de sandbox",
     "pickerHostDefault": "O host padrão da organização",
@@ -14563,6 +14572,10 @@
     "openLinkTitle": "Abrir este link?",
     "openLinkWhy": "O app quer abrir outro site em uma nova aba. Confira o endereço antes de continuar.",
     "openLink": "Abrir link",
+    "formSending": "A enviar para o formulário: {values}",
+    "formSent": "Enviado para o formulário: {values}",
+    "formNotSent": "Não enviado: {values}",
+    "formClose": "Fechar",
     "linkExpiry": "Deixar de abrir após",
     "linkExpiryWhy": "Deixe vazio para manter o link ativo até você desativá-lo.",
     "linkVersion": "Mostra",
@@ -24039,6 +24052,10 @@
           "fields__items__options": {
             "title": "Opções",
             "description": "O que uma escolha oferece"
+          },
+          "fields__items__from_link": {
+            "title": "Pelo link",
+            "description": "Se o campo é preenchido pelo parâmetro de mesmo nome no link do formulário"
           }
         }
       },
@@ -24305,6 +24322,22 @@
           "body": {
             "title": "Corpo",
             "description": "Texto simples."
+          },
+          "attachments": {
+            "title": "Anexos",
+            "description": "Até cinco arquivos desta execução, no máximo 10 MB no total. Cada destinatário recebe os mesmos anexos."
+          },
+          "attachments__items__kind": {
+            "title": "Tipo"
+          },
+          "attachments__items__file_id": {
+            "title": "ID do arquivo"
+          },
+          "attachments__items__content_type": {
+            "title": "Tipo de conteúdo"
+          },
+          "attachments__items__byte_size": {
+            "title": "Tamanho em bytes"
           }
         }
       },
@@ -26031,6 +26064,10 @@
           "fields__items__options": {
             "title": "Opções",
             "description": "O que uma escolha oferece"
+          },
+          "fields__items__from_link": {
+            "title": "Pelo link",
+            "description": "Se o campo é preenchido pelo parâmetro de mesmo nome no link do formulário"
           }
         }
       },
@@ -26107,6 +26144,10 @@
           "fields__items__options": {
             "title": "Opções",
             "description": "O que uma escolha oferece"
+          },
+          "fields__items__from_link": {
+            "title": "Pelo link",
+            "description": "Se o campo é preenchido pelo parâmetro de mesmo nome no link do formulário"
           }
         }
       },
@@ -26231,6 +26272,10 @@
           "fields__items__options": {
             "title": "Opções",
             "description": "O que uma escolha oferece"
+          },
+          "fields__items__from_link": {
+            "title": "Pelo link",
+            "description": "Se o campo é preenchido pelo parâmetro de mesmo nome no link do formulário"
           }
         }
       },

@@ -238,8 +238,11 @@ async def test_only_admitted_uploads_and_one_visitors_final_outputs(page, monkey
         await p.state(db, KEY, ticket)
 
 
-async def test_enable_embed_and_revoke(page, monkeypatch):
+@pytest.mark.parametrize("with_form", [False, True])
+async def test_enable_embed_and_revoke(page, monkeypatch, with_form: bool) -> None:
     ctx, artifact, version, flow, grant = page
+    if with_form:
+        version.actions.append({"form_workflow_id": str(uuid4()), "node_id": str(uuid4())})
     db = MagicMock()
     service = ArtifactService(db)
     monkeypatch.setattr(service, "get", AsyncMock(return_value=artifact))
@@ -274,6 +277,8 @@ async def test_enable_embed_and_revoke(page, monkeypatch):
     )
     rendered = await service.content(token)
     assert b'"actions": true' in rendered.document
+    assert (b'"form": true' in rendered.document) is with_form
+    assert (f"/public/apps/{KEY}/form".encode() in embedded.document) is with_form
     monkeypatch.setattr(
         "app.services.artifact.organization_repo.get_by_id",
         AsyncMock(return_value=MagicMock(public_agenticos_attribution=False)),

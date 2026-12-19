@@ -115,6 +115,7 @@ from app.schemas.artifact import (
     ArtifactData,
     ArtifactDetail,
     ArtifactDisclosure,
+    ArtifactForm,
     ArtifactList,
     ArtifactOwnerUpdate,
     ArtifactPublicLinkRead,
@@ -128,6 +129,7 @@ from app.schemas.artifact import (
     BindingDisclosure,
     PublicArtifactRead,
     PublicExecution,
+    PublicFormSubmission,
     StoredBinding,
     WorkflowLogBinding,
     WorkflowLogBindingRead,
@@ -135,6 +137,7 @@ from app.schemas.artifact import (
     WorkflowLogParts,
     stored_binding,
 )
+from app.schemas.workflow_exposure import WorkflowFormSubmission, WorkflowFormSubmitted
 from app.services import app_agent_actions, artifact_actions, public_app, rate_limit
 from app.services.access import ARTIFACT, accessible_ids, resolve_access, visible_resource_ids
 from app.services.app_task import AppTaskService
@@ -432,6 +435,7 @@ def platform_script(
     names: Sequence[str] = (),
     initial: Mapping[str, AnyBindingData] | None = None,
     actions: bool = False,
+    form: bool = False,
 ) -> str:
     """What a served page gets before its own markup: the link bridge, then the data bridge.
 
@@ -449,6 +453,10 @@ def platform_script(
     With `actions`, `agenticos.run` asks the console for a member action or the
     trusted public host for one explicitly approved visitor workflow. The server
     rechecks the grant for every run. Viewer-only links never send these requests.
+
+    `form` is true only for a public link's or an embed's address of a version that
+    declares a form: then `agenticos.submit` asks the frame's parent - the public page or
+    the embed document - to send values to it. Everywhere else it rejects at once.
     """
     if nonce is None:
         return base_platform_script()
@@ -457,6 +465,7 @@ def platform_script(
         "live": live,
         "names": list(names),
         "actions": actions,
+        "form": form,
     }
     if initial is not None:
         page_config["initial"] = [
@@ -624,9 +633,12 @@ def content_security_policy(
 
 
 def embed_security_policy(
-    *, nonce: str, embed_origins: Sequence[str], interactive: bool = False
+    *, nonce: str, embed_origins: Sequence[str], interactive: bool = False, form: bool = False
 ) -> str:
-    """The policy of the embed document: its own script, the page's frame, those framers."""
+    """Allow a same-origin request for a visitor task or a declared public form.
+
+    Only an interactive task needs the console to frame this host directly.
+    """
     if interactive:
         embed_origins = [settings.FRONTEND_URL.rstrip("/"), *embed_origins]
     frame_ancestors = " ".join(embed_origins) if embed_origins else "'none'"
@@ -637,7 +649,7 @@ def embed_security_policy(
             "style-src 'unsafe-inline'",
             f"frame-src {_content_origin()}",
             "img-src data:",
-            "connect-src 'self'" if interactive else "connect-src 'none'",
+            "connect-src 'self'" if interactive or form else "connect-src 'none'",
             "form-action 'none'",
             "base-uri 'none'",
             f"frame-ancestors {frame_ancestors}",
@@ -806,6 +818,10 @@ class PublishedArtifact:
     actions: list[ActionDisclosure] | str = field(default_factory=list)
     """The workflows the version declares, in words; :data:`~app.services.artifact_actions.KEPT`
     for ones carried from the previous version."""
+    form: str | None = None
+    """The name of the workflow the version's public link submits to;
+    :data:`~app.services.artifact_actions.KEPT` for one carried from the previous version,
+    `None` for none."""
     consent: ConsentState = ConsentState.NOT_NEEDED
     """Where the version's data stands with the page's owner, as a person reads it."""
     audience_version: int | None = None
@@ -833,6 +849,18 @@ class ServedArtifact:
 
     document: bytes
     embed_origins: list[str]
+
+
+@dataclass(frozen=True)
+class EmbedForm:
+    """What the embed document needs to send its page's values to the page's form."""
+
+    page_nonce: str
+    """The nonce of the framed page's address, which its `submit` requests carry."""
+    version: int
+    """The version the frame shows, so the values never reach a newer version's form."""
+    url: str
+    """The public link's form route, on the embed document's own origin."""
 
 
 @dataclass(frozen=True)
@@ -940,6 +968,7 @@ async def publish(
     actions: Sequence[ActionRequest] | None = None,
     workflow_ids: Collection[UUID] = (),
     agent_ids: Collection[UUID] = (),
+    form: UUID | str | None = None,
 ) -> PublishedArtifact:
     """Publish from a run, on a short-lived session of its own. See :func:`publish_with`."""
     async with get_db_context() as db:
@@ -961,6 +990,7 @@ async def publish(
             actions=actions,
             workflow_ids=workflow_ids,
             agent_ids=agent_ids,
+            form=form,
         )
 
 
@@ -984,6 +1014,7 @@ async def publish_with(
     workflow_ids: Collection[UUID] = (),
     agent_ids: Collection[UUID] = (),
     publisher: AuthContext | None = None,
+    form: UUID | str | None = None,
 ) -> PublishedArtifact:
     """Publish a page as a new version of the agent's artifact of this name.
 
@@ -1041,6 +1072,12 @@ async def publish_with(
         agent_ids: The subagents the agent's spec names: the agents an action may run.
         publisher: The request principal saving a chat visual. Apply its credential
             scopes and grants to the actual target, including after an insert race.
+        form: The workflow whose Form trigger the page's public link may submit to,
+            by id or exact name; `None` keeps the current version's, `""` removes it.
+            It must be one of `workflow_ids`, runnable by the run's person, and start
+            from one open Form trigger (see
+            :func:`~app.services.artifact_actions.check_form`). Like actions, only a
+            run acting for a member declares or changes it.
 
     Raises:
         AuthorizationError: The member cannot create a new page through this run,
@@ -1119,6 +1156,15 @@ async def publish_with(
         allowed_agents=agent_ids,
         same_bytes=same_bytes,
     )
+    checked_form = await _checked_form(
+        db,
+        name=name,
+        requested=form,
+        person=person,
+        has_actions=latest is not None and bool(latest.actions),
+        organization_id=organization_id,
+        allowed=workflow_ids,
+    )
     checks = await check_bindings(
         db,
         requested=bindings,
@@ -1137,9 +1183,13 @@ async def publish_with(
     if logged and artifact.public_key is not None:
         raise BadRequestError(message=public_link_problem(logged), details={"name": name})
     kept_actions = latest.actions if latest is not None else []
+    kept_form = artifact_actions.form_rows(kept_actions)
+    # The form shares the column: each half is kept or replaced on its own.
     canonical_actions = (
-        artifact_actions.stored(checked_actions.actions) if actions is not None else kept_actions
-    )
+        artifact_actions.stored(checked_actions.actions)
+        if actions is not None
+        else [row for row in kept_actions if row not in kept_form]
+    ) + (artifact_actions.stored_form(checked_form.form) if form is not None else kept_form)
     if media_type == ArtifactMediaType.MARKDOWN:
         if effective:
             raise BadRequestError(message=_MARKDOWN_BINDINGS, details={"name": name})
@@ -1157,7 +1207,12 @@ async def publish_with(
     echoed_actions: list[ActionDisclosure] | str = (
         checked_actions.disclosures
         if actions is not None
-        else (artifact_actions.KEPT if kept_actions else [])
+        else (artifact_actions.KEPT if artifact_actions.actions_of(kept_actions) else [])
+    )
+    echoed_form = (
+        checked_form.disclosure
+        if form is not None
+        else (artifact_actions.KEPT if kept_form else None)
     )
     notes = [c.note for c in checks if c.note is not None]
     echo: dict[str, BindingDisclosure | WorkflowLogDisclosure | str] = {
@@ -1177,6 +1232,7 @@ async def publish_with(
             unchanged=True,
             bindings=echo,
             actions=echoed_actions,
+            form=echoed_form,
             notes=notes,
         )
 
@@ -1215,6 +1271,7 @@ async def publish_with(
             "query_fingerprint": digest,
             "actions": [a["workflow_id"] for a in canonical_actions if "workflow_id" in a],
             **_agent_actions_audited(canonical_actions),
+            **_form_audited(canonical_actions),
         },
     )
     await _audit_automatic_consent(
@@ -1228,6 +1285,7 @@ async def publish_with(
         unchanged=False,
         bindings=echo,
         actions=echoed_actions,
+        form=echoed_form,
         notes=notes,
     )
 
@@ -1269,6 +1327,41 @@ async def _checked_actions(
     )
     if checked.problems:
         raise BadRequestError(message=" ".join(checked.problems), details={"name": name})
+    return checked
+
+
+async def _checked_form(
+    db: AsyncSession,
+    *,
+    name: str,
+    requested: UUID | str | None,
+    person: AuthContext | None,
+    has_actions: bool,
+    organization_id: UUID,
+    allowed: Collection[UUID],
+) -> artifact_actions.FormChecked:
+    """The form a publish declares, checked; the empty outcome when it keeps or removes it.
+
+    Only a run acting for a member declares, changes or removes one, as for actions. A
+    run with nobody behind it that changes the bytes of a page with a form is already
+    refused by :func:`_checked_actions`, which counts the form among the page's actions.
+    """
+    if requested is None or (requested == "" and not has_actions):
+        return artifact_actions.FormChecked()
+    if person is None:
+        refusal = artifact_actions.LIVE_ACTIONS if has_actions else artifact_actions.NO_PERSON
+        raise AuthorizationError(message=refusal, details={"name": name})
+    if requested == "":
+        return artifact_actions.FormChecked()
+    checked = await artifact_actions.check_form(
+        db,
+        organization_id=organization_id,
+        requested=requested,
+        person=person,
+        allowed=allowed,
+    )
+    if checked.problem is not None:
+        raise BadRequestError(message=checked.problem, details={"name": name})
     return checked
 
 
@@ -2223,6 +2316,7 @@ async def _published(
     bindings: dict[str, BindingDisclosure | WorkflowLogDisclosure | str],
     actions: list[ActionDisclosure] | str,
     notes: list[str],
+    form: str | None = None,
 ) -> PublishedArtifact:
     consent = ConsentState.NOT_NEEDED
     audience: ArtifactVersion | None = version
@@ -2245,6 +2339,7 @@ async def _published(
         public=artifact.public_key is not None,
         bindings=bindings,
         actions=actions,
+        form=form,
         consent=consent,
         audience_version=audience.number if audience is not None else None,
         owner_name=owner,
@@ -2287,6 +2382,7 @@ def _view(
     public_key: str | None = None,
     password_hash: str | None = None,
     awaiting_consent: bool = False,
+    form: bool = False,
 ) -> ArtifactView:
     """A signed address for one version's bytes, valid for `ARTIFACT_VIEW_TTL_SECONDS`.
 
@@ -2322,6 +2418,7 @@ def _view(
         awaiting_consent=awaiting_consent,
         bindings=len(version.bindings),
         actions_enabled=actions,
+        form_enabled=form,
     )
 
 
@@ -2348,6 +2445,7 @@ def render(
     live: bool,
     initial: Mapping[str, AnyBindingData] | None = None,
     actions: bool = False,
+    form: bool = False,
 ) -> bytes:
     """The document a frame shows: HTML as written, Markdown rendered into a page.
 
@@ -2358,7 +2456,9 @@ def render(
         body = _MARKDOWN.render(data.decode("utf-8"))
         data = _MARKDOWN_PAGE.format(title=escape(title), body=body).encode("utf-8")
     names = [binding["name"] for binding in version.bindings]
-    script = platform_script(nonce=nonce, live=live, names=names, initial=initial, actions=actions)
+    script = platform_script(
+        nonce=nonce, live=live, names=names, initial=initial, actions=actions, form=form
+    )
     return with_platform_script(data, script)
 
 
@@ -2378,13 +2478,104 @@ async def library_file(name: str) -> tuple[bytes, str]:
     return data, media_type
 
 
-def _embed_document(*, nonce: str, title: str, frame_url: str | None, public_url: str) -> bytes:
+_EMBED_FORM_SCRIPT = """
+  // The page's form: values go to this link's form route, never anywhere the page
+  // names, and the visitor reads what was sent. One at a time; the page hears a code.
+  var form = __FORM__;
+  var sent = document.getElementById("sent");
+  var sentText = document.getElementById("sent-text");
+  var sending = false;
+  document.getElementById("sent-close").addEventListener("click", function () {
+    sent.hidden = true;
+  });
+  function described(values) {
+    return Object.keys(values).map(function (key) {
+      var value = values[key];
+      return key + ": " + (typeof value === "string" ? value : JSON.stringify(value));
+    }).join(", ");
+  }
+  function outcome(status, body) {
+    if (status === 201) return { status: "sent" };
+    if (status === 422) {
+      var details = body && body.error && body.error.details;
+      var problems = details && Array.isArray(details.problems) ? details.problems : [];
+      return {
+        status: "invalid_input",
+        problems: problems.map(function (item) {
+          return { field: String(item && item.field), kind: String(item && item.type) };
+        })
+      };
+    }
+    if (status === 429) return { status: "rate_limited" };
+    if (status === 403 || status === 404) return { status: "unavailable" };
+    return { status: "failed" };
+  }
+  window.addEventListener("message", function (event) {
+    if (event.source !== frame.contentWindow) return;
+    var data = event.data;
+    if (!data || data.type !== "agenticos:submit" || data.n !== form.n) return;
+    if (typeof data.id !== "string") return;
+    function reply(result) {
+      frame.contentWindow.postMessage(
+        Object.assign({ type: "agenticos:submit-result", n: form.n, id: data.id }, result), "*"
+      );
+    }
+    var values = data.values;
+    if (sending) return reply({ status: "busy" });
+    if (!values || typeof values !== "object" || Array.isArray(values)) {
+      return reply({ status: "invalid_input" });
+    }
+    var what, payload;
+    try {
+      what = described(values);
+      payload = JSON.stringify({ version: form.version, values: values });
+    } catch (error) {
+      return reply({ status: "invalid_input" });
+    }
+    sending = true;
+    sentText.textContent = "Sending: " + what;
+    sent.hidden = false;
+    fetch(form.url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: payload,
+      credentials: "omit",
+      cache: "no-store"
+    }).then(function (response) {
+      return response.json().catch(function () { return null; }).then(function (body) {
+        return outcome(response.status, body);
+      });
+    }, function () {
+      return { status: "failed" };
+    }).then(function (result) {
+      sending = false;
+      sentText.textContent = (result.status === "sent" ? "Sent: " : "Not sent: ") + what;
+      reply(result);
+    });
+  });
+"""
+"""What the embed document adds for a page that declares a form: `__FORM__` is its config."""
+
+
+def _embed_document(
+    *,
+    nonce: str,
+    title: str,
+    frame_url: str | None,
+    public_url: str,
+    form: EmbedForm | None = None,
+) -> bytes:
     """The embed page: the artifact in a sandboxed frame, and a bar for its links.
 
     Without a frame URL it says the page opens on its own address instead - a link
     behind a password cannot be typed into somebody else's site. Nor does it carry
     the page's title then: the embed address answers anyone who has the key, and a
     title is often exactly what the password was meant to keep - a client's name.
+
+    With a `form`, the document also answers its page's `submit`: it posts the values to
+    the public link's form route on its own origin, one request at a time, shows the
+    visitor in a second bar what was sent and how it went, and tells the page a short
+    code. Only a request from its own frame under the page's nonce is taken.
     """
     safe_title = escape(title) if frame_url is not None else "Protected page"
     if frame_url is None:
@@ -2400,6 +2591,19 @@ def _embed_document(*, nonce: str, title: str, frame_url: str | None, public_url
             '<a id="open" target="_blank" rel="noopener noreferrer">Open</a>'
             '<button id="cancel" type="button">Cancel</button></div>'
         )
+        if form is not None:
+            body += (
+                '<div id="sent" role="status" hidden><span id="sent-text"></span>'
+                '<button id="sent-close" type="button">Close</button></div>'
+            )
+    form_script = (
+        _EMBED_FORM_SCRIPT.replace(
+            "__FORM__",
+            _script_json({"n": form.page_nonce, "version": form.version, "url": form.url}),
+        )
+        if form is not None
+        else ""
+    )
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2414,8 +2618,11 @@ iframe {{ border: 0; width: 100%; height: 100%; display: block; }}
 #bar {{ position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 0.5rem;
   align-items: center; padding: 0.5rem 0.75rem; background: Canvas; color: CanvasText;
   border-top: 1px solid color-mix(in srgb, CanvasText 20%, transparent); }}
-#bar span {{ flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
-#bar[hidden] {{ display: none; }}
+#bar span, #sent span {{ flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+#bar[hidden], #sent[hidden] {{ display: none; }}
+#sent {{ position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 0.5rem;
+  align-items: center; padding: 0.5rem 0.75rem; background: Canvas; color: CanvasText;
+  border-top: 1px solid color-mix(in srgb, CanvasText 20%, transparent); }}
 </style></head><body>
 {body}
 <script nonce="{nonce}">(function () {{
@@ -2439,9 +2646,16 @@ iframe {{ border: 0; width: 100%; height: 100%; display: block; }}
   }});
   open.addEventListener("click", function () {{ bar.hidden = true; }});
   document.getElementById("cancel").addEventListener("click", function () {{ bar.hidden = true; }});
+{form_script}
 }})();</script>
 </body></html>
 """.encode()
+
+
+def _form_audited(actions: Sequence[dict[str, str]]) -> dict[str, str]:
+    """The workflow a published version's public link may submit to, when it declares one."""
+    form = artifact_actions.form_of(actions)
+    return {"form_workflow_id": str(form.form_workflow_id)} if form is not None else {}
 
 
 def _agent_actions_audited(actions: Sequence[dict[str, str]]) -> dict[str, list[str]]:
@@ -2978,7 +3192,12 @@ class ArtifactService:
                 details={"artifact_id": artifact_id, "version_id": version_id},
             )
         bindings = await self._reresolved(ctx, locked, _bindings_of(source))
-        await self._recheck_actions(ctx, locked, artifact_actions.actions_of(source.actions))
+        await self._recheck_actions(
+            ctx,
+            locked,
+            artifact_actions.actions_of(source.actions),
+            artifact_actions.form_of(source.actions),
+        )
         version = await _append_version(
             self.db,
             locked,
@@ -3013,15 +3232,20 @@ class ArtifactService:
         return await self._detail(ctx, locked, can_edit=True)
 
     async def _recheck_actions(
-        self, ctx: AuthContext, artifact: Artifact, stored: list[ArtifactAction]
+        self,
+        ctx: AuthContext,
+        artifact: Artifact,
+        stored: list[ArtifactAction],
+        form: ArtifactForm | None = None,
     ) -> None:
-        """Refuse a restore whose actions the agent's spec or the caller no longer allows.
+        """Refuse a restore whose actions or form the agent's spec or the caller no longer
+        allows.
 
         The allowlist is the workflows bound in the Workflows capability of the spec the
         page's agent runs now in the page's environment; an agent or spec that is gone
         refuses the restore.
         """
-        if not stored:
+        if not stored and form is None:
             return
         from app.agents.capabilities.workflows import workflow_ids_of
 
@@ -3042,6 +3266,16 @@ class ArtifactService:
             allowed=frozenset(workflow_ids_of(spec)),
             allowed_agents=app_agent_actions.subagent_ids(spec),
         )
+        if form is not None:
+            problem = await artifact_actions.reresolve_form(
+                self.db,
+                form,
+                organization_id=artifact.organization_id,
+                person=ctx,
+                allowed=frozenset(workflow_ids_of(spec)),
+            )
+            if problem is not None:
+                problems.append(problem)
         if problems:
             raise AuthorizationError(
                 message=f"{' '.join(problems)} So this version can't be restored with its actions.",
@@ -4471,7 +4705,49 @@ class ArtifactService:
                 public_key=public_key,
                 inject=await self._public_data_owner(artifact, version) is not None,
                 password_hash=artifact.public_password_hash,
+                form=artifact_actions.form_of(version.actions) is not None,
             ),
+        )
+
+    async def submit_public_form(
+        self, public_key: str, submission: PublicFormSubmission
+    ) -> WorkflowFormSubmitted:
+        """Send a stranger's values from a public page to the form its version declares.
+
+        The public page or the embed document posts them for the page in its frame,
+        which cannot reach the network itself. The link must open the page now, behind
+        its password if it has one, and still serve the version the visitor was shown;
+        the form then decides as its own page would
+        (:func:`~app.services.artifact_actions.submit_form`). Nothing of the form - its
+        address, its title, its publisher - is told to the page or the visitor beyond
+        its thanks.
+
+        Raises:
+            NotFoundError: The link opens nothing, serves another version now, or its
+                version declares no open form; told alike.
+            AuthorizationError: The link has a password and this is not it.
+            RateLimitError: The form has taken its allowance for this minute.
+            WorkflowRunInputInvalidError: The values do not fit the form's fields.
+        """
+        artifact, version = await self._public(public_key)
+        if artifact.public_password_hash is not None and (
+            submission.password is None
+            or not await asyncio.to_thread(
+                verify_password, submission.password, artifact.public_password_hash
+            )
+        ):
+            raise AuthorizationError(
+                message="That password is not right.", details={"password_required": True}
+            )
+        if version.number != submission.version:
+            raise NotFoundError(
+                message=artifact_actions.NO_FORM, details={"artifact_id": str(artifact.id)}
+            )
+        return await artifact_actions.submit_form(
+            self.db,
+            artifact,
+            version,
+            WorkflowFormSubmission(values=submission.values, website=submission.website),
         )
 
     async def embed(self, public_key: str) -> EmbedDocument:
@@ -4498,6 +4774,7 @@ class ArtifactService:
         protected = artifact.public_password_hash is not None
         if not protected:
             await artifact_repo.count_public_view(self.db, artifact.id, at=datetime.now(UTC))
+        form = not protected and artifact_actions.form_of(version.actions) is not None
         active = await public_app.resolve(self.db, artifact, version)
         frame = (
             None
@@ -4508,6 +4785,7 @@ class ArtifactService:
                 public_key=public_key,
                 inject=await self._public_data_owner(artifact, version) is not None,
                 actions=active is not None,
+                form=form,
             )
         )
         document = _embed_document(
@@ -4515,6 +4793,15 @@ class ArtifactService:
             title=artifact.title,
             frame_url=frame.url if frame else None,
             public_url=public_url_for(artifact) or "",
+            form=(
+                EmbedForm(
+                    page_nonce=frame.nonce,
+                    version=version.number,
+                    url=f"{settings.API_V1_STR}/public/apps/{public_key}/form",
+                )
+                if form and frame is not None
+                else None
+            ),
         )
         if frame and active:
             cfg = _script_json(
@@ -4536,7 +4823,7 @@ class ArtifactService:
         return EmbedDocument(
             document=document,
             policy=embed_security_policy(
-                nonce=nonce, embed_origins=origins, interactive=active is not None
+                nonce=nonce, embed_origins=origins, interactive=active is not None, form=form
             ),
             available=True,
         )
@@ -4589,6 +4876,8 @@ class ArtifactService:
         else:
             live = payload.get("live") is True
         actions = member and nonce != "" and payload.get("acts") is True
+        # Only a stranger's page sends to a form: a member's runs are actions, confirmed.
+        form = not member and nonce != "" and artifact_actions.form_of(version.actions) is not None
         if member:
             initial = (
                 await self._injection(payload, artifact, version)
@@ -4613,6 +4902,7 @@ class ArtifactService:
                 live=live,
                 initial=initial,
                 actions=actions,
+                form=form,
             ),
             embed_origins=([_content_origin()] if actions and not member else [])
             + (list(artifact.embed_origins or []) if embeddable else []),

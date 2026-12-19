@@ -1,5 +1,5 @@
 ---
-source_sha: "bac2850d06a6"
+source_sha: "64c8c88cc936"
 ---
 
 # Apps { #artifacts }
@@ -675,8 +675,11 @@ Informationen. Du musst die ursprüngliche App und den veröffentlichenden Agent
 am Ziel bearbeiten dürfen.
 
 Die neue App ist privat. Öffentliche Links, Freigaben, Datensätze und Einwilligungen
-bleiben am Ursprungsort. Bei Aktionen oder Abfragen öffnet sich die Kopie als statische
-Seite. Veröffentliche den zugeordneten Agenten und die Workflows, prüfe die Bindungen im
+bleiben am Ursprungsort. Bei Aktionen, Abfragen oder einem Formular öffnet sich die
+Kopie als statische Seite. Ordne dem Formular einen Workflow mit derselben Schritt-ID
+für den Form-Trigger zu. Wenn du diesen Workflow überspringst, entfällt die
+Formularbindung in der Kopie. Veröffentliche den zugeordneten Agenten und die
+Workflows, prüfe die Bindungen im
 **Verlauf** und stelle Version 1 wieder her, um sie zu verwenden. Dabei wird der Zugriff
 erneut geprüft. Abfragen können eine neue Einwilligung erfordern.
 
@@ -785,7 +788,8 @@ gezeigt wird:
   imitiert wird.
 
 Die Start-Route weist all das ebenso ab, sodass eine Seite, die die Konsole umgeht,
-nichts gewänne.
+nichts gewänne. Eine Seite auf einem öffentlichen Link oder in einem Embed kann trotzdem
+Werte an das eine [Formular](#public-form) senden, das sie deklariert.
 
 ### Eine aus der Seite ausführen { #running-one-from-the-page }
 
@@ -1011,6 +1015,67 @@ Jenseits einer Grenze sieht die Person eine Meldung, und die Seite bekommt `rate
 Jeder Start wird als `artifact.action_started` auditiert, mit der Seite, der Version, dem
 Workflow oder Agenten und dem Run - nie die Eingabe, die der Person gehört und am Run selbst steht.
 Siehe [Governance](governance.md#audit) und [die Sicherheitsseite](security.md#a-page-that-starts-workflows).
+
+### Ein Formular auf dem öffentlichen Link { #public-form }
+
+Ein öffentlicher Link und ein Embed führen keine Aktionen aus: Dort ist niemand Mitglied,
+der einen Run bestätigen könnte. Eine solche Seite kann trotzdem senden, was ein Besucher
+eingegeben hat, über den [Form-Trigger](workflows.md#from-a-form) eines Workflows. Der
+Agent deklariert beim Veröffentlichen ein Formular, mit dem Argument `form` von
+`publish_artifact`: die ID oder der exakte Name eines Workflows.
+
+```json
+{"form": "Contact request"}
+```
+
+Der Workflow muss in der Workflows-Capability des Agenten gebunden und für die Person
+hinter dem veröffentlichenden Run ausführbar sein, und er muss mit genau einem
+Form-Trigger beginnen, dessen Seite veröffentlicht und nicht pausiert ist. Wird `form`
+weggelassen, bleibt das Formular der aktuellen Version, und `""` entfernt es. Wie Aktionen
+wird das Formular mit der Version gespeichert, nur ein Run, der für ein Mitglied handelt,
+deklariert, ändert oder entfernt es, und eine Wiederherstellung prüft es erneut.
+
+Auf dem öffentlichen Link und in seinen Embeds, und nirgends sonst, ruft die Seite
+`agenticos.submit(values)` auf - `AO.submit` im Page-Kit - mit genau den Feldern des
+Formulars:
+
+```js
+AO.submit({ name: "Ada", email: "ada@example.com" }).then(
+  () => show("Thank you"),
+  (error) => show("not sent", error.message, error.problems),
+);
+```
+
+Die Seite erreicht das Netz weiterhin nicht. Sie schickt die Werte per Nachricht an die
+Seite um ihren Frame, die öffentliche Seite oder das Embed-Dokument, und diese sendet sie
+an die Formular-Route des Links, `POST /api/v1/public/apps/<key>/form`, mit der Version,
+die dem Besucher gezeigt wurde, und bei einem Link hinter einem Passwort mit dem Passwort.
+
+Der Server prüft, dass der Link die Seite öffnet und noch diese Version ausliefert, findet
+das Formular, das diese Version deklariert, und übergibt ihm die Werte, wie es die eigene
+Seite des Formulars täte: dieselben Felder, dasselbe versteckte Fallenfeld und dasselbe
+`RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE`. Der Run startet als das Mitglied, das das
+Formular veröffentlicht hat, mit dem Trigger **Form** (`form`), und hält die Seite und
+ihre Version fest, die die Schritte als [`source`](workflows.md#from-an-app) lesen.
+
+Niemand wird vorher gefragt, denn das Formular ist so öffentlich wie sein eigener Link. Der
+Besucher sieht jeden Wert, den die Seite gesendet hat, als Text in einer Leiste unter der
+Seite, und ob er angekommen ist. Die Seite erfährt einen Code, nie die Adresse des
+Formulars, seinen Titel oder seine Antwort:
+
+| Code | Wann |
+|---|---|
+| `sent` | Das Formular hat die Werte angenommen; das Promise wird mit `{status: "sent"}` erfüllt |
+| `invalid_input` | Ein Wert fehlt, ist unbekannt oder hat den falschen Typ; `error.problems` listet `{field, kind}`, wenn das Formular sie benannt hat |
+| `rate_limited` | Das Formular oder der Link hat in dieser Minute zu viele Anfragen angenommen, oder zu viel Arbeit der Organisation ist in Bearbeitung |
+| `unavailable` | Die Version deklariert kein Formular; das Formular ist pausiert, oder wer es veröffentlicht hat, darf es nicht mehr ausführen; der Link ist aus, abgelaufen oder liefert jetzt eine andere Version aus; oder die Seite ist in der Konsole geöffnet, wo sie stattdessen Aktionen ausführt |
+| `busy` | Das vorige Senden der Seite ist noch nicht beantwortet |
+| `not_ready` | Die Seite hat gefragt, bevor ihr Frame geladen war |
+| `failed` | Die Anfrage hat den Server nicht erreicht, oder der Server ist gescheitert |
+
+Das Formular zu pausieren, den Link der Seite abzuschalten oder eine Version ohne Formular
+zu veröffentlichen, beendet es sofort. Den eigenen Link des Formulars zu ersetzen, ändert
+hier nichts: Die Seite kannte ihn nie.
 
 ## Ein Name, ein Link { #one-name-one-link }
 
@@ -1614,6 +1679,13 @@ nichts, was sie tut, die Konsole oder die Person erreichen kann, die sie ansieht
   irgendetwas startet. Der Run gehört dann ihr, sodass eine per Prompt Injection
   manipulierte Seite die Person eine Frage lesen lassen kann, sie aber nie für sie
   beantwortet.
+- Auf einem öffentlichen Link und in einem Embed kann eine Seite, die ein
+  [Formular](#public-form) deklariert, die Seite um ihren Frame bitten, Werte an dieses
+  Formular zu senden, wieder per `postMessage` und unter der Nonce ihres Ladens. Die
+  Richtlinie der Seite selbst ändert sich nicht. Die öffentliche Seite sendet nur an die
+  Formular-Route des Links, ebenso das Embed-Dokument, dessen Richtlinie dann
+  `connect-src 'self'` erlaubt und nichts weiter. Die Adresse des Formulars erreicht die
+  Seite nie.
 - Eine signierte Adresse lädt ihre Seite höchstens einige Male pro Minute,
   gezählt pro Adresse, bevor irgendetwas gelesen wird. Die Konsole und die
   öffentliche Seite stellen jedes Mal eine frische Adresse aus, wenn sie den

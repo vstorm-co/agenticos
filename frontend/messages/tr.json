@@ -1122,7 +1122,14 @@
       "jsonSchema": "JSON Schema",
       "formatHint": "Basit alanları veya JSON Schema sözleşmesini seçin. Bu tetikleyici açıkken her kayıtlı biçim korunur; workflow’a yalnızca seçilen biçim kaydedilir.",
       "schemaHint": "İç içe nesneler, diziler ve referanslar için JSON Schema Draft 2020-12 kullanın. Girdiler run başlamadan önce doğrulanır.",
-      "schemaInvalid": "Bir JSON nesnesi girin. Bu değişiklik kaydedilmedi."
+      "schemaInvalid": "Bir JSON nesnesi girin. Bu değişiklik kaydedilmedi.",
+      "fromLink": "Form bağlantısından değer",
+      "fromLinkOptions": {
+        "never": "Bağlantıyı kullanma",
+        "prefill": "Bağlantıdan önceden doldur",
+        "hidden": "Alanı göstermeden bağlantıdan gönder"
+      },
+      "fromLinkHint": "Bu alanı doldurmak için form adresine ?{name}=… ekleyin."
     },
     "categoryHint": {
       "triggers": "run nasıl başlar?",
@@ -3057,6 +3064,10 @@
     "openLinkTitle": "Bu bağlantı açılsın mı?",
     "openLinkWhy": "Uygulama yeni sekmede başka bir site açmak istiyor. Devam etmeden önce adresi kontrol edin.",
     "openLink": "Bağlantıyı aç",
+    "formSending": "Forma gönderiliyor: {values}",
+    "formSent": "Forma gönderildi: {values}",
+    "formNotSent": "Gönderilmedi: {values}",
+    "formClose": "Kapat",
     "linkExpiry": "Şu tarihte sona erer",
     "linkExpiryWhy": "Bağlantıyı kapatana kadar etkin tutmak için boş bırakın.",
     "linkVersion": "Gösterilecek sürüm",
@@ -9423,6 +9434,8 @@
     "observationScoreHint": "LLM, 0–100 arasında yapılandırılmış bir değerlendirme döndürür; bu kalibre edilmiş bir olasılık değildir.",
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Standart üretim",
+    "modelApiInteractions": "Interactions API",
+    "modelApiHintGoogle": "Varsayılan olarak standart üretim kullanılır. Interactions API ile her istek konuşmanın tamamını store=false parametresiyle gönderir. Bu API top_k ve ceza ayarlarını yok sayar ve bilgisayar kullanımını desteklemez.",
     "observationTitle": "Sohbetlere otomatik katıl",
     "observationSummary": "Ayrı bir model ne zaman katkı sağlamanın yararlı olacağına karar verir.",
     "observationOn": "Açık",
@@ -18929,6 +18942,10 @@
           "fields__items__options": {
             "title": "Seçenekler",
             "description": "Bir seçimin sunduğu seçenekler"
+          },
+          "fields__items__from_link": {
+            "title": "Bağlantıdan",
+            "description": "Alanın form bağlantısındaki aynı adlı parametreyle doldurulup doldurulmayacağı"
           }
         }
       },
@@ -19195,6 +19212,22 @@
           "body": {
             "title": "Gövde",
             "description": "Düz metin."
+          },
+          "attachments": {
+            "title": "Ekler",
+            "description": "Bu çalıştırmadan toplam 10 MB’ı aşmayan en fazla beş dosya. Her alıcıya aynı ekler gönderilir."
+          },
+          "attachments__items__kind": {
+            "title": "Tür"
+          },
+          "attachments__items__file_id": {
+            "title": "Dosya kimliği"
+          },
+          "attachments__items__content_type": {
+            "title": "İçerik türü"
+          },
+          "attachments__items__byte_size": {
+            "title": "Bayt cinsinden boyut"
           }
         }
       },
@@ -20921,6 +20954,10 @@
           "fields__items__options": {
             "title": "Seçenekler",
             "description": "Bir seçimin sunduğu seçenekler"
+          },
+          "fields__items__from_link": {
+            "title": "Bağlantıdan",
+            "description": "Alanın form bağlantısındaki aynı adlı parametreyle doldurulup doldurulmayacağı"
           }
         }
       },
@@ -20997,6 +21034,10 @@
           "fields__items__options": {
             "title": "Seçenekler",
             "description": "Bir seçimin sunduğu seçenekler"
+          },
+          "fields__items__from_link": {
+            "title": "Bağlantıdan",
+            "description": "Alanın form bağlantısındaki aynı adlı parametreyle doldurulup doldurulmayacağı"
           }
         }
       },
@@ -21133,6 +21174,10 @@
           "fields__items__options": {
             "title": "Seçenekler",
             "description": "Bir seçimin sunduğu seçenekler"
+          },
+          "fields__items__from_link": {
+            "title": "Bağlantıdan",
+            "description": "Alanın form bağlantısındaki aynı adlı parametreyle doldurulup doldurulmayacağı"
           }
         }
       },

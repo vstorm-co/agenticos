@@ -44,7 +44,14 @@ from app.services.workflow_execution.exceptions import (
 )
 from app.workflows._registry import REGISTRY, load_builtins, register
 from app.workflows.contracts.definition import NodeDefinition, Port
-from app.workflows.contracts.io import Binding, FileRef, LiteralValue, NodeOutputRef, TableIORef
+from app.workflows.contracts.io import (
+    Binding,
+    FileRef,
+    LiteralValue,
+    NodeOutputRef,
+    RunSource,
+    TableIORef,
+)
 from app.workflows.contracts.policy import NodePolicy
 from app.workflows.contracts.results import (
     Completed,
@@ -971,6 +978,37 @@ class TestBeginAttemptHappyPath:
         assert begun.dispatch_token == outbox.claimed_by
         repo.create_attempt.assert_awaited_once()
         assert repo.create_attempt.await_args.kwargs["retry_guarantee"] == "idempotent"
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("recorded", [False, True])
+    async def test_the_page_a_run_started_from_comes_from_its_columns_alone(
+        self, repo, event_log, test_node, recorded
+    ):
+        """`source` is what the server wrote on the run, never something in its input."""
+        run, node = _test_mode_run(test_node)
+        page_id = uuid.uuid4()
+        run.input = {"source": {"kind": "page", "page_id": str(uuid.uuid4()), "version": 9}}
+        run.source_artifact_id = page_id if recorded else None
+        run.source_version_number = 4 if recorded else None
+        node_run = _node_run(workflow_run_id=run.id, node_instance_id=node.id)
+        outbox = _outbox(node_run_id=node_run.id)
+        repo.get_run_by_id_for_update.return_value = run
+        repo.get_node_run_by_id_for_update.return_value = node_run
+        repo.get_outbox_for_node_run_for_update.return_value = outbox
+        repo.get_latest_attempt.return_value = None
+        repo.create_attempt.return_value = _attempt(node_run_id=node_run.id, attempt_no=1)
+        repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
+            node_run, update_data
+        )
+
+        begun = await dispatcher.begin_attempt(
+            object(), workflow_run_id=run.id, node_run_id=node_run.id, token=outbox.claimed_by
+        )
+
+        assert begun is not None
+        assert begun.dispatch_context.source == (
+            RunSource(page_id=page_id, version=4) if recorded else None
+        )
 
     @pytest.mark.parametrize(
         ("kind", "recorded"),
