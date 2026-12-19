@@ -31,7 +31,7 @@ import {
   SelectItem,
 } from "@/components/ui";
 import { EvidenceList, RationaleText } from "@/components/authoring/evidence-list";
-import { useSkillChanges } from "@/hooks";
+import { useSkillChangeScan, useSkillChanges } from "@/hooks";
 import { usePermissions } from "@/hooks/use-permissions";
 import { Perm } from "@/types/permissions";
 import { ROUTES } from "@/lib/constants";
@@ -113,6 +113,7 @@ interface ChangeRowProps {
 function ChangeRow({ change, disabled, onApply, onDiscard }: ChangeRowProps) {
   const t = useTranslations("skills");
   const [open, setOpen] = useState(false);
+  const scan = useSkillChangeScan(change.id, open);
   const [checking, setChecking] = useState(false);
   const resources = Object.keys(change.resources);
   const current = useSkillProposalBaseline(open ? change.skill_id : null, change.fork_id);
@@ -264,7 +265,7 @@ function ChangeRow({ change, disabled, onApply, onDiscard }: ChangeRowProps) {
                 </NativeDisclosure>
               )}
             </div>
-            <ArtifactFindings scan={change.scan} className="shrink-0" />
+            <ArtifactFindings scan={scan} className="shrink-0" />
             <div className="flex min-h-0 flex-1 flex-col gap-3 md:grid md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:grid-rows-1">
               <div className="shrink-0 md:hidden">
                 <Select

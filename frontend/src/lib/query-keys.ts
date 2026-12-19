@@ -1059,6 +1059,7 @@ export const qk = {
     // Keyed by filter: the reviewer's list is the pending ones, and a page
     // showing every decided proposal must not overwrite it in the cache.
     list: (status: string) => ["skill-changes", "list", status] as const,
+    detail: (id: string) => ["skill-changes", "detail", id] as const,
   },
   serviceConnections: {
     all: () => ["service-connections"] as const,

@@ -633,6 +633,25 @@ class TestTheReviewersWarning:
         ]
         assert read.content == proposal.content
 
+    async def test_the_list_scans_nothing_and_opening_a_change_scans_it(self, monkeypatch):
+        service = _service(monkeypatch)
+        proposal = self._proposal()
+        monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
+        monkeypatch.setattr(
+            skill_proposal_repo, "list_for_organization", AsyncMock(return_value=[proposal])
+        )
+        scans = AsyncMock(wraps=skill_proposal_module.scan_off_loop)
+        monkeypatch.setattr(skill_proposal_module, "scan_off_loop", scans)
+
+        listed = await service.list_read(_ctx())
+
+        assert [item.scan for item in listed] == [None]
+        assert scans.await_count == 0
+        opened = await service.read(_ctx(), proposal.id)
+        assert opened.scan is not None
+        assert opened.scan.findings
+        assert scans.await_count == 1
+
     async def test_a_decided_change_carries_none(self, monkeypatch):
         service = _service(monkeypatch)
         proposal = self._proposal(status=ProposalStatus.APPLIED.value)

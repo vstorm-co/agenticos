@@ -3,15 +3,21 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useSkillChanges, useSkillProposalsAwaiting } from "./use-skill-changes";
+import {
+  useSkillChangeScan,
+  useSkillChanges,
+  useSkillProposalsAwaiting,
+} from "./use-skill-changes";
 import { qk } from "@/lib/query-keys";
 import * as api from "@/lib/skill-changes-api";
 import type { SkillChangeRecord } from "@/lib/skill-changes-api";
+import type { ArtifactScan } from "@/types/artifact-scan";
 
 vi.mock("@/lib/skill-changes-api", () => ({
   listSkillChanges: vi.fn(),
   applySkillChange: vi.fn(),
   discardSkillChange: vi.fn(),
+  getSkillChange: vi.fn(),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -184,4 +190,26 @@ it("revalidates a pending proposal cached before another session decided it", as
   });
   await waitFor(() => expect(api.listSkillChanges).toHaveBeenCalledWith("pending"));
   await waitFor(() => expect(result.current.changes).toEqual([]));
+});
+
+describe("useSkillChangeScan", () => {
+  const scan: ArtifactScan = {
+    findings: [{ location: "SKILL.md", threat: "html_comment", pattern: "x", excerpt: "<!-- -->" }],
+    complete: true,
+  };
+
+  it("reads nothing until the change is opened, then its warnings", async () => {
+    vi.mocked(api.getSkillChange).mockResolvedValue(change({ scan }));
+    const { result, rerender } = renderHook(({ open }) => useSkillChangeScan("p-1", open), {
+      wrapper,
+      initialProps: { open: false },
+    });
+
+    expect(result.current).toBeUndefined();
+    expect(api.getSkillChange).not.toHaveBeenCalled();
+    rerender({ open: true });
+
+    await waitFor(() => expect(result.current).toEqual(scan));
+    expect(api.getSkillChange).toHaveBeenCalledWith("p-1");
+  });
 });

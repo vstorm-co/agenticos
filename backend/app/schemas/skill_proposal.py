@@ -94,7 +94,8 @@ class SkillProposalRead(BaseSchema, TimestampSchema):
         default=None,
         description=(
             "Text in a pending change that matches an attack pattern, for the reviewer to "
-            "read before applying it. A warning: Apply is not refused. None once decided"
+            "read before applying it. A warning: Apply is not refused. Read with one change "
+            "only; None in the list and once decided"
         ),
     )
 
