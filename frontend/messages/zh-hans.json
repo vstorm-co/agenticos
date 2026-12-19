@@ -11466,6 +11466,19 @@
     },
     "savingReachesEveryAgent": "保存后，所有绑定此 skill 的 agent 在下次 run 时都会生效。没有草稿，也没有发布步骤。"
   },
+  "artifactFindings": {
+    "title": "{count, plural, =1 {有 1 段文字匹配攻击模式} other {有 # 段文字匹配攻击模式}}",
+    "intro": "agent 会读取这段文字。匹配某个模式并不代表定论：请确认每段文字确实应当出现在这里。不会阻止任何内容。",
+    "incomplete": "只检查了部分文字，或未列出所有匹配项。",
+    "threat": {
+      "injection": "要求模型忽略其指令",
+      "role_override": "为模型指定新角色",
+      "exfiltration": "将凭据发送到别处",
+      "html_comment": "渲染时隐藏的 HTML 注释",
+      "invisible_unicode": "不可见字符",
+      "custom": "自定义模式"
+    }
+  },
   "states": {
     "loading": "加载中"
   },

@@ -11466,6 +11466,19 @@
     },
     "savingReachesEveryAgent": "儲存後，所有繫結此 skill 的 agent 在下次 run 時都會生效。沒有草稿，也沒有發布步驟。"
   },
+  "artifactFindings": {
+    "title": "{count, plural, =1 {有 1 段文字符合攻擊模式} other {有 # 段文字符合攻擊模式}}",
+    "intro": "agent 會讀取這段文字。符合某個模式並不代表定論：請確認每段文字確實應該出現在這裡。不會封鎖任何內容。",
+    "incomplete": "只檢查了部分文字，或未列出所有符合項目。",
+    "threat": {
+      "injection": "要求模型忽略其指示",
+      "role_override": "為模型指定新角色",
+      "exfiltration": "將憑證傳送到別處",
+      "html_comment": "轉譯時隱藏的 HTML 註解",
+      "invisible_unicode": "不可見字元",
+      "custom": "自訂模式"
+    }
+  },
   "states": {
     "loading": "載入中"
   },
