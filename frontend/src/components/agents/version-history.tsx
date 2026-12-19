@@ -91,7 +91,7 @@ function Publisher({
 
   if (member === undefined) {
     return (
-      <span className="text-muted-foreground hidden shrink-0 text-xs sm:inline">
+      <span className="text-muted-foreground hidden max-w-full truncate text-xs sm:inline">
         {email ?? t("unknownAuthor")}
       </span>
     );
@@ -99,7 +99,7 @@ function Publisher({
 
   return (
     <span
-      className="text-muted-foreground hidden shrink-0 items-center gap-1.5 text-xs sm:flex"
+      className="text-muted-foreground hidden max-w-full items-center gap-1.5 text-xs sm:flex"
       title={member.email}
     >
       <EntityAvatar
@@ -110,7 +110,7 @@ function Publisher({
         className="h-5 w-5 shrink-0 text-[9px]"
         ariaHidden
       />
-      {displayName(member)}
+      <span className="truncate">{displayName(member)}</span>
     </span>
   );
 }
@@ -135,7 +135,7 @@ function OverrideBadge({
   return (
     <Badge
       variant="warning"
-      className="shrink-0 gap-1"
+      className="max-w-full gap-1 wrap-anywhere whitespace-normal"
       title={t("overrideDetail", {
         who: canViewMembers
           ? (override.user_email ?? t("someoneWhoLeft"))
@@ -289,10 +289,8 @@ export function VersionHistory({
 
   return (
     <div className="space-y-4">
-      {/* A rail rather than a table: this is a timeline, and the version a
-          reader is looking for is found by its place in it as often as by its
-          number. The row is one line at any width - the note truncates and the
-          controls keep their place, so twenty rows scan as twenty rows. */}
+      {/* Give the note a line on narrow screens. A long environment badge
+          must leave the compare, promote and restore controls reachable. */}
       <ol className="relative rounded-md border">
         {versions.map((version, index) => {
           const live = version.id === currentVersionId;
@@ -303,7 +301,7 @@ export function VersionHistory({
             <li
               key={version.id}
               className={cn(
-                "relative flex items-center gap-3 py-2.5 pr-3 pl-11 text-sm",
+                "relative flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5 pr-3 pl-11 text-sm",
                 index > 0 && "border-t",
                 live && "bg-brand-subtle/40",
               )}
@@ -326,21 +324,20 @@ export function VersionHistory({
                   live ? "border-brand bg-brand" : "border-border bg-card",
                 )}
               />
-              <span className="w-10 shrink-0 font-mono text-xs font-semibold">
-                v{version.version}
-              </span>
-              {/* The note is the row's headline - the "why" somebody wrote at
-                  publish. Who and when follow it on the same line now: stacked,
-                  every row was two lines tall to carry one fact each. */}
-              <span
-                className={cn(
-                  "min-w-0 flex-1 truncate",
-                  !version.note && "text-muted-foreground italic",
-                )}
-                title={version.note ?? undefined}
-              >
-                {version.note ?? t("noNote")}
-              </span>
+              <div className="flex min-w-0 grow basis-full items-center gap-3 sm:basis-48">
+                <span className="w-10 shrink-0 font-mono text-xs font-semibold">
+                  v{version.version}
+                </span>
+                <span
+                  className={cn(
+                    "min-w-0 flex-1 truncate",
+                    !version.note && "text-muted-foreground italic",
+                  )}
+                  title={version.note ?? undefined}
+                >
+                  {version.note ?? t("noNote")}
+                </span>
+              </div>
               <Publisher
                 userId={canViewMembers ? version.published_by_user_id : null}
                 email={canViewMembers ? version.published_by_email : null}
@@ -357,7 +354,11 @@ export function VersionHistory({
               {/* Which environments serve this exact version - the fact that
                   turns "is dev ahead of prod" from archaeology into a glance. */}
               {serving.map((environment) => (
-                <Badge key={environment.id} variant="secondary" className="shrink-0 font-mono">
+                <Badge
+                  key={environment.id}
+                  variant="secondary"
+                  className="max-w-full font-mono wrap-anywhere whitespace-normal"
+                >
                   {environment.name}
                 </Badge>
               ))}
@@ -369,7 +370,7 @@ export function VersionHistory({
                 />
               ))}
               {live && <Badge className="shrink-0">{t("live")}</Badge>}
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1">
                 <Button
                   size="sm"
                   variant="ghost"
