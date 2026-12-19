@@ -11,6 +11,7 @@ import {
   useVisualStreamStore,
 } from "@/stores/visual-stream-store";
 import type { ChatMessage, ToolCall } from "@/types";
+import { Perm } from "@/types/permissions";
 
 const frames: VisualFrameProps[] = [];
 const observerConstructor = globalThis.IntersectionObserver;
@@ -100,10 +101,9 @@ vi.mock("./visual-save-dialog", () => ({
 const { toast } = vi.hoisted(() => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("sonner", async (original) => ({ ...(await original<typeof import("sonner")>()), toast }));
 
-// Saving publishes an app, which `artifacts:edit` decides.
-const canPublish = vi.fn(() => true);
+const canPublish = vi.fn<(permission: string) => boolean>(() => true);
 vi.mock("@/hooks/use-permissions", () => ({
-  usePermissions: () => ({ can: () => canPublish() }),
+  usePermissions: () => ({ can: canPublish }),
 }));
 
 const SVG = '<svg viewBox="0 0 10 10"><rect/></svg>';
@@ -166,6 +166,7 @@ describe("TurnVisuals", () => {
     useVisualStreamStore.setState({ args: {} });
     useVisualImagesStore.setState({ images: {} });
     useSavedVisualsStore.setState({ saved: {} });
+    canPublish.mockReturnValue(true);
     vi.clearAllMocks();
   });
 
@@ -512,7 +513,8 @@ describe("TurnVisuals", () => {
     expect(screen.queryByRole("button", { name: "Fix it" })).toBeNull();
   });
 
-  it("saves to Apps, and offers to update the app a base was saved as", () => {
+  it("lets a member with edit alone update a saved app", () => {
+    canPublish.mockImplementation((permission) => permission === Perm.artifactsEdit);
     useSavedVisualsStore.setState({
       saved: { d1: { artifactId: "a", name: "flow", version: 1, url: "/apps/a" } },
     });
@@ -529,6 +531,20 @@ describe("TurnVisuals", () => {
     show([revision], { known: [call(), revision] });
     fireEvent.click(screen.getByRole("button", { name: "Update the app" }));
     expect(screen.getByTestId("save-dialog")).toHaveTextContent("r1:flow");
+  });
+
+  it("does not offer an update to a member who may only create apps", () => {
+    canPublish.mockImplementation((permission) => permission === Perm.artifactsCreate);
+    useSavedVisualsStore.setState({
+      saved: { d1: { artifactId: "a", name: "flow", version: 1, url: "/apps/a" } },
+    });
+    const revision = call({
+      id: "r1",
+      name: "revise_visual",
+      args: { visual_id: "d1", edits: [{ old: "<rect/>", new: "<g/>" }] },
+    });
+    show([revision], { known: [call(), revision] });
+    expect(screen.queryByRole("button", { name: "Update the app" })).toBeNull();
   });
 
   it("does not offer to save where there is no conversation", () => {

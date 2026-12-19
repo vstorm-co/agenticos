@@ -47,10 +47,25 @@ from app.schemas.memory import MemoryInboxContext
 from app.schemas.notification import CriterionSources
 from app.services import rate_limit
 from app.services.access import ARTIFACT, PROJECT, TABLE, WORKFLOW, resolve_access
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    NotificationContentTarget,
+    PrincipalService,
+)
 from app.services.collection_access import readable_kb
 from app.services.criterion_access import criterion_source_access, readable_criterion_skill_ids
+from app.services.memory_access import can_read_shared_memory
 from app.services.memory_inbox_policy import InboxWording, inbox_wording
 from app.services.notification_catalog import ContentGate, content_gate_for, is_mandatory
+from app.services.notification_content_policy import (
+    app_admin_visible,
+    channels_manage_visible,
+    degrade_presentation_for,
+    members_manage_visible,
+    org_escalation_visible,
+    runs_view_visible,
+)
 from app.services.outcome import OutcomeService
 from app.services.push import PushService
 from app.services.routine_notifications import allowed_channels as routine_channels
@@ -1373,7 +1388,7 @@ class NotificationCenterService:
             if (
                 gate is ContentGate.SHARED_MEMORY
                 and notification.organization_id == ctx.organization_id
-                and ctx.has(Perm.CONTEXT_VIEW)
+                and can_read_shared_memory(ctx)
             ):
                 with contextlib.suppress(ValidationError):
                     memory_contexts[notification.id] = MemoryInboxContext.model_validate(context)
@@ -1588,23 +1603,30 @@ class NotificationCenterService:
                 or cache.criterion_visible_by_id.get(notification.id, False)
             )
         if gate is ContentGate.DEGRADE:
-            if ctx.has(Perm.APPROVALS_DECIDE) or await self.answers_own_call(ctx, notification):
-                return _Gate(visible=True)
             render_context = notification.render_context or {}
-            agent_name = render_context.get("agent_name", "An agent")
+            presentation = degrade_presentation_for(
+                ctx,
+                answers_own_call=not PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
+                and await self.answers_own_call(ctx, notification),
+                agent_name=render_context.get("agent_name", "An agent"),
+            )
             return _Gate(
                 visible=True,
-                strip_context_url=True,
-                summary_override=f"{agent_name}'s run is held, waiting on an approval",
+                strip_context_url=presentation.strip_context_url,
+                summary_override=presentation.summary_override,
             )
         if gate is ContentGate.ORG_ADMIN_OR_APP_ADMIN:
-            if notification.organization_id is None:
-                return _Gate(visible=ctx.is_app_admin)
-            return _Gate(visible=ctx.is_app_admin or ctx.role in _ESCALATION_ROLES)
+            principal = PrincipalService.context_facts(ctx)
+            decision = AuthorizationService(self.db).decide(
+                principal,
+                Action.NOTIFICATION_ORG_ADMIN_CONTENT,
+                NotificationContentTarget(organization_id=notification.organization_id),
+            )
+            return _Gate(visible=decision.allowed)
         if gate is ContentGate.APP_ADMIN:
-            return _Gate(visible=ctx.is_app_admin)
+            return _Gate(visible=app_admin_visible(ctx))
         if gate is ContentGate.RUNS_VIEW:
-            return _Gate(visible=ctx.has(Perm.RUNS_VIEW))
+            return _Gate(visible=runs_view_visible(ctx))
         if gate is ContentGate.COLLECTIONS_VIEW:
             return _Gate(visible=self._collections_visible(ctx, notification, cache))
         if gate is ContentGate.ANNOUNCEMENT_AUDIENCE:
@@ -1621,9 +1643,9 @@ class NotificationCenterService:
         if gate is ContentGate.WORKFLOWS_VIEW:
             return _Gate(visible=self._workflow_visible(ctx, notification, cache))
         if gate is ContentGate.CHANNELS_MANAGE:
-            return _Gate(visible=ctx.has(Perm.CHANNELS_MANAGE))
+            return _Gate(visible=channels_manage_visible(ctx))
         if gate is ContentGate.MEMBERS_MANAGE:
-            return _Gate(visible=ctx.has(Perm.MEMBERS_MANAGE))
+            return _Gate(visible=members_manage_visible(ctx))
         if gate is ContentGate.TABLES_VIEW:
             try:
                 table_id = uuid.UUID(str(context.get("table_id")))
@@ -1639,7 +1661,7 @@ class NotificationCenterService:
         (Decision 1): the knowledge base an ingestion outcome is about, read
         back via `cache` (built by `_build_gate_cache`) rather than trusted
         from anywhere else."""
-        if ctx.is_app_admin:
+        if PrincipalService.app_admin_bypass_for(ctx):
             # The same admission every other gate in `gate_for` gives an app
             # admin, and the one this gate cannot reach through
             # `readable_kb`: an ingestion outcome with no initiator is
@@ -1675,7 +1697,7 @@ class NotificationCenterService:
             # than trusting who was an admin when this was written. That
             # freshness is what a live collection already gets for free,
             # from `readable_kb`'s own fresh recheck below.
-            return ctx.is_app_admin or ctx.role in _ESCALATION_ROLES
+            return org_escalation_visible(ctx)
         try:
             collection_id = uuid.UUID(str(raw_collection_id))
         except ValueError:
@@ -1717,7 +1739,7 @@ class NotificationCenterService:
         about, rechecked against the reader's standing now - one they may no longer view,
         or that is gone, hides the row. An app admin was sent it as one of the `admins`
         audience and holds no membership to check, so it stays visible to them."""
-        if ctx.is_app_admin:
+        if PrincipalService.app_admin_bypass_for(ctx):
             return True
         try:
             workflow_id = uuid.UUID(str((notification.render_context or {}).get("workflow_id")))

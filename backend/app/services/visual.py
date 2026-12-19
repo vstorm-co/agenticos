@@ -684,7 +684,7 @@ class VisualService:
                 in it.
             BadRequestError: The name is not a valid app name, the visual cannot be
                 rebuilt, or it is too large to be an app.
-            AuthorizationError: The name is another member's app.
+            AuthorizationError: The caller cannot create the app or edit the named app.
         """
         if ctx.user_id is None:
             raise AuthorizationError(message="Saving a visual takes a signed-in member")
@@ -744,6 +744,7 @@ class VisualService:
             organization_id=ctx.organization_id,
             agent_id=visual.agent_id,
             owner_user_id=ctx.user_id,
+            publisher=ctx,
             run_id=visual.run_id,
             name=name,
             title=title[:200],

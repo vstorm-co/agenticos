@@ -1,0 +1,233 @@
+"""Authorization dispatch, tenant boundaries, notification content and artifact consent."""
+
+from uuid import UUID, uuid4
+
+import pytest
+
+from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.services.authz import (
+    Action,
+    ApiKeyIssuanceTarget,
+    ArtifactConsentTarget,
+    AuthorizationService,
+    KnowledgeBaseTarget,
+    MembershipTarget,
+    NotificationContentTarget,
+    OrganizationTarget,
+    ParkedCallTarget,
+    PrincipalService,
+    Target,
+)
+from app.services.authz.types import Credential, Execution, Principal, Reason
+
+_ORG = uuid4()
+_USER = uuid4()
+_OWNER = uuid4()
+
+
+def _ctx(
+    *,
+    role: str = OrgRoleName.MEMBER.value,
+    app_admin: bool = False,
+    key_scopes: frozenset[Perm] | None = None,
+    api_key_id=None,
+    user_id=_USER,
+) -> AuthContext:
+    return AuthContext(
+        user_id=user_id,
+        organization_id=_ORG,
+        role=role,
+        is_app_admin=app_admin,
+        api_key_id=api_key_id,
+        key_scopes=key_scopes,
+    )
+
+
+def _principal(
+    *,
+    role: str | None = OrgRoleName.MEMBER.value,
+    app_admin: bool = False,
+    credential: Credential = Credential.SESSION,
+    key_scopes: frozenset[Perm] | None = None,
+    deployment_admin: bool = False,
+    subject_id: UUID = _USER,
+    org_id=_ORG,
+) -> Principal:
+    return Principal(
+        subject_id=subject_id,
+        organization_id=org_id,
+        active_member_role=role,
+        account_is_app_admin=app_admin,
+        execution=Execution.REQUEST,
+        credential=credential,
+        impersonator_id=None,
+        key_scopes=key_scopes,
+        deployment_admin_granted=deployment_admin,
+    )
+
+
+def test_notification_org_admin_content_owner_with_org_settings() -> None:
+    engine = AuthorizationService()
+    principal = _principal(role=OrgRoleName.OWNER.value)
+    decision = engine.decide(
+        principal,
+        Action.NOTIFICATION_ORG_ADMIN_CONTENT,
+        NotificationContentTarget(organization_id=_ORG),
+    )
+    assert decision.allowed
+
+
+def test_notification_org_admin_content_member_refused() -> None:
+    engine = AuthorizationService()
+    principal = _principal(role=OrgRoleName.MEMBER.value)
+    decision = engine.decide(
+        principal,
+        Action.NOTIFICATION_ORG_ADMIN_CONTENT,
+        NotificationContentTarget(organization_id=_ORG),
+    )
+    assert not decision.allowed
+    assert decision.reason is Reason.NOT_ADMITTED
+
+
+def test_notification_org_admin_content_key_needs_org_settings_in_scope() -> None:
+    engine = AuthorizationService()
+    principal = _principal(
+        role=OrgRoleName.OWNER.value,
+        credential=Credential.API_KEY,
+        key_scopes=frozenset({Perm.ORG_SETTINGS}),
+    )
+    decision = engine.decide(
+        principal,
+        Action.NOTIFICATION_ORG_ADMIN_CONTENT,
+        NotificationContentTarget(organization_id=_ORG),
+    )
+    assert decision.allowed
+
+
+def test_artifact_confirm_owner_allowed() -> None:
+    engine = AuthorizationService()
+    principal = _principal(subject_id=_OWNER, role=OrgRoleName.MEMBER.value)
+    decision = engine.decide(
+        principal,
+        Action.ARTIFACT_CONFIRM_DATA,
+        ArtifactConsentTarget(
+            organization_id=_ORG,
+            owner_user_id=_OWNER,
+            artifacts_edit_scope=Scope.NONE,
+        ),
+    )
+    assert decision.allowed
+
+
+def test_artifact_confirm_admin_with_edit_all_allowed() -> None:
+    engine = AuthorizationService()
+    principal = _principal(role=OrgRoleName.ADMIN.value)
+    decision = engine.decide(
+        principal,
+        Action.ARTIFACT_CONFIRM_DATA,
+        ArtifactConsentTarget(
+            organization_id=_ORG,
+            owner_user_id=_OWNER,
+            artifacts_edit_scope=Scope.ALL,
+        ),
+    )
+    assert decision.allowed
+
+
+def test_artifact_confirm_api_key_refused_not_in_person() -> None:
+    engine = AuthorizationService()
+    principal = _principal(
+        subject_id=_OWNER,
+        role=OrgRoleName.OWNER.value,
+        credential=Credential.API_KEY,
+        key_scopes=frozenset({Perm.ARTIFACTS_EDIT}),
+    )
+    decision = engine.decide(
+        principal,
+        Action.ARTIFACT_CONFIRM_DATA,
+        ArtifactConsentTarget(
+            organization_id=_ORG,
+            owner_user_id=_OWNER,
+            artifacts_edit_scope=Scope.ALL,
+        ),
+    )
+    assert not decision.allowed
+    assert decision.reason is Reason.NOT_IN_PERSON
+
+
+def test_artifact_confirm_context_facts_adapter() -> None:
+    ctx = _ctx(role=OrgRoleName.ADMIN.value, user_id=_OWNER)
+    principal = PrincipalService.context_facts(ctx)
+    decision = AuthorizationService().decide(
+        principal,
+        Action.ARTIFACT_CONFIRM_DATA,
+        ArtifactConsentTarget(
+            organization_id=ctx.organization_id,
+            owner_user_id=_OWNER,
+            artifacts_edit_scope=PrincipalService.scope_for(ctx, Perm.ARTIFACTS_EDIT),
+        ),
+    )
+    assert decision.allowed
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("action", list(Action))
+async def test_an_action_refuses_an_unrelated_target(action: Action) -> None:
+    principal = _principal(role="owner", app_admin=True)
+    target = MembershipTarget(_ORG) if action is Action.ORG_ACT else OrganizationTarget(_ORG)
+    engine = AuthorizationService()
+    assert engine.decide(principal, action, target).reason is Reason.NOT_ADMITTED
+    assert (await engine.authorize(principal, action, target)).reason is Reason.NOT_ADMITTED
+
+
+_OTHER = uuid4()
+_PARKED = ParkedCallTarget(_OTHER, _USER, "lookup", always_asks=False, platform_call=False)
+_MEMBERSHIP = MembershipTarget(
+    _OTHER, target_role="member", new_role="viewer", offered_role="member"
+)
+
+
+@pytest.mark.parametrize(
+    ("action", "target"),
+    [
+        (Action.ORG_ACT, OrganizationTarget(_OTHER)),
+        (Action.MEMBER_REMOVE, _MEMBERSHIP),
+        (Action.MEMBER_CHANGE_ROLE, _MEMBERSHIP),
+        (Action.MEMBER_INVITE, _MEMBERSHIP),
+        (Action.MEMBER_LEAVE, _MEMBERSHIP),
+        (Action.MEMBER_TRANSFER, _MEMBERSHIP),
+        (Action.APPROVALS_APPROVE, _PARKED),
+        (Action.APPROVALS_REJECT, _PARKED),
+        (Action.API_KEY_ISSUE, ApiKeyIssuanceTarget(_OTHER)),
+        (Action.ARTIFACT_CONFIRM_DATA, ArtifactConsentTarget(_OTHER, _USER, Scope.ALL)),
+        (Action.NOTIFICATION_ORG_ADMIN_CONTENT, NotificationContentTarget(_OTHER)),
+    ],
+)
+def test_an_owner_cannot_reuse_their_role_in_another_organization(
+    action: Action, target: Target
+) -> None:
+    decision = AuthorizationService().decide(_principal(role="owner"), action, target)
+    assert decision.reason is Reason.NOT_ADMITTED
+
+
+@pytest.mark.parametrize("action", [Action.API_KEY_ISSUE, Action.API_KEY_SCOPE_CATALOG])
+def test_an_app_admin_needs_a_membership_to_issue_keys(action: Action) -> None:
+    decision = AuthorizationService().decide(
+        _principal(role=None, app_admin=True), action, ApiKeyIssuanceTarget(_ORG)
+    )
+    assert decision.reason is Reason.NO_ACTIVE_MEMBER
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("action", [Action.CLASSIFY_GAPS, Action.REQUEST_GAP_CLASSIFICATION])
+async def test_classification_requires_a_membership_even_for_an_app_admin(action: Action) -> None:
+    decision = await AuthorizationService().authorize(
+        _principal(role=None, app_admin=True), action, KnowledgeBaseTarget(uuid4(), None)
+    )
+    assert decision.reason is Reason.NO_ACTIVE_MEMBER
+
+
+@pytest.mark.parametrize("unknown", ["future:unsupported"])
+def test_unrecognized_actions_are_programming_errors(unknown: Action) -> None:
+    with pytest.raises(AssertionError):
+        AuthorizationService().decide(_principal(), unknown, OrganizationTarget(_ORG))

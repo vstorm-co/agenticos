@@ -11,13 +11,14 @@ import pytest
 from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace, WorkspaceUnavailableError
 from pydantic_ai_backends.workspaces import SandboxdWorkspace
 
-from app.core.exceptions import AuthorizationError, BadRequestError
+from app.core.exceptions import AuthorizationError, BadRequestError, ExternalServiceError
 from app.repositories import deployment_settings_repo
 from app.services import project
 from app.services.agent_runner import AgentRunnerService
 from app.services.channels.attachments import workspace_snapshot
 from app.services.file_limits import MIB
-from app.services.workspace_upload import WorkspaceChunk
+from app.services.sandbox_workspace import WorkspaceFlushFailure
+from app.services.workspace_upload import WorkspaceChunk, WorkspacePart
 from tests.test_run_project_workspace import setup as setup
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -287,3 +288,23 @@ async def test_cleanup_reports_lost_access_after_cleaning_the_next_project(
     assert isinstance(failure.value.__cause__, AuthorizationError)
     assert not second.exists()
     assert list(port._http_scratch) == [lost]
+
+
+def test_browser_cannot_use_the_small_http_chunk_path() -> None:
+    with pytest.raises(BadRequestError, match="Invalid file size"):
+        WorkspacePart(uuid4(), "input.pdf", 3, 0, b"pdf")
+
+
+async def test_http_cleanup_surfaces_a_failed_workspace_close(
+    selected: SimpleNamespace,
+) -> None:
+    port = selected.selector
+    current = selected.guard.return_value
+    key = (current.id, current.workspace_generation)
+    port._http_scratch[key] = {"temporary/download.pdf"}
+    error = ExternalServiceError(message="Cleanup failed to persist", details={})
+    selected.service.close.return_value = WorkspaceFlushFailure(error=error)
+    with pytest.raises(WorkspaceUnavailableError, match="1 project") as failure:
+        await port.close_agent(keep_spills=False)
+    assert failure.value.__cause__ is error
+    assert key in port._http_scratch

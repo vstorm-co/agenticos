@@ -91,14 +91,14 @@ export interface AgentCardActions {
  */
 export function AgentCard({
   agent,
-  canEdit,
+  canCreate,
   actions,
   busy,
   footer,
   attention,
 }: {
   agent: Agent;
-  canEdit: boolean;
+  canCreate: boolean;
   /** The card's menu - duplicate, archive, delete. Absent for an agent the platform owns. */
   actions?: AgentCardActions;
   busy?: boolean;
@@ -112,7 +112,7 @@ export function AgentCard({
   const locale = useLocale();
   const archived = agent.status === "archived";
   const editable = agent.can_edit === true;
-  const canDuplicate = canEdit && agent.can_view_configuration === true;
+  const canDuplicate = canCreate && agent.can_view_configuration === true;
   const labelled = isSystemAgent(agent.kind) || footer !== undefined;
 
   return (

@@ -128,6 +128,7 @@ from app.services.access import (
 from app.services.agent_registry import AgentRegistryService
 from app.services.authoring_config import ConfigurationService, published_spec
 from app.services.authoring_evidence import EvidencePack, EvidenceService
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.context import ContextService
 from app.services.context_proposal import context_quotes_credential
@@ -315,7 +316,7 @@ class AuthoringService:
 
     @staticmethod
     def _require_runs_view(ctx: AuthContext) -> None:
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="The assistant reads runs, which needs runs:view",
                 details={"permission": Perm.RUNS_VIEW.value},
@@ -813,7 +814,7 @@ class AuthoringService:
         )
         skill_files: list[FileWaiting] = []
         new_skills = 0
-        if ctx.has(Perm.SKILLS_EDIT):
+        if PrincipalService.holds(ctx, Perm.SKILLS_EDIT):
             skill_files = await self._editable_files(
                 ctx,
                 await authoring_repo.skills_with_pending(
@@ -821,11 +822,12 @@ class AuthoringService:
                 ),
                 SKILL,
             )
+        if PrincipalService.holds(ctx, Perm.SKILLS_CREATE):
             new_skills = await authoring_repo.count_pending_new_skills(
                 self.db, organization_id=ctx.organization_id
             )
         context_files: list[FileWaiting] = []
-        if ctx.has(Perm.CONTEXT_EDIT):
+        if PrincipalService.holds(ctx, Perm.CONTEXT_EDIT):
             context_files = await self._editable_files(
                 ctx,
                 await context_proposal_repo.files_with_pending(
@@ -1054,12 +1056,12 @@ class AuthoringService:
             for hunk in waiting
             if _changes_model(hunk)
         }
-        if not ctx.has(Perm.SKILLS_EDIT):
+        if not PrincipalService.holds(ctx, Perm.SKILLS_CREATE):
             gates.update(
                 {
                     hunk.id: "create_skill_permission"
                     for hunk in waiting
-                    if hunk.kind == HunkKind.CREATE_SKILL
+                    if hunk.kind == HunkKind.CREATE_SKILL and hunk.accepted_value is None
                 }
             )
         return BatchRead(
@@ -1264,8 +1266,8 @@ class AuthoringService:
                 )
             refuse_never_accepted(hunk)
         if decision.action == "accept" and hunk.kind == HunkKind.CREATE_SKILL.value:
-            if not ctx.has(Perm.SKILLS_EDIT):
-                raise AuthorizationError(message="Creating this skill requires skills:edit")
+            if hunk.accepted_value is None and not PrincipalService.holds(ctx, Perm.SKILLS_CREATE):
+                raise AuthorizationError(message="Creating this skill requires skills:create")
             if decision.text is not None or decision.value is not None:
                 raise BadRequestError(
                     message="Review a new skill as proposed; edit it after creation"
@@ -1275,7 +1277,8 @@ class AuthoringService:
             data = SkillCreate.model_validate(hunk.new_value)
             if hunk.accepted_value is not None:
                 created = CreatedSkillBinding.model_validate(hunk.accepted_value)
-                skill = await self.skills.get(ctx, created.skill_id, perm=Perm.SKILLS_EDIT)
+                # Undo unbinds the skill without deleting it. Reacceptance only reads it.
+                skill = await self.skills.get(ctx, created.skill_id, perm=Perm.SKILLS_VIEW)
                 if (skill.name, skill.description, skill.content) != (
                     data.name,
                     data.description,
@@ -1363,8 +1366,8 @@ class AuthoringService:
             BadRequestError: The idea holds no skill text to create from.
             AlreadyExistsError: A skill already has that name.
         """
-        if not ctx.has(Perm.SKILLS_EDIT):
-            raise AuthorizationError(message="Creating this skill requires skills:edit")
+        if not PrincipalService.holds(ctx, Perm.SKILLS_CREATE):
+            raise AuthorizationError(message="Creating this skill requires skills:create")
         agent = await self._locked(ctx, await self._editable(ctx, agent_id))
         request, report, ideas, idea = await self._idea(ctx, agent, request_id, index)
         if idea.get("skill_id"):

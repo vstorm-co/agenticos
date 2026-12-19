@@ -1,5 +1,5 @@
 ---
-source_sha: "52e0c34221bb"
+source_sha: "1daa8a37f52d"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -225,7 +225,9 @@ que intente llevarla — consulta
 
 ## Archivos HTTP { #http-files }
 
-Elige un proyecto sandboxd, una credencial HTTP de la bóveda y una carpeta HTTPS terminada en barra. Descarga lotes de hasta 32 archivos con Content-Length, cuatro a la vez y con dos reintentos ante fallos transitorios. Los miembros del proyecto pueden ver los archivos. Al cerrar o pausar la ejecución se eliminan las entradas temporales. Usa `temporary=false` para conservarlas en `uploads/`. Revisa la carpeta temporal tras una caída del servicio. Cada envío desde `outputs/` a la dirección HTTPS fija mediante el campo multipart `file` exige autorización y verificación SHA-256 de la copia temporal. Deja vacía la dirección de envío para desactivarlo.
+Elige un proyecto sandboxd, una credencial HTTP de la bóveda y una carpeta HTTPS terminada en barra. Descarga lotes de hasta 32 archivos con Content-Length, cuatro a la vez y con dos reintentos ante fallos transitorios. Los miembros del proyecto pueden ver los archivos. Al cerrar o pausar la ejecución se eliminan las entradas temporales. Usa `temporary=false` para conservarlas en `uploads/`. Revisa la carpeta temporal tras una caída del servicio.
+
+Cada envío desde `outputs/` a la dirección HTTPS fija mediante el campo multipart `file` exige autorización y verificación SHA-256 de la copia temporal. De forma predeterminada se solicita autorización para cada archivo. En el chat web, un usuario autorizado puede aprobar los envíos de esa conversación por adelantado con **Approve everything**. Deja vacía la dirección de envío para desactivarlo.
 
 ## Qué ejecuta un eval { #what-an-eval-runs }
 
@@ -2766,7 +2768,7 @@ de modo que el panel de delegación del chat puede ofrecer conservarlo mientras 
 sigue en pantalla, y el Builder ofrece lo mismo sobre un especialista inline.
 
 La promoción crea un borrador propiedad de quien lo promovió, tras la puerta de
-`agents:edit`, y ahí se detiene: no publica, no fija el nuevo agent como delegado y
+`agents:create`, y ahí se detiene: no publica, no fija el nuevo agent como delegado y
 no elimina el especialista del que salió.
 
 Consulta [Conceptos](../concepts.md#delegate-vs-inline-specialist) para ver por qué

@@ -90,6 +90,18 @@ def service(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     return state
 
 
+async def test_http_file_tools_are_documented_without_a_live_credential() -> None:
+    from app.services.capability_contracts import _contracts_for
+
+    contracts = await _contracts_for(get("http_files"))
+    assert set(contracts) == {
+        "download_project_file",
+        "download_project_files",
+        "upload_project_file",
+    }
+    assert "expected_sha256" in contracts["upload_project_file"].parameters["properties"]
+
+
 def test_approval_and_credentials() -> None:
     binding = CapabilityBindingSpec(id="http_files", approval="never")
     upload = next(tool for tool in get("http_files").tools if tool.id == "upload_project_file")

@@ -14,7 +14,6 @@ from sqlalchemy import (
     cast,
     column,
     exists,
-    false,
     func,
     literal,
     or_,
@@ -26,6 +25,7 @@ from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from app.core.permissions import Scope
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_run import AgentRun, RunStatus
@@ -37,8 +37,8 @@ from app.db.models.agent_trigger import (
     TriggerType,
 )
 from app.db.models.organization import Organization
-from app.db.models.resource_grant import Visibility
 from app.db.models.task_board import TaskLink
+from app.repositories._visibility import reached_by_scope
 from app.schemas.agent_trigger import (
     GithubFilteredEvent,
     TriggerAttemptReason,
@@ -283,16 +283,19 @@ async def routine_prompts_for_screening(
 
 
 def _visible_agent(
-    *, user_id: UUID | None, see_all: bool, shared_ids: list[UUID]
+    *, user_id: UUID | None, view_scope: Scope, shared_ids: list[UUID]
 ) -> list[ColumnElement[bool]]:
     """The agent listing's own visibility predicate, applied to a trigger's agent."""
-    if see_all:
+    if view_scope is Scope.ALL:
         return []
     return [
-        or_(
-            Agent.owner_user_id == user_id,
-            Agent.visibility == Visibility.ORG.value,
-            AgentTrigger.agent_id.in_(shared_ids) if shared_ids else false(),
+        reached_by_scope(
+            Agent.owner_user_id,
+            Agent.visibility,
+            AgentTrigger.agent_id,
+            user_id=user_id,
+            scope=view_scope,
+            granted_ids=shared_ids,
         )
     ]
 
@@ -302,27 +305,20 @@ async def list_for_organization(
     *,
     organization_id: UUID,
     user_id: UUID | None,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     skip: int = 0,
     limit: int = 50,
 ) -> tuple[list[tuple[AgentTrigger, Agent]], int]:
     """Every trigger the caller may see in the organization, each with its agent.
 
-    The visibility predicate is the *same* one agent listings use
-    (`agent_repo.list_visible`), applied to each trigger's agent: a trigger is
-    shown when the caller sees its agent - because they own it, because it is
-    org-visible, or because it was shared with them (`shared_ids`, the grants
-    `visible_resource_ids` returns) - or when `see_all` says the role reaches the
-    whole organization. Filtering on the shared ids alone would under-include:
-    the agent's own page shows a trigger on an org-visible agent, and the org-wide
-    surfaces must not disagree with it. The join onto `agents` also supplies the
-    name each surface shows beside a row displayed away from its agent's page.
+    Restrict triggers to the same agents the caller may list. The join also
+    supplies the agent name for rows displayed outside its own page.
     """
     where = [
         AgentTrigger.organization_id == organization_id,
         AgentTrigger.one_shot.is_(False),
-        *_visible_agent(user_id=user_id, see_all=see_all, shared_ids=shared_ids),
+        *_visible_agent(user_id=user_id, view_scope=view_scope, shared_ids=shared_ids),
     ]
     total = (
         await db.execute(
@@ -348,7 +344,7 @@ async def scheduled_before(
     *,
     organization_id: UUID,
     user_id: UUID | None,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     before: datetime,
     limit: int,
@@ -375,7 +371,7 @@ async def scheduled_before(
                 AgentTrigger.created_by_user_id == user_id,
                 exists().where(TaskLink.trigger_id == AgentTrigger.id),
             ),
-            *_visible_agent(user_id=user_id, see_all=see_all, shared_ids=shared_ids),
+            *_visible_agent(user_id=user_id, view_scope=view_scope, shared_ids=shared_ids),
         )
         .order_by(AgentTrigger.next_fire_at, AgentTrigger.id)
         .limit(limit)
@@ -388,7 +384,7 @@ async def list_visible_by_ids(
     *,
     organization_id: UUID,
     user_id: UUID | None,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     trigger_ids: list[UUID],
 ) -> list[AgentTrigger]:
@@ -406,7 +402,7 @@ async def list_visible_by_ids(
             AgentTrigger.organization_id == organization_id,
             AgentTrigger.id.in_(trigger_ids),
             or_(AgentTrigger.one_shot.is_(False), AgentTrigger.created_by_user_id == user_id),
-            *_visible_agent(user_id=user_id, see_all=see_all, shared_ids=shared_ids),
+            *_visible_agent(user_id=user_id, view_scope=view_scope, shared_ids=shared_ids),
         )
     )
     return list(result.scalars().all())

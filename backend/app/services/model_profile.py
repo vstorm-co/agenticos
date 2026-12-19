@@ -72,6 +72,7 @@ from app.schemas.currency import CurrencyContext
 from app.schemas.model_profile import ModelProfileUpdate, NativeRuntimeAvailability
 from app.schemas.token_pricing import TokenPricing
 from app.services.access import AGENT, SECRET, accessible_ids, resolve_access
+from app.services.authz import PrincipalService
 from app.services.currency import CurrencyService
 from app.services.model_catalog import CUSTOM_LISTINGS, CatalogModel, models_for
 from app.services.model_outputs import model_outputs, not_chat_refusal
@@ -381,7 +382,7 @@ class ModelProfileService:
                 by this name, so a duplicate is an agent nobody can point at
                 the model they meant.
         """
-        if custom_pricing is not None and not ctx.has(Perm.BUDGETS_MANAGE):
+        if custom_pricing is not None and not PrincipalService.holds(ctx, Perm.BUDGETS_MANAGE):
             raise AuthorizationError(
                 message="Changing model prices requires budgets:manage",
                 details={"permission": Perm.BUDGETS_MANAGE.value},
@@ -599,7 +600,7 @@ class ModelProfileService:
                 prices is moved to a different key, endpoint or raw request settings,
                 without budgets:manage.
         """
-        can_manage_budgets = ctx.has(Perm.BUDGETS_MANAGE)
+        can_manage_budgets = PrincipalService.holds(ctx, Perm.BUDGETS_MANAGE)
         if "custom_pricing" in changes.model_fields_set and not can_manage_budgets:
             raise AuthorizationError(
                 message="Changing model prices requires budgets:manage",

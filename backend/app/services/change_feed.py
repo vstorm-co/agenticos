@@ -29,7 +29,7 @@ import logging
 import re
 import zlib
 from collections.abc import AsyncGenerator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 from uuid import UUID
 
@@ -75,6 +75,8 @@ from app.services.access import (
     ResourceType,
     resolve_access,
 )
+from app.services.authz import PrincipalService
+from app.services.authz.types import Execution
 from app.services.ws_auth import authenticate_socket_key, authenticate_socket_token
 
 logger = logging.getLogger(__name__)
@@ -210,6 +212,7 @@ _FEEDS = (
     _Feed("/orgs/{org_id}/invitations", "invitation", "invitation_id"),
     _Feed("/orgs/{org_id}/groups", "group", "group_id"),
     _Feed("/orgs/{org_id}", "organization", "org_id"),
+    _Feed("/roles/custom", "organization", creates=False),
     # The assistant is the organization's own setting, heard by everyone in it.
     _Feed("/assistant", "organization", creates=False),
 )
@@ -540,7 +543,7 @@ def as_heard(ctx: AuthContext, event: ChangeEvent) -> ChangeEvent:
     directory, so a key without `members:view` hears no actor or directory row.
     Directory changes become anonymous organization access-refresh hints.
     """
-    if ctx.has(Perm.MEMBERS_VIEW):
+    if PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):
         return event
     if event.resource in ("member", "group"):
         # Losing directory access must not suppress the access-change signal.
@@ -593,26 +596,28 @@ async def visible(db: AsyncSession, ctx: AuthContext, event: ChangeEvent) -> boo
             return False
         return True
     if event.resource == "invitation":
-        return ctx.has(Perm.MEMBERS_MANAGE)
+        return PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE)
     if event.resource in ("member", "group"):
         # as_heard removes directory details for members without directory access.
         return True
     if event.resource == "channel":
-        return ctx.has(Perm.CHANNELS_MANAGE)
+        return PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE)
     if event.resource == "notification":
         return event.actor_user_id == ctx.user_id
     if event.resource == "run":
         # The approvals inbox lists parked runs to whoever decides them.
-        return ctx.has(Perm.RUNS_VIEW) or ctx.has(Perm.APPROVALS_DECIDE)
+        return PrincipalService.holds(ctx, Perm.RUNS_VIEW) or PrincipalService.holds(
+            ctx, Perm.APPROVALS_DECIDE
+        )
     if event.resource == "knowledge_gap":
         # Gaps are people's questions, read with the whole run history or not at all.
-        return ctx.scope_for(Perm.RUNS_VIEW) is PermScope.ALL
+        return PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) is PermScope.ALL
     resource_type = _OWNED.get(event.resource)
     if resource_type is None:
         return True
     # Events invalidate public discovery and operational views without carrying configuration.
     view = Perm.AGENTS_VIEW if resource_type is AGENT else resource_type.view
-    if ctx.scope_for(view) is PermScope.ALL:
+    if PrincipalService.scope_for(ctx, view) is PermScope.ALL:
         return True
     if event.action == "deleted":
         # The row is gone, so who could read it cannot be asked. The person who
@@ -640,11 +645,11 @@ async def _subscriber(
     membership = await member_repo.get(db, organization_id=organization_id, user_id=user.id)
     if membership is None:
         return None
-    return AuthContext(
-        user_id=user.id,
-        organization_id=organization_id,
-        role=membership.role,
-        is_app_admin=user.is_app_admin,
+    return replace(
+        PrincipalService(db).from_request(
+            user=user, membership=membership, organization_id=organization_id
+        ),
+        execution=Execution.SOCKET.value,
     )
 
 

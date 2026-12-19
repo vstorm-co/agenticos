@@ -27,7 +27,7 @@ from app.core.exceptions import (
     NotFoundError,
     SystemAgentRestrictedError,
 )
-from app.core.permissions import Perm
+from app.core.permissions import AuthContext, Perm
 from app.db.models.conversation import Message
 from app.schemas.mention import MentionRef
 from app.services.chat_participants import ChatParticipantService
@@ -162,8 +162,18 @@ class TestChatParticipantService:
                 AsyncMock(return_value=SimpleNamespace(max_agents_per_chat=limit)),
             ),
             patch(
-                "app.services.chat_participants.member_repo.get",
-                AsyncMock(return_value=SimpleNamespace(role="member") if member else None),
+                "app.services.chat_participants.PrincipalService.for_member",
+                AsyncMock(
+                    return_value=(
+                        AuthContext(
+                            user_id=uuid4(),
+                            organization_id=uuid4(),
+                            role="member",
+                        )
+                        if member
+                        else None
+                    )
+                ),
             ),
         ]
         for one in self._patches:

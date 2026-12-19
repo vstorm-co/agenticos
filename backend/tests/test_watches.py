@@ -358,7 +358,7 @@ class TestPersonalConsent:
 
     async def test_impersonation_cannot_set_up_or_rearm_a_watch(self) -> None:
         with (
-            patch(f"{SERVICE}.current_impersonator", return_value=uuid.uuid4()),
+            patch("app.services.personal_policy.current_impersonator", return_value=uuid.uuid4()),
             patch(f"{SERVICE}.organization_repo.get_by_id", new=AsyncMock()) as lookup,
         ):
             service = WatchService(MagicMock())
@@ -560,6 +560,23 @@ class TestOneLook:
             ),
             patch(f"{LOOK}.AgentRunnerService", return_value=MagicMock(execute=run)),
         ), run
+
+    @pytest.mark.security
+    async def test_a_watch_records_revocation_before_execution(self) -> None:
+        watch = _watch()
+        patches, execute = self._patches(watch)
+        with ExitStack() as stack:
+            for each in patches:
+                stack.enter_context(each)
+            stack.enter_context(
+                patch(
+                    f"{LOOK}.PrincipalService.for_deferred_member", new=AsyncMock(return_value=None)
+                )
+            )
+            attempt = stack.enter_context(patch.object(WatchLook, "_mark_attempt", new=AsyncMock()))
+            assert await WatchLook(MagicMock()).look(watch.id) == 0
+        assert attempt.await_args.kwargs["status"] is WatchAttemptStatus.ACCESS_REVOKED
+        execute.assert_not_awaited()
 
     @pytest.mark.security
     async def test_selected_agent_executes_with_version_and_person_budget(self):

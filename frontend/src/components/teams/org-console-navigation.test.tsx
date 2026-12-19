@@ -37,6 +37,8 @@ vi.mock("@/hooks/use-permissions", () => ({
             },
             { name: "operator", permissions: [] },
             { name: "viewer", permissions: [] },
+            { name: "future-role", permissions: [] },
+            { name: "Auditor", custom_role_id: "r-1", permissions: [] },
           ],
         },
     isLoading: env.loading,
@@ -64,6 +66,7 @@ it("previews presentation through the selected role, without impersonating anyon
       onSave={save}
     />,
   );
+  expect(screen.queryByRole("radio", { name: /future-role|auditor/i })).toBeNull();
   const preview = screen.getByRole("complementary", { name: "Navigation preview" });
   expect(within(preview).queryByText("Activity")).toBeNull();
   expect(within(preview).getByText("Agents")).toBeVisible();

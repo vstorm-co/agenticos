@@ -1369,7 +1369,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         backend: Literal["auto", "state", "service"] | None = None,
         sandbox_connection_id: UUID | None = None,
     ) -> dict[str, Any]:
-        """Create a private home for ongoing work. Needs `projects:edit`; runs under the default approval policy.
+        """Create a private home for ongoing work. Needs `projects:create`; runs under the default approval policy.
 
         Propose Projects for work continued across chats: research, a wiki,
         writing, coding or recurring analysis. Save the agreed objective, file
@@ -1437,7 +1437,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         context_ids: list[UUID] | None = None,
         visibility: Literal["private", "org"] | None = None,
     ) -> dict[str, Any]:
-        """Create an agent draft from a name and instructions. Needs `agents:edit`.
+        """Create an agent draft from a name and instructions. Needs `agents:create`.
 
         For private project work set visibility="private". Omitting it makes
         this agent visible to the organization.
@@ -2013,7 +2013,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         ingestion_config: dict[str, JsonValue] | None = None,
         visibility: Literal["private", "org"] | None = None,
     ) -> dict[str, Any]:
-        """Create an organization knowledge base. Needs `collections:edit`.
+        """Create an organization knowledge base. Needs `collections:create`.
 
         For private project work set visibility="private". Omitting it makes
         this base visible to the organization.
@@ -3039,7 +3039,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
     async def create_context_file(context: ContextFileCreate) -> dict[str, Any]:
         """Save focused standing context with an explicit audience and inject/link mode.
 
-        Needs `context:edit`. Keep secrets in the vault and procedures in skills.
+        Needs `context:create`. Keep secrets in the vault and procedures in skills.
         Returns the saved file ID; bind it with an agent draft's context_ids.
         Saving a context file alone does not attach it to any agent.
         """
@@ -3059,7 +3059,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         )
 
     async def create_skill(name: str, description: str, content: str) -> dict[str, Any]:
-        """Save a procedure as a skill an agent can follow. Needs `skills:edit`.
+        """Save a procedure as a skill an agent can follow. Needs `skills:create`.
 
         Use it when somebody asks to keep something that worked - "make a skill of
         this". Write the skill as instructions for a future agent, not a record of

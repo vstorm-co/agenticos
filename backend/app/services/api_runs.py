@@ -48,13 +48,13 @@ from app.db.models.background_job import BackgroundJob, JobStatus
 from app.db.session import get_db_context
 from app.repositories import agent_run_repo
 from app.repositories import background_job as background_job_repo
-from app.repositories import member as member_repo
 from app.repositories import user as user_repo
 from app.schemas.agent import AgentRunRequest, AgentRunResult, RunRequestRead, RunRequestStatus
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService
 from app.services.api_key import ApiKeyService
 from app.services.attachments import load_attached_files
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.conversation import ConversationService
 from app.worker.jobs import RUN_AGENT, CommentReply, RunAgent
@@ -327,20 +327,15 @@ class ApiRunService:
         """The asker's authority as it stands now, not as it stood when they asked."""
         if job.api_key_id is not None:
             return await keys.context_for_key(job.api_key_id, organization_id=job.organization_id)
-        membership = await member_repo.get_active(
-            self.db, organization_id=job.organization_id, user_id=job.user_id
-        )
         user = await user_repo.get_by_id(self.db, job.user_id)
-        if membership is None or user is None or not user.is_active:
+        ctx = await PrincipalService(self.db).for_deferred_member(
+            organization_id=job.organization_id, user_id=job.user_id
+        )
+        if ctx is None or user is None or not user.is_active:
             raise AuthenticationError(
                 message="The person who asked for this run can no longer run it"
             )
-        return AuthContext(
-            user_id=job.user_id,
-            organization_id=job.organization_id,
-            role=membership.role,
-            is_app_admin=user.is_app_admin,
-        )
+        return ctx
 
     async def replayed(
         self, ctx: AuthContext, idempotency_key: str, fingerprint: str

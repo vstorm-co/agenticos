@@ -29,7 +29,7 @@ from app.db.models.memory_claim import MemoryClaim
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.services import memory as memory_store
-from app.services.access import member_context
+from app.services.authz import PrincipalService
 from app.services.memory import MemoryService, _native, _runtime
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -86,7 +86,7 @@ def _ctx(user: User, org: Organization, agent: Agent, run: AgentRun, *, room: st
 
 
 async def _forget(db: AsyncSession, user: User, org: Organization) -> None:
-    ctx = await member_context(db, organization_id=org.id, user_id=user.id)
+    ctx = await PrincipalService(db).for_member(organization_id=org.id, user_id=user.id)
     assert ctx is not None
     await MemoryService(db).forget_person(ctx, user.id)
 
@@ -168,7 +168,7 @@ async def test_a_run_begun_after_the_erasure_writes_as_usual(db: AsyncSession) -
 async def test_a_room_note_after_its_agent_was_cleared_is_refused(db: AsyncSession) -> None:
     user, org, agent, run = await _world(db)
     room = room_owner_key("slack", "C1")
-    ctx = await member_context(db, organization_id=org.id, user_id=user.id)
+    ctx = await PrincipalService(db).for_member(organization_id=org.id, user_id=user.id)
     assert ctx is not None
     await MemoryService(db).clear_agent(ctx, agent.id)
 
@@ -229,7 +229,7 @@ async def test_a_delegate_is_held_to_the_agent_whose_store_it_writes(db: AsyncSe
     )
     db.add(specialist)
     await db.flush()
-    ctx = await member_context(db, organization_id=org.id, user_id=user.id)
+    ctx = await PrincipalService(db).for_member(organization_id=org.id, user_id=user.id)
     assert ctx is not None
     room = room_owner_key("slack", "C1")
 
@@ -257,7 +257,7 @@ async def test_a_cleared_agent_does_not_refuse_a_profile_claim_no_agent_holds(
     db: AsyncSession,
 ) -> None:
     user, org, agent, run = await _world(db)
-    ctx = await member_context(db, organization_id=org.id, user_id=user.id)
+    ctx = await PrincipalService(db).for_member(organization_id=org.id, user_id=user.id)
     assert ctx is not None
     await MemoryService(db).clear_agent(ctx, agent.id)
 
@@ -309,7 +309,7 @@ async def test_clearing_an_agents_memory_holds_off_writes_to_it(
     db: AsyncSession, engine: AsyncEngine
 ) -> None:
     user, org, agent, _ = await _world(db)
-    ctx = await member_context(db, organization_id=org.id, user_id=user.id)
+    ctx = await PrincipalService(db).for_member(organization_id=org.id, user_id=user.id)
     assert ctx is not None
 
     await MemoryService(db).clear_agent(ctx, agent.id)
@@ -331,7 +331,7 @@ async def test_a_correction_after_its_agent_was_cleared_changes_nothing_and_says
     db: AsyncSession,
 ) -> None:
     user, org, agent, run = await _world(db)
-    ctx = await member_context(db, organization_id=org.id, user_id=user.id)
+    ctx = await PrincipalService(db).for_member(organization_id=org.id, user_id=user.id)
     assert ctx is not None
     await MemoryService(db).clear_agent(ctx, agent.id)
     await db.commit()
@@ -395,7 +395,7 @@ async def test_a_run_admitted_while_an_erasure_commits_is_still_refused(
     async with AsyncSession(engine) as erasing:
         if legacy_cached_refusal:
             await erasing.execute(text("SELECT set_config('agenticos.memory_cluster', '-', true)"))
-        ctx = await member_context(erasing, organization_id=org.id, user_id=user.id)
+        ctx = await PrincipalService(erasing).for_member(organization_id=org.id, user_id=user.id)
         assert ctx is not None
         await MemoryService(erasing).forget_person(ctx, user.id)
         # Admitted after the erasure's entry is dated but before it commits, so the run

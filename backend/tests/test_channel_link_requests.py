@@ -759,7 +759,11 @@ class TestWhereAConnectedAccountHasBeenUsed:
                 new=AsyncMock(return_value={identity.id: bots}),
             ),
             patch(
-                "app.services.channel_link.member_repo.get",
+                "app.services.authz.principals.user_repo.get_by_id",
+                new=AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+            ),
+            patch(
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=MagicMock(role="owner") if member else None),
             ),
             patch(
@@ -844,7 +848,11 @@ class TestWhereAConnectedAccountHasBeenUsed:
                 new=AsyncMock(return_value={identity.id: bots}),
             ),
             patch(
-                "app.services.channel_link.member_repo.get",
+                "app.services.authz.principals.user_repo.get_by_id",
+                new=AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+            ),
+            patch(
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=MagicMock(role="owner")),
             ) as membership,
             patch(

@@ -77,7 +77,7 @@ def page(monkeypatch: pytest.MonkeyPatch):
         ("artifact_repo.count_public_view", None),
         ("public_version", version),
         ("owner_membership_id", uuid4()),
-        ("member_context", ctx),
+        ("PrincipalService.for_deferred_member", ctx),
         ("artifact_actions.runnable", flow),
         ("resolve_access", True),
         ("workflow_repo.get_version", current),
@@ -122,7 +122,7 @@ async def test_exact_owner_and_reviewed_versions(page, monkeypatch):
     monkeypatch.setattr(p, "resolve_access", AsyncMock(return_value=True))
     flow.id = uuid4()
     assert await p.resolve(db, artifact, version) is None
-    monkeypatch.setattr(p, "member_context", AsyncMock(return_value=None))
+    monkeypatch.setattr(p.PrincipalService, "for_deferred_member", AsyncMock(return_value=None))
     assert await p.resolve(db, artifact, version) is None
     artifact.public_password_hash = "updated"
     assert await p.resolve(db, artifact, version) is None

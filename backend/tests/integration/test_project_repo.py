@@ -13,6 +13,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import Scope
 from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.conversation import Conversation
 from app.db.models.organization import Organization, OrganizationMember
@@ -75,13 +76,17 @@ async def test_a_reader_sees_their_own_the_organizations_and_what_was_shared(db)
     hidden = await _project(db, org, bob, name="Secret", visibility=Visibility.PRIVATE.value)
 
     seen, total = await project_repo.list_visible(
-        db, organization_id=org.id, user_id=alice.id, see_all=False, shared_ids=[shared.id]
+        db,
+        organization_id=org.id,
+        user_id=alice.id,
+        view_scope=Scope.SHARED,
+        shared_ids=[shared.id],
     )
     assert {project.id for project in seen} == {mine.id, everyones.id, shared.id}
     assert total == 3
 
     everything, _ = await project_repo.list_visible(
-        db, organization_id=org.id, user_id=alice.id, see_all=True, shared_ids=[]
+        db, organization_id=org.id, user_id=alice.id, view_scope=Scope.ALL, shared_ids=[]
     )
     assert hidden.id in {project.id for project in everything}
 
@@ -89,7 +94,7 @@ async def test_a_reader_sees_their_own_the_organizations_and_what_was_shared(db)
         db,
         organization_id=org.id,
         user_id=alice.id,
-        see_all=True,
+        view_scope=Scope.ALL,
         shared_ids=[],
         search="aud",
         only_ids=[shared.id, mine.id],
@@ -284,18 +289,22 @@ async def test_the_projects_a_member_may_see_by_id(db) -> None:
     hidden = await _project(db, org, bob, name="Hidden", visibility=Visibility.PRIVATE.value)
     await _project(db, elsewhere, bob, name="Theirs", visibility=Visibility.ORG.value)
 
-    def visible(*, see_all: bool, shared_ids: list[uuid.UUID]):
+    def visible(*, view_scope: Scope, shared_ids: list[uuid.UUID]):
         return project_repo.visible_ids(
-            db, organization_id=org.id, user_id=alice.id, see_all=see_all, shared_ids=shared_ids
+            db,
+            organization_id=org.id,
+            user_id=alice.id,
+            view_scope=view_scope,
+            shared_ids=shared_ids,
         )
 
-    assert set(await visible(see_all=False, shared_ids=[])) == {mine.id, everyones.id}
-    assert set(await visible(see_all=False, shared_ids=[shared.id])) == {
+    assert set(await visible(view_scope=Scope.SHARED, shared_ids=[])) == {mine.id, everyones.id}
+    assert set(await visible(view_scope=Scope.SHARED, shared_ids=[shared.id])) == {
         mine.id,
         everyones.id,
         shared.id,
     }
-    assert set(await visible(see_all=True, shared_ids=[])) == {
+    assert set(await visible(view_scope=Scope.ALL, shared_ids=[])) == {
         mine.id,
         everyones.id,
         shared.id,
@@ -484,13 +493,13 @@ async def test_recent_project_order_and_unread_answers_are_per_reader(db: AsyncS
     assert await unread(alice) == set()
     assert await unread(bob) == {old.id}
     projects, total = await project_repo.list_visible(
-        db, organization_id=org.id, user_id=alice.id, see_all=True, shared_ids=[], limit=1
+        db, organization_id=org.id, user_id=alice.id, view_scope=Scope.ALL, shared_ids=[], limit=1
     )
     assert total == 2 and [p.id for p in projects] == [old.id]
     chat.is_archived = True
     await db.flush()
     assert await unread(bob) == set()
     projects, _ = await project_repo.list_visible(
-        db, organization_id=org.id, user_id=alice.id, see_all=True, shared_ids=[], limit=1
+        db, organization_id=org.id, user_id=alice.id, view_scope=Scope.ALL, shared_ids=[], limit=1
     )
     assert [p.id for p in projects] == [newer.id]

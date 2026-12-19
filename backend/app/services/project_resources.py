@@ -4,12 +4,14 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact
+from app.db.models.project import Project
 from app.db.models.project_resource import ProjectResourceKind
 from app.repositories import project_resource as resource_repo
+from app.schemas.project import ProjectCreate
 from app.schemas.project_resource import (
     ProjectResourceList,
     ProjectResourceRead,
@@ -24,6 +26,7 @@ from app.services.access import (
     accessible_ids,
     resolve_access,
 )
+from app.services.authz import PrincipalService
 from app.services.project import ProjectService
 
 ACCESS: dict[ProjectResourceKind, ResourceType] = {
@@ -84,10 +87,44 @@ class ProjectResourceService:
                 )
         return ProjectResourceList(items=items, total=len(items))
 
+    async def create_with_resources(
+        self,
+        ctx: AuthContext,
+        data: ProjectCreate,
+        *,
+        resources: list[ProjectResourceRef],
+        main_workflow_id: UUID | None,
+    ) -> Project:
+        """Create a project with its initial links, without granting later edits.
+
+        The project ID comes only from this transaction's insert. The initial
+        entrypoint must be one of the workflows whose visibility we check.
+        """
+        if not PrincipalService.holds(ctx, Perm.PROJECTS_CREATE):
+            raise AuthorizationError(message="You may not create projects")
+        if main_workflow_id is not None and not any(
+            ref.kind is ProjectResourceKind.WORKFLOW and ref.resource_id == main_workflow_id
+            for ref in resources
+        ):
+            raise BadRequestError(message="Choose a workflow already linked to this project")
+        project = await self.projects.create(ctx, data)
+        await self._link(ctx, project.id, resources)
+        if main_workflow_id is not None:
+            await resource_repo.set_entrypoint(
+                self.db, project_id=project.id, workflow_id=main_workflow_id
+            )
+        return project
+
     async def add(
         self, ctx: AuthContext, project_id: UUID, resources: list[ProjectResourceRef]
     ) -> ProjectResourceList:
         await self.projects.get(ctx, project_id, perm=Perm.PROJECTS_EDIT)
+        await self._link(ctx, project_id, resources)
+        return await self.list_resources(ctx, project_id)
+
+    async def _link(
+        self, ctx: AuthContext, project_id: UUID, resources: list[ProjectResourceRef]
+    ) -> None:
         for ref in resources:
             resource = await resource_repo.get_resource(
                 self.db,
@@ -106,7 +143,6 @@ class ProjectResourceService:
             await resource_repo.add(
                 self.db, project_id=project_id, kind=ref.kind, resource_id=ref.resource_id
             )
-        return await self.list_resources(ctx, project_id)
 
     async def remove(self, ctx: AuthContext, project_id: UUID, ref: ProjectResourceRef) -> None:
         await self.projects.get(ctx, project_id, perm=Perm.PROJECTS_EDIT)

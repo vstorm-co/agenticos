@@ -38,8 +38,9 @@ from app.db.models.agent_run import (
 from app.repositories import agent_run_repo, channel_prompt_repo
 from app.repositories.channel_prompt import SettledBy
 from app.schemas.agent import AgentRunResult, RunStep, SettledCall, SettledDelegation
-from app.services.agent_runner import AgentRunnerService, RunSegment
+from app.services.agent_runner import AgentRunnerService, RunSegment, started_by_a_person
 from app.services.approvals import ApprovalService, past_own_platform_call
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.channels.continuation import continue_in_chat
 from app.services.channels.handback import chat_destination, continues_in_chat, decided_by_a_person
@@ -181,7 +182,9 @@ class ParkedRunService:
         the run inside one request: a proxy that ends slow requests cut the browser
         off from a run nothing could stop any more. The flag is true for a person's
         decision even while other calls wait, so no browser resumes the run as well.
-        A key's decision continues nothing, as on a channel run.
+        A key's decision continues nothing, as on a channel run. When it decides the
+        last call of a run a person started, which the key cannot resume, the park is
+        marked so the stranded sweep ends the run rather than leaving it parked.
         """
         try:
             decided = await self.approvals.decide(
@@ -221,6 +224,13 @@ class ParkedRunService:
                     approval_id=approval_id,
                 ),
                 organization_id=run.organization_id,
+            )
+        elif started_by_a_person(run) and not await self._anything_pending(run):
+            assert run.paused_state is not None
+            await agent_run_repo.keep_paused_state(
+                self.db,
+                run=run,
+                paused_state={**run.paused_state, "key_decided_approval_id": str(approval_id)},
             )
         return await self._decided(ctx, decided, continues=person)
 
@@ -287,9 +297,12 @@ class ParkedRunService:
         Raises:
             AuthorizationError: The caller is neither.
         """
+        from app.services.approval_policy import may_resume_parked
+
         run = await self.runner.get_run(ctx, run_id)
-        if not ctx.has(Perm.APPROVALS_DECIDE) and not await past_own_platform_call(
-            self.db, ctx, run
+        if not may_resume_parked(
+            holds_approvals_decide=PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE),
+            past_own_platform_call=await past_own_platform_call(self.db, ctx, run),
         ):
             raise AuthorizationError(
                 message="Continuing a parked run needs approvals:decide",

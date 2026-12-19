@@ -357,7 +357,9 @@ A run asked in the console's web chat is continued by the server too, when a
 person decides its last pending approval, and its progress reaches the chat as
 a live turn. A proxy timeout on the approval request does not interrupt the
 worker once the decision commits. The chat starter can stop the continued run while following it. Other readers can close their live view.
-A call an MCP app asked for is still left to the app.
+A call an MCP app asked for is still left to the app. A key's decision on such a
+run continues nothing either; unless the person resumes it, the run is ended 15
+minutes after that decision.
 
 `continues_in_chat` says so: it is on `ApprovalRead`, on `AgentRunRead` (the single
 read) and on the result of a resume and of an answer. It is always false on
@@ -768,7 +770,8 @@ in `$BASE`. Create the key under **Settings → API** with the permissions the
 example names; the console shows the key once.
 
 **Put a document into a knowledge base and search it** — a key with
-`collections:view` and `collections:edit` (the *Knowledge ingest* preset).
+`collections:view`, `collections:edit` and `collections:create` (the *Knowledge ingest*
+preset).
 Ingestion runs in the background, so a search right after the upload may not find
 the document yet; `GET /api/v1/kb/$KB_ID/documents` shows its status, and
 `GET /api/v1/kb/$KB_ID/ingestion` answers `complete` once none is still processing.

@@ -898,6 +898,10 @@ class TestFollowingFromAnotherSocket:
             )
             with (
                 _chat(AsyncMock(side_effect=slow_model)),
+                patch(
+                    "app.services.agent_session.member_repo.get",
+                    AsyncMock(return_value=SimpleNamespace(role="member")),
+                ) as membership,
                 patch("app.services.agent_session.agent_run_repo.get_run", saved),
             ):
                 await original.handle_frame(_message())
@@ -917,6 +921,11 @@ class TestFollowingFromAnotherSocket:
                     assert payload["turn_id"] == await live_turn.live_token(_CONVERSATION)
 
                     await reloaded.handle_frame({"type": "stop", **payload})
+                    assert membership.await_count == 1
+                    assert membership.await_args.kwargs == {
+                        "organization_id": reloaded.organization_id,
+                        "user_id": reloaded.user.id,
+                    }
                     await shutdown
                     read_more.set()
                     follower = reloaded._follower

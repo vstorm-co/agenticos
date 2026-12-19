@@ -203,7 +203,7 @@ copying a token. The Vault dialog asks for a name, the app's key and its secret,
 and shows the redirect URI to register on the app. **Authorize with Dropbox**
 sends the browser to Dropbox, which asks the account to allow the app to read
 file metadata, file content and the account's info (`files.metadata.read`,
-`files.content.read`, `account_info.read`). Adding one needs `secrets:edit`. The
+`files.content.read`, `account_info.read`). Adding one needs `secrets:create`. The
 app must exist first: [Dropbox setup](howto/configure-sync-sources.md#dropbox-setup)
 walks through creating it.
 
@@ -423,9 +423,11 @@ placeholder. A credential an agent needs belongs in the vault or a connection.
 | Permission | Grants |
 |---|---|
 | `secrets:view` | See that a secret exists, its kind, its label |
-| `secrets:edit` | Create, rotate, delete |
+| `secrets:create` | Store a new secret |
+| `secrets:edit` | Rotate, delete |
 | `mcp:manage` | Organization MCP connections and their credentials |
-| `connections:manage` | Org-wide credentials: model provider connections and sync-source integrations |
+| `connections:manage` | Org-wide credentials: sync-source integrations and sandbox hosts |
+| `models:manage` | Model profiles: their provider, endpoint and key |
 
 Scopes differ by role — an Owner edits any secret in the organization, a Member
 edits only their own. A secret can also be shared to a specific member or agent

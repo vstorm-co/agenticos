@@ -9,6 +9,7 @@ page's lock, requests voided by what changes under them, and who is told.
 """
 
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import patch
@@ -30,7 +31,7 @@ from app.core.exceptions import (
     NotFoundError,
     RateLimitError,
 )
-from app.core.permissions import AuthContext
+from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
 from app.db.models.artifact import Artifact
 from app.db.models.artifact_share_request import (
     ArtifactShareRequest,
@@ -675,6 +676,34 @@ class TestApprovingAnAudienceRequest:
         await sharing.set_visibility(bea, page, resource_type=ARTIFACT, visibility=Visibility.TEAM)
         [request] = await _pending(world, ShareRequestKind.AUDIENCE)
         return request
+
+    @pytest.mark.security
+    async def test_without_directory_access_the_request_keeps_ids_and_omits_names(
+        self, db: AsyncSession, storage: LocalFileStorage
+    ) -> None:
+        world = await _world(db)
+        await world.publish("<p>v1</p>")
+        await world.confirm(world.olga, 1)
+        bea = await world.member(page=GrantLevel.EDIT, reads_table=True)
+        ann = await world.member()
+        await self._asked(world, bea, ann)
+        owner = replace(
+            world.olga,
+            role=CUSTOM_ROLE,
+            custom_role_id=uuid.uuid4(),
+            role_perms=((Perm.ARTIFACTS_VIEW, Scope.OWN), (Perm.ARTIFACTS_EDIT, Scope.OWN)),
+        )
+        with (
+            patch("app.services.artifact_request_service.names_of") as names,
+            patch("app.repositories.member.get_emails_for_users") as emails,
+        ):
+            [request] = (await _requests(world).list_requests(owner, world.page_id)).items
+        assert request.requester_user_id == bea.user_id
+        assert request.requester_name is None
+        assert request.can_decide
+        assert [(s.user_id, s.email) for s in request.requested_subjects] == [(ann.user_id, None)]
+        names.assert_not_awaited()
+        emails.assert_not_awaited()
 
     async def test_the_owner_applies_what_was_asked(
         self, db: AsyncSession, storage: LocalFileStorage

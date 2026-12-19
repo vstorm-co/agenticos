@@ -86,6 +86,7 @@ from app.repositories import (
     agent_run_repo,
     artifact_repo,
     artifact_share_request_repo,
+    custom_role_repo,
     group_repo,
     member_repo,
     organization_repo,
@@ -135,13 +136,7 @@ from app.schemas.artifact import (
     stored_binding,
 )
 from app.services import app_agent_actions, artifact_actions, public_app, rate_limit
-from app.services.access import (
-    ARTIFACT,
-    accessible_ids,
-    member_context,
-    resolve_access,
-    visible_resource_ids,
-)
+from app.services.access import ARTIFACT, accessible_ids, resolve_access, visible_resource_ids
 from app.services.app_task import AppTaskService
 from app.services.artifact_bindings import (
     KEPT,
@@ -208,7 +203,10 @@ from app.services.artifact_requests import (
     void_all,
     widens,
 )
+from app.services.authz import PrincipalService
+from app.services.authz.policies import can_create_run_artifact
 from app.services.file_storage import delete_files_best_effort, get_file_storage
+from app.services.member_directory import visible_member_emails
 from app.services.notifications import NotificationService
 from app.services.project import ProjectService, project_path
 from app.services.resource_usage import groups_sharing, shared_with_group
@@ -985,6 +983,7 @@ async def publish_with(
     actions: Sequence[ActionRequest] | None = None,
     workflow_ids: Collection[UUID] = (),
     agent_ids: Collection[UUID] = (),
+    publisher: AuthContext | None = None,
 ) -> PublishedArtifact:
     """Publish a page as a new version of the agent's artifact of this name.
 
@@ -1040,10 +1039,13 @@ async def publish_with(
             member.
         workflow_ids: The workflows the agent's spec binds.
         agent_ids: The subagents the agent's spec names: the agents an action may run.
+        publisher: The request principal saving a chat visual. Apply its credential
+            scopes and grants to the actual target, including after an insert race.
 
     Raises:
-        AuthorizationError: The name belongs to an artifact this run's person
-            may not edit, the page is archived, or the page reads live data or
+        AuthorizationError: The member cannot create a new page through this run,
+            the name belongs to an artifact the member may not edit, the page
+            is archived, or the page reads live data or
             starts workflows and no member is behind the run (:data:`LIVE_PAGE`,
             :data:`~app.services.artifact_actions.LIVE_ACTIONS`). The message is
             written for the model.
@@ -1063,17 +1065,27 @@ async def publish_with(
         agent_id=agent_id,
         environment_id=environment_id,
         owner_user_id=owner_user_id,
+        run_person=run_person,
+        publisher=publisher,
         name=name,
         title=title or name,
     )
-    if not created and not await _may(db, artifact, owner_user_id, Perm.ARTIFACTS_EDIT):
-        raise AuthorizationError(
-            message=(
-                f"An app named {name!r} already exists for this agent, and it is not "
-                "one this run may change. Publish under a different name."
-            ),
-            details={"name": name},
+    if not created:
+        may_edit = (
+            await resolve_access(
+                db, publisher, artifact, Perm.ARTIFACTS_EDIT, resource_type=ARTIFACT
+            )
+            if publisher is not None
+            else await _may(db, artifact, owner_user_id, Perm.ARTIFACTS_EDIT)
         )
+        if not may_edit:
+            raise AuthorizationError(
+                message=(
+                    f"An app named {name!r} already exists for this agent, and it is not "
+                    "one this run may change. Publish under a different name."
+                ),
+                details={"name": name},
+            )
     if artifact.archived_at is not None:
         raise AuthorizationError(message=_archived_page(name), details={"name": name})
     latest = await artifact_repo.latest_version(db, artifact.id)
@@ -1086,7 +1098,7 @@ async def publish_with(
             details={"name": name, "version": latest.number if latest is not None else None},
         )
     person = (
-        await member_context(db, organization_id=organization_id, user_id=run_person)
+        await PrincipalService(db).for_member(organization_id=organization_id, user_id=run_person)
         if run_person is not None
         else None
     )
@@ -1287,8 +1299,8 @@ async def _owner(db: AsyncSession, artifact: Artifact, person: AuthContext) -> A
         return person
     if artifact.owner_user_id is None:
         return None
-    return await member_context(
-        db, organization_id=artifact.organization_id, user_id=artifact.owner_user_id
+    return await PrincipalService(db).for_member(
+        organization_id=artifact.organization_id, user_id=artifact.owner_user_id
     )
 
 
@@ -1506,18 +1518,21 @@ async def _served_to(
 ) -> Served:
     """The version a run's reader is served, as the console would serve them.
 
-    The owner by the shortcut :func:`_may` takes; anyone else with the role they hold
-    now. A `room` - a group chat everyone in it reads - is served what the page's
-    audience is.
+    Read from an active membership first, as :func:`_may` is: then the owner is
+    served the latest version, anyone else what the role they hold now allows. A
+    reader who is no longer an active member, owner or not, and a `room` - a group
+    chat everyone in it reads - are served what the page's audience is.
     """
     if room or user_id is None:
+        return await served(db, None, artifact, can_edit=False)
+    reader = await PrincipalService(db).for_member(
+        organization_id=artifact.organization_id, user_id=user_id
+    )
+    if reader is None:
         return await served(db, None, artifact, can_edit=False)
     if user_id == artifact.owner_user_id:
         latest = await artifact_repo.latest_version(db, artifact.id)
         return Served(version=latest, data=latest is not None, latest=True)
-    reader = await member_context(db, organization_id=artifact.organization_id, user_id=user_id)
-    if reader is None:
-        return await served(db, None, artifact, can_edit=False)
     can_edit = await resolve_access(
         db, reader, artifact, Perm.ARTIFACTS_EDIT, resource_type=ARTIFACT
     )
@@ -1705,8 +1720,8 @@ async def _preview_data(
         return {}, _PREVIEW_IN_A_ROOM
     if not has_person:
         return {}, _PREVIEW_NOBODY
-    person = await member_context(
-        db, organization_id=artifact.organization_id, user_id=reader_user_id
+    person = await PrincipalService(db).for_member(
+        organization_id=artifact.organization_id, user_id=reader_user_id
     )
     if person is None:
         return {}, _PREVIEW_NOBODY
@@ -1795,8 +1810,8 @@ async def list_for_run_with(
 
     The console's listing rule, read with the reader's membership now: their own
     pages, organization-wide ones and those shared with them, or all of them for a
-    role that reaches every page. A reader who is no longer an active member keeps
-    only their own, as :func:`_may` lets them open. In a `room` only
+    role that reaches every page. A reader who is no longer an active member is
+    listed nothing, their own pages included, as :func:`_may` opens them none. In a `room` only
     organization-wide pages are listed - a list read into a group chat never
     holds a page the reader reaches through their role, their ownership or a
     grant made to them alone; see :func:`room_may_see`.
@@ -1809,29 +1824,37 @@ async def list_for_run_with(
     environment_id = await _environment_of_run(
         db, run_id=run_id, organization_id=organization_id, agent_id=agent_id
     )
-    reader = await member_context(db, organization_id=organization_id, user_id=reader_user_id)
-    see_all, shared_ids = False, []
-    if reader is not None and not room:
+    reader = await PrincipalService(db).for_member(
+        organization_id=organization_id, user_id=reader_user_id
+    )
+    if reader is None:
+        return ArtifactListing(items=[], total=0)
+    view_scope, shared_ids = Scope.NONE, []
+    if not room:
         shared = await visible_resource_ids(
             db, reader, resource_type=ARTIFACT, perm=Perm.ARTIFACTS_VIEW
         )
-        see_all, shared_ids = shared is None, shared or []
+        view_scope, shared_ids = (
+            PrincipalService.scope_for(reader, Perm.ARTIFACTS_VIEW),
+            shared or [],
+        )
     items, total = await artifact_repo.list_for_agent(
         db,
         organization_id=organization_id,
         agent_id=agent_id,
         environment_id=environment_id,
         reader_id=reader_user_id,
-        member=reader is not None,
         room=room,
-        see_all=see_all,
+        view_scope=view_scope,
         shared_ids=shared_ids,
         limit=limit,
     )
     # A room is read by everyone in it, so it is served what the audience is.
     current = await served_many(db, None if room else reader, items)
     editor = (
-        await member_context(db, organization_id=organization_id, user_id=editor_user_id)
+        await PrincipalService(db).for_member(
+            organization_id=organization_id, user_id=editor_user_id
+        )
         if editor_user_id is not None
         else None
     )
@@ -1851,9 +1874,13 @@ async def list_for_run_with(
             public=item.public_key is not None,
             published_at=item.published_at,
             console_path=console_url_for(item.id, item.organization_id),
-            # The owner shortcut `_may` takes, before any role: a run for nobody
-            # still writes over a page nobody owns.
-            may_edit=item.owner_user_id == editor_user_id or item.id in editable,
+            # As `_may` decides: an active member owning the page, a run for
+            # nobody over a page nobody owns, or a role or grant.
+            may_edit=(
+                item.owner_user_id == editor_user_id
+                and (editor_user_id is None or editor is not None)
+            )
+            or item.id in editable,
         )
         for item in items
         if (version := current.get(item.id)) is not None
@@ -1868,8 +1895,10 @@ async def _locked_artifact(
     agent_id: UUID,
     environment_id: UUID | None,
     owner_user_id: UUID | None,
+    run_person: UUID | None,
     name: str,
     title: str,
+    publisher: AuthContext | None = None,
 ) -> tuple[Artifact, bool]:
     """The artifact to write to, locked, and whether this call created it.
 
@@ -1885,6 +1914,20 @@ async def _locked_artifact(
     )
     if existing is not None:
         return existing, False
+    if publisher is not None and not PrincipalService.holds(publisher, Perm.ARTIFACTS_CREATE):
+        raise AuthorizationError(
+            message="Saving a new app requires artifacts:create.",
+            details={"permission": Perm.ARTIFACTS_CREATE.value},
+        )
+    if run_person is not None:
+        member = await PrincipalService(db).for_member(
+            organization_id=organization_id, user_id=run_person
+        )
+        if not can_create_run_artifact(member):
+            raise AuthorizationError(
+                message="Creating an app through this run requires artifacts:create.",
+                details={"permission": Perm.ARTIFACTS_CREATE.value},
+            )
     try:
         async with db.begin_nested():
             created = await artifact_repo.create(
@@ -1994,8 +2037,10 @@ async def request_share_with(
         environment_id=environment_id,
         name=name,
     )
+    ctx = await PrincipalService(db).for_member(organization_id=organization_id, user_id=run_person)
     if (
         artifact is None
+        or ctx is None
         or artifact.archived_at is not None
         or (room and not room_may_see(artifact))
         or not await _may(db, artifact, run_person, Perm.ARTIFACTS_VIEW)
@@ -2007,12 +2052,6 @@ async def request_share_with(
     if not await _may(db, artifact, run_person, Perm.ARTIFACTS_EDIT):
         raise AuthorizationError(
             message=f"This run's person may open {name!r} but not change who it is shared with.",
-            details={"name": name},
-        )
-    ctx = await member_context(db, organization_id=organization_id, user_id=run_person)
-    if ctx is None:  # `_may` lets a page's owner through by id, member or not
-        raise AuthorizationError(
-            message=f"This run's person is no longer a member, so cannot share {name!r}.",
             details={"name": name},
         )
     changes: list[ShareChange] = []
@@ -2104,18 +2143,20 @@ async def _may(db: AsyncSession, artifact: Artifact, user_id: UUID | None, perm:
     """Whether a run acting for `user_id` may do `perm` to `artifact`.
 
     Its owner may, and so may anybody `resolve_access` gives `perm` - the rule a
-    person managing it in the console is held to. The role is read from an active
-    membership, so a departed or deactivated member's run keeps no reach, and a
-    run with nobody behind it reaches only an artifact that has nobody behind it
-    either.
+    person managing it in the console is held to. Both are read from an active
+    membership first, so a departed or deactivated member's run keeps no reach,
+    their own pages included. A run with nobody behind it reaches only an
+    artifact that has nobody behind it either.
     """
-    if artifact.owner_user_id == user_id:
-        return True
     if user_id is None:
-        return False
-    ctx = await member_context(db, organization_id=artifact.organization_id, user_id=user_id)
+        return artifact.owner_user_id is None
+    ctx = await PrincipalService(db).for_member(
+        organization_id=artifact.organization_id, user_id=user_id
+    )
     if ctx is None:
         return False
+    if artifact.owner_user_id == user_id:
+        return True
     return await resolve_access(db, ctx, artifact, perm, resource_type=ARTIFACT)
 
 
@@ -2648,7 +2689,8 @@ class ArtifactService:
             may_confirm=confirms,
             may_withdraw=can_edit and as_themselves(ctx),
             may_enable_auto_consent=owner and as_themselves(ctx),
-            may_disable_auto_consent=owner or ctx.scope_for(Perm.ARTIFACTS_EDIT) is Scope.ALL,
+            may_disable_auto_consent=owner
+            or PrincipalService.scope_for(ctx, Perm.ARTIFACTS_EDIT) is Scope.ALL,
         )
 
     @staticmethod
@@ -2679,12 +2721,12 @@ class ArtifactService:
             updated_at=artifact.updated_at,
         )
 
-    async def _visibility(self, ctx: AuthContext) -> tuple[bool, list[UUID]]:
-        """Whether the caller's role reaches every artifact, and which ones are shared with it."""
+    async def _visibility(self, ctx: AuthContext) -> tuple[Scope, list[UUID]]:
+        """The caller's artifact view scope and explicit grants."""
         shared = await visible_resource_ids(
             self.db, ctx, resource_type=ARTIFACT, perm=Perm.ARTIFACTS_VIEW
         )
-        return shared is None, [] if shared is None else shared
+        return PrincipalService.scope_for(ctx, Perm.ARTIFACTS_VIEW), shared or []
 
     async def list_readable(
         self,
@@ -2715,7 +2757,7 @@ class ArtifactService:
         """
         if project_id is not None:
             await ProjectService(self.db).get(ctx, project_id)
-        see_all, grant_ids = await self._visibility(ctx)
+        view_scope, grant_ids = await self._visibility(ctx)
         edit_ids = (
             await visible_resource_ids(
                 self.db, ctx, resource_type=ARTIFACT, perm=Perm.ARTIFACTS_EDIT
@@ -2723,7 +2765,7 @@ class ArtifactService:
             if include_archived
             else None
         )
-        if shared_with_me and see_all:
+        if shared_with_me and view_scope is Scope.ALL:
             grant_ids = await resource_grant_repo.list_shared_ids(
                 self.db,
                 organization_id=ctx.organization_id,
@@ -2734,11 +2776,11 @@ class ArtifactService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=see_all,
+            view_scope=view_scope,
             shared_ids=grant_ids,
             shared_with_me=shared_with_me,
             include_archived=include_archived,
-            edit_scope=ctx.scope_for(Perm.ARTIFACTS_EDIT),
+            edit_scope=PrincipalService.scope_for(ctx, Perm.ARTIFACTS_EDIT),
             edit_ids=edit_ids,
             search=search,
             agent_id=agent_id,
@@ -2778,12 +2820,12 @@ class ArtifactService:
 
     async def publishing_agents(self, ctx: AuthContext) -> ArtifactAgentList:
         """The agents behind the artifacts this caller may open - the list's agent filter."""
-        see_all, grant_ids = await self._visibility(ctx)
+        view_scope, grant_ids = await self._visibility(ctx)
         agents = await artifact_repo.publishing_agents(
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=see_all,
+            view_scope=view_scope,
             shared_ids=grant_ids,
         )
         return ArtifactAgentList(
@@ -3403,7 +3445,7 @@ class ArtifactService:
         bindings = _bindings_of(version)
         problem, sources = await self.tables_for_words(ctx, artifact, bindings)
         log_parts = await self.log_words(ctx, artifact, bindings)
-        people, groups = await self._grantees(artifact)
+        people, groups = await self._grantees(ctx, artifact)
         shown = {
             binding.name: binding
             for binding in bindings
@@ -3425,7 +3467,15 @@ class ArtifactService:
             visibility=artifact.visibility,
             people=people,
             groups=groups,
-            roles=list(PAGE_ROLES),
+            roles=[
+                *PAGE_ROLES,
+                *await custom_role_repo.names_holding(
+                    self.db,
+                    artifact.organization_id,
+                    permission=Perm.ARTIFACTS_VIEW.value,
+                    scopes=[Scope.ALL.value],
+                ),
+            ],
             problem=problem,
         )
 
@@ -3436,8 +3486,8 @@ class ArtifactService:
         owner may view it - or, for what the owner no longer may, as `ctx` does. One neither
         may view is left out: its name is not for them."""
         owner = (
-            await member_context(
-                self.db, organization_id=artifact.organization_id, user_id=artifact.owner_user_id
+            await PrincipalService(self.db).for_member(
+                organization_id=artifact.organization_id, user_id=artifact.owner_user_id
             )
             if artifact.owner_user_id is not None
             else None
@@ -3463,8 +3513,8 @@ class ArtifactService:
         The first part is why it cannot be confirmed: the owner is gone or can't read a table.
         """
         owner = (
-            await member_context(
-                self.db, organization_id=artifact.organization_id, user_id=artifact.owner_user_id
+            await PrincipalService(self.db).for_member(
+                organization_id=artifact.organization_id, user_id=artifact.owner_user_id
             )
             if artifact.owner_user_id is not None
             else None
@@ -3477,28 +3527,26 @@ class ArtifactService:
             sources = {**mine, **sources}
         return problem, sources
 
-    async def _grantees(self, artifact: Artifact) -> tuple[list[str], list[str]]:
-        """The addresses of the people and the names of the groups the page is shared with."""
+    async def _grantees(self, ctx: AuthContext, artifact: Artifact) -> tuple[list[str], list[str]]:
+        """List every grant for consent, using account IDs when the directory is private."""
         grants = await resource_grant_repo.list_for_resource(
             self.db,
             organization_id=artifact.organization_id,
             resource_type=ARTIFACT.key,
             resource_id=artifact.id,
         )
-        emails = await member_repo.get_emails_for_users(
-            self.db,
-            organization_id=artifact.organization_id,
-            user_ids=[grant.subject_user_id for grant in grants if grant.subject_user_id],
-        )
+        user_ids = [grant.subject_user_id for grant in grants if grant.subject_user_id]
+        if PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):
+            emails = await visible_member_emails(self.db, ctx, user_ids=user_ids)
+            people = sorted(email for email in emails.values() if email is not None)
+        else:
+            people = sorted(str(user_id) for user_id in user_ids)
         names = await group_repo.get_names(
             self.db,
             organization_id=artifact.organization_id,
             group_ids=[grant.subject_group_id for grant in grants if grant.subject_group_id],
         )
-        return (
-            sorted(email for email in emails.values() if email is not None),
-            sorted(names.values()),
-        )
+        return people, sorted(names.values())
 
     async def confirm_data(
         self,
@@ -3549,8 +3597,8 @@ class ArtifactService:
                 details={"artifact_id": artifact.id, "version_id": version.id},
             )
         owner = (
-            await member_context(
-                self.db, organization_id=artifact.organization_id, user_id=artifact.owner_user_id
+            await PrincipalService(self.db).for_member(
+                organization_id=artifact.organization_id, user_id=artifact.owner_user_id
             )
             if artifact.owner_user_id is not None
             else None
@@ -3669,7 +3717,9 @@ class ArtifactService:
                 message="Only the page's owner, signed in as themselves, can turn this on.",
                 details={"artifact_id": artifact.id},
             )
-        if not data.enabled and not (owner or ctx.scope_for(Perm.ARTIFACTS_EDIT) is Scope.ALL):
+        if not data.enabled and not (
+            owner or PrincipalService.scope_for(ctx, Perm.ARTIFACTS_EDIT) is Scope.ALL
+        ):
             raise AuthorizationError(
                 message="Only the page's owner or an admin can turn this off.",
                 details={"artifact_id": artifact.id},
@@ -3828,8 +3878,8 @@ class ArtifactService:
             live
             and data
             and ctx.user_id is not None
-            and await member_context(
-                self.db, organization_id=artifact.organization_id, user_id=ctx.user_id
+            and await PrincipalService(self.db).for_member(
+                organization_id=artifact.organization_id, user_id=ctx.user_id
             )
             is not None
         )
@@ -3841,8 +3891,8 @@ class ArtifactService:
             if data
             and ctx.user_id is not None
             and as_themselves(ctx)
-            and await member_context(
-                self.db, organization_id=artifact.organization_id, user_id=ctx.user_id
+            and await PrincipalService(self.db).for_member(
+                organization_id=artifact.organization_id, user_id=ctx.user_id
             )
             is not None
             else []
@@ -4111,8 +4161,8 @@ class ArtifactService:
         )
         bindings = sorted(_bindings_of(version), key=lambda item: item.name)
         owner = (
-            await member_context(
-                self.db, organization_id=artifact.organization_id, user_id=artifact.owner_user_id
+            await PrincipalService(self.db).for_member(
+                organization_id=artifact.organization_id, user_id=artifact.owner_user_id
             )
             if bindings and artifact.owner_user_id is not None
             else None
@@ -4658,7 +4708,9 @@ class ArtifactService:
         user_id = read_uuid_claim(claims, "uid")
         organization_id = read_uuid_claim(claims, "org")
         reader = (
-            await member_context(self.db, organization_id=artifact.organization_id, user_id=user_id)
+            await PrincipalService(self.db).for_member(
+                organization_id=artifact.organization_id, user_id=user_id
+            )
             if user_id is not None and organization_id == artifact.organization_id
             else None
         )

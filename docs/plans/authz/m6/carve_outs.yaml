@@ -1,0 +1,26 @@
+# M6 Phase 4 carve-outs vs full §1 purity (plan §9). Documented so exit can
+# claim "listed or closed" without pretending every data access goes through
+# the engine.
+meta:
+  kind: m6_carve_outs
+  schema_version: 1
+  plan_ref: docs/plans/authz/AGENTICOS_AUTHZ_CENTRALIZATION_PLAN.md#m6
+
+entries:
+  - id: Q5
+    status: open
+    summary: >
+      Early org:act / tenant isolation. Repository organization_id filters stay;
+      not every data access goes through the engine yet.
+  - id: Q7
+    status: open
+    summary: >
+      Live agent-tool vs deferred bypass. Live sockets use for_socket_member
+      (execution=socket, account admin fact on). Agent-tool / non-keyboard reads
+      use for_tool_member (account admin forced off) so tool-driven project/chat
+      paths never inherit deployment-admin bypass until product decides otherwise.
+  - id: Q2
+    status: open
+    summary: >
+      Deployment admin on personal data. Partial: admin should read everything in
+      the deployment; modify / act-as limits unchanged until product closes them.

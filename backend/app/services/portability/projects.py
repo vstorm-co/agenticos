@@ -22,23 +22,6 @@ from app.services.project_resources import ProjectResourceService
 async def create_project(
     db: AsyncSession, ctx: AuthContext, content: ProjectContent, *, new_default: bool
 ) -> UUID:
-    # Stored files keep restore transactional and never start a sandbox.
-    project = await ProjectService(db).create(
-        ctx,
-        ProjectCreate(
-            name=content.name,
-            description=content.description,
-            instructions=content.instructions,
-            backend="state",
-            default_agent_id=None if new_default else content.default_agent_id,
-        ),
-    )
-    if new_default:
-        # Only a draft created by this import may wait for publication. ProjectService
-        # hides its default until the reader can run it. Reused agents go through
-        # the ordinary runnable check above.
-        project.default_agent_id = content.default_agent_id
-        await db.flush()
     links = [
         ProjectResourceRef(kind=kind, resource_id=identity)
         for kind, ids in (
@@ -49,11 +32,25 @@ async def create_project(
         )
         for identity in dict.fromkeys(ids)
     ]
-    resources = ProjectResourceService(db)
-    if links:
-        await resources.add(ctx, project.id, links)
-    if content.main_workflow_id is not None:
-        await resources.set_entrypoint(ctx, project.id, content.main_workflow_id)
+    # Stored files keep restore transactional and never start a sandbox.
+    project = await ProjectResourceService(db).create_with_resources(
+        ctx,
+        ProjectCreate(
+            name=content.name,
+            description=content.description,
+            instructions=content.instructions,
+            backend="state",
+            default_agent_id=None if new_default else content.default_agent_id,
+        ),
+        resources=links,
+        main_workflow_id=content.main_workflow_id,
+    )
+    if new_default:
+        # Only a draft created by this import may wait for publication. ProjectService
+        # hides its default until the reader can run it. Reused agents go through
+        # the ordinary runnable check above.
+        project.default_agent_id = content.default_agent_id
+        await db.flush()
     return project.id
 
 

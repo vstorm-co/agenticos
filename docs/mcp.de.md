@@ -1,5 +1,5 @@
 ---
-source_sha: "0e92c3868fc0"
+source_sha: "27f47ac36a44"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1633,7 +1633,8 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | --- | --- |
 | `whoami` | — |
 | `list_agents`, `get_agent`, `list_capabilities`, `get_capability`, `list_models`, `search_mcp_servers` | `agents:view` |
-| `create_agent_draft`, `update_agent_draft`, `test_agent_draft` | `agents:edit` |
+| `create_agent_draft` | `agents:create` |
+| `update_agent_draft`, `test_agent_draft` | `agents:edit` |
 | `list_sandbox_connections`, `list_sandbox_runtimes`, `get_sandbox_policy` | `connections:view` |
 | `list_org_connections` | `mcp:manage` |
 | `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (Organisation); eigene persönliche Verbindungen (Schlüssel: `agents:run`) |
@@ -1649,11 +1650,12 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `update_proactivity_settings` | `org:settings`, `budgets:manage` |
 | `list_knowledge_bases`, `search_knowledge` | `collections:view` |
 | `list_embedding_models` | — |
-| `create_knowledge_base`, `add_document` | `collections:edit` Für eine private Wissensbasis oder einen privaten Agenten übergib `visibility="private"` an `create_knowledge_base` oder `create_agent_draft`. Standardmäßig sind beide für die Organisation sichtbar. |
+| `create_knowledge_base` | `collections:create` Für eine private Wissensbasis oder einen privaten Agenten übergib `visibility="private"` an `create_knowledge_base` oder `create_agent_draft`. Standardmäßig sind beide für die Organisation sichtbar. |
 | `import_project_files_into_knowledge_base` | Lesezugriff auf das Projekt und Schreibzugriff auf die Wissensdatenbank. Bis zu 25 Pfade pro Aufruf. Prüfe `get_knowledge_ingestion` und den Status jedes Dokuments auf Fehler. |
 | `inspect_project_csv`, `import_project_csv_batch` | Verwende im privaten Chat `inspect_project_csv` und im Projektchat das Projects-Tool `inspect_current_project_csv`. Prüfe Kopfzeile und Prüfsumme, ordne Spalten zu und erstelle mit Schreibzugriff bis zu 200 Datensätze pro Aufruf. Das Modell erhält Anzahlen und abgelehnte Zeilennummern. Wiederhole, bis `next_offset` null ist. Die Prüfung erkennt das Semikolon als Trennzeichen. Soll eine Pflichtspalte auch als Datensatzschlüssel dienen, ordnen Sie ihre ID zu und setzen Sie `external_id_from` auf dieselbe ID. |
+| `add_document` | `collections:edit` |
 | `list_skills` | `skills:view` |
-| `create_skill` | `skills:edit` |
+| `create_skill` | `skills:create` |
 | `get_skill`, `list_skill_versions`, `get_skill_version` | `skills:view`; Agents, die der Aufrufer nicht sieht, werden nur gezählt |
 | `update_skill`, `add_skill_resource` | `skills:edit` |
 | `list_skill_improvements`, `get_skill_improvement` | `skills:view` und `runs:view` |
@@ -1663,10 +1665,11 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `estimate_skill_update_check`, `start_skill_update_check`, `estimate_skill_catch_up`, `start_skill_catch_up` | Bearbeitungszugriff auf den Skill und `runs:view`; eine Aktualisierungsprüfung zusätzlich Zugriff auf den Agent |
 | `return_skill_fork_to_main` | Bearbeitungszugriff auf jeden Agent; live gehen zusätzlich `agents:publish` |
 | `list_context_files`, `get_context_file` | `context:view` |
-| `create_context_file`, `update_context_file` | `context:edit` |
+| `create_context_file` | `context:create` |
+| `update_context_file` | `context:edit` |
 | `list_projects` | `projects:view` |
 | `get_project` | Zugriff auf das Projekt |
-| `create_project` | `projects:edit` |
+| `create_project` | `projects:create` |
 | `list_members` | `members:view` |
 | `invite_member` | `members:manage` und `roles:manage` |
 | `list_pending_approvals` | — (die eigenen Plattformaufrufe); die Warteschlange der Organisation mit `approvals:decide`. Nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |

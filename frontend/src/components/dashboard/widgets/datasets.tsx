@@ -84,7 +84,7 @@ export function DatasetsWidget({ title, hint, seeAll, options }: DashboardWidget
             title={t("empty.title")}
             description={t("empty.description")}
           />
-          {can(Perm.datasetsEdit) && (
+          {can(Perm.datasetsCreate) && (
             <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
               <Plus className="h-3.5 w-3.5" aria-hidden />
               {tDatasets("newDataset")}

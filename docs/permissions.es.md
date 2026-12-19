@@ -1,5 +1,5 @@
 ---
-source_sha: "74e013a04917"
+source_sha: "b68d5f8c3e79"
 ---
 
 # Permisos { #permissions }
@@ -64,15 +64,17 @@ efectos:
    cada entrada del catálogo de permisos se resuelve contra una sola
    organización, y ninguna puede expresar "cada organización"
    ([Governance](governance.md#alerts)).
-2. **Un bypass en `AuthContext.permissions`**, que devuelve todos los permisos
-   con `Scope.ALL` - en todas las organizaciones de las que es miembro. No llega
-   a una en la que no tiene membresía: la organización activa se resuelve antes
-   de leer ningún permiso, y eso rechaza a quien no es miembro, incluido un app
-   admin.
+2. **Acceso administrativo en una sesión activa.** `PrincipalService` comprueba
+   el contexto de ejecución y la credencial. En una sesión o conexión WebSocket
+   activa, el administrador puede actuar en toda la instalación donde la ruta lo
+   admita. Una clave API requiere además `deployment:admin` y sigue limitada a los
+   ámbitos concedidos. Se mantienen los requisitos de acceso a la organización
+   y las comprobaciones de propiedad.
 
-El bypass es deliberado y el docstring dice por qué: una persona así administra
-el despliegue y ya tiene acceso a la base de datos, así que fingir lo contrario
-sería teatro de seguridad. Lo que la sujeta es el registro de auditoría.
+Las tareas en cola, los flujos de trabajo, las ejecuciones periódicas y los
+mensajes de canales vinculados usan el rol actual del miembro. No heredan acceso
+administrativo de una sesión anterior. La marca de la cuenta sigue disponible
+para la auditoría. La decisión corresponde a `app.services.authz.policies.app_admin_bypass`.
 
 ```bash
 # Grant, or revoke with --revoke.
@@ -99,8 +101,40 @@ Dos clases de permiso, y se comportan de forma distinta.
 
 Los permisos **globales** son binarios y valen para toda la organización:
 `members:view`, `members:manage`, `roles:manage`, `org:settings`, `org:delete`,
-`budgets:manage`, `approvals:decide`, `promotions:override`, `connections:view`, `connections:manage`,
-`channels:manage`, `runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:manage`, `personal:consent`, `mcp:personal:use`.
+`budgets:manage`, `approvals:decide`, `promotions:override`, `connections:view`, `connections:manage`, `models:manage`,
+`channels:manage`, `runs:view`, `audit:read`, `ml:invoke`, `api_keys:create`, `api_keys:view`, `api_keys:revoke`, `personal:consent`, `mcp:personal:use`.
+
+**Crear** es un permiso global propio para cada tipo de recurso:
+`agents:create`, `collections:create`, `skills:create`, `context:create`, `tables:create`,
+`workflows:create`, `secrets:create`, `artifacts:create`, `datasets:create`,
+`event_sources:create` y `projects:create`. No tiene alcance, porque todavía no existe una
+fila a la que un alcance pueda llegar. Está separado de `edit` porque un grant
+amplía `edit` sobre una fila, y compartir nunca debe convertirse en la autoridad
+para añadir filas nuevas. Cada rol integrado tiene `<resource>:create` justo donde
+tiene `<resource>:edit` en algún alcance, así que un Operator solo tiene
+`projects:create`. Las conexiones MCP son la excepción: `mcp:manage` cubre añadir
+una.
+
+Para preparar el agente inicial de AgenticOS ya instalado se necesitan permisos para editar y publicar ese agente. Si la organización aún no lo tiene, la instalación también requiere `agents:create`.
+
+Al crear un recurso, puedes elegir quién tendrá acceso, incluidas personas y grupos concretos. Para cambiar el acceso más adelante necesitas permiso para editar ese recurso.
+
+Para guardar una credencial de integración nueva, necesitas `secrets:create`. Puedes abrir el formulario sin `secrets:view`, que controla el acceso a la lista de credenciales guardadas. Para conectar una aplicación que actúa en nombre de un usuario, también necesitas permiso para editar la credencial seleccionada.
+
+Guardar una visualización del chat como aplicación nueva requiere `artifacts:create`. Actualizar una aplicación guardada requiere `artifacts:edit` sobre esa aplicación. Cuando
+un agente con Apps habilitadas publica una página nueva en nombre de un miembro,
+el servicio comprueba su pertenencia actual a la organización. Un rol personalizado
+necesita `artifacts:create`. Los roles integrados, incluido Operator, conservan la
+posibilidad de publicar mediante un run autorizado. Solo el propietario y las
+personas con permiso de edición pueden modificar una página existente.
+
+Quien pueda editar el agente, consultar sus ejecuciones y leer la habilidad sin cambios puede volver a vincularla tras deshacer la sugerencia sin crear una copia. Crear un conjunto de pruebas de una habilidad requiere `datasets:create` y `datasets:edit`. El servicio configura la evaluación incluso para un conjunto vacío.
+
+La memoria de la organización requiere `context:view` con alcance `SHARED` o superior. El acceso a los datos compartidos con un grupo también exige pertenecer a ese grupo en ese momento. Los mismos límites se aplican cuando el agente consulta la memoria y en las notificaciones de la bandeja de entrada. La memoria personal sigue disponible por separado.
+
+Las claves de API y los grants OAuth emitidos antes de la separación
+recibieron el permiso create de cada `edit` que tenían
+(`0494_create_permissions.py`).
 
 El scope explícito `mcp:personal:use` permite que las ejecuciones externas por API u OAuth usen las conexiones MCP personales del emisor de la credencial. Selecciónelo en **Custom** y confirme la delegación; ningún ajuste predefinido, incluido **Full access**, lo contiene, y las credenciales existentes conservan solo el acceso de la organización. No concede memoria personal, búsqueda de conversaciones ni consentimiento para rutinas. Las reanudaciones tras una aprobación conservan el propietario y la credencial originales; antes de invocar herramientas personales se comprueban de nuevo las cuentas conectadas, los scopes actuales de la clave y el acceso al agente principal y a los subagentes seleccionados automáticamente.
 
@@ -125,8 +159,10 @@ aunque no hayan pasado en ella, y cambia qué suites guardan uno. Lo tienen
 owners y admins; promocionar en sí sigue siendo `agents:publish` sobre el agent.
 
 `api_keys:create` permite a un miembro emitir [claves de
-API](api.md#organization-api-keys) para sí mismo; `api_keys:manage` lista y
-revoca las de todos. Una clave tiene un subconjunto de estos permisos, nunca más
+API](api.md#organization-api-keys) para sí mismo, y cada uno ve y revoca las
+suyas. `api_keys:view` lista las de todos y `api_keys:revoke` revoca las de todos -
+dos permisos, para que un rol pueda revisar cada clave sin poder cortar la
+integración de nadie. Una clave tiene un subconjunto de estos permisos, nunca más
 de lo que su emisor tiene ahora.
 
 !!! example "Por qué `ml:invoke` no es `agents:run`"
@@ -154,11 +190,12 @@ de lo que su emisor tiene ahora.
     concedieran también crear, editar y borrar. Aquí nada implica un permiso a
     partir de otro, así que un rol que gestiona conexiones tiene los dos.
 
-    `connections:manage` también edita perfiles de modelo, y una edición mueve a
-    cada agent sobre el perfil, incluidos los que quien edita no puede editar: un
-    endpoint nuevo recibe sus peticiones desde el siguiente run. La clave sigue
-    protegida. Poner la clave de un perfil, o mover el endpoint de un perfil que
-    tiene clave, requiere `secrets:view` sobre esa clave
+    Los perfiles de modelo no forman parte de él. Crear, cambiar y borrar un perfil
+    es `models:manage`, que tienen Owner, Admin y Builder. Una edición mueve a cada
+    agent sobre el perfil, incluidos los que quien edita no puede editar, y un
+    perfil sin clave puede apuntar a cualquier host. Poner la clave de un perfil,
+    o mover el endpoint de un perfil que tiene clave, requiere además
+    `secrets:view` sobre esa clave
     ([Modelos](models.md#changing-a-profiles-key-or-endpoint)).
 
     `connections:manage` es también lo que lista las integraciones de
@@ -181,6 +218,20 @@ a grupos o personas, como un skill
 ([Departamentos](departments.md#a-departments-mcp-servers)). Un rol que lo tiene en
 `SHARED` ve los servidores de la organización, los suyos y los compartidos con él;
 `ALL` los ve todos.
+
+Con `OWN`, cada miembro gestiona las conexiones que ha creado y aquellas
+para las que tiene una concesión explícita. Este alcance se aplica a la lista
+de conexiones, la configuración y las exportaciones. Un workflow o un disparador
+puede seguir usando un servidor disponible para toda la organización. Usarlo
+no da derecho a modificar su configuración.
+
+Los miembros con `connections:view` ven las cuentas de la organización en Vault. Para volver a conectar una cuenta o desconectarla necesitan `mcp:manage` sobre esa cuenta. El servicio también comprueba este permiso cuando un nuevo consentimiento sustituiría la conexión de la misma dirección.
+
+Al volver a autorizar un servidor de la organización, el servicio comprueba el acceso a la conexión identificada por su nombre o entrada de catálogo. En los nuevos flujos OAuth de la organización, al volver del proveedor se comprueban de nuevo los permisos actuales de quien inició la autorización.
+
+Crear, editar o retirar una plantilla de servidor personal modifica la galería de toda la organización. Estas acciones requieren `mcp:manage` con un alcance de al menos `SHARED`. Una concesión para una conexión individual no se extiende a su plantilla.
+
+El mismo alcance es necesario para conectar o sustituir un portal de la organización, cambiar el intervalo de consulta de un buzón, elegir un buzón compartido de Outlook o un sitio de SharePoint y modificar correos desde un flujo de trabajo. Las rutinas y los flujos vuelven a comprobar el acceso antes de ejecutarse. La lectura del buzón propio y de OneDrive de la cuenta conectada sigue disponible sin este permiso.
 
 ### Scope { #scope }
 
@@ -219,14 +270,14 @@ La distinción entre `builder` y `admin` es la interesante: un builder ve la
 organización entera para poder aprender de ella, pero edita solo lo suyo o lo que
 se compartió con él - así que un builder no puede reescribir el agent de otro.
 
-Los roles no los edita el usuario, y nada los siembra: no hay tabla de roles. Un
-rol es una cadena en la fila de membresía, y lo que significa es `ROLE_PERMS` en
-el código - así que añadir un rol es una edición ahí y no una migración, que es
-justo el sentido de componer los roles a partir de permisos.
+Los seis roles integrados no los edita el usuario, y nada los siembra. Un rol
+integrado es una cadena en la fila de membresía, y lo que significa es
+`ROLE_PERMS` en el código - así que cambiar un rol es una edición ahí y no una
+migración, que es justo el sentido de componer los roles a partir de permisos. Una
+organización añade los suyos como [roles personalizados](#custom-roles).
 
-La columna no lleva restricción CHECK, a diferencia de `resource_grants.level`.
-Lo que mantiene fuera a un rol inventado es un validador en los esquemas de
-miembro y de invitación, y si alguno llegara a colarse, un rol desconocido se
+Lo que mantiene fuera a un nombre de rol inventado es un validador en los esquemas
+de miembro y de invitación, y si alguno llegara a colarse, un rol desconocido se
 resuelve a ningún permiso en lugar de a los de otro.
 
 ### Quién puede repartir qué rol { #who-may-hand-out-which-role }
@@ -249,7 +300,7 @@ asigna tiene y el otro no. Dos consecuencias, y las dos son el objetivo:
   de propiedad.
 
 Derivado del catálogo y no de un nombre de rol, así que un rol personalizado
-(Fase 2) queda acotado por lo que realmente tiene. El techo al que esto sustituyó
+queda acotado por lo que realmente tiene. El techo al que esto sustituyó
 comparaba contra el literal `"admin"` y no podía ver uno personalizado en
 absoluto - tanto en los caminos de invitación como en `change_role`, que es lo
 que cerró #696.
@@ -296,8 +347,45 @@ rechazaba después de teclear la dirección de correo (#1028).
 
 Los detalles del miembro permiten editar su rol cuando el servidor autoriza el cambio y el catálogo incluye un rol que el solicitante puede asignar. Cambiar un rol asignado por el directorio o Discord requiere confirmar que la pertenencia pasará a gestionarse manualmente.
 
-Los roles personalizados son Fase 2 y solo podrán recombinar los permisos de
-arriba; los clientes no pueden inventar otros nuevos.
+### Roles personalizados { #custom-roles }
+
+Una organización puede definir sus propios roles en la página **Roles**: un
+nombre, una descripción y cualquiera de los permisos de arriba con cualquier
+alcance. Una membresía con uno de ellos lleva el rol `custom` y el id del rol, y lo
+que el rol significa se lee junto con la membresía en cada petición.
+
+El editor envía solo los campos modificados y la versión que abriste. Si otro administrador ha cambiado el rol, el servidor devuelve HTTP 409 y el borrador sigue abierto. Revisa el rol actual antes de volver a aplicar los cambios. Los clientes de la API pueden enviar `version` del catálogo en el campo `expected_version` de la solicitud PATCH. Las consolas abiertas actualizan los permisos y el número de personas cuando cambian los roles o los miembros.
+
+En la matriz y en el editor puedes buscar por nombre o por ID de permiso.
+Selecciona **Granted only** en el editor para ver los permisos que concede el
+rol y el alcance de cada uno.
+
+- **Solo Owner y Admin los definen y los asignan.** Crear, cambiar, borrar y
+  asignar un rol personalizado requiere `roles:manage`, y un rol personalizado
+  nunca puede tener `roles:manage`, `members:manage` ni `org:delete`, así que la
+  gestión de roles y personas sigue con Owner y Admin.
+- **Nunca más que quien lo define.** El rol, antes y después de un cambio, debe ser
+  uno que quien edita [supere estrictamente](#who-may-hand-out-which-role). Un
+  Admin define roles por debajo de Admin; nadie define su propio nivel.
+- **En persona.** Los roles los define, y los roles personalizados los asigna, una
+  persona con sesión iniciada en su propio nombre - no con una clave de API, un
+  cliente MCP ni bajo suplantación.
+- **Un cambio alcanza a todos los que lo tienen.** Editar un rol cambia el acceso
+  de cada titular desde su siguiente petición, y también el de sus claves de API,
+  dentro de los permisos que cada clave enumera. Antes de guardar, la consola
+  muestra cuántas personas tienen el rol y qué ganan o pierden. Cada cambio se
+  audita con los permisos del rol antes y después.
+- **Solo se borra si no se usa.** Un rol que alguien tiene, que ofrece una
+  invitación pendiente, que asigna un mapeo de directorio o de Discord, o que
+  reciben las cuentas nuevas no se puede borrar; la base de datos también lo
+  rechaza.
+
+La autoridad para gestionar roles se lee de la propia membresía de quien lo pide.
+El bypass de administrador de la aplicación, que vale para todo el despliegue, no
+alcanza la gestión de roles en una organización donde su rol no lo permite.
+
+Los clientes no pueden inventar permisos; un rol personalizado solo recombina el
+catálogo.
 
 ## Capa 3: visibilidad y concesiones { #layer-3-visibility-and-grants }
 
@@ -379,9 +467,20 @@ flowchart TD
 El tenant se comprueba antes que nada, y un contexto sin sujeto se rechaza diga
 lo que diga su rol.
 
+### Trabajo que corre después de la petición { #work-that-runs-after-the-request }
+
+Una comprobación de lagunas de conocimiento se admite como sesión iniciada y
+luego se ejecuta como un trabajo del mismo miembro. `AuthorizationService`
+decide ambas preguntas a partir de hechos construidos por `PrincipalService`
+(`request_facts` / `direct_job_facts`). El indicador app-admin de la cuenta se
+registra en ambos casos; solo una credencial viva de la petición puede
+convertirlo en bypass. Por eso la petición comprueba la autoridad del trabajo
+antes de encolarlo, y cada lote del worker vuelve a preguntar con la membresía
+actual.
+
 ### Una superficie sin nadie delante { #a-surface-with-nobody-in-front-of-it }
 
-`publisher_context` responde una pregunta distinta en el mismo módulo: **¿qué rol
+`PrincipalService.for_public_surface` (`app/services/authz/`) responde una pregunta distinta: **¿qué rol
 toma un turno cuando no se puede nombrar a la persona?** Un widget en el sitio de
 alguien, una página alojada detrás de un enlace, un agent atado a un canal de
 Slack — quien visita es anónimo, o una cuenta de chat sin usuario de la
@@ -448,6 +547,18 @@ La consola usa ese acceso efectivo para editar, borrar, compartir y rotar claves
 Un Viewer con concesión de edición obtiene los controles; un Builder con solo
 lectura sobre un recurso privado ajeno no. Crear recursos sigue dependiendo del
 permiso del rol. El servidor vuelve a comprobar cada escritura.
+
+Sin `members:view`, la bóveda sigue mostrando las claves accesibles.
+Los identificadores y correos del propietario y del creador, así como el
+avatar del creador, tienen el valor `null`. La misma regla se aplica a
+las claves de API con permisos limitados.
+
+El historial de versiones, las excepciones de promoción, los conjuntos
+de evaluación, los espacios de trabajo y las listas de acceso solo muestran
+los correos de los miembros con `members:view`. Sin ese permiso, el historial
+conserva los motivos de las promociones y la confirmación de uso compartido
+muestra los identificadores de las cuentas de los destinatarios. Las solicitudes
+omiten los nombres de los solicitantes y los correos de los destinatarios.
 
 Los listados de agents, skills y kb aceptan además `?shared_with_me=true`: solo
 las filas compartidas deliberadamente con quien llama - visibles para la
@@ -709,8 +820,9 @@ que ignore estas APIs no gana nada.
 
 - **Tres capas, independientes.** Una bandera de superadmin del despliegue, un
   rol de organización, y una concesión sobre una fila. Ninguna implica otra.
-- Un rol es una **cadena en una fila de membresía**, y lo que significa es
-  `ROLE_PERMS` en el código. Añadir un rol es una edición, no una migración.
+- Un rol integrado es una **cadena en una fila de membresía**, y lo que significa
+  es `ROLE_PERMS` en el código. Un **rol personalizado** es una fila que define la
+  organización, leída junto con la membresía en cada petición.
 - El acceso efectivo a una fila es `max(role scope, grant)`. **Una concesión
   amplía; nunca estrecha.**
 - `require(...)` va en las rutas de **colección**. Cualquier cosa que actúe sobre
@@ -723,17 +835,15 @@ que ignore estas APIs no gana nada.
 
 ## Referencia { #reference }
 
-::: app.core.permissions.Perm
-
-::: app.core.permissions.Scope
-
-::: app.core.permissions.AuthContext
+[Catálogo de permisos (`Perm`, `Scope`, `AuthContext`)](reference/permissions.md)
 
 La administración de la instalación mediante MCP requiere el indicador vigente de administrador de aplicación y el alcance OAuth `deployment:admin` aprobado por separado. No es un `Perm`, permiso de rol ni configuración predefinida. Administrar una organización no permite concederlo. Solo lo recibe un cliente externo autorizado explícitamente; los agentes internos, rutinas y claves API ordinarias nunca lo heredan. Las conexiones existentes requieren nueva autorización. Consulta [administración mediante MCP](mcp.es.md#administration-through-mcp).
 
 ## Perfiles de agents y configuración { #agent-profiles-and-configuration }
 
 `agents:view` permite descubrir un agent y sus metadatos públicos de chat. No permite leer instrucciones, borradores de spec, enlaces de herramientas, exportaciones ni historial de versiones. `GET /agents/{id}/card` devuelve nombre, descripción, avatar, mensajes iniciales publicados y permisos del solicitante. La consola monta el Builder solo cuando se permite leer la configuración; los demás lectores ven el perfil público y, si tienen permiso, la acción para abrir el chat.
+
+En las listas de canales y widgets (`GET /agents/{id}/exposures` y `GET /agents/{id}/embeds`), quienes solo pueden consultar el perfil público ven únicamente la plataforma del canal o el tipo de widget y si cada publicación está activa. Las identidades de los bots, los prompts, las herramientas, los ajustes de observación, las claves de los widgets y el contexto requieren acceso a la configuración. Solo quienes tienen ese acceso pueden consultar las publicaciones de agentes archivados.
 
 `agents:configuration` permite leer configuración almacenada. Propietarios, administradores y builders tienen `ALL`; los demás roles incorporados tienen `OWN`. La concesión `use_only`, exclusiva de agents, permite descubrimiento y chat sin configuración. Las concesiones existentes `read` leen configuración, `use` también permite chat y `edit` permite además cambios. Las concesiones directas y de grupo se combinan: `read` junto con `use_only` conserva ambas acciones. El diálogo usa Can use (`use_only`) por defecto para nuevos destinatarios; Can view configuration utiliza `use`. Las concesiones existentes de solo lectura mantienen una etiqueta explícita.
 

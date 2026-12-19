@@ -1,5 +1,5 @@
 ---
-source_sha: "52e0c34221bb"
+source_sha: "1daa8a37f52d"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -224,7 +224,9 @@ einen Spec ab, der diese Capability zu führen versucht — siehe
 
 ## HTTP-Dateien { #http-files }
 
-Wählen Sie ein sandboxd-Projekt, HTTP-Zugangsdaten aus dem Tresor und einen HTTPS-Ordner mit abschließendem Schrägstrich. Bis zu 32 Dateien pro Gruppe mit Content-Length, vier gleichzeitig und zwei Wiederholungen bei vorübergehenden Fehlern. Projektmitglieder können die Dateien sehen. Beim Schließen oder Pausieren des Laufs werden temporäre Eingaben entfernt. Mit `temporary=false` bleiben sie in `uploads/`. Prüfen Sie den Speicher nach einem Absturz. Für jede Übertragung aus `outputs/` an die feste HTTPS-Zieladresse im Multipart-Feld `file` sind Genehmigung und SHA-256-Prüfung der temporären Kopie erforderlich. Eine leere Zieladresse deaktiviert den Versand.
+Wählen Sie ein sandboxd-Projekt, HTTP-Zugangsdaten aus dem Tresor und einen HTTPS-Ordner mit abschließendem Schrägstrich. Bis zu 32 Dateien pro Gruppe mit Content-Length, vier gleichzeitig und zwei Wiederholungen bei vorübergehenden Fehlern. Projektmitglieder können die Dateien sehen. Beim Schließen oder Pausieren des Laufs werden temporäre Eingaben entfernt. Mit `temporary=false` bleiben sie in `uploads/`. Prüfen Sie den Speicher nach einem Absturz.
+
+Für jede Übertragung aus `outputs/` an die feste HTTPS-Zieladresse im Multipart-Feld `file` sind Genehmigung und SHA-256-Prüfung der temporären Kopie erforderlich. Standardmäßig wird für jede Datei eine Genehmigung angefordert. Im Webchat kann eine berechtigte Person mit der Option **Approve everything** alle Übertragungen in diesem Chat vorab genehmigen. Eine leere Zieladresse deaktiviert den Versand.
 
 ## Was ein Eval ausführt { #what-an-eval-runs }
 
@@ -2888,7 +2890,7 @@ während der Run noch auf dem Bildschirm ist, und der Builder bietet dasselbe be
 einem Inline-Spezialisten an.
 
 Die Beförderung erzeugt einen Entwurf, der demjenigen gehört, der befördert hat,
-gegatet auf `agents:edit`, und hört dort auf: Sie veröffentlicht nicht, heftet den
+gegatet auf `agents:create`, und hört dort auf: Sie veröffentlicht nicht, heftet den
 neuen Agent nicht als Delegierten an und entfernt auch nicht den Spezialisten, aus
 dem er hervorging.
 

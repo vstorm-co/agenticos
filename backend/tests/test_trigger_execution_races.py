@@ -6,6 +6,7 @@ from uuid import uuid4
 import pytest
 
 from app.services import agent_trigger as module
+from app.services.authz import PrincipalService
 from app.services.routine_devices import RoutineActivationObsolete, RoutineLocalConsentRequired
 from app.services.routine_sources import RoutineSourcesRequired
 from tests.test_agent_triggers import _ctx, _service, _trigger
@@ -31,7 +32,7 @@ async def test_late_admission_refusals_never_restart_an_obsolete_activation(monk
 
     service, trigger = _service(), _trigger(result_mode="inbox", one_shot=change == "task_removed")
     service._stop_for_monthly_budget = AsyncMock(return_value=False)
-    service._creator_context = AsyncMock(return_value=_ctx())
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", AsyncMock(return_value=_ctx()))
     service._run_log = AsyncMock(return_value=uuid4())
     service._disable = AsyncMock()
     service._block_local_activation = AsyncMock()
@@ -209,7 +210,7 @@ async def test_the_access_review_uses_the_owned_routine_boundary(monkeypatch, ac
 
 async def test_a_polled_source_loses_admission_when_its_creator_leaves(monkeypatch):
     service = _service()
-    service._creator_context = AsyncMock(return_value=None)
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", AsyncMock(return_value=None))
     # _service substitutes this boundary for tests of other scheduling behavior.
     assert await module.AgentTriggerService._polled_source_current(service, _trigger()) is False
 
@@ -301,7 +302,7 @@ async def test_a_native_fire_keeps_its_durable_device_admission(monkeypatch, cha
 
     service, trigger = _service(), _trigger()
     service._stop_for_monthly_budget = AsyncMock(return_value=False)
-    service._creator_context = AsyncMock(return_value=_ctx())
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", AsyncMock(return_value=_ctx()))
     service.queue_fire = AsyncMock()
     wait = None
     if change == "local_upgrade":
@@ -511,7 +512,7 @@ async def test_one_shot_finishes_only_after_its_current_trigger_survives_executi
     monkeypatch.setattr(module.device_wait_repo, "get", AsyncMock(return_value=None))
     service = _service()
     service._stop_for_monthly_budget = AsyncMock(return_value=False)
-    service._creator_context = AsyncMock(return_value=_ctx())
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", AsyncMock(return_value=_ctx()))
     service._run_log = AsyncMock(return_value=uuid4())
     run = MagicMock(id=uuid4(), status="completed", ended_at=datetime.now(UTC), routine_policy={})
     monkeypatch.setattr(TaskExecution, "started", AsyncMock(return_value=True))

@@ -1,5 +1,5 @@
 ---
-source_sha: "71085fb348a7"
+source_sha: "f6dcb96adc49"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -226,7 +226,7 @@ registrieren ist. **Mit Dropbox autorisieren** (Authorize with Dropbox) schickt
 den Browser zu Dropbox, das das Konto bittet, der App das Lesen von
 Datei-Metadaten, Dateiinhalten und Kontoinformationen zu erlauben
 (`files.metadata.read`, `files.content.read`, `account_info.read`). Das Anlegen
-braucht `secrets:edit`. Die App muss zuerst existieren: [Dropbox
+braucht `secrets:create`. Die App muss zuerst existieren: [Dropbox
 einrichten](howto/configure-sync-sources.md#dropbox-setup) führt durch das
 Anlegen.
 
@@ -476,9 +476,11 @@ Verbindung.
 | Berechtigung | Gewährt |
 |---|---|
 | `secrets:view` | Sehen, dass ein Secret existiert, welche Art es hat, wie es beschriftet ist |
-| `secrets:edit` | Anlegen, rotieren, löschen |
+| `secrets:create` | Ein neues Secret ablegen |
+| `secrets:edit` | Rotieren, löschen |
 | `mcp:manage` | MCP-Verbindungen der Organisation und deren Zugangsdaten |
-| `connections:manage` | Organisationsweite Zugangsdaten: Verbindungen zu Model-Providern und Integrationen von Sync-Sources |
+| `connections:manage` | Organisationsweite Zugangsdaten: Integrationen von Sync-Sources und Sandbox-Hosts |
+| `models:manage` | Model-Profile: ihr Provider, Endpunkt und Schlüssel |
 
 Die Reichweite unterscheidet sich nach Rolle — ein Owner bearbeitet jedes Secret
 der Organisation, ein Member nur seine eigenen. Ein Secret kann außerdem über

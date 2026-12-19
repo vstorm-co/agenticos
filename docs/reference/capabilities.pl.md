@@ -1,5 +1,5 @@
 ---
-source_sha: "52e0c34221bb"
+source_sha: "1daa8a37f52d"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -219,7 +219,9 @@ publikacja odrzuca spec, który próbuje ją nieść — zobacz
 
 ## Pliki HTTP { #http-files }
 
-Wybierz projekt sandboxd, dane dostępowe HTTP ze skarbca i folder HTTPS z ukośnikiem na końcu. Pobieraj do 32 plików z Content-Length w partii, po cztery jednocześnie, z dwiema ponownymi próbami przy błędach przejściowych. Członkowie projektu widzą pliki. Zamknięcie lub wstrzymanie zadania usuwa pliki tymczasowe. Ustaw `temporary=false`, aby zachować plik w `uploads/`. Po awarii sprawdź katalog tymczasowy. Każda wysyłka z `outputs/` na stały adres HTTPS przez pole multipart `file` wymaga zgody i weryfikacji SHA-256 kopii tymczasowej. Pusty adres wyłącza wysyłanie.
+Wybierz projekt sandboxd, dane dostępowe HTTP ze skarbca i folder HTTPS z ukośnikiem na końcu. Pobieraj do 32 plików z Content-Length w partii, po cztery jednocześnie, z dwiema ponownymi próbami przy błędach przejściowych. Członkowie projektu widzą pliki. Zamknięcie lub wstrzymanie zadania usuwa pliki tymczasowe. Ustaw `temporary=false`, aby zachować plik w `uploads/`. Po awarii sprawdź katalog tymczasowy.
+
+Każda wysyłka z `outputs/` na stały adres HTTPS przez pole multipart `file` wymaga zgody i weryfikacji SHA-256 kopii tymczasowej. Domyślnie każdy plik wymaga osobnego potwierdzenia. W czacie internetowym uprawniona osoba może wcześniej zatwierdzić wysyłkę plików w tej rozmowie opcją **Approve everything**. Pusty adres wyłącza wysyłanie.
 
 ## Co uruchamia eval { #what-an-eval-runs }
 
@@ -2695,7 +2697,7 @@ panel delegowania na czacie może zaproponować jej zachowanie, póki run jest j
 na ekranie, a Builder proponuje to samo na specjaliście wewnętrznym.
 
 Awans tworzy wersję roboczą należącą do tego, kto awansował, bramkowaną na
-`agents:edit`, i na tym się zatrzymuje: nie publikuje, nie przypina nowego agenta
+`agents:create`, i na tym się zatrzymuje: nie publikuje, nie przypina nowego agenta
 jako delegata i nie usuwa specjalisty, z którego powstał.
 
 Zobacz [Koncepcje](../concepts.md#delegate-vs-inline-specialist), dlaczego reguła
