@@ -26,6 +26,8 @@ Two things are versioned separately from this file and worth knowing about:
   rest of the list in the translation guide) stay in English, and the legal
   documents stay in English, as in Ukrainian. The console uses the system's Chinese
   fonts.
+- Traditional Chinese (`zh-hant`, Taiwan wording) for the same surfaces. A system
+  set to `zh-TW`, `zh-HK`, `zh-MO` or `zh-Hant` now starts the desktop app in it.
 
 ## [1.127.0] - 2026-12-18
 

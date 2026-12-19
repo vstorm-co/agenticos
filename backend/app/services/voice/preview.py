@@ -48,9 +48,10 @@ PREVIEW_LINES: dict[PreviewLocale, str] = {
     "uk": "Вітаю! Це мій голос. Поставте мені будь-яке запитання, і я відповім уголос.",  # noqa: RUF001 - Ukrainian Cyrillic
     "vi": "Xin chào, đây là giọng của tôi. Hãy hỏi tôi bất cứ điều gì, tôi sẽ trả lời thành tiếng.",
     "zh-hans": "你好，这是我的声音。你可以问我任何问题，我会用语音回答。",  # noqa: RUF001 - Chinese full-width punctuation
+    "zh-hant": "你好，這是我的聲音。你可以問我任何問題，我會用語音回答。",  # noqa: RUF001 - Chinese full-width punctuation
 }
 
-SPEECH_LANGUAGES: dict[PreviewLocale, str] = {"zh-hans": "zh"}
+SPEECH_LANGUAGES: dict[PreviewLocale, str] = {"zh-hans": "zh", "zh-hant": "zh"}
 """Console locales whose speech-language code (`speech_to_text.LANGUAGES`) is not the locale itself."""
 
 CACHE_SECONDS = 7 * 24 * 3600

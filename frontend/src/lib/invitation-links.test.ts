@@ -29,6 +29,7 @@ describe("reading a token out of a path", () => {
     // `localePrefix: "as-needed"`, so both shapes are real.
     expect(invitationTokenFrom("/pl/invitations/abc123")).toBe("abc123");
     expect(invitationTokenFrom("/zh-hans/invitations/abc123")).toBe("abc123");
+    expect(invitationTokenFrom("/zh-hant/invitations/abc123")).toBe("abc123");
   });
 
   it("tolerates a trailing slash", () => {
