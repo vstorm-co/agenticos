@@ -15,6 +15,7 @@ import pytest
 from fastapi import WebSocketDisconnect
 from opentelemetry.sdk.trace import TracerProvider
 from pydantic import SecretStr
+from pydantic_ai.messages import SystemPromptPart
 from pydantic_ai.models.instrumented import InstrumentationSettings
 from pydantic_ai.usage import RunUsage
 
@@ -28,6 +29,7 @@ from app.schemas.voice import ApprovalUnavailableFrame
 from app.services.authz import PrincipalService
 from app.services.voice.session import NOTICES, VoiceCallSession
 from app.services.voice.starter import VoiceCaller
+from app.services.voice.tool_authority import WITHDRAWN_NOTE
 
 pytestmark = pytest.mark.anyio
 _M = "app.services.voice.session"
@@ -110,6 +112,7 @@ def _started(
     *,
     transport="webrtc",
     cap=600,
+    authority=None,
 ):
     @asynccontextmanager
     async def realtime_session(rt, *, provider_session):
@@ -152,6 +155,8 @@ def _started(
             ),
         ),
         bridge=MagicMock(decide=AsyncMock(return_value=True)),
+        authority=authority
+        or SimpleNamespace(watch=MagicMock(), newly_withdrawn=AsyncMock(return_value=[])),
         questions=MagicMock(answer=MagicMock(return_value=True)),
         guard=SimpleNamespace(
             hits=0, screen=lambda text, speaker: SimpleNamespace(text=text, blocked=False)
@@ -984,6 +989,39 @@ async def test_a_caller_who_still_decides_keeps_deciding():
     await _run(socket, started, heartbeat=0.01)
 
     started.bridge.refresh_decider.assert_called_with(_DECIDER_CTX)
+
+
+@pytest.mark.security
+async def test_tools_withdrawn_mid_call_are_named_to_the_model_once_without_a_reply():
+    socket = FakeSocket([_START, 0.1, json.dumps({"type": "end"})])
+    realtime = FakeRealtime(hold=True)
+    authority = SimpleNamespace(
+        watch=MagicMock(),
+        newly_withdrawn=AsyncMock(side_effect=lambda db, ctx: ["send_invoice"] if ctx else []),
+    )
+    started = _started(realtime, authority=authority)
+    first = True
+
+    async def reauthorize(_db):
+        nonlocal first
+        ctx, first = (_DECIDER_CTX if first else None), False
+        return ctx
+
+    await _run(socket, started, reauthorize=AsyncMock(side_effect=reauthorize), heartbeat=0.01)
+
+    notes = [part for part in realtime.sent if isinstance(part, SystemPromptPart)]
+    assert [note.content for note in notes] == [WITHDRAWN_NOTE.format(names="send_invoice")]
+    authority.newly_withdrawn.assert_awaited_once()
+
+
+async def test_a_calls_tools_are_checked_with_the_calls_own_reauthorization():
+    socket = FakeSocket([_START, json.dumps({"type": "end"})])
+    started = _started(FakeRealtime(hold=True))
+    reauthorize = AsyncMock(return_value=_DECIDER_CTX)
+
+    await _run(socket, started, reauthorize=reauthorize)
+
+    started.authority.watch.assert_called_once_with(reauthorize)
 
 
 @pytest.mark.security

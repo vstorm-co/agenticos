@@ -3568,6 +3568,8 @@ class TestMcpConnectionService:
         membership = AsyncMock(return_value=True)
         monkeypatch.setattr(member_repo, "get_active", membership)
         monkeypatch.setattr(mcp_connection_service, "get_db_context", lambda: _acm(service.db))
+        audit = AsyncMock()
+        monkeypatch.setattr(mcp_connection_service, "record_audit", audit)
         data = McpFieldTemplate(
             name="Helpdesk", url=field_server.url, personal_fields=field_server.personal_fields
         )
@@ -3585,6 +3587,10 @@ class TestMcpConnectionService:
         with pytest.raises(NotFoundError):
             await service.publish_template(ctx, "help", None, "missing")
         published = await publish_personal_server("help", data, service, ctx)
+        assert audit.await_args is not None
+        assert audit.await_args.kwargs["target_id"] == "help"
+        assert len(audit.await_args.kwargs["target_id"]) <= 36
+        assert audit.await_args.kwargs["details"] == {"slug": "help", "key": published.key}
         with pytest.raises(AlreadyExistsError):
             await service.publish_template(ctx, "help", data, None)
         ref = PersonalMcpServerRef(account="personal", catalog_key=published.key)

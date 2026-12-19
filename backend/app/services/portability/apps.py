@@ -16,6 +16,7 @@ from app.repositories import artifact as artifact_repo
 from app.schemas.artifact import (
     ArtifactAction,
     ArtifactBinding,
+    ArtifactForm,
     BindingFilter,
     BindingRequest,
     BindingSort,
@@ -37,6 +38,12 @@ class AppAction(ArtifactAction):
     workflow_id: UUID | None = Field(default=None, json_schema_extra={"x-resource": "workflow"})
     agent_id: UUID | None = Field(default=None, json_schema_extra={"x-resource": "agent"})
     label: str = Field(min_length=1, max_length=256)
+
+
+class AppForm(ArtifactForm):
+    model_config = ConfigDict(extra="forbid")
+    form_workflow_id: UUID = Field(json_schema_extra={"x-resource": "workflow"})
+    node_id: UUID = Field(json_schema_extra={"x-workflow-node-id": True})
 
 
 class LogQuery(WorkflowLogBinding):
@@ -169,6 +176,7 @@ class AppContent(BaseModel):
     source: str
     checksum: str = Field(pattern=r"^[a-f0-9]{64}$")
     actions: list[AppAction] = Field(max_length=artifact_actions.MAX_ACTIONS)
+    form: AppForm | None = Field(default=None, exclude_if=lambda value: value is None)
     tables: list[TableQuery]
     logs: list[LogQuery]
 
@@ -182,8 +190,8 @@ class AppContent(BaseModel):
         names = [binding.name for binding in [*self.tables, *self.logs]]
         if len(set(names)) != len(names) or len(names) > settings.ARTIFACT_DATA_MAX_BINDINGS:
             raise ValueError("Check the number and names of App bindings")
-        if (names or self.actions) and self.media_type != ArtifactMediaType.HTML:
-            raise ValueError("Only HTML Apps can declare queries or actions")
+        if (names or self.actions or self.form) and self.media_type != ArtifactMediaType.HTML:
+            raise ValueError("Only HTML Apps can declare queries, actions or a form")
         return self
 
 
@@ -208,6 +216,9 @@ async def export_app(db: AsyncSession, ctx: AuthContext, page: Artifact) -> AppC
             return None
         else:
             logs.append(LogQuery.model_validate(item.model_dump()))
+    forms = artifact_actions.form_rows(latest.actions)
+    if len(forms) > 1:
+        return None
     return AppContent(
         title=page.title,
         name=page.name,
@@ -216,7 +227,12 @@ async def export_app(db: AsyncSession, ctx: AuthContext, page: Artifact) -> AppC
         media_type=ArtifactMediaType(latest.media_type),
         source=await artifact.version_source_text(latest),
         checksum=latest.sha256,
-        actions=[AppAction.model_validate(item) for item in latest.actions],
+        actions=[
+            AppAction.model_validate(item)
+            for item in latest.actions
+            if artifact_actions.FORM_KEY not in item
+        ],
+        form=AppForm.model_validate(forms[0]) if forms else None,
         tables=tables,
         logs=logs,
     )
@@ -227,7 +243,8 @@ async def create_app(db: AsyncSession, ctx: AuthContext, content: AppContent) ->
     if not content.source:
         raise BadRequestError(message="The App source file is missing")
     await AgentRegistryService(db).get(ctx, content.agent_id, perm=Perm.AGENTS_EDIT)
-    bound = bool(content.tables or content.logs or content.actions)
+    actions = artifact_actions.stored(content.actions) + artifact_actions.stored_form(content.form)
+    bound = bool(content.tables or content.logs or actions)
     if bound and settings.ARTIFACT_MAX_VERSIONS < 2:
         raise BadRequestError(message="Keep at least two App versions to import inactive bindings")
     bindings: list[StoredBinding] = [await query.resolve(db, ctx) for query in content.tables]
@@ -262,7 +279,7 @@ async def create_app(db: AsyncSession, ctx: AuthContext, content: AppContent) ->
             storage_path=path,
             run_id=None,
             bindings=[b.model_dump(mode="json") for b in bindings] if history else [],
-            actions=artifact_actions.stored(content.actions) if history else [],
+            actions=actions if history else [],
             consent=consent.columns(),
         )
     await record_audit(

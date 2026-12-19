@@ -213,6 +213,22 @@ class SourceRef(BaseModel):
     content: str
 
 
+class RunSource(BaseModel):
+    """The published page a run was started from, as the server recorded it.
+
+    Written from the run's own columns (`source_artifact_id`,
+    `source_version_number`), which only the server sets - a page's action, or a
+    public page submitting to its form - and never from the run's input, so a page
+    cannot claim to be another one.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    kind: Literal["page"] = "page"
+    page_id: UUID = Field(description="The page's id, as its console address names it")
+    version: int = Field(description="The version of the page the run was started from")
+
+
 class WorkflowInputPayload(BaseModel):
     """What a run was started with, as `core.input` hands it to the graph.
 
@@ -220,12 +236,16 @@ class WorkflowInputPayload(BaseModel):
     message, a webhook's JSON, a table record's snapshot - untyped here because
     the graph, not the node, decides its shape: a binding reads a field out of
     it by path and is checked against the target when the run dispatches.
+    `source` is the page that started the run, when a page did; `None` otherwise.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     payload: dict[str, Any] = Field(default_factory=dict)
     triggered_by: str
+    source: RunSource | None = Field(
+        default=None, description="The page the run was started from, when a page started it"
+    )
 
 
 class WorkflowOutputPayload(BaseModel):

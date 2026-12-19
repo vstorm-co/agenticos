@@ -1208,6 +1208,8 @@
     "observationScoreHint": "Het LLM geeft een gestructureerde score van 0 tot 100 terug. Dit is zijn beoordeling, geen gekalibreerde kans.",
     "modelApiDecisions": "Decisions-API",
     "modelApiNative": "Standaardgeneratie",
+    "modelApiInteractions": "Interactions-API",
+    "modelApiHintGoogle": "Het profiel gebruikt standaard de gewone generatiemodus. Met de Interactions-API bevat elk verzoek het hele gesprek en de parameter store=false. Deze API negeert top_k en de penalty-instellingen en ondersteunt geen computergebruik.",
     "observationTitle": "Automatisch deelnemen aan gesprekken",
     "observationSummary": "Een apart model beslist wanneer een bijdrage zou helpen.",
     "observationOn": "Aan",
@@ -13815,7 +13817,14 @@
       "jsonSchema": "JSON Schema",
       "formatHint": "Kies eenvoudige velden of een contract in JSON Schema. Elk opgeslagen formaat blijft bewaard zolang deze trigger open blijft; alleen het gekozen formaat wordt in de workflow opgeslagen.",
       "schemaHint": "Gebruik JSON Schema Draft 2020-12 voor geneste objecten, arrays en verwijzingen. Invoer wordt gecontroleerd voordat een run start.",
-      "schemaInvalid": "Vul een JSON-object in. Deze bewerking is niet opgeslagen."
+      "schemaInvalid": "Vul een JSON-object in. Deze bewerking is niet opgeslagen.",
+      "fromLink": "Waarde uit de formulierlink",
+      "fromLinkOptions": {
+        "never": "Link negeren",
+        "prefill": "Vooraf invullen via de link",
+        "hidden": "Via de link zonder zichtbaar veld"
+      },
+      "fromLinkHint": "Voeg ?{name}=… toe aan het formulieradres om dit veld in te vullen."
     },
     "pickerHostLabel": "Sandboxhost",
     "pickerHostDefault": "De standaardhost van de organisatie",
@@ -14563,6 +14572,10 @@
     "openLinkTitle": "Deze link openen?",
     "openLinkWhy": "De app wil een andere site openen in een nieuw tabblad. Controleer het adres voordat je verdergaat.",
     "openLink": "Link openen",
+    "formSending": "Wordt naar het formulier verzonden: {values}",
+    "formSent": "Naar het formulier verzonden: {values}",
+    "formNotSent": "Niet verzonden: {values}",
+    "formClose": "Sluiten",
     "linkExpiry": "Opent niet meer na",
     "linkExpiryWhy": "Laat leeg om de link aan te houden tot je hem uitschakelt.",
     "linkVersion": "Toont",
@@ -24017,6 +24030,10 @@
           "fields__items__options": {
             "title": "Opties",
             "description": "Wat een keuze aanbiedt"
+          },
+          "fields__items__from_link": {
+            "title": "Uit de link",
+            "description": "Of de parameter met dezelfde naam in de formulierlink dit veld invult"
           }
         }
       },
@@ -24283,6 +24300,22 @@
           "body": {
             "title": "Body",
             "description": "Platte tekst."
+          },
+          "attachments": {
+            "title": "Bijlagen",
+            "description": "Maximaal vijf bestanden uit deze run, samen maximaal 10 MB. Elke ontvanger krijgt dezelfde bijlagen."
+          },
+          "attachments__items__kind": {
+            "title": "Soort"
+          },
+          "attachments__items__file_id": {
+            "title": "Bestands-ID"
+          },
+          "attachments__items__content_type": {
+            "title": "Inhoudstype"
+          },
+          "attachments__items__byte_size": {
+            "title": "Grootte in bytes"
           }
         }
       },
@@ -26009,6 +26042,10 @@
           "fields__items__options": {
             "title": "Opties",
             "description": "Wat een keuze aanbiedt"
+          },
+          "fields__items__from_link": {
+            "title": "Uit de link",
+            "description": "Of de parameter met dezelfde naam in de formulierlink dit veld invult"
           }
         }
       },
@@ -26085,6 +26122,10 @@
           "fields__items__options": {
             "title": "Opties",
             "description": "Wat een keuze aanbiedt"
+          },
+          "fields__items__from_link": {
+            "title": "Uit de link",
+            "description": "Of de parameter met dezelfde naam in de formulierlink dit veld invult"
           }
         }
       },
@@ -26209,6 +26250,10 @@
           "fields__items__options": {
             "title": "Opties",
             "description": "Wat een keuze aanbiedt"
+          },
+          "fields__items__from_link": {
+            "title": "Uit de link",
+            "description": "Of de parameter met dezelfde naam in de formulierlink dit veld invult"
           }
         }
       },

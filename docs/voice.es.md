@@ -1,5 +1,5 @@
 ---
-source_sha: "0fa28659ab05"
+source_sha: "72fd73331dd8"
 title: "Conversaciones de voz"
 seo_title: "Conversaciones de voz: habla con un agent publicado"
 description: "Llama a un agent publicado y habla con él: modelos realtime, aprobaciones en la llamada, límites de tiempo y budgets, redes de seguridad y transcripciones."
@@ -150,7 +150,9 @@ avalancha sostenida termina la llamada.
 
 Una llamada ejecuta el agent que describe su spec publicado, construido por la
 misma factory que un run de texto. Las diferencias vienen de la sesión realtime:
-sus herramientas quedan fijadas cuando se conecta la llamada, no puede pausarse
+sus herramientas quedan fijadas cuando se conecta la llamada y durante ella solo
+pueden reducirse (consulta
+[Cuando el acceso cambia durante una llamada](#when-access-changes-during-a-call)), no puede pausarse
 para una aprobación y no puede llevar un workspace, un navegador, un escritorio ni delegados.
 Eso la llamada lo pasa al modelo de texto propio del agent.
 
@@ -258,6 +260,50 @@ esta llamada, el agent dice que no puede hacerlo y la llamada sigue.
 Una llamada que termina, por el motivo que sea, caduca todo lo que todavía
 estuviera esperando.
 
+## Cuando el acceso cambia durante una llamada { #when-access-changes-during-a-call }
+
+Un modelo realtime ve sus herramientas una vez, cuando se conecta la llamada, y no
+recibe una lista nueva mientras la llamada dura. Lo que la llamada todavía puede
+hacer lo comprueba el servidor, cada vez que el agent llama a una herramienta. La
+comprobación lee, en ese momento, lo que se permitiría a una llamada que empezara
+ahora:
+
+- el acceso de quien llama al agent, tal como lo comprueba el heartbeat;
+- la versión publicada en nombre de la cual responde la llamada (la que fija un
+  número de teléfono, o la que ejecuta el entorno de la llamada);
+- cada conexión MCP de la organización a la que llega la llamada: todavía
+  activada, todavía vinculada al agent, permitida por la política de servidores,
+  con la misma dirección y autorización, y una lista de permitidas que conserva
+  todas las herramientas que tenía;
+- la cuenta propia de quien llama detrás de cada vínculo MCP personal: el vínculo
+  todavía publicado, la cuenta todavía suya y activada, permitida por la política
+  de servidores, con la misma dirección y autorización, y las listas de
+  permitidas de ambos lados todavía incluyen la herramienta;
+- el servidor MCP propio de la plataforma: todavía vinculado, con una lista de
+  permitidas que conserva la herramienta.
+
+Un cambio solo reduce la llamada:
+
+| Desde que se conectó la llamada | Cuando el agent llama a la herramienta |
+|---|---|
+| Quien llama perdió el acceso al agent | Se rechaza cualquier herramienta; el siguiente heartbeat termina la llamada |
+| Se desactivó una capability en la versión publicada | Sus herramientas se rechazan |
+| Quien publicó el agent desactivó una herramienta de una integración nativa | La llamada rechaza esa herramienta aunque también le hayan cambiado el nombre |
+| Se eliminó una cuenta de la integración, se cambió el tipo de cuenta o se eligió otro nombre de cuenta personal | La llamada rechaza las herramientas de esa integración. La nueva selección se aplica en la siguiente llamada |
+| Una capability usa ahora otro secreto, incluida una clave heredada de síntesis de voz | La llamada rechaza las herramientas que usaban el secreto anterior |
+| Se desvinculó un servidor MCP, o su conexión o la cuenta propia de quien llama en él se desactivó, borró, movió, volvió a autorizar o restringió | Sus herramientas se rechazan |
+| Una herramienta necesita ahora una aprobación | Pregunta a la persona en la llamada, como en [Aprobaciones en una llamada](#approvals-in-a-call); la llamada de un visitante la rechaza |
+| Se añadió una capability o una herramienta, o se quitó una aprobación | Nada cambia hasta la siguiente llamada |
+
+Una herramienta rechazada no se ejecuta. Al modelo se le dice que la herramienta se
+retiró durante la llamada, el agent dice que ya no puede hacerlo y la llamada
+sigue. El siguiente heartbeat también le dice al modelo, una sola vez, cuáles de
+sus herramientas se retiraron, para que deje de ofrecerlas. La misma comprobación
+se aplica al trabajo que una llamada pasa al modelo de texto del agent.
+
+Las herramientas que recibe toda llamada, como pasar trabajo, quedan como estaban
+al conectarse la llamada.
+
 ## Límites y coste { #limits-and-cost }
 
 **Tiempo.** Una llamada dura como mucho la llamada más larga del agent: 10
@@ -324,7 +370,10 @@ trabajo del servidor, en cada camino:
    arranque lento no se tome por una llamada perdida. Cada heartbeat vuelve a
    comprobar además la sesión de quien llama, su membresía, el estado publicado
    del agent y su acceso al agent, y termina la llamada cuando
-   falla cualquiera de ellos. La llamada de un visitante necesita además que su
+   falla cualquiera de ellos. También le dice al modelo qué herramientas se
+   retiraron desde el heartbeat anterior (consulta
+   [Cuando el acceso cambia durante una llamada](#when-access-changes-during-a-call)).
+   La llamada de un visitante necesita además que su
    embed siga activo, con las llamadas activadas y apuntando al mismo agent.
 3. **El barrido.** Un trabajo programado, cada minuto y una vez al arrancar,
    cuelga toda llamada cuyo heartbeat tenga más de 45 segundos, o cuyo fin se

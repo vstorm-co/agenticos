@@ -5,6 +5,14 @@ selected vault SMTP account, or the deployment's own sender when no account is s
 organization - a lead, a customer; `notification.send` reaches members through
 their own preferences. `reply_to` directs replies to another address.
 
+`attachments` takes up to five files of the run - a PDF an earlier step
+rendered, a file a form received - and sends them with every copy, at most
+10 MB together. They are read before any allowance is reserved, through the
+same check as every file step: a file the run may not read is
+`FILE_NOT_FOUND`, and one past the remaining budget is `FILE_TOO_LARGE`, both
+with nobody mailed. An attachment keeps the name the run stored it under and
+the type its bytes show.
+
 The output lists the addresses the provider accepted, and `delivered` is false
 when the provider only logs mail. A refused copy fails the step with what was
 already sent named; mail has no idempotency key, so a retry sends again.
