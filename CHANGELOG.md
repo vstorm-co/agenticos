@@ -29,6 +29,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- A run on OpenRouter is charged the cost OpenRouter reports for each request
+  instead of a price from the bundled snapshot. With your own provider key
+  (BYOK), that is OpenRouter's fee plus the upstream inference cost. A model the
+  snapshot does not list is now priced rather than left partial. A request
+  without a reported cost, a profile's custom token prices and decision profiles
+  are priced as before. See
+  [the cost a run is charged](docs/governance.md#a-cost-that-could-not-be-measured-says-so).
+  (#4207)
 - A page that imports three.js now draws in `preview_artifact`, thumbnails and
   PDF export: the renderer serves the library set with the same
   `Access-Control-Allow-Origin: *` as the real route, so module scripts are no

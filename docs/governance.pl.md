@@ -1,5 +1,5 @@
 ---
-source_sha: "ed01f69ba957"
+source_sha: "6f06927e0dde"
 ---
 
 # Governance { #governance }
@@ -297,6 +297,8 @@ przez operatora. To NOK za dolara: wartość `10` dzieliłaby NOK przez 10;
 nie jest to rekomendacja bieżącego kursu. Kurs nie jest pobierany automatycznie.
 Usage zachowuje kwotę, walutę, kurs i koszt w USD, a ledger oznacza źródło jako
 raportowane przez dostawcę. Nieprawidłowy lub brakujący koszt dostawcy pozwala na wycenę z katalogu. Poprawny rachunek bez obsługiwanego kursu pozostaje niewyceniony: jego pierwotna kwota i waluta są zachowane, a run z limitem odmawia kolejnych żądań. Skonfigurowana własna wycena tokenów nadal ma pierwszeństwo.
+
+Koszt raportowany przez OpenRouter ma tak samo pierwszeństwo przed katalogiem. Przychodzi w USD w odpowiedzi lub w końcowym usage streamu. Z własnym kluczem dostawcy (BYOK) to opłata OpenRouter plus koszt inferencji u dostawcy źródłowego, a run jest obciążany sumą. Model, którego katalog nie zna, jest wyceniany z tego kosztu. Odpowiedź bez poprawnego kosztu jest wyceniana z katalogu, a własna wycena tokenów w profilu nadal ma pierwszeństwo. Profile decyzyjne są wyceniane jak dotąd.
 
 Bez użytecznego kosztu raportowanego przez dostawcę wycena korzysta z
 `genai-prices`. Pakiet nie zna każdego modelu. Gdy run trafia na taki, dla którego nie ma

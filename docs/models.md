@@ -914,6 +914,10 @@ home for them, which means two things worth knowing:
   `claude-sonnet-5-5` does.
 - Updating prices is a dependency bump.
 
+OpenRouter is the exception: a run is charged the cost OpenRouter reports for each
+request, which also prices a model the snapshot does not list. See
+[A cost that could not be measured says so](governance.md#a-cost-that-could-not-be-measured-says-so).
+
 You can override automatic token prices in a model profile's **Pricing** section.
 Set input and output rates per million tokens in the selected currency (USD by default); cache read and write rates
 are optional and inherit the input rate when empty. An explicit zero is a price.

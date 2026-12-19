@@ -1,5 +1,5 @@
 ---
-source_sha: "436c60de5e4e"
+source_sha: "8296b26b8501"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -989,6 +989,10 @@ dafür zu Hause an, was zwei wissenswerte Dinge bedeutet:
   Bindestrichen versucht: OpenRouters `anthropic/claude-sonnet-5.5` kostet, was
   Anthropics `claude-sonnet-5-5` kostet.
 - Preise zu aktualisieren ist ein Abhängigkeits-Update.
+
+Die Ausnahme ist OpenRouter: Ein Run wird mit den Kosten belastet, die OpenRouter
+für jede Anfrage meldet, was auch ein Modell bepreist, das der Snapshot nicht
+kennt. Siehe [Kosten, die sich nicht messen ließen, sagen das](governance.md#a-cost-that-could-not-be-measured-says-so).
 
 Im Abschnitt **Preise** eines Modellprofils können Sie automatische Tokenpreise
 überschreiben. Eingabe und Ausgabe werden pro Million Tokens in der gewählten Währung angegeben (standardmäßig USD).

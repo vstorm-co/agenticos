@@ -1,5 +1,5 @@
 ---
-source_sha: "ed01f69ba957"
+source_sha: "6f06927e0dde"
 ---
 
 # Governance { #governance }
@@ -299,6 +299,8 @@ Usage conserva el importe, la moneda, el tipo y el coste en USD; el ledger
 marca la fuente como informada por el proveedor.
 
 Un coste inválido o ausente permite usar el catálogo. Una factura válida sin tipo compatible queda sin precio: conserva el importe y la moneda originales e impide nuevas solicitudes con límite. Los precios de tokens personalizados siguen siendo la autoridad.
+
+El coste que informa OpenRouter prevalece igualmente sobre el catálogo. Llega en USD con una respuesta o con el uso final de un stream. Con una clave propia del proveedor (BYOK), es la tarifa de OpenRouter más el coste de inferencia del proveedor de origen, y al run se le carga la suma. Un modelo que el catálogo no conoce se tarifa con ese coste. Una respuesta sin un coste válido se tarifa con el catálogo, y los precios de tokens personalizados de un perfil siguen prevaleciendo. Los perfiles de decisión se tarifan como hasta ahora.
 
 Sin un coste utilizable informado por el proveedor, se usa `genai-prices`.
 El paquete no conoce todos los modelos. Cuando un run llega a uno del que no
