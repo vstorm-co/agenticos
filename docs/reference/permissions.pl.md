@@ -1,5 +1,5 @@
 ---
-source_sha: "35041987d0af"
+source_sha: "744de5f597a3"
 ---
 
 # Katalog uprawnień { #the-permission-catalog }
@@ -13,6 +13,8 @@ dlatego pozostaje po angielsku — czyta się ją w czasie budowania z docstring
 w źródle.
 
 ::: app.core.permissions
+    options:
+      signature_crossrefs: false
 
 ## Rozstrzyganie dostępu do jednego wiersza { #resolving-access-to-one-row }
 

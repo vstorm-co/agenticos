@@ -750,7 +750,9 @@ def _filler(monkeypatch, fill, *, columns=None, record=None) -> module.ColumnFil
     monkeypatch.setattr(module.fill_repo, "get", AsyncMock(return_value=fill))
     monkeypatch.setattr(module.fill_repo, "reserve_cell", AsyncMock(return_value=True))
     monkeypatch.setattr(
-        module, "member_context", AsyncMock(return_value=SimpleNamespace(organization_id=ORG))
+        module.PrincipalService,
+        "for_deferred_member",
+        AsyncMock(return_value=SimpleNamespace(organization_id=ORG)),
     )
     monkeypatch.setattr(module.virtual_table_repo, "get_table", AsyncMock(return_value=table))
     monkeypatch.setattr(filler, "_load_table", AsyncMock(return_value=table))
@@ -790,8 +792,8 @@ async def test_the_next_cell_is_asked_for_as_the_member_with_the_record_as_data(
     cell = await filler.next_cell(PAYLOAD)
 
     assert isinstance(cell, module._Cell)
-    assert cell.ctx is module.member_context.return_value
-    assert module.member_context.await_args.kwargs["user_id"] == USER
+    assert cell.ctx is module.PrincipalService.for_deferred_member.return_value
+    assert module.PrincipalService.for_deferred_member.await_args.kwargs["user_id"] == USER
     assert cell.record_id == record.id and cell.before is None
     assert "Company: Acme" in cell.prompt and cell.review_when_unsure
     assert cell.inputs == {str(COMPANY): "Acme"}
@@ -906,7 +908,9 @@ async def test_a_cell_whose_runner_may_no_longer_ask_is_skipped_not_the_fill(mon
     fill = _fill(pending=[*_queued(uuid.uuid4(), user=None if setup == "nobody" else USER)])
     filler = _filler(monkeypatch, fill)
     if setup == "no_member":
-        monkeypatch.setattr(module, "member_context", AsyncMock(return_value=None))
+        monkeypatch.setattr(
+            module.PrincipalService, "for_deferred_member", AsyncMock(return_value=None)
+        )
     elif setup == "no_table":
         filler._load_table.side_effect = NotFoundError(message="gone")
     elif setup == "unrunnable":

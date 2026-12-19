@@ -19,6 +19,7 @@ from app.core.permissions import AuthContext
 from app.repositories import telephony as repo
 from app.schemas.telephony import PhoneChoice
 from app.services import agent_registry, conversation
+from app.services.authz import PrincipalService
 from app.services.telephony import runtime
 from app.services.telephony.calls import PhoneCallService
 
@@ -48,7 +49,7 @@ def admission(monkeypatch):
 
     monkeypatch.setattr(_toolset, "get_db_context", session)
     member = AsyncMock(return_value=actor)
-    monkeypatch.setattr(_toolset, "acting_member", member)
+    monkeypatch.setattr(PrincipalService, "for_agent_tool", member)
     return db, member
 
 

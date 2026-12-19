@@ -20,9 +20,11 @@ export function InvitationBanner({
   action: "signIn" | "signUp";
 }) {
   const t = useTranslations("invitations");
-  const role = t.has(`received.roles.${invitation.role}`)
-    ? t(`received.roles.${invitation.role}`)
-    : invitation.role;
+  const role =
+    invitation.custom_role_name ??
+    (t.has(`received.roles.${invitation.role}`)
+      ? t(`received.roles.${invitation.role}`)
+      : invitation.role);
   return (
     <section
       aria-label={t("staged.label")}

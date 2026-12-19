@@ -216,6 +216,6 @@ async def test_receipt_history_requires_current_builder_authority(
     mock_db_session: AsyncMock,
 ) -> None:
     ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
-    with pytest.raises(AuthorizationError, match="agents:edit"):
+    with pytest.raises(AuthorizationError, match="agents:create"):
         await SolutionService(mock_db_session).read_installation(ctx, "same-key")
     mock_db_session.execute.assert_not_called()

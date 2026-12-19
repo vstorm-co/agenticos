@@ -4755,10 +4755,16 @@ class TestBrowsingEveryWorkspace:
         assert await SandboxWorkspaceService(mock_db_session).visible_to(_ctx()) == []
         looked_up.assert_not_called()
 
-    async def test_a_user_scoped_workspace_names_its_owner(self, monkeypatch, mock_db_session):
+    @pytest.mark.security
+    @pytest.mark.parametrize("directory", [True, False])
+    async def test_a_user_scoped_workspace_names_its_owner(
+        self, monkeypatch, mock_db_session, directory: bool
+    ):
         """Whose files these are, which `owner_label` does not answer: that one
         says the *scope* - "Your files for this agent" - so a column drawing it
         under an Owner heading names nobody (#137)."""
+        from dataclasses import replace
+
         from app.repositories import agent as agent_repo
         from app.repositories import member as member_repo
 
@@ -4766,16 +4772,17 @@ class TestBrowsingEveryWorkspace:
         row = _row(scope="user", owner_ref=str(owner))
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[row]))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
-        monkeypatch.setattr(
-            member_repo,
-            "get_emails_for_users",
-            AsyncMock(return_value={owner: "nina@example.com"}),
-        )
+        lookup = AsyncMock(return_value={owner: "nina@example.com"})
+        monkeypatch.setattr(member_repo, "get_emails_for_users", lookup)
         _no_conversations(monkeypatch)
+        ctx = _ctx()
+        if not directory:
+            ctx = replace(ctx, api_key_id=uuid4(), key_scopes=frozenset())
 
-        [overview] = await SandboxWorkspaceService(mock_db_session).visible_to(_ctx())
-
-        assert overview.owner_name == "nina@example.com"
+        [overview] = await SandboxWorkspaceService(mock_db_session).visible_to(ctx)
+        assert overview.owner_name == ("nina@example.com" if directory else None)
+        if not directory:
+            lookup.assert_not_awaited()
 
     async def test_an_owner_with_no_account_here_is_named_by_their_platform_id(
         self, monkeypatch, mock_db_session

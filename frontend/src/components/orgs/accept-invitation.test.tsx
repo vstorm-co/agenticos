@@ -1,12 +1,13 @@
 import type { ReactElement } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render as renderBare, screen, waitFor, within } from "@testing-library/react";
+import { act, render as renderBare, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useOrgStore } from "@/stores/org-store";
 
 import { AcceptInvitation } from "./accept-invitation";
 import { registerHref } from "@/lib/invitation-links";
+import type { StagingOutcome } from "@/lib/invitation-staging";
 
 const push = vi.fn();
 const replace = vi.fn();
@@ -33,7 +34,12 @@ const FLOW = "0123456789abcdef0123456789abcdef";
 
 /** The card refetches the organization list after an accept, so it needs a client. */
 function render(ui: ReactElement) {
-  return renderBare(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
+  const client = new QueryClient();
+  return renderBare(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
 }
 
 afterEach(() => {
@@ -146,17 +152,44 @@ describe("somebody who is signed in", () => {
 
     expect(await screen.findByRole("button", { name: "Accept invitation" })).toBeInTheDocument();
     expect(stage).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(preview).toHaveBeenCalledWith(FLOW));
   });
 
   it("drops a staging that answers after the page moved on", async () => {
-    let settle: (outcome: unknown) => void = () => {};
-    stage.mockReturnValue(new Promise((resolve) => (settle = resolve)));
+    const late = Promise.withResolvers<StagingOutcome>();
+    const lateFlow = "fedcba9876543210fedcba9876543210";
+    stage.mockReturnValueOnce(late.promise);
 
     const { unmount } = render(<AcceptInvitation token={TOKEN} />);
+    expect(stage).toHaveBeenCalledTimes(1);
     unmount();
-    settle({ status: "staged", flow: FLOW });
+    await act(async () => {
+      late.resolve({ status: "staged", flow: lateFlow });
+      await late.promise;
+    });
 
-    await waitFor(() => expect(stage).toHaveBeenCalledTimes(1));
-    expect(preview).not.toHaveBeenCalled();
+    expect(preview).not.toHaveBeenCalledWith(lateFlow);
+  });
+
+  it("keeps the second invitation when the first token finishes staging last", async () => {
+    const first = Promise.withResolvers<StagingOutcome>();
+    const firstFlow = "11111111111111111111111111111111";
+    const secondFlow = "22222222222222222222222222222222";
+    stage
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce({ status: "staged", flow: secondFlow });
+    preview.mockResolvedValue({ organization_name: "New team", role: "member", email: null });
+    const { rerender } = render(<AcceptInvitation token={TOKEN} />);
+    rerender(<AcceptInvitation token="second-invitation" />);
+    await screen.findByRole("row", { name: /New team/ });
+
+    await act(async () => {
+      first.resolve({ status: "staged", flow: firstFlow });
+      await first.promise;
+    });
+
+    expect(preview).toHaveBeenCalledWith(secondFlow);
+    expect(preview).not.toHaveBeenCalledWith(firstFlow);
+    expect(screen.getByRole("row", { name: /New team/ })).toBeInTheDocument();
   });
 });

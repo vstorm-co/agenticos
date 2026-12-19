@@ -26,6 +26,7 @@ vi.mock("@/hooks/use-permissions", () => ({
     role: "admin",
   }),
   useAssignableRoles: () => ["builder", "operator", "member", "viewer"],
+  useRoleLabel: () => (key: string) => key,
 }));
 
 const SERVERS = [

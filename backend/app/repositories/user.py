@@ -34,8 +34,10 @@ async def claim_first_account(db: AsyncSession) -> bool:
     return not await has_accounts(db)
 
 
-async def get_by_id(db: AsyncSession, user_id: UUID) -> User | None:
-    """Get user by ID."""
+async def get_by_id(db: AsyncSession, user_id: UUID, *, refresh: bool = False) -> User | None:
+    """Reload the account on a live authorization check even if it is in the identity map."""
+    if refresh:
+        return await db.get(User, user_id, populate_existing=True)
     return await db.get(User, user_id)
 
 

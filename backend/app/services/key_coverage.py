@@ -52,7 +52,7 @@ from app.schemas.key_coverage import (
 )
 from app.schemas.scoring import MAX_KEYS
 from app.services.agent_registry import AgentRegistryService
-from app.services.api_key import job_context
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
 from app.services.knowledge_reach import KnowledgeReachService
@@ -311,8 +311,7 @@ class KeyCoverageService:
         if report is None or report.status != CoverageStatus.RUNNING.value:
             return
         try:
-            ctx = await job_context(
-                self.db,
+            ctx = await PrincipalService(self.db).for_job(
                 organization_id=organization_id,
                 user_id=report.requested_by_user_id,
                 api_key_id=report.created_by_api_key_id,
@@ -508,7 +507,7 @@ class KeyCoverageService:
         reasons = all(UUID(source) in visible for source in report.judged_sources)
         readable = (
             None
-            if ctx.has(Perm.RUNS_VIEW)
+            if PrincipalService.holds(ctx, Perm.RUNS_VIEW)
             else {
                 label.casefold()
                 for label in await self._labels(ctx, dataset, report.dataset_version)

@@ -375,7 +375,7 @@ class TestTheErrorWorkflow:
     ):
         seeded, handler = await _failing_setup(engine)
         with patch(
-            "app.services.workflow_execution.failure.member_repo.get_active",
+            "app.services.workflow_execution.failure.PrincipalService.for_deferred_member",
             new=AsyncMock(return_value=None),
         ):
             await drive(seeded)
@@ -791,7 +791,7 @@ async def test_a_workflows_own_later_run_keeps_its_files_only_when_asked_to_coun
 
 
 @pytest.mark.security
-async def test_error_workflow_retains_the_configuring_app_admins_current_authority(engine):
+async def test_error_workflow_does_not_inherit_the_configuring_admins_bypass(engine):
     from sqlalchemy import update
 
     from app.db.models.organization import OrganizationMember
@@ -812,7 +812,7 @@ async def test_error_workflow_retains_the_configuring_app_admins_current_authori
         )
         await db.commit()
     await drive(seeded)
-    assert len(await _runs_of(engine, target.id)) == 1
+    assert await _runs_of(engine, target.id) == []
 
 
 async def test_version_pages_are_bounded_and_do_not_load_frozen_graphs(db):

@@ -12,6 +12,7 @@ from app.core.permissions import AuthContext
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.mcp_connection import McpConnection
 from app.services import routine_sources, watches
+from app.services.authz import PrincipalService
 from app.services.integrations import IntegrationService
 from app.services.mcp_connection import McpConnectionService
 
@@ -285,7 +286,7 @@ async def test_revoking_the_trigger_input_grant_blocks_polling_even_without_a_ca
     assert granted.await_args.args[3].value == "mcp:manage"
     poller = AgentTriggerService(AsyncMock())
     poller.sources = service
-    monkeypatch.setattr(poller, "_creator_context", AsyncMock(return_value=ctx))
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", AsyncMock(return_value=ctx))
     token = AsyncMock()
     monkeypatch.setattr(McpConnectionService, "integration_access_token", token)
     assert not await poller._polled_source_current(trigger, native)

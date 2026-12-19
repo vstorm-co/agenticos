@@ -39,6 +39,7 @@ from app.schemas.improvement import (
 from app.services.agent_registry import UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
 from app.services.authoring_worker import AuthoringWorker
+from app.services.authz import PrincipalService
 from app.services.eval_run import EvalRunService
 from app.services.eval_run_worker import EvalRunWorker
 from app.services.improvement_pipeline import ImprovementPipelineService
@@ -1193,7 +1194,7 @@ async def test_criterion_metadata_in_read_and_list_keeps_dataset_and_skill_acces
         viewer,
     ]
     for reader in contexts:
-        if not reader.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(reader, Perm.RUNS_VIEW):
             with pytest.raises(AuthorizationError, match="runs:view"):
                 await service.read(reader, agent.id, started.id)
             continue

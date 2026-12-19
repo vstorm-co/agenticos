@@ -14,7 +14,7 @@ from app.db.session import get_db_context
 from app.repositories import agent_trigger_repo
 from app.schemas.task import TaskCopy, TaskCreate, TaskUpdate
 from app.schemas.virtual_table import CellValue, RecordUpdate, RecordUpsert
-from app.services.access import member_context
+from app.services.authz import PrincipalService
 from app.services.tasks import TaskService, task_may_schedule_agent_work
 
 _UUID = TypeAdapter(UUID)
@@ -49,8 +49,8 @@ async def may_schedule_agent_work(tool_name: str, deps: AgentDeps, args: dict[st
     if deps.organization_id is None or deps.run_person is None:
         return True
     async with get_db_context() as db:
-        ctx = await member_context(
-            db, organization_id=deps.organization_id, user_id=deps.run_person
+        ctx = await PrincipalService(db).for_member(
+            organization_id=deps.organization_id, user_id=deps.run_person
         )
         if ctx is None:
             return True

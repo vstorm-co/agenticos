@@ -28,7 +28,7 @@ async def list_api_key_scopes(service: ApiKeySvc, ctx: Auth) -> Any:
 
 @router.get("", response_model=ApiKeyList)
 async def list_api_keys(service: ApiKeySvc, ctx: Auth) -> Any:
-    """The caller's own keys - or every key in the organization, with `api_keys:manage`."""
+    """The caller's own keys - or every key in the organization, with `api_keys:view`."""
     return await service.list_keys(ctx)
 
 
@@ -49,5 +49,5 @@ async def create_api_key(data: ApiKeyCreate, service: ApiKeySvc, ctx: Auth) -> A
 
 @router.delete("/{api_key_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
 async def revoke_api_key(api_key_id: UUID, service: ApiKeySvc, ctx: Auth) -> None:
-    """Stop a key working, at once. Your own, or anybody's with `api_keys:manage`."""
+    """Stop a key working, at once. Your own, or anybody's with `api_keys:revoke`."""
     await service.revoke(ctx, api_key_id)
