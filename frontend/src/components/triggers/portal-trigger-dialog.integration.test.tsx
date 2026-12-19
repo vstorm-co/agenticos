@@ -72,6 +72,16 @@ const GMAIL: PortalCatalogEntry = {
   ],
 };
 
+const FILES: PortalCatalogEntry = {
+  ...GMAIL,
+  key: "microsoft_files",
+  name: "OneDrive & SharePoint",
+  icon: "sharepoint",
+  event_source: "microsoft_files",
+  oauth_app_kind: "microsoft_oauth_app",
+  presets: [{ key: "new_files", label: "New files", description: "…", target_required: false }],
+};
+
 const TRACKER: PortalCatalogEntry = {
   key: "tracker",
   name: "Tracker",
@@ -105,10 +115,9 @@ function agent(id: string, name: string, status = "published", can_run = true) {
   };
 }
 
-function serve(targets: { id: string; label: string }[] = []) {
+function serve(targets: { id: string; label: string }[] = [], scope: "own" | "shared" = "shared") {
   vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
-    if (path === "/me/permissions")
-      return { permissions: [{ permission: "mcp:manage", scope: "all" }] };
+    if (path === "/me/permissions") return { permissions: [{ permission: "mcp:manage", scope }] };
     if (path === "/agents") return { items: [agent("a1", "Analyst")], total: 1 };
     if (path.includes("/targets")) return { items: targets, total: targets.length };
     // Any agent's environments and triggers.
@@ -242,6 +251,18 @@ describe("PortalTriggerDialog", () => {
     });
   });
 
+  it("keeps the OneDrive folder available without offering a SharePoint site at own scope", async () => {
+    const user = userEvent.setup();
+    serve([], "own");
+    render(<PortalTriggerDialog portal={FILES} connectionId={null} open onOpenChange={vi.fn()} />, {
+      wrapper,
+    });
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: /New files/ }));
+    expect(within(dialog).getByLabelText("Folder")).toBeEnabled();
+    expect(within(dialog).queryByLabelText("SharePoint site")).not.toBeInTheDocument();
+  });
+
   it("asks a OneDrive/SharePoint trigger where to look, blank meaning the own drive", async () => {
     const user = userEvent.setup();
     serve();
@@ -252,16 +273,7 @@ describe("PortalTriggerDialog", () => {
       webhook_url: null,
       reveal_secret: null,
     });
-    const files: PortalCatalogEntry = {
-      ...GMAIL,
-      key: "microsoft_files",
-      name: "OneDrive & SharePoint",
-      icon: "sharepoint",
-      event_source: "microsoft_files",
-      oauth_app_kind: "microsoft_oauth_app",
-      presets: [{ key: "new_files", label: "New files", description: "…", target_required: false }],
-    };
-    render(<PortalTriggerDialog portal={files} connectionId={null} open onOpenChange={vi.fn()} />, {
+    render(<PortalTriggerDialog portal={FILES} connectionId={null} open onOpenChange={vi.fn()} />, {
       wrapper,
     });
 

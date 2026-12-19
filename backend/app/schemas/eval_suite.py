@@ -254,7 +254,9 @@ class EvalSuiteRead(BaseSchema):
     environment_id: UUID | None
     environment_name: str | None
     owner_user_id: UUID | None
-    owner_email: str | None
+    owner_email: str | None = Field(
+        description="Null without members:view or when the owner is no longer a member"
+    )
     name: str
     description: str | None
     is_active: bool

@@ -1,5 +1,5 @@
 ---
-source_sha: "f4e9665c6f35"
+source_sha: "e331e3e6e586"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -1697,7 +1697,7 @@ Tres ámbitos en la fila, y no hay un cuarto:
 
 | Ámbito | Puede leer | Puede escribir |
 |---|---|---|
-| `personal` | su propietario | su propietario |
+| `personal` | su propietario | su propietario, mientras sea miembro de la organización en la que la creó |
 | `org` | `collections:view` que alcance la fila | `collections:edit` que alcance la fila |
 | `app` | cualquiera en el deployment | el superadmin del deployment (`is_app_admin`) |
 
@@ -1721,7 +1721,8 @@ Lo que eso da, por operación:
 |---|---|
 | Búsqueda — `POST /rag/search`, y la herramienta de recuperación del agent | `collections:view`. Cada colección nombrada se resuelve antes de leer el primer vector, y una a la que el llamante no llega rechaza la búsqueda **entera** en vez de quedar excluida de ella sin más |
 | Lectura — listar colecciones y documentos, estadísticas de una colección, el texto parseado de un documento o su archivo original, logs de sincronización y de ingesta | `collections:view`, y cada respuesta contiene solo las colecciones a las que ese llamante llega |
-| Escritura — crear y borrar una colección, subir, ingerir, reintentar, borrar un documento, configurar o cancelar una fuente de sincronización | `collections:edit` |
+| Creación — una colección o base de conocimiento nueva | `collections:create` |
+| Escritura — borrar una colección, subir, ingerir, reintentar, borrar un documento, configurar o cancelar una fuente de sincronización | `collections:edit` |
 | `POST /rag/sync/local` | La única excepción, y conserva `is_app_admin`: su `path` nombra un directorio del **servidor** y no algo que posea un tenant, así que abrirlo a `collections:edit` le daría a cada miembro la lectura de archivos arbitrarios del servidor, ingeridos en una colección que luego puede buscar |
 
 Un rechazo se informa como **"Collection not found"**, con el mismo mensaje y los
@@ -1908,6 +1909,12 @@ propietario, porque puede leerlas. El selector de colecciones de un agente y el
 de un especialista no las ofrecen. Una que un agente ya tiene sigue marcada y
 señalada para que se pueda quitar. El paso Knowledge search de un workflow lee
 toda base que quien llama puede leer y las sigue ofreciendo todas.
+
+Una base personal conserva la organización en la que se creó y genera sus
+embeddings con la clave de esa organización. Cuando su propietario deja esa
+organización, puede seguir leyéndola, pero no puede subir archivos ni borrarlos,
+y ya no se genera ningún embedding sobre ella: una subida en cola o una
+sincronización hacia ella se detiene sin clave.
 
 **`GET /rag/collections/{name}/filter-values`** responde con los valores de
 `organizational_unit` realmente presentes en la colección, bajo ese mismo ámbito.

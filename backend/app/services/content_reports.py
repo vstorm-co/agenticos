@@ -49,6 +49,7 @@ from app.schemas.content_report import (
 )
 from app.schemas.conversation import ChatPerson, ConversationAgent
 from app.services import rate_limit
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.notifications import NotificationService
 
@@ -86,7 +87,7 @@ class ContentReportService:
 
     @staticmethod
     def _require_moderator(ctx: AuthContext) -> None:
-        if not ctx.has(Perm.MEMBERS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(
                 message="Only someone who manages members can decide reports.",
                 details={"permission": Perm.MEMBERS_MANAGE.value},

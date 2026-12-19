@@ -6,7 +6,7 @@ open that project, so a table shared with someone does not tell them the name of
 a project that is not.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from typing import Literal, NamedTuple
 from uuid import UUID
 
@@ -14,11 +14,10 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import AuthContext, Perm
-from app.db.models.resource_grant import Visibility
 from app.db.models.virtual_table import VirtualTable
 from app.repositories import table_home as table_home_repo
 from app.schemas.virtual_table import RecordSource, TableBelonging, TableLastChange
-from app.services.access import PROJECT, visible_resource_ids
+from app.services.access import PROJECT, accessible_ids
 
 _BOARD_KINDS: dict[str, Literal["organization", "group", "agent", "project"]] = {
     "organization": "organization",
@@ -45,33 +44,17 @@ def _source(stored: dict[str, object] | None) -> RecordSource | None:
         return None
 
 
-async def project_filter(
-    db: AsyncSession, ctx: AuthContext, *, needed: bool
-) -> Callable[[table_home_repo.Belonging], bool]:
-    """Whether the caller may see a project a table is linked to, by its name.
-
-    `needed` is whether any link is to be judged; without one no grant is read. A
-    caller without `projects:view`, held and allowed to the key, sees none, their
-    own private projects included (Codex on #3959).
-    """
-    if not (ctx.has(Perm.PROJECTS_VIEW) and ctx.key_allows(Perm.PROJECTS_VIEW)):
-        return lambda _project: False
-    me = ctx.subject_id
-    granted = (
-        await visible_resource_ids(db, ctx, resource_type=PROJECT, perm=Perm.PROJECTS_VIEW)
-        if needed
-        else []
+async def visible_project_ids(
+    db: AsyncSession, ctx: AuthContext, projects: dict[UUID, list[table_home_repo.ProjectLink]]
+) -> set[UUID]:
+    """Apply the same scopes, key ceiling and grants as a project read, in one batch."""
+    return await accessible_ids(
+        db,
+        ctx,
+        (link for rows in projects.values() for link in rows),
+        Perm.PROJECTS_VIEW,
+        resource_type=PROJECT,
     )
-
-    def may_see(project: table_home_repo.Belonging) -> bool:
-        return (
-            granted is None
-            or project.project_owner_id == me
-            or project.project_visibility == Visibility.ORG.value
-            or project.id in granted
-        )
-
-    return may_see
 
 
 async def home_facts(
@@ -89,7 +72,7 @@ async def home_facts(
     changes = await table_home_repo.last_changes(
         db, organization_id=ctx.organization_id, table_ids=ids
     )
-    may_see = await project_filter(db, ctx, needed=any(projects.values()))
+    visible = await visible_project_ids(db, ctx, projects)
 
     owners = await table_home_repo.owner_names(
         db,
@@ -115,7 +98,7 @@ async def home_facts(
                     return TableBelonging(kind="me")
                 return TableBelonging(kind="person", id=board.id, name=owners.get(board.id))
             return TableBelonging(kind=_BOARD_KINDS[board.kind], id=board.id, name=board.name)
-        project = next((link for link in projects.get(table.id, []) if may_see(link)), None)
+        project = next((link for link in projects.get(table.id, []) if link.id in visible), None)
         if project is not None:
             return TableBelonging(kind="project", id=project.id, name=project.name)
         if table.owner_user_id == me:

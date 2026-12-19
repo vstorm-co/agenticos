@@ -18,6 +18,7 @@ export interface ReceivedInvitation {
   organization_has_avatar: boolean;
   organization_avatar_color: number | null;
   role: string;
+  custom_role_name?: string | null;
   expires_at: string;
 }
 

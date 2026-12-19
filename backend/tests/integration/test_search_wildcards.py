@@ -26,6 +26,7 @@ import uuid
 
 import pytest
 
+from app.core.permissions import Scope
 from app.db.models.conversation import Conversation
 from app.db.models.organization import Organization
 from app.db.models.skill import Skill
@@ -219,7 +220,7 @@ class TestSearchingSkills:
             db,
             organization_id=organization.id,
             user_id=owner.id,
-            see_all=True,
+            view_scope=Scope.ALL,
             shared_ids=[],
             search="refund_policy",
         )
@@ -239,7 +240,7 @@ class TestSearchingSkills:
             db,
             organization_id=organization.id,
             user_id=owner.id,
-            see_all=True,
+            view_scope=Scope.ALL,
             shared_ids=[],
             search="10%",
         )
@@ -257,7 +258,7 @@ class TestSearchingSkills:
             db,
             organization_id=organization.id,
             user_id=owner.id,
-            see_all=True,
+            view_scope=Scope.ALL,
             shared_ids=[],
             search="C:\\data",
         )

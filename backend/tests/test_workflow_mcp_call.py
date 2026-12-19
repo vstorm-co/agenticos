@@ -157,10 +157,12 @@ def server(monkeypatch: pytest.MonkeyPatch) -> _Server:
         approvals, "NotificationCenterService", lambda _db: SimpleNamespace(write=write)
     )
     monkeypatch.setattr(
-        approvals.member_repo, "list_member_ids_by_role", AsyncMock(return_value=[DECIDER])
+        approvals.member_repo, "list_member_ids_holding", AsyncMock(return_value=[DECIDER])
     )
     monkeypatch.setattr(
-        node.member_repo, "get_active", AsyncMock(return_value=SimpleNamespace(role="owner"))
+        node.member_repo,
+        "get_active",
+        AsyncMock(return_value=SimpleNamespace(role="owner", role_perms=None)),
     )
     return state
 
@@ -511,6 +513,7 @@ class TestPublishing:
             ),
             members={APPROVER},
             role="owner",
+            role_perms=None,
         )
         monkeypatch.setattr(
             mcp_connection_repo,
@@ -522,7 +525,9 @@ class TestPublishing:
             "get_active",
             AsyncMock(
                 side_effect=lambda _db, *, organization_id, user_id: (
-                    SimpleNamespace(role=state.role) if user_id in state.members else None
+                    SimpleNamespace(role=state.role, role_perms=None)
+                    if user_id in state.members
+                    else None
                 )
             ),
         )
@@ -579,7 +584,9 @@ async def test_an_ineligible_named_approver_fails_before_parking(
     server, monkeypatch, approval, role
 ):
     monkeypatch.setattr(
-        node.member_repo, "get_active", AsyncMock(return_value=SimpleNamespace(role=role))
+        node.member_repo,
+        "get_active",
+        AsyncMock(return_value=SimpleNamespace(role=role, role_perms=None)),
     )
     result = await _run(_config("create_lead", approval=approval, approvers=(APPROVER,)))
     assert isinstance(result, Failed) and result.error.code == "APPROVER_UNAVAILABLE"

@@ -107,6 +107,8 @@ const ORG_STEPS = [
   "org-reports",
   "org-members",
   "org-roles",
+  "org-custom-roles",
+  "org-custom-roles-new",
 ];
 
 describe("pageKey", () => {
@@ -265,7 +267,7 @@ describe("visibleTourSteps", () => {
     // Instructions and the toolbox render for anyone who may view an agent, and
     // the collection's documents for anyone who may view a collection; Publish
     // is agents:publish, which a Viewer lacks, so that stop drops. The
-    // edit-gated create buttons (agents-new, skills-new, …) drop too.
+    // creation controls (agents-new, skills-new, …) drop too.
     const held = new Set<Permission>([Perm.agentsView, Perm.skillsView, Perm.collectionsView]);
     expect(visibleTourSteps((permission) => held.has(permission)).map((step) => step.id)).toEqual([
       "welcome",
@@ -287,7 +289,7 @@ describe("visibleTourSteps", () => {
   });
 
   it("includes a stop once the caller holds the permission its target needs", () => {
-    const ids = visibleTourSteps((permission) => permission === Perm.agentsEdit).map(
+    const ids = visibleTourSteps((permission) => permission === Perm.agentsCreate).map(
       (step) => step.id,
     );
     expect(ids).toContain("agents-new");
@@ -446,7 +448,7 @@ describe("stepsForPage", () => {
   });
 
   it("is permission-filtered the same way the tour is", () => {
-    // agents-new is edit-gated, agents-filters and agents-system are not, and the
+    // agents-new requires creation, agents-filters and agents-system are not, and the
     // builder walk is agents:view — a caller who can do nothing still gets the
     // ungated stops.
     expect(stepsForPage(ROUTES.AGENTS, () => false).map((step) => step.id)).toEqual([
@@ -454,9 +456,10 @@ describe("stepsForPage", () => {
       "agents-system",
     ]);
     expect(
-      stepsForPage(ROUTES.AGENTS, (permission) => permission === Perm.agentsEdit).map(
-        (step) => step.id,
-      ),
+      stepsForPage(
+        ROUTES.AGENTS,
+        (permission) => permission === Perm.agentsEdit || permission === Perm.agentsCreate,
+      ).map((step) => step.id),
     ).toEqual([
       "agents-templates",
       "agents-new",
@@ -586,6 +589,8 @@ describe("stepsForPage", () => {
       "org-reports",
       "org-members",
       "org-roles",
+      "org-custom-roles",
+      "org-custom-roles-new",
     ]);
   });
 
@@ -602,7 +607,7 @@ describe("stepsForPage", () => {
   );
 
   it("requires both budget and connection permissions for inline model guidance", () => {
-    for (const missing of [Perm.budgetsManage, Perm.connectionsManage]) {
+    for (const missing of [Perm.budgetsManage, Perm.modelsManage]) {
       expect(
         stepsForPage("/orgs/id/members", (permission) => permission !== missing).some(
           (step) => step.id === "org-proactivity-model",
@@ -619,6 +624,8 @@ describe("stepsForPage", () => {
   it("walks only the roles matrix from a roles route — the last page of the flow", () => {
     expect(stepsForPage("/orgs/some-id/roles", () => true).map((step) => step.id)).toEqual([
       "org-roles",
+      "org-custom-roles",
+      "org-custom-roles-new",
     ]);
   });
 

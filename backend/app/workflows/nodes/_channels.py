@@ -26,6 +26,7 @@ from app.core.permissions import AuthContext, Perm
 from app.db.models.channel_bot import ChannelBot
 from app.db.session import get_worker_db_context
 from app.repositories import channel_bot as channel_bot_repo
+from app.services.authz import PrincipalService
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter
 from app.services.channels.base import ChannelAdapter
@@ -92,7 +93,7 @@ async def _usable_bot(
     db: AsyncSession, auth: AuthContext, bot_id: UUID, platform: Platform | None
 ) -> ChannelBot | None:
     """The bot, if `auth` may act as it and it is on and on `platform` - any, for `None`."""
-    if not auth.has(Perm.CHANNELS_MANAGE):
+    if not PrincipalService.holds(auth, Perm.CHANNELS_MANAGE):
         return None
     bot = await channel_bot_repo.get_for_org(db, bot_id, organization_id=auth.organization_id)
     usable = bot is not None and bot.is_active and (platform is None or bot.platform == platform)

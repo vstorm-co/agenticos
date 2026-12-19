@@ -47,6 +47,8 @@ export function useExposures(agentId: string | null) {
   const { data, isLoading } = useQuery({
     queryKey: qk.exposures.list(id),
     queryFn: () => apiClient.get<ExposureList>(base),
+    // The Builder edits configured rows only. Discovery summaries carry no id.
+    select: (list) => list.items.filter((row): row is Exposure => "id" in row),
     enabled: !!agentId,
   });
 
@@ -184,7 +186,7 @@ export function useExposures(agentId: string | null) {
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
 
-  const exposures: Exposure[] = data?.items ?? [];
+  const exposures: Exposure[] = data ?? [];
   const boundBotIds = new Set(exposures.map((exposure) => exposure.channel_bot_id));
 
   return {

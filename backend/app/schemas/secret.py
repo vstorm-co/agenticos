@@ -372,7 +372,11 @@ class DropboxHeldSave(DropboxHeldSelection):
 
 
 class SecretSummary(SecretRead):
-    """Safe vault metadata with this caller's effective actions."""
+    """Safe vault metadata with this caller's effective actions.
+
+    Owner and creator IDs, emails and the creator's avatar are null when
+    the caller lacks members:view.
+    """
 
     can_edit: bool = Field(
         default=False,

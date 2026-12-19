@@ -11,16 +11,20 @@ from sqlalchemy.dialects import postgresql
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.organization import Organization, OrganizationMember
+from app.db.models.resource_grant import GrantLevel
 from app.db.models.user import User
 from app.repositories import (
+    agent_repo,
     deployment_settings_repo,
     member_repo,
     onboarding_repo,
+    organization_assistant_repo,
     organization_repo,
+    resource_grant_repo,
     user_repo,
 )
 from app.schemas.agent import AgentRead
@@ -64,6 +68,8 @@ def start(monkeypatch: pytest.MonkeyPatch) -> StartFixture:
     monkeypatch.setattr(onboarding_repo, "latest_result", AsyncMock(return_value=None))
     monkeypatch.setattr(onboarding_repo, "has_activity", AsyncMock(return_value=False))
     monkeypatch.setattr(AgentRegistryService, "list_agents", AsyncMock(return_value=([], 0)))
+    monkeypatch.setattr(agent_repo, "get_shipped_starter", AsyncMock(return_value=None))
+    monkeypatch.setattr(agent_repo, "get_by_slug", AsyncMock(return_value=None))
     monkeypatch.setattr(ShippedAgentService, "setup_candidate", AsyncMock(return_value=None))
     return ctx, member, db, OnboardingService(db)
 
@@ -214,12 +220,89 @@ def shared_model(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     return profile
 
 
+@pytest.mark.security
+@pytest.mark.parametrize(
+    ("case", "allowed"),
+    [
+        ("installed", True),
+        ("legacy", True),
+        ("granted", True),
+        ("other", False),
+        ("missing", False),
+        ("no-edit", False),
+        ("no-publish", False),
+        ("install", True),
+    ],
+)
+async def test_preparation_and_its_button_use_the_same_starter_authority(
+    start: StartFixture,
+    shared_model: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    case: str,
+    allowed: bool,
+) -> None:
+    owner, _, _, service = start
+    permissions = {Perm.AGENTS_EDIT: Scope.OWN, Perm.AGENTS_PUBLISH: Scope.OWN}
+    if case in ("install", "no-edit"):
+        permissions[Perm.AGENTS_CREATE] = Scope.ALL
+    if case == "no-edit":
+        del permissions[Perm.AGENTS_EDIT]
+    if case == "no-publish":
+        del permissions[Perm.AGENTS_PUBLISH]
+    ctx = AuthContext(
+        organization_id=owner.organization_id,
+        user_id=owner.subject_id,
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid4(),
+        role_perms=tuple(permissions.items()),
+    )
+    agent = _agenticos(
+        organization_id=ctx.organization_id,
+        kind="agent",
+        visibility="org",
+        owner_user_id=uuid4() if case in ("other", "granted") else ctx.subject_id,
+    )
+    if case not in ("install", "missing"):
+        lookup = "get_by_slug" if case == "legacy" else "get_shipped_starter"
+        monkeypatch.setattr(agent_repo, lookup, AsyncMock(return_value=agent))
+    monkeypatch.setattr(organization_assistant_repo, "for_agent", AsyncMock(return_value=None))
+    monkeypatch.setattr(
+        resource_grant_repo,
+        "get_level",
+        AsyncMock(return_value=GrantLevel.EDIT if case == "granted" else None),
+    )
+    install = AsyncMock(return_value=SimpleNamespace(agent_id=agent.id))
+    monkeypatch.setattr(AgentRegistryService, "install_template", install)
+    monkeypatch.setattr(AgentRegistryService, "get", AsyncMock(return_value=agent))
+    refresh = AsyncMock(return_value=agent)
+    monkeypatch.setattr(ShippedAgentService, "refresh", refresh)
+
+    assert (await service.state(ctx)).can_prepare is allowed
+    install.assert_not_awaited()
+    refresh.assert_not_awaited()
+    if allowed:
+        prepared = await service.prepare(ctx, shared_model.id)
+        assert prepared.id == agent.id
+        assert install.await_count == int(case == "install")
+        AgentRegistryService.save_draft.assert_awaited_once()
+        AgentRegistryService.publish.assert_awaited_once()
+    else:
+        with pytest.raises(AuthorizationError, match="cannot prepare"):
+            await service.prepare(ctx, shared_model.id)
+        install.assert_not_awaited()
+        refresh.assert_not_awaited()
+        AgentRegistryService.save_draft.assert_not_awaited()
+        AgentRegistryService.publish.assert_not_awaited()
+
+
 async def test_preparation_publishes_agenticos_on_the_chosen_model(
     start: StartFixture, monkeypatch: pytest.MonkeyPatch, shared_model: SimpleNamespace
 ) -> None:
     ctx, _, _, service = start
     agent = _agenticos()
-    monkeypatch.setattr(ShippedAgentService, "starter", AsyncMock(return_value=agent))
+    monkeypatch.setattr(
+        ShippedAgentService, "install_or_refresh_starter", AsyncMock(return_value=agent)
+    )
     result = await service.prepare(ctx, shared_model.id)
     assert (result.id, result.name) == (agent.id, "AgenticOS")
     saved = AgentRegistryService.save_draft.await_args.args
@@ -233,7 +316,9 @@ async def test_preparation_keeps_a_model_somebody_chose_in_the_draft(
     ctx, _, _, service = start
     chosen = AgentSpec(name="AgenticOS", model_profile_id=uuid4())
     agent = _agenticos(draft_spec=chosen.model_dump(mode="json"))
-    monkeypatch.setattr(ShippedAgentService, "starter", AsyncMock(return_value=agent))
+    monkeypatch.setattr(
+        ShippedAgentService, "install_or_refresh_starter", AsyncMock(return_value=agent)
+    )
     await service.prepare(ctx, shared_model.id)
     AgentRegistryService.save_draft.assert_not_awaited()
     AgentRegistryService.publish.assert_awaited_once_with(ctx, agent.id, note="Prepare first task")
@@ -244,7 +329,9 @@ async def test_a_published_agenticos_is_returned_as_it_is(
 ) -> None:
     ctx, _, _, service = start
     agent = _agenticos(status="published", current_version_id=uuid4())
-    monkeypatch.setattr(ShippedAgentService, "starter", AsyncMock(return_value=agent))
+    monkeypatch.setattr(
+        ShippedAgentService, "install_or_refresh_starter", AsyncMock(return_value=agent)
+    )
     assert (await service.prepare(ctx, shared_model.id)).id == agent.id
     AgentRegistryService.save_draft.assert_not_awaited()
     AgentRegistryService.publish.assert_not_awaited()
@@ -254,8 +341,12 @@ async def test_an_archived_agenticos_is_not_brought_back_by_a_first_task(
     start: StartFixture, monkeypatch: pytest.MonkeyPatch, shared_model: SimpleNamespace
 ) -> None:
     ctx, _, _, service = start
-    agent = _agenticos(status="archived")
-    monkeypatch.setattr(ShippedAgentService, "starter", AsyncMock(return_value=agent))
+    agent = _agenticos(status="archived", organization_id=ctx.organization_id)
+    monkeypatch.setattr(agent_repo, "get_shipped_starter", AsyncMock(return_value=agent))
+    assert not (await service.state(ctx)).can_prepare
+    monkeypatch.setattr(
+        ShippedAgentService, "install_or_refresh_starter", AsyncMock(return_value=agent)
+    )
     with pytest.raises(BadRequestError, match="archived"):
         await service.prepare(ctx, shared_model.id)
     AgentRegistryService.publish.assert_not_awaited()
@@ -265,7 +356,9 @@ async def test_a_refused_publication_reaches_the_caller(
     start: StartFixture, monkeypatch: pytest.MonkeyPatch, shared_model: SimpleNamespace
 ) -> None:
     ctx, _, _, service = start
-    monkeypatch.setattr(ShippedAgentService, "starter", AsyncMock(return_value=_agenticos()))
+    monkeypatch.setattr(
+        ShippedAgentService, "install_or_refresh_starter", AsyncMock(return_value=_agenticos())
+    )
     monkeypatch.setattr(
         AgentRegistryService,
         "publish",
@@ -379,7 +472,9 @@ async def test_member_preview_never_impersonates_or_discloses_private_agent_name
     )
     monkeypatch.setattr(member_repo, "get_active", AsyncMock(side_effect=[member, target]))
     monkeypatch.setattr(
-        user_repo, "get_by_id", AsyncMock(return_value=User(id=target_id, is_app_admin=False))
+        user_repo,
+        "get_by_id",
+        AsyncMock(return_value=User(id=target_id, is_active=True, is_app_admin=False)),
     )
     common = AgentRead(
         id=uuid4(),
@@ -419,9 +514,10 @@ async def test_preview_rejects_non_managers_and_foreign_or_removed_members(
     with pytest.raises(NotFoundError):
         await service.preview_member(ctx, uuid4())
     monkeypatch.setattr(member_repo, "get_active", AsyncMock(return_value=member))
-    monkeypatch.setattr(user_repo, "get_by_id", AsyncMock(return_value=None))
-    with pytest.raises(NotFoundError):
-        await service.preview_member(ctx, uuid4())
+    for target in (None, User(id=member.user_id, is_active=False)):
+        monkeypatch.setattr(user_repo, "get_by_id", AsyncMock(return_value=target))
+        with pytest.raises(NotFoundError):
+            await service.preview_member(ctx, member.user_id)
 
 
 async def test_existing_chat_activity_suppresses_a_new_start_without_claiming_success(
@@ -704,8 +800,9 @@ async def test_member_starter_gets_only_an_available_organization_chat_model(
     assert await service.member_chat_model(member, agent) == (profile.id if expected else None)
 
 
+@pytest.mark.parametrize("management", [None, Perm.CONNECTIONS_MANAGE, Perm.MODELS_MANAGE])
 async def test_member_can_enter_the_model_independent_starter_with_an_approved_default(
-    start: StartFixture, monkeypatch: pytest.MonkeyPatch
+    start: StartFixture, monkeypatch: pytest.MonkeyPatch, management: Perm | None
 ) -> None:
     from app.db.models.credential import ModelProfile
     from app.repositories import credential_repo
@@ -729,7 +826,19 @@ async def test_member_can_enter_the_model_independent_starter_with_an_approved_d
         organization_id=ctx.organization_id, user_id=ctx.user_id, role=OrgRoleName.MEMBER
     )
 
-    state = await service.state(member)
+    if management is not None:
+        member = AuthContext(
+            organization_id=ctx.organization_id,
+            user_id=ctx.user_id,
+            role=CUSTOM_ROLE,
+            custom_role_id=uuid4(),
+            role_perms=((Perm.AGENTS_EDIT, Scope.OWN), (management, Scope.ALL)),
+        )
 
-    assert state.member_starter_ready
+    state = await service.state(member)
+    configures = management == Perm.MODELS_MANAGE
+    assert state.can_configure_model is configures
+    assert ShippedAgentService.may_connect_model(member, starter) is configures
+    assert state.member_starter_ready is not configures
     assert state.setup_agent is not None and state.setup_agent.id == starter.id
+    assert await service.member_chat_model(member, starter) == (None if configures else profile.id)

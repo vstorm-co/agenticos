@@ -213,7 +213,8 @@ export function VaultTable({
       sortable: true,
       sortValue: (row) => (row.kind === "key" ? (row.secret.created_by_email ?? null) : null),
       cell: (row) =>
-        row.kind === "account" ? (
+        row.kind === "account" ||
+        (!row.secret.created_by_user_id && !row.secret.created_by_email) ? (
           <span className="text-muted-foreground text-xs" aria-label={t("notRecorded")}>
             —
           </span>

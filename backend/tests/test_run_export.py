@@ -35,18 +35,24 @@ def _ctx(scope: Scope, *, user_id=None, org_id=None) -> MagicMock:
 
     A mock because no built-in role holds `runs:view` below `ALL` yet - the
     member/viewer scope decision (#45 §4) is what lands that - and the floor has
-    to be correct the day it does. The real derivation is `permissions.py`'s to
-    test; here it is only the input to `_own_floor`.
+    to be correct the day it does. Scope comes from PrincipalService (M6).
     """
+    uid = user_id or uuid4()
     ctx = MagicMock(spec=AuthContext)
-    ctx.scope_for.return_value = scope
-    ctx.subject_id = user_id or uuid4()
+    ctx.user_id = uid
+    ctx.subject_id = uid
     ctx.organization_id = org_id or uuid4()
+    ctx._test_runs_view_scope = scope
     return ctx
 
 
 def _service(monkeypatch) -> RunExportService:
     monkeypatch.setattr(run_export, "record_audit", AsyncMock())
+
+    def scope_for(ctx, perm, **_kwargs):
+        return getattr(ctx, "_test_runs_view_scope", Scope.ALL)
+
+    monkeypatch.setattr(run_export.PrincipalService, "scope_for", staticmethod(scope_for))
     return RunExportService(MagicMock())
 
 

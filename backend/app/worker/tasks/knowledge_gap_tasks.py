@@ -27,7 +27,7 @@ from app.db.session import get_worker_connection, get_worker_db_context
 from app.repositories import improvement_repo, ingestion_spend_repo
 from app.services import change_feed
 from app.services import improvement_states as rules
-from app.services.api_key import job_context
+from app.services.authz import PrincipalService
 from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.knowledge_gaps import CLASSIFY_BATCH, CLASSIFY_PER_REQUEST, KnowledgeGapService
 from app.worker.jobs import ClassifyGaps, DraftTopic
@@ -121,13 +121,12 @@ async def _classify(job: ClassifyGaps, kb_id: UUID) -> int:
     for _ in range(CLASSIFY_PER_REQUEST // CLASSIFY_BATCH):
         try:
             async with get_worker_db_context() as db:
-                service = KnowledgeGapService(db)
-                ctx = await service.acting_as(
-                    organization_id=job.organization_id, user_id=job.user_id
+                read, found = await KnowledgeGapService(db).classify_direct_batch(
+                    organization_id=job.organization_id,
+                    user_id=job.user_id,
+                    knowledge_base_id=kb_id,
+                    message_ids=job.message_ids,
                 )
-                if ctx is None:
-                    break
-                read, found = await service.classify_batch(ctx, kb_id, message_ids=job.message_ids)
         except Exception:
             logger.exception(
                 "knowledge_gaps_check_stopped", extra={"knowledge_base_id": str(kb_id)}
@@ -166,8 +165,7 @@ async def draft_knowledge_gap(job: DraftTopic) -> bool:
     await change_feed.connect_in_worker()
     try:
         async with get_worker_db_context() as db:
-            ctx = await job_context(
-                db,
+            ctx = await PrincipalService(db).for_job(
                 organization_id=job.organization_id,
                 user_id=job.user_id,
                 api_key_id=job.api_key_id,
@@ -209,8 +207,7 @@ async def _session_sources(db: AsyncSession, job: ClassifyGaps) -> _SessionSourc
     )
     if run is None or run.stage != ImprovementStage.CLASSIFYING:
         raise BadRequestError(message="The improvement knowledge step is no longer current")
-    ctx = await job_context(
-        db,
+    ctx = await PrincipalService(db).for_job(
         organization_id=job.organization_id,
         user_id=run.created_by_user_id,
         api_key_id=run.created_by_api_key_id,

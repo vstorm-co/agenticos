@@ -38,6 +38,7 @@ from app.schemas.console_presentation import (
     resolve_console_presentation,
     stored_role_defaults,
 )
+from app.services.authz import PrincipalService
 from app.services.onboarding import OnboardingService
 
 # The order each setup asks its steps in, named by the step the server keeps.
@@ -130,11 +131,8 @@ class ConsoleExperienceService:
                     )
             else:
                 assert organization is not None
-                ctx = AuthContext(
-                    user_id=actor.id,
-                    organization_id=organization.id,
-                    role=member.role,
-                    is_app_admin=actor.is_app_admin,
+                ctx = PrincipalService(self.db).from_request(
+                    user=actor, membership=member, organization_id=organization.id
                 )
                 completed = onboarding_repo.effective_completed_at(
                     member, actor.onboarding_completed_at
@@ -257,7 +255,8 @@ class ConsoleExperienceService:
                 chat_cost_policy(organization.chat_cost_visibility),
                 member.chat_costs_visible,
                 eligible=True,
-                spend_privileged=ctx.has(Perm.BUDGETS_MANAGE) or ctx.has(Perm.RUNS_VIEW),
+                spend_privileged=PrincipalService.holds(ctx, Perm.BUDGETS_MANAGE)
+                or PrincipalService.holds(ctx, Perm.RUNS_VIEW),
             ),
             reminders=resolve_onboarding_reminders(
                 deployment.onboarding_reminders_available if deployment else None,

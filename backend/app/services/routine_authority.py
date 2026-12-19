@@ -35,7 +35,7 @@ from app.agents.mcp import (
 from app.agents.routine_actions import RoutineToolDecision, RoutineToolsOff
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext, Perm, RoleGrants
 from app.db.models.agent import AgentStatus
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.agent_trigger import AgentTrigger
@@ -134,6 +134,8 @@ class RoutineAuthority:
     root_agent_id: UUID
     role: str
     acts_as_creator: bool
+    custom_role_id: UUID | None = None
+    role_perms: RoleGrants | None = None
     routine_kind: Literal["trigger", "watch"] = "trigger"
     chat_mode: Literal["per_run", "shared"] | None = None
     result_mode: Literal["report", "inbox"] = "report"
@@ -353,7 +355,14 @@ class RoutineAuthority:
         member = await member_repo.get_active(
             db, organization_id=ctx.organization_id, user_id=person
         )
-        if member is None or (run is None and member.role != ctx.role):
+        if member is None or (
+            run is None
+            and (
+                member.role != ctx.role
+                or member.custom_role_id != ctx.custom_role_id
+                or member.role_perms != ctx.role_perms
+            )
+        ):
             raise _refused()
         authority = cls(
             routine_id=origin,
@@ -361,6 +370,8 @@ class RoutineAuthority:
             user_id=person,
             root_agent_id=agent_id,
             role=member.role,
+            custom_role_id=member.custom_role_id,
+            role_perms=member.role_perms,
             acts_as_creator=acts_as_creator,
             routine_kind="watch" if kind == "watch" else "trigger",
             chat_mode=chat_mode,
@@ -378,6 +389,14 @@ class RoutineAuthority:
         async with get_db_context() as db:
             await self.check_in(db, agent_id)
 
+    def _same_role(self, current: AuthContext) -> bool:
+        # Editing a custom role in place leaves its id unchanged.
+        return (
+            current.role == self.role
+            and current.custom_role_id == self.custom_role_id
+            and current.role_perms == self.role_perms
+        )
+
     async def check_in(self, db: AsyncSession, agent_id: UUID) -> None:
         trigger = None
         if self.routine_kind == "watch":
@@ -387,9 +406,13 @@ class RoutineAuthority:
         await self._actor_in(db, agent_id)
         if trigger is not None:
             assert self.source_policy is not None
-            actor = AuthContext(
-                user_id=self.user_id, organization_id=self.organization_id, role=self.role
+            from app.services.authz import PrincipalService
+
+            actor = await PrincipalService(db).for_deferred_member(
+                organization_id=self.organization_id, user_id=self.user_id
             )
+            if actor is None or not self._same_role(actor):
+                raise _refused()
             if self.source_policy.mode == "trust_agent":
                 reason = await trust_blocked(db, actor, trigger)
                 if reason is not None:
@@ -402,11 +425,11 @@ class RoutineAuthority:
         )
         trigger = self._require_trigger(trigger)
         if trigger.one_shot is True:
-            from app.services.access import member_context
+            from app.services.authz import PrincipalService
             from app.services.task_access import execution_allows
 
-            ctx = await member_context(
-                db, organization_id=self.organization_id, user_id=self.user_id
+            ctx = await PrincipalService(db).for_member(
+                organization_id=self.organization_id, user_id=self.user_id
             )
             if ctx is None or not await execution_allows(db, ctx, trigger.id):
                 raise _refused()
@@ -435,6 +458,8 @@ class RoutineAuthority:
             ctx,
             user_id=self.user_id,
             role=self.role,
+            custom_role_id=self.custom_role_id,
+            role_perms=self.role_perms,
             api_key_id=None,
             source_conversation_id=None,
             subject_is_publisher_fallback=False,
@@ -538,14 +563,13 @@ class RoutineAuthority:
             raise _refused()
 
     async def _actor_in(self, db: AsyncSession, agent_id: UUID) -> None:
-        member = await member_repo.get_active(
-            db, organization_id=self.organization_id, user_id=self.user_id
+        from app.services.authz import PrincipalService
+
+        current = await PrincipalService(db).for_deferred_member(
+            organization_id=self.organization_id, user_id=self.user_id
         )
-        if member is None or member.role != self.role:
+        if current is None or not self._same_role(current):
             raise _refused()
-        current = AuthContext(
-            user_id=self.user_id, organization_id=self.organization_id, role=member.role
-        )
         if self.source_policy is not None and self.source_policy.project_id is not None:
             try:
                 await ProjectService(db).source_for_routine(current, self.source_policy.project_id)

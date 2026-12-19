@@ -27,9 +27,7 @@ from app.db.session import get_worker_db_context
 from app.repositories import (
     agent_workspace_repo,
     deployment_settings_repo,
-    member_repo,
     project_repo,
-    user_repo,
 )
 from app.repositories import background_job as job_repo
 from app.schemas.project import (
@@ -39,6 +37,7 @@ from app.schemas.project import (
 )
 from app.services.access import PROJECT, resolve_access
 from app.services.api_key import ApiKeyService
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.file_limits import MIB, check_capacity
 from app.services.project import ProjectService, _in_platform_folder
@@ -138,7 +137,7 @@ class ProjectWorkspaceTransferService:
                 )
             name = "Stored files"
         else:
-            if not ctx.has(Perm.CONNECTIONS_VIEW):
+            if not PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW):
                 raise AuthorizationError(
                     message="You cannot choose a sandbox connection", details={}
                 )
@@ -187,20 +186,14 @@ class ProjectWorkspaceTransferService:
             return await ApiKeyService(self.db).context_for_key(
                 payload.api_key_id, organization_id=payload.organization_id
             )
-        membership = await member_repo.get_active(
-            self.db, organization_id=payload.organization_id, user_id=payload.user_id
+        ctx = await PrincipalService(self.db).for_deferred_member(
+            organization_id=payload.organization_id, user_id=payload.user_id
         )
-        user = await user_repo.get_by_id(self.db, payload.user_id)
-        if membership is None or user is None or not user.is_active:
+        if ctx is None:
             raise AuthenticationError(
                 message="The person who requested the transfer no longer has access"
             )
-        return AuthContext(
-            user_id=payload.user_id,
-            organization_id=payload.organization_id,
-            role=membership.role,
-            is_app_admin=user.is_app_admin,
-        )
+        return ctx
 
     async def run(
         self, payload: MoveProjectWorkspacePayload, *, attempt: int
@@ -238,7 +231,7 @@ class ProjectWorkspaceTransferService:
             connection = await SandboxConnectionService(self.db).get(
                 ctx, payload.target_connection_id
             )
-            if not connection.is_active or not ctx.has(Perm.CONNECTIONS_VIEW):
+            if not connection.is_active or not PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW):
                 raise AuthorizationError(
                     message="The target sandbox is no longer available to you", details={}
                 )

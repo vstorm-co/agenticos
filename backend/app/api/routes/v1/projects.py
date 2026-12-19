@@ -70,7 +70,7 @@ router = APIRouter(dependencies=[PUBLIC])
 @router.post(
     "/bundle-import-preview",
     response_model=BundlePreview,
-    dependencies=[Depends(require(Perm.PROJECTS_EDIT))],
+    dependencies=[Depends(require(Perm.PROJECTS_CREATE))],
 )
 async def preview_project_bundle(
     data: BundleDocumentCreate, service: PortabilitySvc, ctx: Auth
@@ -83,7 +83,7 @@ async def preview_project_bundle(
     "/bundle-import",
     response_model=BundleImportRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.PROJECTS_EDIT))],
+    dependencies=[Depends(require(Perm.PROJECTS_CREATE))],
 )
 async def import_project_bundle(
     data: BundleImportCreate, service: PortabilitySvc, ctx: Auth
@@ -134,7 +134,7 @@ async def list_projects(
     "",
     response_model=ProjectRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.PROJECTS_EDIT))],
+    dependencies=[Depends(require(Perm.PROJECTS_CREATE))],
 )
 async def create_project(data: ProjectCreate, service: ProjectSvc, ctx: Auth) -> Any:
     """Create a project; it is private to its creator unless an audience is named."""

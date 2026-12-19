@@ -539,12 +539,7 @@ def test_the_catalog_marks_the_steps_that_exist_only_inside_a_loop():
 
 
 @pytest.mark.security
-@pytest.mark.parametrize("present", [False, True])
-async def test_error_workflow_refuses_a_principal_lost_after_the_membership_read(
-    monkeypatch, present
-):
-    from app.db.models.organization import OrganizationMember
-    from app.db.models.user import User
+async def test_error_workflow_refuses_a_principal_lost_after_the_membership_read(monkeypatch):
     from app.db.models.workflow import Workflow, WorkflowVersion
     from app.db.models.workflow_run import WorkflowRun
     from app.services.workflow_execution import failure
@@ -569,13 +564,11 @@ async def test_error_workflow_refuses_a_principal_lost_after_the_membership_read
     monkeypatch.setattr(
         failure.workflow_repo, "get_version", AsyncMock(return_value=WorkflowVersion())
     )
+    # Principal gone (inactive / missing) → for_deferred_member returns None.
     monkeypatch.setattr(
-        failure.member_repo, "get_active", AsyncMock(return_value=OrganizationMember(role="owner"))
-    )
-    monkeypatch.setattr(
-        failure.user_repo,
-        "get_by_id",
-        AsyncMock(return_value=User(is_active=False) if present else None),
+        failure.PrincipalService,
+        "for_deferred_member",
+        AsyncMock(return_value=None),
     )
     access = AsyncMock()
     monkeypatch.setattr(failure, "resolve_access", access)

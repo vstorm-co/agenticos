@@ -12,6 +12,7 @@ import {
   openAgent,
   pageHeading,
   pageStatus,
+  permissionRow,
   SEEDED_AGENT_HANDLE,
   SEEDED_AGENT_NAME,
   SEEDED_KB_NAME,
@@ -163,7 +164,9 @@ test.describe("Dashboard navigation", () => {
 
     // The matrix is served by the backend, so a row from the real catalog is
     // what separates "the table rendered" from "the table rendered empty".
-    await expect(page.getByRole("rowheader", { name: /^agents:edit/ })).toBeVisible();
+    const edit = permissionRow(page, "agents:edit");
+    await expect(edit.getByRole("rowheader")).toBeVisible();
+    await expect(edit.getByRole("rowheader")).toContainText("Agents · Edit");
     await expect(page.getByRole("columnheader", { name: "owner" })).toBeVisible();
     // The console's select, not a native one: it shows the role it filters by
     // and offers the others as options.
@@ -178,7 +181,7 @@ test.describe("Dashboard navigation", () => {
     // The scopes are the catalog's, not the component's: `member` may edit what
     // it owns and nothing wider. A table rendered from an empty response has the
     // headers and none of this.
-    await expect(page.getByRole("row", { name: /^agents:edit/ })).toContainText("own");
+    await expect(edit).toContainText("own");
     expect(await scopeInMatrix(page, "member", "agents:edit")).toBe("own");
     expect(await scopeInMatrix(page, "viewer", "agents:edit")).toBe("-");
   });

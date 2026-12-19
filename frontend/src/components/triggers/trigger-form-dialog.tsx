@@ -77,6 +77,7 @@ import { EventSourceMark } from "@/components/triggers/event-source-mark";
 import { TriggerTemplateSelector } from "@/components/triggers/trigger-template-picker";
 import { SecretRevealField } from "@/components/triggers/secret-reveal-field";
 import { usePermissions } from "@/hooks/use-permissions";
+import { coversOrganization, Perm } from "@/types/permissions";
 import { useAgentEnvironments, useAgents } from "@/hooks";
 import { useTriggers } from "@/hooks/use-triggers";
 import { useAgentSelectionStore, useAuthStore } from "@/stores";
@@ -224,7 +225,8 @@ export function TriggerFormDialog({
   // the same cached query every agent surface reads, so on the surfaces that
   // already know whom they are scheduling this costs nothing new.
   const { agents } = useAgents();
-  const { can } = usePermissions();
+  const { scopeOf } = usePermissions();
+  const canManagePortals = coversOrganization(scopeOf(Perm.mcpManage));
   const defaultAgentId = useAgentSelectionStore((state) => state.defaultAgentId);
   const [sourceId, setSourceId] = useState<string | null>(trigger?.source_id ?? null);
   const publishedRunnable = agents.filter((agent) => agent.status === "published" && agent.can_run);
@@ -1036,7 +1038,7 @@ export function TriggerFormDialog({
                       >
                         <Input
                           id="edit-filter-a"
-                          readOnly={filters[0] === "site_url" && !can("mcp:manage")}
+                          readOnly={filters[0] === "site_url" && !canManagePortals}
                           value={filterA}
                           onChange={(event) => setFilterA(event.target.value)}
                           placeholder={t("filterOptional")}
@@ -1063,7 +1065,7 @@ export function TriggerFormDialog({
                   source={eventSource}
                   config={extraConfig}
                   onChange={setExtraConfig}
-                  canManageConnections={can("mcp:manage")}
+                  canManageConnections={canManagePortals}
                 />
               )}
               {trigger.trigger_type === "event" &&

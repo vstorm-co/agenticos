@@ -5,11 +5,13 @@ from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
+from pydantic import JsonValue
 
 from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext
 from app.schemas.resource_bundle import BundleResourceKind
 from app.services.portability.facade import PortabilityService
+from app.services.skills import SkillUpload
 
 pytestmark = pytest.mark.anyio
 
@@ -22,7 +24,12 @@ pytestmark = pytest.mark.anyio
         (
             "skill",
             "SkillService.create",
-            {"name": "policy", "description": "Policy", "content": "Exact skill"},
+            {
+                "name": "policy",
+                "description": "Policy",
+                "content": "Exact skill",
+                "files": [{"name": "readme.txt", "description": "Guide", "content": " Exact\n"}],
+            },
         ),
         (
             "model_profile",
@@ -55,14 +62,12 @@ async def test_create_is_private_and_does_not_publish_run_or_export_credentials(
     monkeypatch: pytest.MonkeyPatch,
     kind: str,
     method: str,
-    payload: dict[str, object],
+    payload: dict[str, JsonValue],
 ) -> None:
     identity = uuid4()
     ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
     create = AsyncMock(return_value=SimpleNamespace(id=identity))
     monkeypatch.setattr(f"app.services.portability.facade.{method}", create)
-    record = AsyncMock()
-    monkeypatch.setattr("app.services.portability.facade.SkillVersionService.record_main", record)
     update = AsyncMock()
     monkeypatch.setattr(
         "app.services.portability.facade.McpConnectionService.update_for_org", update
@@ -71,6 +76,7 @@ async def test_create_is_private_and_does_not_publish_run_or_export_credentials(
         await PortabilityService(mock_db_session)._create(ctx, BundleResourceKind(kind), payload)
         == identity
     )
+    assert create.await_args is not None
     assert create.await_args.args[0] == ctx
     if kind == "agent":
         assert create.await_args.kwargs["choose_model"] is False
@@ -84,6 +90,7 @@ async def test_create_is_private_and_does_not_publish_run_or_export_credentials(
         assert data.auth_token is None
         assert data.allowed_tools == ["read"]
         assert data.group_ids == [] and data.user_ids == []
+        assert update.await_args is not None
         assert update.await_args.kwargs["data"].include_instructions is True
         assert update.await_args.kwargs["data"].trust_read_only_hints is True
         assert update.await_args.kwargs["data"].mcp_apps is True
@@ -91,13 +98,15 @@ async def test_create_is_private_and_does_not_publish_run_or_export_credentials(
     elif kind == "model_profile":
         assert create.await_args.kwargs["params"] == {"temperature": 0.2}
         assert "api_key" not in create.await_args.kwargs
-    else:
-        record.assert_awaited_once()
+    elif kind == "skill":
+        assert create.await_args.kwargs["initial_files"] == [
+            SkillUpload("readme.txt", b" Exact\n", "Guide")
+        ]
 
 
 @pytest.mark.parametrize("kind,payload", [("agent", {"name": ""}), ("secret", {})])
 async def test_invalid_or_unsupported_creations_are_explicit_refusals(
-    mock_db_session: AsyncMock, kind: str, payload: dict[str, object]
+    mock_db_session: AsyncMock, kind: str, payload: dict[str, JsonValue]
 ) -> None:
     with pytest.raises(BadRequestError):
         await PortabilityService(mock_db_session)._create(

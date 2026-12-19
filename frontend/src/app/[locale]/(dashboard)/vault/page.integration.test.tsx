@@ -112,6 +112,7 @@ vi.mock("next/navigation", async (original) => ({
 const account = (owner: "personal" | "organization"): ConnectedAccount => ({
   id: owner,
   owner,
+  can_manage: owner === "organization" ? true : null,
   email: owner + "@example.test",
   provider: "google",
   scopes: [],
@@ -121,7 +122,13 @@ const account = (owner: "personal" | "organization"): ConnectedAccount => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  state.permissions = new Set([Perm.secretsEdit, Perm.connectionsView, Perm.mcpManage]);
+  state.permissions = new Set([
+    Perm.secretsView,
+    Perm.secretsEdit,
+    Perm.secretsCreate,
+    Perm.connectionsView,
+    Perm.mcpManage,
+  ]);
   state.held = null;
   state.generation = 0;
   state.loading = false;
@@ -221,6 +228,16 @@ describe("vault inventory", () => {
     expect(screen.queryByText("Your connected accounts")).toBeNull();
     expect(screen.queryByText(/keys stored/)).toBeNull();
   });
+  it("allows adding a key without displaying or retrying the stored inventory", async () => {
+    state.permissions = new Set([Perm.secretsCreate]);
+    state.personalError = new Error("Accounts unavailable");
+    render(<VaultPage />, { wrapper: TooltipProvider });
+    expect(screen.getByRole("button", { name: "Add key" })).toBeEnabled();
+    expect(screen.queryByText("Main key")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(state.retrySecrets).not.toHaveBeenCalled();
+    expect(state.retryAccounts).toHaveBeenCalledWith("personal");
+  });
   it("does not list organization accounts without view access", async () => {
     state.permissions.delete(Perm.connectionsView);
     render(<VaultPage />, { wrapper: TooltipProvider });
@@ -234,6 +251,15 @@ describe("vault inventory", () => {
     render(<VaultPage />, { wrapper: TooltipProvider });
     expect(
       screen.queryByRole("button", { name: "Disconnect organization@example.test" }),
+    ).toBeNull();
+    expect(screen.getByRole("button", { name: "Disconnect personal@example.test" })).toBeVisible();
+  });
+  it("lists accounts outside the manager's scope without management actions", () => {
+    state.organization = [{ ...account("organization"), can_manage: false }];
+    render(<VaultPage />, { wrapper: TooltipProvider });
+    expect(screen.getByText("organization@example.test")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: /disconnect organization@example.test/i }),
     ).toBeNull();
     expect(screen.getByRole("button", { name: "Disconnect personal@example.test" })).toBeVisible();
   });

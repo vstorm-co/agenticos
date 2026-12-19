@@ -66,7 +66,7 @@ export function JudgeSettings({
           profilesStatus={profilesStatus}
           value={judge.model_profile_id}
           onChange={(model_profile_id) => onJudge({ ...judge, model_profile_id })}
-          allowAdd={can(Perm.connectionsManage)}
+          allowAdd={can(Perm.modelsManage)}
           disabled={disabled}
         />
         <MoreOptions label={tAgent("instructions")} defaultOpen={judge.instructions !== null}>

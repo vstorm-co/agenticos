@@ -23,6 +23,7 @@ from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus
 from app.repositories import agent_run_repo
 from app.schemas.agent_run import AgentRunRead
+from app.services.authz import PrincipalService
 from app.services.web_chat_continuation import continue_in_web_chat, tell_chat_starter
 from tests.test_partial_reason import _run as _partial_run
 
@@ -71,7 +72,7 @@ class _Patched:
         self.present = AsyncMock(return_value=[])
         self.told = AsyncMock()
         self.agent: Any | None = MagicMock(name="agent")
-        self.decider_for = AsyncMock(side_effect=lambda db, **kw: self.decider)
+        self.decider_for = AsyncMock(side_effect=lambda **kw: self.decider)
         self.sessions = 0
 
         @asynccontextmanager
@@ -104,7 +105,7 @@ class _Patched:
                 f"{_MODULE}.agent_run_repo.list_approvals_for_run",
                 new=AsyncMock(side_effect=lambda *a, **k: self.pending),
             ),
-            patch(f"{_MODULE}.decider_context", new=self.decider_for),
+            patch.object(PrincipalService, "for_continuation", new=self.decider_for),
             patch(f"{_MODULE}.agent_run_repo.note_still_waiting", new=self.noted),
             patch(
                 f"{_MODULE}.holds_approved_own_call",

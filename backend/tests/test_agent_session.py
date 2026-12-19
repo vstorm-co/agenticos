@@ -340,8 +340,12 @@ def _chat(
     with (
         patch("app.services.conversation_turns.claim", new=admitted),
         patch(
-            "app.services.agent_session.member_repo.get",
-            new=AsyncMock(return_value=SimpleNamespace(role="member")),
+            "app.services.authz.principals.user_repo.get_by_id",
+            new=AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+        ),
+        patch(
+            "app.services.authz.principals.member_repo.get_active",
+            new=AsyncMock(return_value=SimpleNamespace(role="member", role_perms=None)),
         ),
         patch("app.services.agent_session.persist_user_turn", new=prompt),
         patch("app.services.agent_session.persist_assistant_turn", new=answer),
@@ -377,6 +381,7 @@ def _stored(
         role=role,
         content=content,
         context_used_tokens=context_used_tokens,
+        role_perms=None,
     )
 
 
@@ -412,7 +417,11 @@ def _membership(role: str | None) -> Iterator[AsyncMock]:
     member = AsyncMock(return_value=None if role is None else SimpleNamespace(role=role))
     with (
         patch("app.services.agent_session.get_db_context", db_context),
-        patch("app.services.agent_session.member_repo.get", member),
+        patch(
+            "app.services.authz.principals.user_repo.get_by_id",
+            new=AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+        ),
+        patch("app.services.authz.principals.member_repo.get_active", member),
     ):
         yield member
 
@@ -3703,7 +3712,11 @@ class _Turn:
                 new=AsyncMock(return_value=self.prepared.run),
             ),
             patch("app.services.agent_session.get_db_context") as db_context,
-            patch("app.services.agent_chat.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+            ),
             patch("app.services.agent_chat.AgentRunnerService") as runner_cls,
             # The thread this turn continues, which since #771 is read from the
             # transcript rather than from the socket, and since #49 through the
@@ -3718,7 +3731,7 @@ class _Turn:
                 return_value=MagicMock(commit=AsyncMock())
             )
             db_context.return_value.__aexit__ = AsyncMock(return_value=False)
-            members.get = AsyncMock(return_value=MagicMock())
+            members.get_active = AsyncMock(return_value=MagicMock())
             runner_cls.return_value.registry.get = AsyncMock(
                 return_value=MagicMock(kind=AgentKind.AGENT.value)
             )
