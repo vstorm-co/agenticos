@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.services.authz import PrincipalService
 from app.services.voice import embed_voice_caller
 
 pytestmark = pytest.mark.anyio
@@ -28,7 +29,9 @@ async def test_a_page_visitor_calls_into_their_own_thread_as_an_anonymous_caller
     publisher = SimpleNamespace(organization_id=embed.organization_id)
     visitor = SimpleNamespace(conversation_id=uuid4())
     with (
-        patch(f"{_M}.publisher_context", AsyncMock(return_value=publisher)) as context,
+        patch.object(
+            PrincipalService, "for_public_surface", AsyncMock(return_value=publisher)
+        ) as context,
         patch(f"{_M}.embed_visitor_repo.claim", AsyncMock(return_value=visitor)) as claim,
     ):
         caller = await embed_voice_caller(
@@ -50,7 +53,9 @@ async def test_a_page_visitor_calls_into_their_own_thread_as_an_anonymous_caller
 async def test_a_widget_visitor_starts_a_fresh_conversation_whatever_key_it_sends():
     embed = _embed("widget")
     with (
-        patch(f"{_M}.publisher_context", AsyncMock(return_value=SimpleNamespace())),
+        patch.object(
+            PrincipalService, "for_public_surface", AsyncMock(return_value=SimpleNamespace())
+        ),
         patch(f"{_M}.embed_visitor_repo.claim", AsyncMock()) as claim,
     ):
         caller = await embed_voice_caller(

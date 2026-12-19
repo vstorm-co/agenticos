@@ -149,6 +149,28 @@ describe("useSkillProposalsAwaiting", () => {
   });
 });
 
+it("hides cached proposals from both readers as soon as review access is lost", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { result, rerender } = renderHook(
+    (enabled: boolean) => ({
+      skills: useSkillChanges("pending", enabled),
+      dashboard: useSkillProposalsAwaiting({ enabled }),
+    }),
+    {
+      initialProps: true,
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    },
+  );
+  await waitFor(() => expect(result.current.skills.changes).toHaveLength(1));
+  expect(result.current.dashboard.changes).toHaveLength(1);
+  rerender(false);
+  expect(result.current.skills.changes).toEqual([]);
+  expect(result.current.dashboard.changes).toEqual([]);
+  expect(api.listSkillChanges).toHaveBeenCalledTimes(1);
+});
+
 it("revalidates a pending proposal cached before another session decided it", async () => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 60000 } },

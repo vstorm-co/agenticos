@@ -13,6 +13,7 @@ import pytest
 from sqlalchemy import event, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.project import Project
 from app.db.models.project_resource import ProjectResource
@@ -22,7 +23,7 @@ from app.db.models.user import User
 from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
 from app.repositories import resource_grant_repo
 from app.schemas.virtual_table import TableCreate, TableScope, TableSort
-from app.services.access import TABLE
+from app.services.access import PROJECT, TABLE
 from app.services.virtual_tables import TableViewService, VirtualTableService
 from app.services.virtual_tables.templates import TableTemplateService, list_templates
 from tests.integration.virtual_table_support import ctx_for, insert_rows, make_org, make_user
@@ -125,7 +126,7 @@ async def test_a_card_says_what_it_belongs_to_and_who_changed_it_last(db) -> Non
     change = items["Mine"].last_change
     assert change is not None and change.source is not None
     assert (change.source.kind, change.source.name) == ("agent", "Scout")
-    # An org-visible project names itself to anyone who can open the table.
+    # Members have shared access to projects.
     assert (items["Everyone"].belongs_to.kind, items["Everyone"].belongs_to.name) == (
         "project",
         "Launch",
@@ -152,6 +153,40 @@ async def test_recent_orders_by_the_latest_change_a_record_write_included(db) ->
     assert await order("last_change") == ["Mine", "Everyone", "Shared"]
     assert await order("updated_at") == ["Everyone", "Shared", "Mine"]
     assert await order("home") == await order("last_change")
+
+
+@pytest.mark.security
+async def test_project_links_on_table_and_record_follow_the_same_grant(db: AsyncSession) -> None:
+    service, member, org, tables = await _home(db)
+    ctx = AuthContext(
+        organization_id=org.id,
+        user_id=member.subject_id,
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid.uuid4(),
+        role_perms=((Perm.TABLES_VIEW, Scope.SHARED), (Perm.PROJECTS_VIEW, Scope.OWN)),
+    )
+    table = tables["everyone"]
+    [record] = await insert_rows(db, table, [{}])
+    project_id = await db.scalar(select(Project.id).where(Project.organization_id == org.id))
+    assert project_id is not None
+
+    async def card() -> str | None:
+        page = await service.list_tables(ctx)
+        return next(item.belongs_to.name for item in page.items if item.id == table.id)
+
+    assert await card() != "Launch"
+    assert not (await service.linked_from(ctx, table.id, record)).projects
+    await resource_grant_repo.upsert(
+        db,
+        organization_id=org.id,
+        subject_user_id=ctx.subject_id,
+        resource_type=PROJECT.key,
+        resource_id=project_id,
+        level=GrantLevel.READ,
+    )
+    assert await card() == "Launch"
+    [link] = (await service.linked_from(ctx, table.id, record)).projects
+    assert (link.id, link.name) == (project_id, "Launch")
 
 
 @pytest.mark.security

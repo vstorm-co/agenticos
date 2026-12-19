@@ -7,14 +7,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.core.permissions import AuthContext, Perm
-from app.repositories.table_home import Belonging, LastChange
+from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
+from app.repositories.table_home import Belonging, LastChange, ProjectLink
 from app.services.virtual_tables.home import home_facts
 from app.services.virtual_tables.templates import _TEMPLATES, list_templates
 
 pytestmark = pytest.mark.anyio
 
-ME, SOMEONE, PROJECT = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+ME, SOMEONE, PROJECT, ORG = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
 AT = datetime(2026, 12, 9, tzinfo=UTC)
 
 
@@ -23,18 +23,32 @@ def _table(owner: uuid.UUID | None) -> SimpleNamespace:
 
 
 async def _facts(
-    tables, *, boards=None, projects=None, changes=None, granted=None, key_scopes=None
+    tables,
+    *,
+    boards=None,
+    projects=None,
+    changes=None,
+    granted=None,
+    key_scopes=None,
+    project_scope: Scope = Scope.SHARED,
 ):
     repo = "app.services.virtual_tables.home.table_home_repo"
-    ctx = AuthContext(user_id=ME, organization_id=uuid.uuid4(), role="owner", key_scopes=key_scopes)
+    ctx = AuthContext(
+        user_id=ME,
+        organization_id=ORG,
+        role=CUSTOM_ROLE,
+        key_scopes=key_scopes,
+        custom_role_id=uuid.uuid4(),
+        role_perms=((Perm.TABLES_VIEW, Scope.SHARED), (Perm.PROJECTS_VIEW, project_scope)),
+    )
     with (
         patch(f"{repo}.belongings", AsyncMock(return_value=(boards or {}, projects or {}))),
         patch(f"{repo}.view_kinds", AsyncMock(return_value={})),
         patch(f"{repo}.last_changes", AsyncMock(return_value=changes or {})),
         patch(f"{repo}.owner_names", AsyncMock(return_value={SOMEONE: "Ada"})) as names,
         patch(
-            "app.services.virtual_tables.home.visible_resource_ids",
-            AsyncMock(return_value=granted),
+            "app.repositories.resource_grant_repo.list_shared_ids",
+            AsyncMock(return_value=granted or []),
         ),
     ):
         facts = await home_facts(MagicMock(), ctx, tables)
@@ -59,19 +73,47 @@ async def test_another_person_s_private_board_names_them_and_a_table_without_own
 
 async def test_a_role_that_sees_every_project_is_told_any_project_s_name():
     table = _table(SOMEONE)
-    link = Belonging("project", PROJECT, "Launch", "private", SOMEONE)
-    facts, _ = await _facts([table], projects={table.id: [link]}, granted=None)
+    link = ProjectLink(PROJECT, ORG, "Launch", "private", SOMEONE)
+    facts, _ = await _facts([table], projects={table.id: [link]}, project_scope=Scope.ALL)
     assert facts[table.id].belongs_to.name == "Launch"
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    ("scope", "visibility", "owner", "granted", "visible"),
+    [
+        (Scope.OWN, "org", SOMEONE, [], False),
+        (Scope.OWN, "private", ME, [], True),
+        (Scope.OWN, "org", SOMEONE, [PROJECT], True),
+        (Scope.SHARED, "org", SOMEONE, [], True),
+        (Scope.SHARED, "team", SOMEONE, [], False),
+        (Scope.TEAM, "team", SOMEONE, [], True),
+    ],
+)
+async def test_the_project_name_and_id_follow_the_readers_scope_and_grants(
+    scope: Scope,
+    visibility: str,
+    owner: uuid.UUID,
+    granted: list[uuid.UUID],
+    visible: bool,
+) -> None:
+    table = _table(ME)
+    link = ProjectLink(PROJECT, ORG, "Launch", visibility, owner)
+    facts, _ = await _facts(
+        [table], projects={table.id: [link]}, granted=granted, project_scope=scope
+    )
+    belonging = facts[table.id].belongs_to
+    assert (belonging.id, belonging.name) == ((PROJECT, "Launch") if visible else (None, None))
 
 
 async def test_a_key_without_projects_view_is_told_no_project_not_even_its_own():
     """Codex on #3959: `tables:view` alone does not reveal the issuer's private project."""
     table = _table(ME)
-    link = Belonging("project", PROJECT, "Launch", "private", ME)
+    link = ProjectLink(PROJECT, ORG, "Launch", "private", ME)
     facts, _ = await _facts(
         [table],
         projects={table.id: [link]},
-        granted=None,
+        granted=[PROJECT],
         key_scopes=frozenset({Perm.TABLES_VIEW}),
     )
     assert facts[table.id].belongs_to.name != "Launch"
@@ -79,7 +121,7 @@ async def test_a_key_without_projects_view_is_told_no_project_not_even_its_own()
 
 async def test_a_granted_private_project_is_named_and_a_broken_source_names_nobody():
     table = _table(ME)
-    link = Belonging("project", PROJECT, "Launch", "private", SOMEONE)
+    link = ProjectLink(PROJECT, ORG, "Launch", "private", SOMEONE)
     facts, _ = await _facts(
         [table],
         projects={table.id: [link]},

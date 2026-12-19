@@ -1,5 +1,5 @@
 ---
-source_sha: "b2bc06eb3cd7"
+source_sha: "3ff259f55dd7"
 ---
 
 # API HTTP { #the-http-api }
@@ -369,7 +369,7 @@ ostatniej decyzji, inaczej zostanie zakończony.
 Run zadany na czacie webowym konsoli również kontynuuje serwer, gdy osoba
 rozstrzygnie jego ostatnie oczekujące zatwierdzenie, a jego postęp dociera na czat
 jako bieżąca tura. Gdy decyzja została zapisana, worker kontynuuje wykonanie
-również po przekroczeniu limitu czasu proxy. Osoba, która uruchomiła czat, może zatrzymać wznowione wykonanie podczas podglądu. Pozostali mogą zamknąć swój podgląd. Wywołanie, o które poprosiła aplikacja MCP, nadal zostaje dla aplikacji.
+również po przekroczeniu limitu czasu proxy. Osoba, która uruchomiła czat, może zatrzymać wznowione wykonanie podczas podglądu. Pozostali mogą zamknąć swój podgląd. Wywołanie, o które poprosiła aplikacja MCP, nadal zostaje dla aplikacji. Decyzja klucza w takim runie również niczego nie kontynuuje; jeśli osoba go nie wznowi, run zostaje zakończony 15 minut po tej decyzji.
 
 Mówi o tym `continues_in_chat`: jest na `ApprovalRead`, na `AgentRunRead` (pojedynczy odczyt)
 i w wyniku wznowienia oraz odpowiedzi. Na `POST /agents/{id}/run` zawsze jest false,
@@ -782,8 +782,8 @@ Każdy działa z kluczem organizacji w `$AGENTICOS_KEY` i adresem API w `$BASE`.
 Utwórz klucz w **Ustawienia → API** z uprawnieniami, które przykład
 wymienia; konsola pokaże klucz raz.
 
-**Wgraj dokument do bazy wiedzy i przeszukaj ją** — klucz z `collections:view` i
-`collections:edit` (preset _Zasilanie bazy wiedzy_). Ingest działa w tle, więc
+**Wgraj dokument do bazy wiedzy i przeszukaj ją** — klucz z `collections:view`,
+`collections:edit` i `collections:create` (preset _Zasilanie bazy wiedzy_). Ingest działa w tle, więc
 wyszukiwanie zaraz po wgraniu może jeszcze nie znaleźć dokumentu; jego status
 pokazuje `GET /api/v1/kb/$KB_ID/documents`, a `GET /api/v1/kb/$KB_ID/ingestion`
 odpowiada `complete`, gdy żaden nie jest już przetwarzany.

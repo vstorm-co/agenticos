@@ -1,5 +1,5 @@
 ---
-source_sha: "ee20b459e399"
+source_sha: "490cc0b39ce0"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -2882,7 +2882,7 @@ während der Run noch auf dem Bildschirm ist, und der Builder bietet dasselbe be
 einem Inline-Spezialisten an.
 
 Die Beförderung erzeugt einen Entwurf, der demjenigen gehört, der befördert hat,
-gegatet auf `agents:edit`, und hört dort auf: Sie veröffentlicht nicht, heftet den
+gegatet auf `agents:create`, und hört dort auf: Sie veröffentlicht nicht, heftet den
 neuen Agent nicht als Delegierten an und entfernt auch nicht den Spezialisten, aus
 dem er hervorging.
 

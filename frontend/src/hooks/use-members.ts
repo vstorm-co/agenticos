@@ -4,9 +4,10 @@ import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { roleChoice } from "@/lib/assignable-roles";
 import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
-import type { OrganizationMember, OrganizationMemberList, OrgRole } from "@/types";
+import type { OrganizationMember, OrganizationMemberList } from "@/types";
 
 /** The largest page the route serves - `limit` is capped at 100. */
 const PAGE = 100;
@@ -74,11 +75,11 @@ export function useMembers(orgId: string) {
   }, [queryClient, orgId]);
 
   const changeRole = useCallback(
-    async (userId: string, role: OrgRole) => {
+    async (userId: string, roleKey: string) => {
       try {
         const updated = await apiClient.patch<OrganizationMember>(
           `/orgs/${orgId}/members/${userId}`,
-          { role },
+          roleChoice(roleKey),
         );
         writeCache((prev) => ({
           ...prev,
@@ -88,12 +89,13 @@ export function useMembers(orgId: string) {
               : m,
           ),
         }));
+        await queryClient.invalidateQueries({ queryKey: qk.organizations.roleCatalog(orgId) });
         toast.success(t("roleUpdated"));
       } catch {
         toast.error(t("failedRole"));
       }
     },
-    [orgId, writeCache, t],
+    [orgId, queryClient, writeCache, t],
   );
 
   const removeMember = useCallback(
@@ -104,6 +106,7 @@ export function useMembers(orgId: string) {
           items: prev.items.filter((m) => m.user_id !== userId),
           total: prev.total - 1,
         }));
+        await queryClient.invalidateQueries({ queryKey: qk.organizations.roleCatalog(orgId) });
         toast.success(t("memberRemoved"));
         return true;
       } catch {
@@ -111,7 +114,7 @@ export function useMembers(orgId: string) {
         return false;
       }
     },
-    [orgId, writeCache, t],
+    [orgId, queryClient, writeCache, t],
   );
 
   return { members, total, isLoading, error, refetch, fetchMembers, changeRole, removeMember };

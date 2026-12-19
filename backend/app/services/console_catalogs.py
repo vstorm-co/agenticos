@@ -13,6 +13,7 @@ from app.schemas.console_presentation import (
     StoredRoleConsole,
     stored_role_defaults,
 )
+from app.services.authz import PrincipalService
 
 CatalogKind = Literal["mcp_gallery", "skill_gallery"]
 
@@ -51,9 +52,9 @@ class ConsoleCatalogService:
             member.console_preferences or {} if member else {}
         )
         manages = (
-            ctx.has(Perm.MCP_MANAGE)
+            PrincipalService.holds(ctx, Perm.MCP_MANAGE)
             if kind == "mcp_gallery"
-            else ctx.scope_for(Perm.SKILLS_EDIT) >= Scope.SHARED
+            else PrincipalService.scope_for(ctx, Perm.SKILLS_EDIT) >= Scope.SHARED
         )
         inherited = () if manages else (_policy(role, kind),)
         return (

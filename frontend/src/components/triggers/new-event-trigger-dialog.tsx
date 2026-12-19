@@ -9,7 +9,7 @@ import { PortalCatalog } from "@/components/triggers/portal-catalog";
 import { Dialog } from "@/components/ui";
 import { RoutineDialogFrame } from "./routine-dialog-frame";
 import { useAgents, useCanCreateTrigger, usePermissions } from "@/hooks";
-import { Perm } from "@/types/permissions";
+import { coversOrganization, Perm } from "@/types/permissions";
 
 interface NewEventTriggerDialogProps {
   open: boolean;
@@ -37,7 +37,8 @@ export function NewEventTriggerDialog({ open, onOpenChange }: NewEventTriggerDia
   const t = useTranslations("triggers");
   const ts = useTranslations("eventSources");
   const [sourceRoutine, setSourceRoutine] = useState(false);
-  const { can } = usePermissions();
+  const { can, scopeOf } = usePermissions();
+  const canManagePortals = coversOrganization(scopeOf(Perm.mcpManage));
   const canCreate = useCanCreateTrigger();
   const canViewSources = can(Perm.eventSourcesView);
   const { agents } = useAgents({ enabled: open && canCreate && canViewSources });
@@ -68,7 +69,7 @@ export function NewEventTriggerDialog({ open, onOpenChange }: NewEventTriggerDia
             {ts("sourceRoutine")}
           </Button>
         )}
-        <PortalCatalog compact canRun={canCreate} canManageConnections={can(Perm.mcpManage)} />
+        <PortalCatalog compact canRun={canCreate} canManageConnections={canManagePortals} />
       </RoutineDialogFrame>
     </Dialog>
   );

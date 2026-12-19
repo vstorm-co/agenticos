@@ -269,7 +269,7 @@ async def test_builder_rules_apply_only_to_runnable_file_workflows(
     monkeypatch.setattr(AppTaskService, "automatic", start)
     await service.automatic_task(ctx, app.id, data)
     start.assert_awaited_once_with(ctx, app, data, "Run")
-    monkeypatch.setattr(artifact, "member_context", AsyncMock(return_value=ctx))
+    monkeypatch.setattr(artifact.PrincipalService, "for_member", AsyncMock(return_value=ctx))
     monkeypatch.setattr(artifact, "_view", MagicMock(return_value=SimpleNamespace()))
     monkeypatch.setattr(
         ProjectService, "get", AsyncMock(side_effect=NotFoundError(message="missing"))
@@ -322,7 +322,7 @@ async def test_worker_commits_one_reservation_before_files_and_retries_with_a_co
     monkeypatch.setattr(app_task.task_repo, "deliverables_of_run", AsyncMock(return_value=[]))
     monkeypatch.setattr(app_task.task_repo, "active_inputs", AsyncMock(return_value=[]))
     monkeypatch.setattr(app_task.task_repo, "touch", AsyncMock())
-    monkeypatch.setattr(app_task, "member_context", AsyncMock(return_value=ctx))
+    monkeypatch.setattr(app_task.PrincipalService, "for_member", AsyncMock(return_value=ctx))
     monkeypatch.setattr(service, "_task", AsyncMock(return_value=(task, None)))
     monkeypatch.setattr(service, "read", AsyncMock())
     monkeypatch.setattr(service, "_agent_status", AsyncMock())

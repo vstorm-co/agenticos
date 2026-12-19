@@ -100,7 +100,8 @@ class PromotionOverrideRead(BaseSchema):
     environment_name: str
     user_id: UUID | None
     user_email: str | None = Field(
-        default=None, description="Who overrode; null once they left the organization"
+        default=None,
+        description="Actor email, or null without members:view or a current membership.",
     )
     reason: str
     guards: list[PromotionGuardRecord]

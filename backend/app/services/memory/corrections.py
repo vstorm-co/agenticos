@@ -34,7 +34,7 @@ from app.db.models.agent_run import AgentRun
 from app.db.models.system_agent_profile import MEMORY_MAINTENANCE
 from app.repositories import agent_repo, agent_run_repo, conversation_repo, system_agent_repo
 from app.schemas.draft_correction import DraftCorrectionCreate
-from app.services.access import member_context
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.memory import _claims
 from app.services.memory._native import person_still_exists
@@ -205,7 +205,9 @@ class DraftCorrectionService:
 
 async def learn(db: AsyncSession, payload: LearnFromCorrection) -> bool:
     """Read one edit for a writing preference and remember it. Returns whether one was new."""
-    ctx = await member_context(db, organization_id=payload.organization_id, user_id=payload.user_id)
+    ctx = await PrincipalService(db).for_deferred_member(
+        organization_id=payload.organization_id, user_id=payload.user_id
+    )
     found = (
         await _edit(
             db,
@@ -258,8 +260,8 @@ async def learn(db: AsyncSession, payload: LearnFromCorrection) -> bool:
     if (
         scope is None
         or not await _may_learn(db, run)
-        or await member_context(
-            db, organization_id=payload.organization_id, user_id=payload.user_id
+        or await PrincipalService(db).for_deferred_member(
+            organization_id=payload.organization_id, user_id=payload.user_id
         )
         is None
         or not await person_still_exists(db, scope.scope_key)

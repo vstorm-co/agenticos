@@ -82,6 +82,16 @@ describe("useExposures", () => {
     expect(apiClient.get).not.toHaveBeenCalled();
   });
 
+  it("keeps discovery summaries out of the editor when configuration access is lost", async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) =>
+      path.endsWith("/targets")
+        ? { items: [], total: 0 }
+        : { items: [{ surface: "slack", is_active: true }], total: 1 },
+    );
+    const result = await hook();
+    expect(result.current.exposures).toEqual([]);
+  });
+
   it("reads the bindings and the bots separately", async () => {
     // Merging them would re-fetch a list that changes almost never every time a
     // binding moved.

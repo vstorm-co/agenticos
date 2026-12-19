@@ -1,5 +1,5 @@
 ---
-source_sha: "f87eb55e7ad9"
+source_sha: "1379d88b4376"
 title: "Runy ewaluacji"
 description: "Run ewaluacji odpowiada na każdy przypadek datasetu wersją agenta albo jego wersją roboczą, ocenia każdą odpowiedź i porównuje wynik z baseline'em."
 ---
@@ -691,6 +691,10 @@ każdy wynik, a potem działa sama. Karta **Suity** stoi pod runami na zakładce
 wypadła. Po otwarciu suita pokazuje każdy wynik, powód, dla którego nie
 przeszedł, przypadki, które się zepsuły, i link do runa ewaluacji za nim; strona tego
 runa podaje suitę, która go uruchomiła.
+
+Na liście i w szczegółach suity adres e-mail właściciela widzą tylko osoby
+z uprawnieniem `members:view`. Pozostałe osoby nadal widzą dostępne im suity,
+a pole `owner_email` ma wartość `null`.
 
 ### Kiedy suita się uruchamia { #when-a-suite-runs }
 

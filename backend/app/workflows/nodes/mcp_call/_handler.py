@@ -188,7 +188,9 @@ async def _connection(
     db: AsyncSession, ctx: AuthContext, connection_id: UUID
 ) -> McpConnection | None:
     try:
-        return await McpConnectionService(db).get_org_connection(ctx, connection_id)
+        return await McpConnectionService(db).get_org_connection(
+            ctx, connection_id, for_binding=True
+        )
     except NotFoundError:
         return None
 
@@ -234,7 +236,7 @@ async def _approver_problems(
             problems.append(
                 (f"approvers.{index}", "This person is not a member of the organization")
             )
-        elif not role_has(member.role, Perm.APPROVALS_DECIDE):
+        elif not role_has(member.role, Perm.APPROVALS_DECIDE, member.role_perms):
             problems.append(
                 (f"approvers.{index}", "This person cannot decide approvals in the organization")
             )

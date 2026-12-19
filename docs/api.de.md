@@ -1,5 +1,5 @@
 ---
-source_sha: "b2bc06eb3cd7"
+source_sha: "3ff259f55dd7"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -402,7 +402,7 @@ Einen im Web-Chat der Konsole gestellten Run setzt ebenfalls der Server fort, we
 Person seine letzte offene Freigabe entscheidet, und sein Fortschritt erreicht den Chat
 als laufender Turn. Sobald die Freigabe gespeichert ist, läuft der Worker
 bei einem Proxy-Timeout weiter. Wer den Chatlauf gestartet hat, kann ihn während der Fortsetzung stoppen. Andere Leser können ihre Live-Ansicht schließen. Einen Aufruf, den eine MCP-App angefordert hat, setzt
-weiterhin die App fort.
+weiterhin die App fort. Auch die Entscheidung eines Schlüssels über einen solchen Run setzt nichts fort; setzt die Person ihn nicht fort, wird der Run 15 Minuten nach dieser Entscheidung beendet.
 
 `continues_in_chat` sagt das: Es steht auf `ApprovalRead`, auf `AgentRunRead` (Einzelabruf) und im
 Ergebnis eines Fortsetzens und einer Antwort. Auf `POST /agents/{id}/run` ist es
@@ -843,7 +843,8 @@ der API in `$BASE`. Erstellen Sie den Schlüssel unter **Einstellungen → API**
 ihn einmal.
 
 **Ein Dokument in eine Wissensbasis legen und sie durchsuchen** — ein Schlüssel
-mit `collections:view` und `collections:edit` (die Vorlage _Wissen einspeisen_).
+mit `collections:view`, `collections:edit` und `collections:create` (die Vorlage
+_Wissen einspeisen_).
 Das Einlesen läuft im Hintergrund, eine Suche direkt nach dem Hochladen findet das
 Dokument also womöglich noch nicht; `GET /api/v1/kb/$KB_ID/documents` zeigt seinen
 Status, und `GET /api/v1/kb/$KB_ID/ingestion` antwortet `complete`, sobald keines

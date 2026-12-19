@@ -31,6 +31,7 @@ from app.db.models.coding_task_change import CodingTaskChange
 from app.schemas.coding_task_change import ChangeSet
 from app.services import coding_task_changes as service_module
 from app.services._coding_task_revert import manifests, revert
+from app.services.authz import PrincipalService
 from app.services.coding_task_changes import CodingTaskChangeService
 
 pytestmark = [
@@ -424,9 +425,13 @@ def facade(monkeypatch: pytest.MonkeyPatch, stored: CodingTaskChange) -> SimpleN
     )
     admission = AsyncMock()
     monkeypatch.setattr(service_module, "admit", admission)
+    ctx = AuthContext(
+        user_id=uuid4(), organization_id=stored.organization_id, role="viewer", execution="job"
+    )
+    monkeypatch.setattr(PrincipalService, "for_job", AsyncMock(return_value=ctx))
     return SimpleNamespace(
         service=CodingTaskChangeService(MagicMock()),
-        ctx=AuthContext(user_id=uuid4(), organization_id=stored.organization_id, role="viewer"),
+        ctx=AuthContext(user_id=ctx.user_id, organization_id=ctx.organization_id, role=ctx.role),
         conversations=conversations,
         repository=repository,
         enqueue=enqueue,
@@ -739,7 +744,7 @@ def worker(monkeypatch: pytest.MonkeyPatch, stored: CodingTaskChange) -> SimpleN
     owned = AsyncMock(return_value=job)
     monkeypatch.setattr(coding_tasks.job_repo, "get_for_attempt", owned)
     authority = AsyncMock(return_value=ctx)
-    monkeypatch.setattr(coding_tasks, "job_context", authority)
+    monkeypatch.setattr(PrincipalService, "for_job", authority)
     conversations = SimpleNamespace(get_conversation=AsyncMock(return_value=SimpleNamespace()))
     monkeypatch.setattr(coding_tasks, "ConversationService", lambda db: conversations)
     monkeypatch.setattr(service_module, "ConversationService", lambda db: conversations)
@@ -1030,3 +1035,16 @@ async def test_attributes_cannot_transform_task_snapshot_or_restored_bytes(
         Workspace(LocalWorkspaceBackend(root)), changes.files, changes.revert_patch, reconcile=True
     )
     assert (root / "one.txt").read_bytes() == before
+
+
+async def test_loss_of_job_authority_hides_and_refuses_undo(
+    facade: SimpleNamespace, stored: CodingTaskChange, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.exceptions import AuthorizationError
+
+    monkeypatch.setattr(PrincipalService, "for_job", AsyncMock(return_value=None))
+    assert not (await facade.service.read(facade.ctx, stored.id)).can_revert
+    with pytest.raises(AuthorizationError, match="active membership"):
+        await facade.service.revert(facade.ctx, stored.id)
+    facade.gate.assert_not_awaited()
+    facade.enqueue.assert_not_awaited()

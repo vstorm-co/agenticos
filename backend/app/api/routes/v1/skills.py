@@ -15,7 +15,9 @@ from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response
+from pydantic import ValidationError as SchemaError
 
 from app.api.deps import (
     Auth,
@@ -71,6 +73,7 @@ from app.schemas.skill_version import (
     SkillVersionRestore,
     VersionResourceRead,
 )
+from app.services.skills import SkillUpload
 
 router = APIRouter(dependencies=[PUBLIC])
 
@@ -97,7 +100,7 @@ async def _read_package_uploads(
     "/import/preview",
     form_limits={"max_files": MAX_SKILL_PACKAGE_FILES, "max_fields": 1},
     response_model=SkillPackagePreview,
-    dependencies=[Depends(require(Perm.SKILLS_EDIT))],
+    dependencies=[Depends(require(Perm.SKILLS_CREATE))],
 )
 async def preview_package(
     ctx: Auth,
@@ -117,7 +120,7 @@ async def preview_package(
     form_limits={"max_files": MAX_SKILL_PACKAGE_FILES, "max_fields": 2},
     response_model=SkillPackageApplied,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.SKILLS_EDIT))],
+    dependencies=[Depends(require(Perm.SKILLS_CREATE))],
 )
 async def import_package(
     ctx: Auth,
@@ -231,9 +234,48 @@ async def list_skill_sections(
     "",
     response_model=SkillRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.SKILLS_EDIT))],
+    dependencies=[Depends(require(Perm.SKILLS_CREATE))],
 )
 async def create_skill(data: SkillCreate, service: SkillSvc, ctx: Auth) -> Any:
+    return await _create_skill(data, service, ctx, [])
+
+
+@router.post(
+    "/with-files",
+    form_limits={"max_files": MAX_SKILL_PACKAGE_FILES, "max_fields": 1},
+    response_model=SkillRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require(Perm.SKILLS_CREATE))],
+)
+async def create_skill_with_files(
+    service: SkillSvc,
+    ctx: Auth,
+    skill: str = Form(description="The JSON body of POST /skills"),
+    files: list[UploadFile] = File(description="Supporting files named by relative path"),
+) -> Any:
+    """Create one skill with its supporting files in the first version.
+
+    The same creation permission covers the instructions and files. If any file
+    is refused, no skill or version is saved. Later uploads require edit access.
+    """
+    try:
+        data = SkillCreate.model_validate_json(skill)
+    except SchemaError as exc:
+        problems = [
+            {**problem, "loc": ("body", "skill", *problem["loc"])}
+            for problem in exc.errors(include_url=False, include_input=False, include_context=False)
+        ]
+        raise RequestValidationError(problems) from exc
+    uploaded = await _read_package_uploads(files, archive=False)
+    return await _create_skill(
+        data, service, ctx, [SkillUpload(name, raw) for name, raw in uploaded]
+    )
+
+
+# routes-helper: Both HTTP encodings map the same validated request to a single creation.
+async def _create_skill(
+    data: SkillCreate, service: SkillSvc, ctx: Auth, files: list[SkillUpload]
+) -> SkillRead:
     skill = await service.create(
         ctx,
         name=data.name,
@@ -244,6 +286,7 @@ async def create_skill(data: SkillCreate, service: SkillSvc, ctx: Auth) -> Any:
         visibility=data.visibility,
         group_ids=data.group_ids,
         user_ids=data.user_ids,
+        initial_files=files,
     )
     return await service.read(ctx, skill)
 
@@ -296,7 +339,7 @@ async def preview_gallery_skill(
 @router.post(
     "/gallery/install",
     response_model=GalleryInstallResult,
-    dependencies=[Depends(require(Perm.SKILLS_EDIT))],
+    dependencies=[Depends(require(Perm.SKILLS_CREATE))],
 )
 async def install_from_gallery(data: GalleryInstallRequest, service: SkillSvc, ctx: Auth) -> Any:
     """Copy one gallery skill, or a whole shelf, into this organization.

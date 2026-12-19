@@ -81,7 +81,7 @@ export function AssistantStrip({
     toast.success(t("skillCreated", { name: skill.name }));
     return true;
   }
-  const onCreateSkill = can(Perm.skillsEdit) ? createSkill : undefined;
+  const onCreateSkill = can(Perm.skillsCreate) ? createSkill : undefined;
   const finished = latest?.status === "completed" ? latest : null;
 
   function onDecideIdea(requestId: string, index: number, action: "dismiss" | "undo") {

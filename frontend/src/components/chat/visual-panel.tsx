@@ -330,13 +330,12 @@ function useVisualImages(
 const SHOWN_ERRORS = 3;
 
 /**
- * Saving publishes an app, which `artifacts:edit` decides: offered only to whoever
- * has it. A component of its own so that a thread shared by link, read signed
- * out, never asks for the reader's permissions.
+ * Select the operation from the saved visual's lineage. Keeping this component
+ * separate avoids loading permissions for signed-out readers of shared threads.
  */
 function SaveToApps({ update, onSave }: { update: boolean; onSave: () => void }) {
   const t = useTranslations("chat.visuals");
-  const mayPublish = usePermissions().can(Perm.artifactsEdit);
+  const mayPublish = usePermissions().can(update ? Perm.artifactsEdit : Perm.artifactsCreate);
   if (!mayPublish) return null;
   const label = update ? t("updateApp") : t("saveToApps");
   return (

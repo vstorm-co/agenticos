@@ -39,6 +39,7 @@ from app.repositories import conversation_repo, embed_visitor_repo, voice_call_r
 from app.schemas.voice import StartFrame
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService, PreparedRun, VoiceRun
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.embed_session import placement_preamble
 from app.services.organization_secret import OrganizationSecretService
@@ -203,7 +204,9 @@ class VoiceCallStarter:
 
         bridge = VoiceApprovalBridge(
             sessions=self._sessions,
-            decider=ctx if (not caller.anonymous and ctx.has(Perm.APPROVALS_DECIDE)) else None,
+            decider=ctx
+            if (not caller.anonymous and PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE))
+            else None,
             send=self._send,
             heard=self._heard,
         )

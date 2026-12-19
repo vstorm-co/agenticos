@@ -23,6 +23,7 @@ describe("staleQueries", () => {
   it("marks a resource's whole family stale, not only the row", () => {
     expect(staleQueries(change("organization"))).toEqual([
       qk.organizations.all(),
+      qk.channelBots.discordRoleMappings(),
       qk.assistant(change("organization").organization_id),
       qk.organizations.permissions(ORG),
       qk.eventSources.all(),
@@ -140,6 +141,7 @@ describe("staleQueries", () => {
   it("refreshes a member's groups and the reader's own permissions with the member list", () => {
     expect(staleQueries(change("member"))).toEqual([
       qk.organizations.members(ORG),
+      qk.organizations.roleCatalog(ORG),
       qk.organizations.groups(ORG),
       qk.organizations.permissions(ORG),
       qk.eventSources.all(),

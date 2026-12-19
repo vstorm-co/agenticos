@@ -76,6 +76,7 @@ from app.services.agent_runner import AgentRunnerService
 from app.services.api_key import KEY_GONE, ApiKeyService
 from app.services.authoring import AuthoringService
 from app.services.authoring_worker import AuthoringWorker
+from app.services.authz import PrincipalService
 from app.services.dataset import DatasetService
 from app.services.eval_run import EvalRunService, scoring_hash
 from app.services.eval_run_worker import EvalRunWorker
@@ -928,12 +929,12 @@ class TestVerify:
 
 def _without_runs_view():
     """The caller's role, less `runs:view` - so only the check on it can refuse."""
-    held = AuthContext.has
+    held = PrincipalService.holds
 
-    def has(ctx: AuthContext, perm: Perm) -> bool:
-        return perm != Perm.RUNS_VIEW and held(ctx, perm)
+    def holds(ctx: AuthContext, perm: Perm, **kwargs: object) -> bool:
+        return perm != Perm.RUNS_VIEW and held(ctx, perm, **kwargs)
 
-    return patch.object(AuthContext, "has", has)
+    return patch.object(PrincipalService, "holds", holds)
 
 
 class TestCheck:
