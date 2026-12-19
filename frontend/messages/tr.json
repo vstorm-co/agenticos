@@ -9423,6 +9423,8 @@
     "observationScoreHint": "LLM, 0–100 arasında yapılandırılmış bir değerlendirme döndürür; bu kalibre edilmiş bir olasılık değildir.",
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Standart üretim",
+    "modelApiInteractions": "Interactions API",
+    "modelApiHintGoogle": "Varsayılan standart üretimdir. Interactions API durumsuzdur: her istek konuşmanın tamamını gönderir ve Google hiçbir şey saklamaz. top_k ve ceza ayarlarını yok sayar, bilgisayar kullanımını desteklemez.",
     "observationTitle": "Sohbetlere otomatik katıl",
     "observationSummary": "Ayrı bir model ne zaman katkı sağlamanın yararlı olacağına karar verir.",
     "observationOn": "Açık",

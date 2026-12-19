@@ -1212,6 +1212,8 @@
     "observationScoreHint": "The LLM returns a structured score from 0 to 100. This is its assessment, not a calibrated probability.",
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Standard generation",
+    "modelApiInteractions": "Interactions API",
+    "modelApiHintGoogle": "Standard generation is the default. The Interactions API is stateless: each request sends the whole conversation and Google stores nothing. It ignores top_k and the penalty settings and has no computer use.",
     "observationTitle": "Join conversations automatically",
     "observationSummary": "A separate model decides when a contribution would help.",
     "observationOn": "On",

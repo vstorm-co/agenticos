@@ -1,5 +1,5 @@
 ---
-source_sha: "7c13fe4f9050"
+source_sha: "c5dfdd8a686f"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -329,8 +329,10 @@ segundo plano no tienen spec de agent y usan directamente el `thinking` del perf
 ### Responses o Chat Completions { #responses-or-chat-completions }
 
 OpenAI publica dos APIs para los mismos modelos, y un perfil en `openai`,
-`azure` o `stav` guarda a cuál de ellas van sus peticiones: `responses` o `chat`. Cualquier
-otro provider sirve una sola API y aquí no guarda nada.
+`azure` o `stav` guarda a cuál de ellas van sus peticiones: `responses` o `chat`. Un
+perfil `google` elige entre la generación estándar y
+[la Interactions API](#googles-interactions-api). Cualquier otro provider sirve una
+sola API y aquí no guarda nada.
 
 Ninguna es la correcta en todas partes. Los modelos más nuevos de OpenAI solo se
 sirven por Responses y a Chat Completions responden con un 400, mientras que la
@@ -357,6 +359,30 @@ mientras que Chat Completions no guarda nada por defecto, así que un modelo en
 Responses envía `store: false`. El razonamiento pasa entre turnos como contenido
 cifrado y no mediante un id de respuesta guardado, así que nada necesita la copia
 guardada. Un perfil que la quiera pone `openai_store` a `true` en sus ajustes.
+
+### La Interactions API de Google { #googles-interactions-api }
+
+Un perfil `google` envía sus peticiones a la API de generación estándar de Gemini,
+salvo que elija `interactions` en **Agents → add a model → API**. Eso
+construye el `GoogleInteractionsModel` de Pydantic AI con la misma clave. Es
+opcional: un perfil existente y uno nuevo que no elige nada se quedan en `chat`.
+
+Aquí la Interactions API se usa sin estado. Cada petición envía la conversación
+entera, incluido el razonamiento firmado del modelo, con `store: false`, así que
+Google no guarda ninguna copia y nada continúa por un identificador de interacción.
+Una conversación puede pasar de una API a otra sin perder su historial.
+
+| | Generación estándar (`chat`) | Interactions (`interactions`) |
+|---|---|---|
+| Guardado en Google | No | No (`store: false`) |
+| Continuación | Todo el historial en cada petición | Todo el historial en cada petición, con el razonamiento firmado |
+| Herramientas nativas | Búsqueda web, lectura de páginas, ejecución de código, búsqueda en archivos, generación de imágenes, computer use | Las mismas sin computer use, más servidores MCP remotos |
+| Ajustes que ignora, con un aviso | `extra_body`, `logit_bias`, `parallel_tool_calls` | `top_k`, `presence_penalty`, `frequency_penalty`, `logit_bias`, `parallel_tool_calls`, `max_retries` |
+| Coste y budgets | Con precio por modelo | Igual: por modelo y provider |
+
+Los perfiles de Google Vertex AI (`google_cloud`) todavía no la ofrecen. Una prueba
+ata la tabla al Pydantic AI instalado, así que una actualización del framework que
+cambie una fila falla hasta que también se cambie esta página.
 
 ### Dónde se ejecutan las peticiones de un perfil de Stav { #where-a-stav-profiles-requests-run }
 

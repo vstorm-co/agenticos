@@ -21,6 +21,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Send a Google Gemini profile's requests through Google's Interactions API.
+  Choose **Interactions API** under the profile's API. It is stateless: each
+  request sends the conversation with `store=false`. Standard
+  generation stays the default. (#3582)
 - A custom OpenAI-compatible endpoint is sent back the tool call ids its
   server wrote. Each id is stored with a short suffix from its response, so a
   server that numbers every response's calls from `call_0` can no longer make
@@ -54,6 +58,12 @@ Two things are versioned separately from this file and worth knowing about:
   longer refused from the page's opaque origin.
 - Recover from closed idle PostgreSQL connections when checking out from the
   database and vector pools. (#4250)
+
+### Upgrading
+
+- Migration `0497_interactions_model_api` lets a model profile store the
+  `interactions` API. A downgrade past it is refused while any profile uses
+  that API; move those profiles to another API first.
 
 ## [1.128.0] - 2026-12-19
 

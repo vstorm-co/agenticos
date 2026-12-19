@@ -1169,6 +1169,8 @@
     "observationScoreHint": "LLM trả về điểm có cấu trúc từ 0 đến 100. Đây là đánh giá của nó, không phải xác suất đã hiệu chuẩn.",
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Tạo sinh tiêu chuẩn",
+    "modelApiInteractions": "Interactions API",
+    "modelApiHintGoogle": "Mặc định là tạo sinh tiêu chuẩn. Interactions API không lưu trạng thái: mỗi yêu cầu gửi toàn bộ cuộc trò chuyện và Google không lưu gì. API này bỏ qua top_k và các thiết lập phạt, và không hỗ trợ điều khiển máy tính.",
     "observationTitle": "Tự động tham gia hội thoại",
     "observationSummary": "Một mô hình riêng quyết định khi nào một đóng góp sẽ hữu ích.",
     "observationOn": "Bật",

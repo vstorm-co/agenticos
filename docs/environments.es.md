@@ -1,5 +1,5 @@
 ---
-source_sha: "58eec76b2613"
+source_sha: "d06c836bb610"
 ---
 
 # Entornos { #environments }
@@ -303,6 +303,15 @@ herramienta; `none` registra solo tiempo, tokens, coste y nombres de herramienta
 En un proyecto sobre datos de salud, legales o de RR. HH., `none` es lo que
 impide que una copia del contenido protegido salga de la máquina. El token del
 entorno redirige el run, pero no anula esa elección.
+
+Los spans de un agente delegado llevan `pydantic_ai.root_conversation_id`, el
+identificador de la conversación cuyo run le delegó la tarea, así que una sola
+consulta encuentra cada llamada al modelo y a herramientas hecha para esa
+conversación. El atributo es un identificador y no lleva contenido. Solo lo fija el
+run que inició la delegación; un valor enviado con una petición nunca llega a un
+span. No cambia ni lo que cuesta un run ni cuánto tiempo se guardan sus trazas: el
+coste se registra por run en la plataforma y la retención es del proyecto de
+Logfire.
 
 ## Lo que el entorno por defecto no es { #what-the-default-environment-is-not }
 
