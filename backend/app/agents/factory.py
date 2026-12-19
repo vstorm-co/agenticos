@@ -81,6 +81,8 @@ from app.agents.capabilities.media import (
 )
 from app.agents.capabilities.memory_files import MEMORY_FILES_CAPABILITY_ID
 from app.agents.capabilities.run_limits import TOOL_NAMES_RESOURCE, tool_names_by_id
+from app.agents.capabilities.sandbox._project import PROJECT_WORKSPACE_RESOURCE
+from app.agents.capabilities.sandbox._stale import stale_file_notices
 from app.agents.capabilities.skills._loader import SkillLoader
 from app.agents.capabilities.system_reminders import (
     REMINDER_STATE_RESOURCE,
@@ -662,6 +664,7 @@ def build_agent(
             if voice is None and offer_setup_tools
             else ()
         ),
+        *stale_file_notices((resources or {}).get(PROJECT_WORKSPACE_RESOURCE)),
         *extra_capabilities,
         AnswerUnknownTools(structured=voice is None),
         *(

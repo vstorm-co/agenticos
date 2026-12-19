@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "7bb2f4c10cf7"
+source_sha: "12dcfd129be8"
 ---
 
 # Proyectos { #projects }
@@ -309,8 +309,13 @@ Limitaciones:
 - Solo se registran las herramientas de archivos del proyecto y las operaciones
   de archivos a través del proyecto seleccionado. Un archivo leído con un
   comando de shell o a través de `PROJECT_DIR` no.
-- Cada comprobación abre el workspace del proyecto una vez, por eso el ajuste
-  está desactivado por defecto.
+- El aviso identifica el workspace del proyecto seleccionado. Su autoridad no
+  supera la del usuario. Al mover el proyecto a otro almacenamiento se inicia
+  un registro nuevo.
+- Cada comprobación lee las rutas registradas o abre el workspace remoto una
+  vez. Termina a los dos segundos. Si se agota el tiempo o falla la conexión,
+  el aviso se aplaza hasta una solicitud posterior. La opción está desactivada
+  por defecto.
 
 ## Workflow runs { #workflow-runs }
 

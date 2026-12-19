@@ -286,8 +286,11 @@ Limits:
 - Only the project file tools and file operations through the selected project
   are recorded. A file read with a shell command, or through `PROJECT_DIR`, is
   not.
-- Each check opens the project's workspace once, so the setting is off by
-  default.
+- The notice identifies the selected project workspace. Its authority is at
+  most that of the user. Moving a project to new storage starts a fresh record.
+- Each check reads the tracked paths from storage or opens the remote
+  workspace once. It stops after two seconds. A timeout or connection failure
+  postpones the notice until a later request. The setting is off by default.
 
 ## Workflow runs { #workflow-runs }
 

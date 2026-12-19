@@ -37,8 +37,6 @@ from app.agents.capabilities.sandbox._project import (
     PROJECT_WORKSPACE_RESOURCE,
     ProjectWorkspacePort,
 )
-from app.agents.capabilities.sandbox._stale import StaleFilesPort
-from app.core.config import settings
 
 __all__ = [
     "SHARED_SCOPES",
@@ -186,7 +184,4 @@ def _build(ctx: CapabilityBuildContext) -> CombinedCapability[Any]:
         include_execute=config.include_execute,
         project_port=port if isinstance(port, ProjectWorkspacePort) else None,
         present_port=port if isinstance(port, FilePresenterPort) else None,
-        stale_port=port
-        if settings.PROJECT_STALE_FILE_NOTICES and isinstance(port, StaleFilesPort)
-        else None,
     )

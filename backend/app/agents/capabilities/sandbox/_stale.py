@@ -8,7 +8,7 @@ them now differ, and sends Pydantic AI Harness's own request-scoped notice,
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol, runtime_checkable
+from typing import Protocol, runtime_checkable
 
 from pydantic_ai import Authority, RunContext
 from pydantic_ai.capabilities import AbstractCapability
@@ -16,6 +16,9 @@ from pydantic_ai.messages import ModelRequest, OperatorText, WorkspaceSource
 from pydantic_ai.models import ModelRequestContext
 from pydantic_ai_harness.report_stale_files import StaleFilesPart
 from pydantic_ai_harness.report_stale_files._capability import _render
+
+from app.agents.deps import AgentDeps
+from app.core.config import settings
 
 STALE_TRACKED_FILES = 20
 """How many project files a run keeps checking, most recently read or written first."""
@@ -58,24 +61,32 @@ def least_trusted(sources: Sequence[WorkspaceSource]) -> WorkspaceSource:
 
 
 @dataclass
-class StaleProjectFiles(AbstractCapability[Any]):
+class StaleProjectFiles(AbstractCapability[AgentDeps]):
     """Name the shared project files that changed since the run read or wrote them."""
 
-    port: StaleFilesPort
+    port: StaleFilesPort | None = None
 
     async def before_model_request(
-        self, ctx: RunContext[Any], request_context: ModelRequestContext
+        self, ctx: RunContext[AgentDeps], request_context: ModelRequestContext
     ) -> ModelRequestContext:
         """Enqueue a request-scoped notice when a tracked project file changed."""
         messages = request_context.messages
         if not messages or not isinstance(messages[-1], ModelRequest):
             return request_context
-        stale = await self.port.stale_shared_files()
+        # A specialist receives a pinned snapshot only when it runs. The
+        # resource also covers private project tools with no Sandbox binding.
+        workspace = ctx.workspace
+        candidate = workspace if isinstance(workspace, StaleFilesPort) else workspace.backend
+        port = candidate if isinstance(candidate, StaleFilesPort) else self.port
+        if port is None:
+            return request_context
+        stale = await port.stale_shared_files()
         if stale is not None:
             ctx.enqueue(
                 StaleFilesPart(
                     content=OperatorText(
-                        _render(stale.changed, stale.deleted, STALE_REPORTED_FILES)
+                        "Shared files in the selected project. Use the project file tools.\n"
+                        + _render(stale.changed, stale.deleted, STALE_REPORTED_FILES)
                     ),
                     source=least_trusted(stale.sources),
                     scope="request",
@@ -84,3 +95,10 @@ class StaleProjectFiles(AbstractCapability[Any]):
                 )
             )
         return request_context
+
+
+def stale_file_notices(resource: object) -> tuple[StaleProjectFiles, ...]:
+    """The request hook is independent of permission to use shell tools."""
+    if not settings.PROJECT_STALE_FILE_NOTICES:
+        return ()
+    return (StaleProjectFiles(resource if isinstance(resource, StaleFilesPort) else None),)

@@ -3,13 +3,12 @@
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
-from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
+import httpx
 import pytest
 from pydantic_ai import Agent, Authority
-from pydantic_ai.capabilities import AbstractCapability, CombinedCapability
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -26,28 +25,27 @@ from pydantic_ai.workspaces import (
     FileEntry,
     Workspace,
     WorkspaceError,
+    WorkspaceUnavailableError,
     WrapperWorkspace,
 )
+from pydantic_ai_backends import StateBackend
 from pydantic_ai_harness.report_stale_files import StaleFilesPart
 from pydantic_ai_harness.report_stale_files._capability import _render
 
 from app.agents.audience import RunAudience
-from app.agents.capabilities import sandbox as sandbox_module
-from app.agents.capabilities._registry import CapabilityBinding, CapabilityBuildContext
-from app.agents.capabilities.sandbox import SandboxConfig
-from app.agents.capabilities.sandbox._capability import build_workspace
-from app.agents.capabilities.sandbox._project import PROJECT_WORKSPACE_RESOURCE
 from app.agents.capabilities.sandbox._stale import (
     STALE_REPORTED_FILES,
     STALE_TRACKED_FILES,
     StaleProjectFiles,
     StaleSharedFiles,
     least_trusted,
+    stale_file_notices,
 )
 from app.core.config import Settings
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import ExternalServiceError, NotFoundError
 from app.core.permissions import AuthContext
 from app.services import run_project_workspace as module
+from app.services import sandbox_workspace
 from app.services.run_project_workspace import RunProjectWorkspace, _shown, _stale_state
 from tests.workspaces import document_workspace
 
@@ -76,6 +74,7 @@ class Counted(WrapperWorkspace):
 
 @pytest.fixture
 def setup(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+    monkeypatch.setattr(module.settings, "PROJECT_STALE_FILE_NOTICES", True)
     db = MagicMock()
 
     @asynccontextmanager
@@ -85,15 +84,15 @@ def setup(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(module, "get_db_context", session)
     monkeypatch.setattr(module.workspace_repo, "get_for_project", AsyncMock(return_value=None))
     monkeypatch.setattr(
-        module,
-        "member_context",
-        AsyncMock(return_value=SimpleNamespace(role="member", is_app_admin=False)),
+        module.PrincipalService,
+        "for_member",
+        AsyncMock(return_value=SimpleNamespace(role="member", is_app_admin=False, role_perms=None)),
     )
     guard = AsyncMock(
         return_value=SimpleNamespace(
             id=uuid4(),
             name="Wiki",
-            backend="state",
+            backend="service",
             workspace_generation=uuid4(),
             description="",
             instructions="",
@@ -226,7 +225,7 @@ class TestOneRun:
         assert stale is not None
         assert stale.changed == ("own/b.md", "shared/a.md")
         assert {(source.path, source.authority) for source in stale.sources} == {
-            ("own/b.md", "operator"),
+            ("own/b.md", "user"),
             ("shared/a.md", "none"),
         }
 
@@ -355,6 +354,131 @@ class TestScope:
         assert first is not None and first.changed == ("newer.md",)
         assert calls.count("read_bytes") == 1
         assert second is not None and second.changed == ("newer.md", "older.md")
+
+
+async def test_stored_probe_fetches_only_selected_paths_and_never_flushes(
+    setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project_id = uuid4()
+    setup.guard.return_value.backend = "state"
+    await setup.selector.select(project_id)
+    await setup.selector.write_file("a", "initial")
+    contents = StateBackend()
+    contents.write_bytes("/a", b"new")
+    projection = AsyncMock(return_value=contents.files)
+    monkeypatch.setattr(module.workspace_repo, "tracked_project_files", projection)
+    setup.service.close.reset_mock()
+    stale, opens, _ = await _check(setup)
+    assert opens == 0 and stale is not None and stale.changed == ("a",)
+    assert projection.await_args is not None
+    assert projection.await_args.kwargs == {
+        "organization_id": setup.ctx.organization_id,
+        "project_id": project_id,
+        "paths": ["/a"],
+    }
+    setup.service.close.assert_not_awaited()
+
+
+async def test_stored_probe_query_is_scoped_and_excludes_absent_files() -> None:
+    db = AsyncMock()
+    result = MagicMock()
+    db.execute.return_value = result
+    args = {"organization_id": uuid4(), "project_id": uuid4(), "paths": ["/a", "/missing"]}
+    result.first.return_value = None
+    assert await module.workspace_repo.tracked_project_files(db, **args) == {}
+    result.first.return_value = ({"content": ["hello"]}, None)
+    projected = await module.workspace_repo.tracked_project_files(db, **args)
+    assert projected == {"/a": {"content": ["hello"]}}
+    query = str(db.execute.await_args.args[0])
+    assert "workspace_generation" in query and "organization_id" in query
+
+
+async def test_native_read_stops_streaming_when_the_file_grows() -> None:
+    class Body(httpx.AsyncByteStream):
+        closed = False
+
+        async def __aiter__(self) -> AsyncGenerator[bytes]:
+            yield b"abc"
+            yield b"overflow"
+            pytest.fail("response kept buffering after the limit")
+
+        async def aclose(self) -> None:
+            self.closed = True
+
+    body = Body()
+    request = httpx.Request("POST", "https://example.test/sessions/one/files/read")
+    response = httpx.Response(200, stream=body, request=request)
+    await sandbox_workspace._limit_project_probe(response)
+    assert response.stream is body
+    with module.project_probe_budget.set(3):
+        with pytest.raises(OSError, match="Compressed"):
+            await sandbox_workspace._limit_project_probe(
+                httpx.Response(200, request=request, headers={"content-encoding": "gzip"})
+            )
+        await sandbox_workspace._limit_project_probe(response)
+        with pytest.raises(OSError, match="grew"):
+            await response.aread()
+        await response.aclose()
+    assert body.closed and module.project_probe_budget.get() is None
+    with module.project_probe_budget.set(11):
+        complete = httpx.Response(200, stream=httpx.ByteStream(b"plain"), request=request)
+        await sandbox_workspace._limit_project_probe(complete)
+        assert await complete.aread() == b"plain"
+
+
+class TestObservationFailures:
+    async def test_same_project_new_generation_forgets_old_paths(
+        self, setup: SimpleNamespace
+    ) -> None:
+        project_id = uuid4()
+        await setup.selector.select(project_id)
+        await setup.selector.write_file("a", "initial")
+        await setup.project.remove("a")
+        setup.guard.return_value.workspace_generation = uuid4()
+        await setup.selector.select(project_id)
+        assert await _check(setup) == (None, 0, [])
+
+    @pytest.mark.parametrize(
+        "error",
+        [
+            ExternalServiceError(message="sandbox timeout", details={}),
+            httpx.HTTPStatusError(
+                "unavailable",
+                request=httpx.Request("GET", "https://example.test"),
+                response=httpx.Response(503),
+            ),
+            TimeoutError(),
+        ],
+    )
+    async def test_transport_failure_is_retried(
+        self, setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, error: Exception
+    ) -> None:
+        await setup.selector.select(uuid4())
+        await setup.selector.write_file("a", "initial")
+        await setup.project.write_text("a", "updated")
+        with monkeypatch.context() as patch:
+            patch.setattr(setup.project, "working_dir", AsyncMock(side_effect=error))
+            assert await setup.selector.stale_shared_files() is None
+        assert (await setup.selector.stale_shared_files()).changed == ("a",)
+
+    async def test_unsuccessful_reread_and_check_keep_the_observation(
+        self, setup: SimpleNamespace
+    ) -> None:
+        await setup.selector.select(uuid4())
+        await setup.selector.write_file("a", "initial")
+        await setup.project.write_text("a", "updated")
+        failure = SimpleNamespace(error=SimpleNamespace(message="failed close"))
+        setup.service.close.return_value = failure
+        with pytest.raises(WorkspaceUnavailableError, match="failed close"):
+            await setup.selector.read_file("a")
+        setup.service.close.return_value = None
+        assert (await setup.selector.stale_shared_files()).changed == ("a",)
+        await setup.project.remove("a")
+        setup.service.close.return_value = failure
+        assert await setup.selector.stale_shared_files() is None
+        setup.service.close.return_value = None
+        assert (await setup.selector.stale_shared_files()).deleted == ("a",)
+        assert await setup.selector.stale_shared_files() is None
 
 
 class TestAcrossRuns:
@@ -511,6 +635,7 @@ class TestTheNotice:
 
         assert notice.changed == ("plan.md",) and notice.deleted == ("old.md",)
         assert notice.scope == "request"
+        assert "selected project" in str(notice.content)
         assert notice.source.authority == "user"
         assert "`plan.md`" in str(notice.content) and "`old.md`" in str(notice.content)
 
@@ -545,39 +670,37 @@ class TestTheNotice:
 
 
 class TestTheSetting:
-    def _built(self, port: object) -> list[AbstractCapability[Any]]:
-        built = sandbox_module._build(
-            CapabilityBuildContext(
-                binding=CapabilityBinding(capability_id="sandbox"),
-                config=SandboxConfig(),
-                resources={PROJECT_WORKSPACE_RESOURCE: port},
-            )
-        )
-        assert isinstance(built, CombinedCapability)
-        return list(built.capabilities)
-
     def test_the_setting_is_off_by_default(self) -> None:
         assert Settings.model_fields["PROJECT_STALE_FILE_NOTICES"].default is False
 
-    def test_off_adds_no_check(
+    async def test_off_adds_no_check(
         self, setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(sandbox_module.settings, "PROJECT_STALE_FILE_NOTICES", False)
+        monkeypatch.setattr(module.settings, "PROJECT_STALE_FILE_NOTICES", False)
+        assert not stale_file_notices(setup.selector)
+        await setup.selector.select(uuid4())
+        await setup.selector.write_file("a", "initial")
+        assert await _check(setup) == (None, 0, [])
 
-        assert not any(isinstance(c, StaleProjectFiles) for c in self._built(setup.selector))
+    async def test_private_project_without_console_tools(self, setup: SimpleNamespace) -> None:
+        await setup.selector.select(uuid4())
+        await setup.project.write_text("a.md", "one")
+        await setup.selector.read_file("a.md")
+        await setup.project.write_text("a.md", "two")
+        [hook] = stale_file_notices(setup.selector)
+        [notice] = _notices(await _run(hook))
+        assert notice.changed == ("a.md",)
+        assert notice.source.authority == "user"
 
-    def test_on_adds_the_check_for_a_project_workspace(
-        self, setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.setattr(sandbox_module.settings, "PROJECT_STALE_FILE_NOTICES", True)
-
-        [check] = [c for c in self._built(setup.selector) if isinstance(c, StaleProjectFiles)]
-
-        assert check.port is setup.selector
-
-    def test_on_without_a_project_workspace_adds_no_check(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.setattr(sandbox_module.settings, "PROJECT_STALE_FILE_NOTICES", True)
-        built = build_workspace(include_execute=False)
-        assert not any(isinstance(c, StaleProjectFiles) for c in built.capabilities)
+    async def test_delegates_use_the_runtime_snapshot(self, setup: SimpleNamespace) -> None:
+        await setup.selector.select(uuid4())
+        await setup.selector.write_file("plan", "one")
+        child = setup.selector.snapshot_for_delegate()
+        await setup.project.write_text("plan", "two")
+        await setup.selector.read_file("plan")
+        [hook] = stale_file_notices(None)
+        assert not _notices(await _run(hook))
+        for workspace in (child, WrapperWorkspace(child)):
+            ctx = MagicMock(workspace=workspace)
+            await hook.before_model_request(ctx, _context([ModelRequest(parts=[])]))
+            assert ctx.enqueue.call_args.args[0].changed == ("plan",)

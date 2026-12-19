@@ -179,6 +179,24 @@ async def get_for_project(
     return result.scalar_one_or_none()
 
 
+async def tracked_project_files(
+    db: AsyncSession, *, organization_id: UUID, project_id: UUID, paths: Sequence[str]
+) -> dict[str, object]:
+    """Only the requested keys of the active stored document, in one snapshot."""
+    columns = [AgentWorkspace.files[path] for path in paths]
+    query = (
+        _active_project_workspaces(organization_id)
+        .where(Project.id == project_id, Project.backend == "state")
+        .with_only_columns(*columns)
+        .order_by(AgentWorkspace.last_used_at.desc().nulls_last())
+        .limit(1)
+    )
+    row = (await db.execute(query)).first()
+    if row is None:
+        return {}
+    return {path: value for path, value in zip(paths, row, strict=True) if value is not None}
+
+
 async def active_for_projects(
     db: AsyncSession, *, organization_id: UUID, project_ids: Sequence[UUID]
 ) -> dict[UUID, AgentWorkspace]:

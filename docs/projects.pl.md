@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "7bb2f4c10cf7"
+source_sha: "12dcfd129be8"
 ---
 
 # Projekty { #projects }
@@ -291,8 +291,13 @@ Ograniczenia:
 - Rejestrowane są tylko narzędzia plikowe projektu i operacje na plikach przez
   wybrany projekt. Plik odczytany poleceniem powłoki albo przez `PROJECT_DIR`
   nie jest.
-- Każde sprawdzenie raz otwiera workspace projektu, dlatego ustawienie jest
-  domyślnie wyłączone.
+- Powiadomienie wskazuje przestrzeń roboczą wybranego projektu. Jego poziom
+  zaufania nie przekracza poziomu użytkownika. Przeniesienie projektu do
+  innego magazynu rozpoczyna śledzenie od nowa.
+- Sprawdzenie odczytuje zapamiętane ścieżki z magazynu lub raz otwiera zdalną
+  przestrzeń roboczą. Trwa do dwóch sekund. Po przekroczeniu tego czasu lub
+  utracie połączenia agent ponowi sprawdzenie przy kolejnym żądaniu.
+  Ustawienie jest domyślnie wyłączone.
 
 ## Workflow runs { #workflow-runs }
 

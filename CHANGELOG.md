@@ -49,8 +49,8 @@ Two things are versioned separately from this file and worth knowing about:
   [Your own endpoint](docs/models.md#your-own-endpoint). (#3560)
 - Tell an agent which shared project files changed or were deleted since it
   read them. Set `PROJECT_STALE_FILE_NOTICES=true`. Before each model request,
-  the run checks up to 20 project files it read or wrote, opening the project
-  once. A changed file is named until the agent reads it again. The setting is
+  the run checks up to 20 project files it read or wrote. A changed file
+  is named until the agent reads it again. The setting is
   off by default. (#3578)
 
 ### Fixed

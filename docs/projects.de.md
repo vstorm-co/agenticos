@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "7bb2f4c10cf7"
+source_sha: "12dcfd129be8"
 ---
 
 # Projekte { #projects }
@@ -309,8 +309,12 @@ Einschränkungen:
 - Aufgezeichnet werden nur die Projekt-Datei-Tools und Dateioperationen über
   das ausgewählte Projekt. Eine mit einem Shell-Befehl oder über `PROJECT_DIR`
   gelesene Datei nicht.
-- Jede Prüfung öffnet den Workspace des Projekts einmal, daher ist die
-  Einstellung standardmäßig aus.
+- Der Hinweis nennt den ausgewählten Projekt-Workspace. Seine Autorität ist
+  höchstens die des Nutzers. Nach einem Speicherwechsel beginnt die Aufzeichnung neu.
+- Die Prüfung liest die erfassten Pfade oder öffnet den entfernten Workspace
+  einmal. Sie endet nach zwei Sekunden. Bei Zeitüberschreitung oder
+  Verbindungsfehler folgt der Hinweis bei einer späteren Anfrage. Die
+  Einstellung ist standardmäßig aus.
 
 ## Workflow runs { #workflow-runs }
 
