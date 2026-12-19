@@ -1,5 +1,5 @@
 ---
-source_sha: "764ec18a4227"
+source_sha: "ff3a2cff890e"
 ---
 
 # Bezpieczeństwo { #security }
@@ -371,7 +371,8 @@ Ograniczenia:
 
 Poziom instrukcji ogranicza, co może zrobić tekst skilla albo pliku kontekstowego.
 Nie pokazuje jednak człowiekowi, co ten tekst mówi. Dlatego platforma dopasowuje też
-skille i pliki kontekstowe do znanych wzorców ataku, używając `ArtifactScanner` z
+skille, pliki kontekstowe, własną pamięć osoby i pliki projektów do znanych wzorców
+ataku, używając `ArtifactScanner` z
 `pydantic-ai-harness`:
 
 - tekst, który każe modelowi zignorować instrukcje
@@ -381,9 +382,11 @@ skille i pliki kontekstowe do znanych wzorców ataku, używając `ArtifactScanne
 - niewidoczne znaki Unicode
 
 Wyniki widzi tylko osoba, która może zmienić źródło: na podglądzie importu, na stronie
-skilla i w edytorze pliku kontekstowego - jego edytorzy, a przy oczekującej zmianie -
-osoba, która może ją zastosować. Każdy wynik podaje pole albo plik, rodzaj wzorca i
-dopasowany tekst, najwyżej 80 znaków.
+skilla i w edytorze pliku kontekstowego - jego edytorzy, przy oczekującej zmianie -
+osoba, która może ją zastosować, w szczegółach twierdzenia albo notatki - osoba, do
+której należy i która stamtąd je publikuje, a w edytorze pliku projektu - każdy członek, który
+może edytować ten plik. Każdy wynik podaje pole albo plik, rodzaj wzorca i dopasowany
+tekst, najwyżej 80 znaków.
 
 Wynik to ostrzeżenie, nigdy odmowa. Nic nie jest blokowane, tekst jest zapisywany i
 wysyłany do modelu bez zmian, a wyniki nie są zapisywane. Skan czyta pierwsze 256 KiB
@@ -393,7 +396,8 @@ wysyłany do modelu bez zmian, a wyniki nie są zapisywane. Skan czyta pierwsze 
 Dopasowanie to nie wyrok. Na skillach z biblioteki, w galerii i w tej dokumentacji
 wzorce pasują też do poradników API, które wysyłają klucz ze zmiennej środowiskowej,
 i do tekstu, który cytuje atak, żeby go wyjaśnić. Brak wyników nie oznacza, że tekst
-jest bezpieczny. Pamięć i pliki projektów nie są skanowane.
+jest bezpieczny. Pamięć współdzielona i plik projektu otwarty tylko do odczytu nie są
+skanowane.
 
 ## Macierz kontroli { #controls-matrix }
 

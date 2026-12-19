@@ -62,6 +62,7 @@ from app.repositories import (
     personal_data_repo,
 )
 from app.repositories import workflow as workflow_repo
+from app.schemas.artifact_scan import ArtifactScanRead
 from app.schemas.dataset import DatasetCaseContent, DatasetCaseRead
 from app.schemas.decision_episode import DecisionEpisode, ImproveCaseReview
 from app.schemas.memory import (
@@ -107,6 +108,7 @@ from app.schemas.memory import (
     SharedMemoryNoteRead,
 )
 from app.services.access import AGENT, resolve_access
+from app.services.artifact_scan import ScannedPart, scan_off_loop
 from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
@@ -1026,6 +1028,7 @@ class MemoryService:
             sources=[_claim_read(item, names) for item in found.sources],
             withheld=found.withheld,
             superseded=_claim_read(found.superseded, names) if found.superseded else None,
+            scan=await scan_off_loop([ScannedPart("statement", row.statement)]),
         )
 
     async def improve_case(
@@ -1336,6 +1339,16 @@ class MemoryService:
                 details={"enabled": data.enabled},
             )
         return await self._note_read(row)
+
+    async def note_scan(self, ctx: AuthContext, file_id: UUID) -> ArtifactScanRead:
+        """What one of the caller's own notes matches, as saved, before they publish it."""
+        note = await self._own_note(ctx, file_id)
+        return await scan_off_loop(
+            [
+                ScannedPart("description", note.description or ""),
+                ScannedPart("content", note.content),
+            ]
+        )
 
     async def note_revisions(
         self, ctx: AuthContext, file_id: UUID, *, skip: int, limit: int

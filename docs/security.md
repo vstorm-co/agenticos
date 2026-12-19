@@ -359,8 +359,9 @@ Limits:
 ### Pattern warnings { #pattern-warnings }
 
 Instruction authority limits what the text in a skill or a context file can do. It
-does not show a person what that text says. So the platform also matches skills and
-context files against known attack patterns, with the `ArtifactScanner` from
+does not show a person what that text says. So the platform also matches skills,
+context files, a person's own memory and project files against known attack
+patterns, with the `ArtifactScanner` from
 `pydantic-ai-harness`:
 
 - text that tells the model to ignore its instructions
@@ -370,8 +371,10 @@ context files against known attack patterns, with the `ArtifactScanner` from
 - invisible Unicode characters
 
 Only a person who may change the source sees the findings: on the import preview,
-on a skill's page and in a context file's editor for their editors, and on a waiting
-change for a person who may apply it. Each finding names the field or file, the kind
+on a skill's page and in a context file's editor for their editors, on a waiting
+change for a person who may apply it, on a claim's or a note's details for the person
+it belongs to, who also publishes it from there, and in a project's file editor for
+every member who may edit the file. Each finding names the field or file, the kind
 of pattern and the matched text, at most 80 characters.
 
 A finding is a warning, never a refusal. Nothing is blocked, the text is stored and
@@ -382,7 +385,7 @@ says that it did not read or list everything.
 A match is not a verdict. On the bundled skills, the gallery and this documentation,
 the patterns also match API how-tos that send a key from an environment variable,
 and prose that quotes an attack to explain it. No finding does not make text safe.
-Memory and project files are not scanned.
+Shared memory, and a project file opened only to read, are not scanned.
 
 ## Controls matrix
 

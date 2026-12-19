@@ -27,6 +27,11 @@ Two things are versioned separately from this file and worth knowing about:
   The import preview, a skill's page, a context file's editor and a waiting
   change show the findings to the people who may change the source. They are
   warnings only: nothing is blocked and nothing is stored (#3574).
+- See the same warnings on your own memory: a claim's or a note's details show
+  the person it belongs to the text that matches a known attack pattern, before
+  they publish it to a group or the organization (#4227).
+- See the same warnings in a project's file editor, for every member who may
+  edit the file. Saving and runs are never blocked (#4228).
 
 ## [1.128.0] - 2026-12-19
 

@@ -487,6 +487,30 @@ async def test_note_maintenance_and_history_use_the_same_private_note_routes() -
     assert restore.await_args.args[1:3] == (NOTE, revision)
 
 
+async def test_a_notes_scan_is_read_from_the_callers_own_note() -> None:
+    from app.core.exceptions import NotFoundError
+    from app.schemas.artifact_scan import ArtifactFindingRead, ArtifactScanRead
+
+    found = ArtifactScanRead(
+        findings=[
+            ArtifactFindingRead(
+                location="content", threat="html_comment", pattern="html_comment", excerpt="<!--"
+            )
+        ]
+    )
+    scan = AsyncMock(
+        side_effect=[found, NotFoundError(message="Memory note not found", details={})]
+    )
+    with patch("app.services.memory.MemoryService.note_scan", scan):
+        async with _client() as client:
+            mine = await client.get(f"{ROOT}/mine/{NOTE}/scan")
+            theirs = await client.get(f"{ROOT}/mine/{uuid4()}/scan")
+    assert mine.status_code == 200
+    assert mine.json()["findings"][0]["location"] == "content"
+    assert scan.await_args_list[0].args[1] == NOTE
+    assert theirs.status_code == 404
+
+
 async def test_memory_object_aliases_wire_review_and_undo() -> None:
     primary, alias_id, merge_id = uuid4(), uuid4(), uuid4()
     merge = MemoryObjectMergeRead(

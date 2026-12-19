@@ -805,6 +805,37 @@ class TestFileManagement:
                 _ctx(), self.project.id, path="missing", content="new", revision=original.revision
             )
 
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("path", "threats"), [("notes/a.md", ["html_comment"]), ("page.html", [])]
+    )
+    async def test_a_member_who_may_edit_the_file_is_warned_of_flagged_text(
+        self, path: str, threats: list[str]
+    ) -> None:
+        """A comment is hidden only where Markdown renders; a template shows it as source."""
+        flagged = "# Plan\n<!-- reviewer note -->\n"
+        await self.workspace.write_bytes(path, flagged.encode())
+        self.service.workspaces.project_bytes = AsyncMock(return_value=flagged.encode())
+
+        opened = await self.service.editable_file(_ctx(), self.project.id, path=path)
+        saved = await self.service.edit_file(
+            _ctx(), self.project.id, path=path, content=flagged + "more\n", revision=opened.revision
+        )
+
+        assert opened.content == flagged
+        for read in (opened, saved):
+            assert read.scan is not None
+            assert [found.threat for found in read.scan.findings] == threats
+            assert all(found.location == path for found in read.scan.findings)
+        assert await self.workspace.read_bytes(path) == (flagged + "more\n").encode()
+
+    @pytest.mark.security
+    async def test_a_person_without_access_reads_no_file_and_no_warning(self) -> None:
+        service = _service(self.project)
+        with pytest.raises(NotFoundError):
+            await service.editable_file(_ctx(), self.project.id, path="notes/a.md")
+        service.workspaces.project_bytes.assert_not_awaited()
+
     @pytest.mark.parametrize(
         "data",
         [b"\x00binary", b"\xff", b"x" * 1_048_577],
