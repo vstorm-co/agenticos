@@ -272,6 +272,10 @@ async def _conversations(data: Dataset, database: Path, store: SqliteConversatio
     return measured
 
 
+EXIT_IN_TOOL = 17
+"""The child's exit code from inside `charge`; Python's own failures exit 1."""
+
+
 class _Crash(BaseException):
     """Raised inside a tool; nothing below the agent catches a BaseException."""
 
@@ -309,7 +313,7 @@ def _raise(amount: int) -> str:
 
 
 def _exit(amount: int) -> str:
-    os._exit(1)
+    os._exit(EXIT_IN_TOOL)
 
 
 def _store(database: Path, max_snapshots: int | None) -> SqliteStepStore:
@@ -333,7 +337,7 @@ async def recovery(
             child += ["--child-max-snapshots", str(max_snapshots)]
         process = await asyncio.create_subprocess_exec(*child)
         exited = await process.wait()
-        assert exited == 1, exited
+        assert exited == EXIT_IN_TOOL, f"the child stopped before the tool, with {exited}"
     else:
         with contextlib.suppress(_Crash):
             await _recovery_agent(_store(database, max_snapshots), _raise).run(
