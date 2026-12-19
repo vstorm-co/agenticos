@@ -7,8 +7,9 @@ import type { ArtifactScan } from "@/types/artifact-scan";
 
 /**
  * Text in a skill or a context file that matches an attack pattern, for the
- * person about to import, edit or apply it. Draws nothing when there is no
- * finding, or no scan - which is what a reader who may not edit receives.
+ * person about to import, edit or apply it. Draws nothing when there is no scan -
+ * which is what a reader who may not edit receives - or a complete one with no
+ * finding. A scan that stopped early says so even when it found nothing.
  */
 export function ArtifactFindings({
   scan,
@@ -18,7 +19,15 @@ export function ArtifactFindings({
   className?: string;
 }) {
   const t = useTranslations("artifactFindings");
-  if (!scan || scan.findings.length === 0) return null;
+  if (!scan || (scan.complete && scan.findings.length === 0)) return null;
+  if (scan.findings.length === 0) {
+    return (
+      <Alert variant="warning" className={className}>
+        <ShieldAlert className="size-4" aria-hidden />
+        <AlertDescription>{t("incomplete")}</AlertDescription>
+      </Alert>
+    );
+  }
   return (
     <Alert variant="warning" className={className}>
       <ShieldAlert className="size-4" aria-hidden />
