@@ -48,9 +48,25 @@ import {
  */
 
 // Off for every test but the one that runs in the desktop app.
-const shell = vi.hoisted(() => ({ desktop: false, local: vi.fn() }));
+const shell = vi.hoisted(() => ({
+  desktop: false,
+  phone: false,
+  local: vi.fn(),
+  consented: true,
+}));
 vi.mock("@/hooks/use-shell", () => ({
-  useShell: () => (shell.desktop ? { platform: "macos", window: "main" } : null),
+  useShell: () =>
+    shell.desktop
+      ? { platform: "macos", window: "main" }
+      : shell.phone
+        ? { platform: "ios", window: "main" }
+        : null,
+}));
+vi.mock("@/hooks/use-moderation", async (original) => ({
+  ...(await original<typeof import("@/hooks/use-moderation")>()),
+  useAiProcessing: () => ({
+    data: { consented_at: shell.consented ? "2026-11-01T00:00:00Z" : null, providers: [] },
+  }),
 }));
 vi.mock("@/lib/desktop/commands", async (original) => ({
   ...(await original<typeof import("@/lib/desktop/commands")>()),
@@ -65,7 +81,8 @@ vi.mock("@/lib/api-client", () => ({
   apiClient: { get, post: vi.fn(), upload, patch: vi.fn(), put: vi.fn(), delete: vi.fn() },
   ApiError: class extends Error {},
 }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
 
 /**
  * The recording, as a phase this test sets; and the glow, as attributes. What is
@@ -2575,6 +2592,52 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(within(thread).getByText("Friday works.")).toBeVisible();
   });
 
+  it("reads back for the message a linked reply's thread starts from", async () => {
+    // The reply is on the latest page and its thread began before it: the thread
+    // cannot open until its first message is read too.
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    const anna = { user_id: "u-anna", name: "Anna", has_avatar: false, avatar_color: null };
+    const root = {
+      id: "m-2",
+      conversation_id: "c-theirs",
+      role: "user",
+      content: "Shipping Friday?",
+      created_at: "2026-11-06T10:05:00Z",
+      sender: anna,
+    };
+    useConversationStore.getState().setCurrentMessages(
+      [
+        {
+          id: "m-3",
+          conversation_id: "c-theirs",
+          role: "user",
+          content: "Friday works.",
+          created_at: "2026-11-06T10:06:00Z",
+          sender: anna,
+          reply_to: { message_id: "m-2", role: "user", excerpt: "Shipping Friday?", sender: anna },
+        },
+      ] as never,
+      null,
+      true,
+    );
+    const base = get.getMockImplementation()!;
+    get.mockImplementation((url: string) =>
+      url.startsWith("/conversations/c-theirs/messages?") && url.includes("before=m-3")
+        ? Promise.resolve({ items: [root] })
+        : base(url),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <ChatContainer requestedConversationId="c-theirs" requestedMessageId="m-3" />
+      </QueryClientProvider>,
+    );
+
+    const thread = await screen.findByRole("complementary", { name: "Thread" }, SETTLE);
+    expect(within(thread).getByText("Friday works.")).toBeVisible();
+    expect(within(thread).getByText("Shipping Friday?")).toBeVisible();
+  });
+
   it("leaves a failed run's outcome in the room, not under the message heading its thread", async () => {
     const user = userEvent.setup();
     openShared({ user_id: null, kind: "room", is_archived: false });
@@ -2655,6 +2718,51 @@ describe("the chat container - a conversation shared with the reader", () => {
     );
     await user.click(within(thread).getByRole("button", { name: "Close thread" }));
     await waitFor(() => expect(screen.queryByRole("complementary", { name: "Thread" })).toBeNull());
+  });
+
+  it("keeps a thread's question to its agent behind consent to AI processing on a phone", async () => {
+    // On a phone nothing reaches a provider before its reader agrees; a reply under
+    // an agent's message asks that agent, so it is held like the main composer.
+    shell.phone = true;
+    shell.consented = false;
+    const user = userEvent.setup();
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    useConversationStore.getState().setCurrentMessages([
+      {
+        id: "m-1",
+        conversation_id: "c-theirs",
+        role: "assistant",
+        content: "Booked for Friday.",
+        agent_id: "a-scout",
+        created_at: "2026-11-06T10:00:00Z",
+      },
+      {
+        id: "m-2",
+        conversation_id: "c-theirs",
+        role: "user",
+        content: "Which room?",
+        created_at: "2026-11-06T10:01:00Z",
+        sender: { user_id: "u-anna", name: "Anna", has_avatar: false, avatar_color: null },
+        reply_to: { message_id: "m-1", role: "assistant", excerpt: "Booked.", agent_id: "a-scout" },
+      },
+    ] as never);
+    try {
+      mount();
+
+      await user.click(await screen.findByRole("button", { name: "1 reply" }, SETTLE));
+      const thread = await screen.findByRole("complementary", { name: "Thread" });
+      await user.type(within(thread).getByRole("textbox"), "And Monday?{Enter}");
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith("Agree to AI processing below before sending."),
+      );
+      expect(socket.send).not.toHaveBeenCalledWith(
+        expect.objectContaining({ message: "And Monday?" }),
+      );
+    } finally {
+      shell.phone = false;
+      shell.consented = true;
+    }
   });
 
   it("heads a room with its name, and starts naming an agent from Add an agent", async () => {

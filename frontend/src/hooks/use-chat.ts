@@ -195,7 +195,7 @@ function namedAgent(mentions: Mentionable[] | undefined): string | undefined {
 }
 
 /** Who a room's message asks: the agent it names, or the one whose thread it is in. */
-function askedAgent(
+export function askedAgent(
   mentions: Mentionable[] | undefined,
   thread: RoomThread | undefined,
 ): string | undefined {

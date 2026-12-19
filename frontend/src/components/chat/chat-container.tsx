@@ -21,7 +21,7 @@ import {
   useWorkflowChat,
   useWorkflows,
 } from "@/hooks";
-import type { ChatTesting, SteerDraft } from "@/hooks/use-chat";
+import { askedAgent, type ChatTesting, type SteerDraft } from "@/hooks/use-chat";
 import { AgentPicker, isChattable, isRunnable } from "./agent-picker";
 import { ChatApprovalSelector } from "./chat-approval-selector";
 import {
@@ -293,13 +293,17 @@ export function ChatContainer({
   } = useConversations();
   const linkedMessageId =
     requestedConversationId === currentConversationId ? requestedMessageId : null;
+  const linked = currentMessages.find((message) => message.id === linkedMessageId);
+  // A reply is shown in its thread, which opens only once the message it
+  // started from is read too - and that one may be pages further back.
+  const linkedRead =
+    linked !== undefined &&
+    (!linked.reply_to ||
+      currentMessages.some((message) => message.id === linked.reply_to?.message_id));
   useLinkedMessage(
     linkedMessageId,
     currentMessages[0]?.id,
-    linkedMessageId &&
-      hasEarlierMessages &&
-      !isLoadingEarlier &&
-      !currentMessages.some((message) => message.id === linkedMessageId)
+    linkedMessageId && hasEarlierMessages && !isLoadingEarlier && !linkedRead
       ? loadEarlierMessages
       : undefined,
   );
@@ -603,6 +607,8 @@ export function ChatContainer({
   });
   // An agent that works on this computer is sent to with the folder this chat or
   // the agent was given; with none, it asks when it needs the files.
+  // A room's post to its people reaches no model; one asking an agent does.
+  const askInRoom = useAiConsentGuard(sendChatMessage);
   const sendMessage = useAiConsentGuard(
     useLocalAccessGate(sendChatMessage, selectedAgent, {
       selectedAgentId,
@@ -866,7 +872,8 @@ export function ChatContainer({
       // sit under the new turn.
       dismissCall();
       if (inRoom) {
-        sendChatMessage(content, undefined, undefined, mentions, undefined, thread);
+        const post = askedAgent(mentions, thread) === undefined ? sendChatMessage : askInRoom;
+        post(content, undefined, undefined, mentions, undefined, thread);
         return;
       }
       // An agent brought in with `@` answers this message and the ones after it,
@@ -886,6 +893,7 @@ export function ChatContainer({
     [
       inRoom,
       sendChatMessage,
+      askInRoom,
       sendMessage,
       holdSending,
       dismissCall,

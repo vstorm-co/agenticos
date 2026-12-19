@@ -6,6 +6,7 @@ import {
   type ToolUIVisibilityStamp,
   type UserRating,
 } from "./chat";
+import type { WireReply } from "@/lib/conversation-to-chat";
 import type { PartialReason } from "./runs";
 import type { RatingsByDay } from "./stats";
 
@@ -101,6 +102,8 @@ export interface ConversationMessage {
   /** Authenticated author, paired with the submission correlation. */
   sender?: ChatPerson | null;
   client_message_id?: string | null;
+  /** In a room, the message whose thread this one replies in. */
+  reply_to?: WireReply | null;
   id: string;
   conversation_id: string;
   role: "user" | "assistant" | "system";
