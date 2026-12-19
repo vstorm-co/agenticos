@@ -2497,7 +2497,6 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} 也在这里} other {# 人和你在一起}}",
-      "more": "+{count}",
       "typing": "{count, plural, =1 {{name} 正在输入} other {{name} 正在输入}}"
     },
     "rail": {
@@ -4228,6 +4227,23 @@
       "background-tasks": {
         "title": "后台主题",
         "description": "你委派的工作及其结果"
+      },
+      "reachable": {
+        "title": "谁可以联系",
+        "description": "查看组织里当前可以联系的人，以及其他人的状态。",
+        "unit": "{count, plural, other {人当前在线可联系}}",
+        "nobody": "目前没有其他人可以联系。",
+        "empty": {
+          "title": "只有你",
+          "description": "邀请其他人，看看现在可以联系谁。"
+        },
+        "states": {
+          "available": "有空",
+          "meeting": "会议中",
+          "focus": "专注",
+          "away": "离开",
+          "offline": "离线"
+        }
       }
     },
     "edit": {
@@ -7167,6 +7183,10 @@
       "org-custom-roles-new": {
         "title": "定义角色",
         "body": "输入名称并选择权限。你只能授予自己拥有的权限。保存前可查看受影响的人数，以及他们将获得或失去的权限。"
+      },
+      "my-status": {
+        "title": "你的状态",
+        "body": "在这里设置专注或离开状态，选择结束时间，还可以填写说明。同事能在你的头像上看到状态。专注期间，提及通知会静音。你可以选择是否显示日历中的会议。"
       }
     },
     "chooseLanguage": "语言",
@@ -9653,7 +9673,7 @@
       "prefArtifactShareRequestedTrigger": "有人请求打开或共享你拥有的页面，或更改其显示的数据。",
       "agentContext": {
         "title": "你的 agent 对你的了解",
-        "description": "每个 agent 在对话开始时都会读取这些内容，因此你无需在聊天中重复说明。",
+        "description": "每个 agent 在对话开始时都会读取这些内容，因此你无需在聊天中重复说明。组织成员还可以在你的名片上看到你的职务和当地时间。",
         "role": "你的角色",
         "rolePlaceholder": "销售负责人",
         "about": "你负责的工作",
@@ -15592,6 +15612,11 @@
         "more": "显示更多",
         "fillAgain": "重新填充空单元格"
       }
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} 正在查看这张表} other {# 人正在查看这张表}}",
+      "viewingRecord": "{count, plural, =1 {{name} 正在查看这条记录} other {# 人正在查看这条记录}}",
+      "editing": "{name} 正在编辑 {column} 单元格"
     }
   },
   "groups": {
@@ -32307,5 +32332,51 @@
     "unexpectedEnd": "第 {line} 行第 {column} 列：JSON 提前结束。有括号、花括号或引号没有闭合。",
     "unexpectedCharacter": "第 {line} 行第 {column} 列：出现意外字符。",
     "format": "格式化 JSON"
+  },
+  "presence": {
+    "available": "有空",
+    "focus": "专注至 {until}",
+    "meeting": "会议至 {until}",
+    "away": "离开至 {until}",
+    "offline": "离线",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "查看 {name} 的名片",
+    "failed": "无法加载名片。",
+    "localTime": "当地时间 {time}",
+    "sharedProjects": "共同项目",
+    "noSharedProjects": "你们没有共同参与的项目。",
+    "moreProjects": "{count, plural, other {还有 # 个}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "状态",
+    "focusHour": "专注一小时",
+    "awayTomorrow": "离开至明天 {time}",
+    "custom": "自定义…",
+    "clear": "清除状态",
+    "failed": "无法更改状态。",
+    "dialogTitle": "设置状态",
+    "dialogDescription": "状态到期前，即使你关闭了控制台，同事仍能在你的头像上看到状态。",
+    "state": "状态",
+    "focus": "专注",
+    "away": "离开",
+    "focusMeans": "有人提及你时，设备会收到静音通知。",
+    "awayMeans": "同事可以看到你已离开以及何时回来。",
+    "until": "结束时间",
+    "untilHint": "使用你的时区 {zone}。专注最长 24 小时，离开最长 30 天。",
+    "text": "你在做什么（选填）",
+    "textPlaceholder": "下午 3 点回来",
+    "submit": "设置状态",
+    "problems": {
+      "invalid": "请选择日期和时间。",
+      "past": "请选择未来的时间。",
+      "focusTooLong": "专注最长 24 小时。",
+      "awayTooLong": "离开最长 30 天。"
+    },
+    "calendarMeetings": "显示我日历中的会议"
   }
 }

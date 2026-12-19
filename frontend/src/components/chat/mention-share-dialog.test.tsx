@@ -118,6 +118,36 @@ describe("people from @", () => {
     );
   });
 
+  it("offers the people who are available first", async () => {
+    const members = vi.mocked(apiClient.get).getMockImplementation();
+    vi.mocked(apiClient.get).mockImplementation(async (path, options) =>
+      path === "/presence"
+        ? {
+            items: [
+              { user_id: "u-tom", state: "away", until: "2026-12-21T09:00:00Z", text: null },
+              { user_id: "u-rita", state: "available" },
+            ],
+          }
+        : members?.(path, options),
+    );
+    renderHarness("c-1", []);
+    const offered = screen.getByRole("list", { name: "offered" });
+
+    await waitFor(() =>
+      expect(
+        within(offered)
+          .getAllByRole("listitem")
+          .map((li) => li.textContent),
+      ).toEqual(["rita@x|", "Tom|tom@x"]),
+    );
+    expect(apiClient.get).toHaveBeenCalledWith("/presence", {
+      params: [
+        ["user_ids", "u-tom"],
+        ["user_ids", "u-rita"],
+      ],
+    });
+  });
+
   it("sends without asking when everybody named can open the chat", async () => {
     access = [{ user_id: "u-tom", can_open: true, can_share: false }];
     renderHarness("c-1", [TOM, DRIVE]);

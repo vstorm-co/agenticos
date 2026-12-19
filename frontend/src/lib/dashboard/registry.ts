@@ -45,6 +45,7 @@ export type WidgetId =
   | "mcp-health"
   | "knowledge-freshness"
   | "members"
+  | "reachable"
   | "org-ratings"
   | "department-quality"
   | "my-agents"
@@ -606,6 +607,15 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     category: "people",
     options: { styles: ["meter", "bars"] },
     seeAll: ROUTES.ORGS,
+  },
+  // `members:view`, what `GET /presence` asks: whoever may see a colleague's
+  // face may see whether they can be reached (#3902).
+  reachable: {
+    id: "reachable",
+    gate: holds(Perm.membersView),
+    defaultSpan: "s6",
+    defaultRows: "r3",
+    category: "people",
   },
   "org-ratings": {
     id: "org-ratings",

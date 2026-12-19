@@ -124,6 +124,7 @@ WIDGET_IDS: frozenset[str] = frozenset(
         "mcp-health",
         "knowledge-freshness",
         "members",
+        "reachable",
         "org-ratings",
         "department-quality",
         "my-agents",

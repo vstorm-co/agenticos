@@ -2497,7 +2497,6 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} is hier ook} other {# personen zijn hier met jou}}",
-      "more": "+{count}",
       "typing": "{count, plural, =1 {{name} typt} other {{name} typen}}"
     },
     "rail": {
@@ -3527,6 +3526,23 @@
         "title": "Integraties",
         "unchecked": "nog niet gecontroleerd",
         "description": "Of gekoppelde MCP-servers nog antwoorden. Een server die stilletjes stopt, neemt zijn tools weg bij elke agent die hem gebruikt."
+      },
+      "reachable": {
+        "title": "Wie bereikbaar is",
+        "description": "Wie in de organisatie nu bereikbaar is, en waar de rest is.",
+        "unit": "{count, plural, one {persoon nu beschikbaar} other {personen nu beschikbaar}}",
+        "nobody": "Er is nu verder niemand beschikbaar.",
+        "empty": {
+          "title": "Alleen jij",
+          "description": "Nodig iemand uit om te zien wie bereikbaar is."
+        },
+        "states": {
+          "available": "Beschikbaar",
+          "meeting": "In een vergadering",
+          "focus": "Focus",
+          "away": "Afwezig",
+          "offline": "Offline"
+        }
       },
       "members": {
         "empty": {
@@ -7086,6 +7102,10 @@
         "title": "Kies je organisatie",
         "body": "De naam hier is de organisatie waarin je werkt. Open het menu om van organisatie te wisselen, ze te beheren of er nog een aan te maken. Agents, kennis en activiteit volgen je keuze."
       },
+      "my-status": {
+        "title": "Je status",
+        "body": "Open dit menu om Focus of Afwezig tot een tijdstip in te stellen, met een korte notitie als je wilt. Collega’s zien hem bij je avatar, Focus maakt meldingen van vermeldingen stil, en ‘Vergaderingen uit mijn agenda tonen’ bepaalt of ze zien dat je in een vergadering zit."
+      },
       "workflow-run-id": {
         "title": "Deze run identificeren",
         "body": "Kopieer de volledige run-ID om deze run in de logs terug te vinden of met je team te delen."
@@ -9768,7 +9788,7 @@
       "prefArtifactShareRequestedTrigger": "Iemand vraagt een pagina waarvan jij eigenaar bent te openen of te delen, of wijzigt de gegevens die ze toont.",
       "agentContext": {
         "title": "Wat je agents over je weten",
-        "description": "Elke agent leest dit aan het begin van een gesprek, zodat je het nooit in een chat hoeft te herhalen.",
+        "description": "Elke agent leest dit aan het begin van een gesprek, zodat je het nooit in een chat hoeft te herhalen. Leden van je organisatie zien je rol en je lokale tijd ook op je kaart.",
         "role": "Je rol",
         "rolePlaceholder": "Hoofd verkoop",
         "about": "Waaraan je werkt",
@@ -15566,6 +15586,11 @@
       "empty": "Geen resultaten",
       "clear": "Selectie wissen",
       "unavailable": "Niet beschikbaar"
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} bekijkt deze tabel} other {# mensen bekijken deze tabel}}",
+      "viewingRecord": "{count, plural, =1 {{name} bekijkt dit record} other {# mensen bekijken dit record}}",
+      "editing": "{name} bewerkt de cel {column}"
     },
     "directives": {
       "open": "Openen",
@@ -32423,5 +32448,51 @@
     "unexpectedEnd": "Regel {line}, kolom {column}: de JSON eindigt te vroeg. Een haakje, accolade of aanhalingsteken is niet gesloten.",
     "unexpectedCharacter": "Regel {line}, kolom {column}: onverwacht teken.",
     "format": "JSON opmaken"
+  },
+  "presence": {
+    "available": "Beschikbaar",
+    "focus": "Focus tot {until}",
+    "meeting": "In een vergadering tot {until}",
+    "away": "Afwezig tot {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Kaart van {name} tonen",
+    "failed": "Deze kaart kon niet worden geladen.",
+    "localTime": "{time} lokale tijd",
+    "sharedProjects": "Gedeelde projecten",
+    "noSharedProjects": "Geen projecten waar jullie allebei aan werken.",
+    "moreProjects": "{count, plural, one {en # meer} other {en # meer}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "Status",
+    "focusHour": "Focus voor een uur",
+    "awayTomorrow": "Afwezig tot morgen {time}",
+    "custom": "Aangepast…",
+    "clear": "Status wissen",
+    "failed": "Je status kon niet worden gewijzigd.",
+    "dialogTitle": "Status instellen",
+    "dialogDescription": "Collega’s zien hem bij je avatar tot hij afloopt, of je de console nu open hebt of niet.",
+    "state": "Status",
+    "focus": "Focus",
+    "away": "Afwezig",
+    "focusMeans": "Meldingen van vermeldingen komen zonder geluid binnen op je apparaten.",
+    "awayMeans": "Collega's zien dat je weg bent en wanneer je terug bent.",
+    "until": "Tot",
+    "untilHint": "In je tijdzone, {zone}. Focus duurt hoogstens 24 uur, Afwezig hoogstens 30 dagen.",
+    "text": "Waar je mee bezig bent (optioneel)",
+    "textPlaceholder": "Om 15.00 uur terug",
+    "submit": "Status instellen",
+    "problems": {
+      "invalid": "Kies een datum en een tijd.",
+      "past": "Kies een tijdstip dat nog niet voorbij is.",
+      "focusTooLong": "Focus duurt hoogstens 24 uur.",
+      "awayTooLong": "Afwezig duurt hoogstens 30 dagen."
+    },
+    "calendarMeetings": "Vergaderingen uit mijn agenda tonen"
   }
 }

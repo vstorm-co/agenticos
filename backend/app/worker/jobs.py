@@ -1313,6 +1313,8 @@ DISPATCH_DUE_SYNCS = _sweep("dispatch-due-syncs")
 RETRY_SANDBOX_DESTROYS = _sweep("retry-sandbox-destroys")
 SWEEP_SANDBOX_OPERATIONS = _sweep("sweep-sandbox-operations")
 SWEEP_MCP_CONNECTIONS = _sweep("sweep-mcp-connections")
+# Within one tick of the next: a tick still reading calendars is not doubled.
+READ_CALENDAR_PRESENCE = _sweep("read-calendar-presence", timeout=timedelta(minutes=4))
 SYNC_DISCORD_ROLES = _sweep("sync-discord-roles")
 EXPIRE_APPROVALS = _sweep("expire-approvals")
 WHATSAPP_NUDGES = _sweep("whatsapp-nudges")
@@ -1632,6 +1634,7 @@ TASKS: dict[str, TaskKind] = {
         RETRY_SANDBOX_DESTROYS,
         SWEEP_SANDBOX_OPERATIONS,
         SWEEP_MCP_CONNECTIONS,
+        READ_CALENDAR_PRESENCE,
         SYNC_DISCORD_ROLES,
         EXPIRE_APPROVALS,
         WHATSAPP_NUDGES,

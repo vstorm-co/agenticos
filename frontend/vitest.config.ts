@@ -59,6 +59,8 @@ export default defineConfig({
         "src/hooks/**",
         "src/components/agents/**/*.{ts,tsx}",
         "src/components/portability/**/*.{ts,tsx}",
+        "src/components/presence/**/*.{ts,tsx}",
+        "src/components/people/**/*.{ts,tsx}",
         "src/components/workflows/bundle-import-dialog.tsx",
         "src/components/authoring/**/*.tsx",
         "src/components/improvement/**/*.tsx",
@@ -97,6 +99,7 @@ export default defineConfig({
         "src/components/dashboard/widgets/sandbox-*.tsx",
         // The routines card, held to the gate by #594's own "done when".
         "src/components/dashboard/widgets/routines.tsx",
+        "src/components/dashboard/widgets/reachable.tsx",
         "src/components/dashboard/widgets/event-sources.tsx",
         "src/components/dashboard/widgets/background-tasks.tsx",
         // What the nightly look proposed (#2301).
@@ -208,6 +211,8 @@ export default defineConfig({
         "src/components/layout/account-preferences.tsx",
         "src/components/layout/account-locale.tsx",
         "src/components/layout/account-appearance.tsx",
+        "src/components/layout/status-menu.tsx",
+        "src/components/layout/custom-status-dialog.tsx",
         "src/components/layout/account-notices.tsx",
         "src/components/layout/account-time-zone.tsx",
         "src/components/settings/appearance-settings.tsx",

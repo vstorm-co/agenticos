@@ -2497,7 +2497,6 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} 也在這裡} other {# 人和你在一起}}",
-      "more": "+{count}",
       "typing": "{count, plural, =1 {{name} 正在輸入} other {{name} 正在輸入}}"
     },
     "rail": {
@@ -4228,6 +4227,23 @@
       "background-tasks": {
         "title": "背景主題",
         "description": "你委派的工作及其結果"
+      },
+      "reachable": {
+        "title": "現在可以聯絡誰",
+        "description": "查看組織內目前可以聯絡的成員及其他人的狀態。",
+        "unit": "{count, plural, other {人目前可以聯絡}}",
+        "nobody": "目前沒有其他人可以聯絡。",
+        "empty": {
+          "title": "只有你",
+          "description": "邀請其他人，看看現在可以聯絡誰。"
+        },
+        "states": {
+          "available": "有空",
+          "meeting": "開會中",
+          "focus": "專注",
+          "away": "離開",
+          "offline": "離線"
+        }
       }
     },
     "edit": {
@@ -7167,6 +7183,10 @@
       "org-custom-roles-new": {
         "title": "定義角色",
         "body": "輸入名稱並選擇權限。你只能授予自己擁有的權限。儲存前可查看受影響的人數，以及他們將取得或失去的權限。"
+      },
+      "my-status": {
+        "title": "你的狀態",
+        "body": "在這裡設定專注或離開狀態、選擇結束時間，也可以填寫說明。同事能在你的頭像上看到狀態。專注期間，提及通知會靜音。你可以選擇是否顯示行事曆中的會議。"
       }
     },
     "chooseLanguage": "語言",
@@ -9653,7 +9673,7 @@
       "prefArtifactShareRequestedTrigger": "有人請求開啟或共享你擁有的頁面，或更改其顯示的資料。",
       "agentContext": {
         "title": "你的 agent 對你的瞭解",
-        "description": "每個 agent 在對話開始時都會讀取這些內容，因此你無需在聊天中重複說明。",
+        "description": "每個 agent 在對話開始時都會讀取這些內容，因此你無需在聊天中重複說明。組織成員還可以在你的名片上看到你的職稱和當地時間。",
         "role": "你的角色",
         "rolePlaceholder": "銷售負責人",
         "about": "你負責的工作",
@@ -15592,6 +15612,11 @@
         "more": "顯示更多",
         "fillAgain": "重新填充空儲存格"
       }
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} 正在檢視這張資料表} other {# 人正在檢視這張資料表}}",
+      "viewingRecord": "{count, plural, =1 {{name} 正在檢視這筆記錄} other {# 人正在檢視這筆記錄}}",
+      "editing": "{name} 正在編輯 {column} 儲存格"
     }
   },
   "groups": {
@@ -32307,5 +32332,51 @@
     "unexpectedEnd": "第 {line} 行第 {column} 欄：JSON 提前結束。有括號、花括號或引號沒有閉合。",
     "unexpectedCharacter": "第 {line} 行第 {column} 欄：出現意外字元。",
     "format": "格式化 JSON"
+  },
+  "presence": {
+    "available": "有空",
+    "focus": "專注至 {until}",
+    "meeting": "開會至 {until}",
+    "away": "離開至 {until}",
+    "offline": "離線",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "查看 {name} 的名片",
+    "failed": "無法載入名片。",
+    "localTime": "當地時間 {time}",
+    "sharedProjects": "共同專案",
+    "noSharedProjects": "你們沒有共同參與的專案。",
+    "moreProjects": "{count, plural, other {還有 # 個}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "狀態",
+    "focusHour": "專注一小時",
+    "awayTomorrow": "離開至明天 {time}",
+    "custom": "自訂…",
+    "clear": "清除狀態",
+    "failed": "無法變更狀態。",
+    "dialogTitle": "設定狀態",
+    "dialogDescription": "狀態到期前，即使你關閉了主控台，同事仍能在你的頭像上看到狀態。",
+    "state": "狀態",
+    "focus": "專注",
+    "away": "離開",
+    "focusMeans": "有人提及你時，裝置會收到靜音通知。",
+    "awayMeans": "同事能看到你已離開以及何時回來。",
+    "until": "結束時間",
+    "untilHint": "使用你的時區 {zone}。專注最長 24 小時，離開最長 30 天。",
+    "text": "你在做什麼（選填）",
+    "textPlaceholder": "下午 3 點回來",
+    "submit": "設定狀態",
+    "problems": {
+      "invalid": "請選擇日期和時間。",
+      "past": "請選擇未來的時間。",
+      "focusTooLong": "專注最長 24 小時。",
+      "awayTooLong": "離開最長 30 天。"
+    },
+    "calendarMeetings": "顯示我行事曆中的會議"
   }
 }

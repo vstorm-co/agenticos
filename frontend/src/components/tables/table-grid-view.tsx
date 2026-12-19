@@ -5,7 +5,14 @@ import { useTableDisplay } from "./table-display-context";
 import { RecordSourceBadge } from "./record-source-badge";
 import { markdownDocument } from "@/lib/markdown-document";
 
-import { type KeyboardEvent, type ReactNode, useCallback, useMemo, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, PanelRightOpen, Plus, Trash2, FileText } from "lucide-react";
 
@@ -66,6 +73,28 @@ interface EditingCell {
   columnId: string;
   /** A value the server refused, kept in the reopened cell with its reason. */
   refused?: { value: CellValue; problem: string };
+}
+
+type CellAt = { recordId: string; columnId: string };
+
+/**
+ * Says while a cell's editor is on screen. The compact grid draws only the rows
+ * near the viewport, so an edit scrolled away loses its editor while the edit
+ * itself stays open, and comes back with it: colleagues are told of the editor,
+ * not of the state. A move to another cell withdraws the old one first: React
+ * runs every effect cleanup of a commit before its new effects.
+ */
+function OnScreen({
+  recordId,
+  columnId,
+  onShown,
+  children,
+}: CellAt & { onShown: (cell: CellAt | null) => void; children: ReactNode }) {
+  useEffect(() => {
+    onShown({ recordId, columnId });
+    return () => onShown(null);
+  }, [recordId, columnId, onShown]);
+  return children;
 }
 
 /** A yes/no as a checkbox reads in a sheet: ticked or empty, its word for a screen reader. */
@@ -160,6 +189,7 @@ export function TableGridView({
   columnActions,
   onAddColumn,
   onEndReached,
+  onEditingChange,
   onMoveColumn,
 }: {
   tableId: string;
@@ -190,6 +220,8 @@ export function TableGridView({
   onAddColumn?: () => void;
   /** Called as the scroll nears the last record, to load the next page. */
   onEndReached?: () => void;
+  /** The cell being edited in place, or none, so the page can say so to others (#3902). */
+  onEditingChange?: (cell: { recordId: string; columnId: string } | null) => void;
   /**
    * Put the column `key` where `toKey` is, by dragging a header onto another
    * or from its menu. Like sorting, it changes this screen until the view is saved.
@@ -209,6 +241,17 @@ export function TableGridView({
   const aggregates = useAggregateChoices(tableId, viewId);
 
   const [editing, setEditing] = useState<EditingCell | null>(null);
+  const [shown, setShown] = useState<CellAt | null>(null);
+  const editingRecord = shown?.recordId;
+  const editingColumn = shown?.columnId;
+  useEffect(() => {
+    if (!onEditingChange) return;
+    onEditingChange(
+      editingRecord && editingColumn ? { recordId: editingRecord, columnId: editingColumn } : null,
+    );
+  }, [editingRecord, editingColumn, onEditingChange]);
+  // A grid that goes mid-edit - an error state replacing it - edits nothing.
+  useEffect(() => () => onEditingChange?.(null), [onEditingChange]);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
   const [dragged, setDragged] = useState<string | null>(null);
@@ -261,6 +304,7 @@ export function TableGridView({
     if (column.system === "created_by" || column.system === "updated_by") {
       return (
         <RecordSourceBadge
+          card
           principalId={record[column.system]}
           source={column.system === "created_by" ? record.created_source : record.updated_source}
         />
@@ -348,7 +392,7 @@ export function TableGridView({
     const value = record.values[column.id] ?? null;
     if (editing?.recordId === record.id && editing.columnId === column.id) {
       return (
-        <>
+        <OnScreen recordId={record.id} columnId={column.id} onShown={setShown}>
           {/* Keep the value in the auto-layout width calculation during editing. */}
           <div aria-hidden="true" className="invisible h-0 overflow-hidden">
             {display(column, record)}
@@ -361,7 +405,7 @@ export function TableGridView({
             onCommit={(next) => writeCell(record, column.id, next)}
             onDone={() => setEditing(null)}
           />
-        </>
+        </OnScreen>
       );
     }
     return (
