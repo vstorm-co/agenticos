@@ -13,8 +13,8 @@ import type { ArtifactScan } from "./artifact-scan";
 
 import type { SecretKind } from "./secrets";
 
-/** Which of OpenAI's two APIs a profile's requests go to. */
-export type ModelApi = "chat" | "responses" | "decisions";
+/** The provider API a profile uses for requests. */
+export type ModelApi = "chat" | "responses" | "decisions" | "interactions";
 
 /** Where a profile's requests may run, for a provider that takes a region (Stav). */
 export type ModelRegion = "eu" | "eea" | "global";

@@ -935,7 +935,69 @@ class WorkflowExposureService:
             WorkflowAdmissionQuotaError: Too much of the organization's work is
                 already in flight.
         """
-        exposure, config, (ctx, workflow, version) = await self._open_form(token)
+        return await self._submit(await self._open_form(token), submission)
+
+    async def submit_from_page(
+        self,
+        *,
+        organization_id: UUID,
+        workflow_id: UUID,
+        node_id: UUID,
+        page_id: UUID,
+        page_version: int,
+        submission: WorkflowFormSubmission,
+    ) -> WorkflowFormSubmitted:
+        """Start one run with a public page's values, through the form the page declares.
+
+        The form is the one at `node_id` of `workflow_id`, and everything else is
+        `submit_form`'s: the same page must be open, the same fields fit, the same trap
+        field and the same per-form allowance - so a page sending to a form adds nothing
+        to what its link already takes. The run records `page_id` and `page_version`.
+
+        Raises:
+            NotFoundError: As `form_page`.
+            RateLimitError: The form has taken its allowance for this minute.
+            WorkflowRunInputInvalidError: As `submit_form`.
+            WorkflowRunInputTooLargeError: As `submit_form`.
+            WorkflowAdmissionQuotaError: As `submit_form`.
+        """
+        exposure = next(
+            (
+                found
+                for found in await workflow_exposure_repo.list_for_workflow(
+                    self.db, workflow_id=workflow_id, organization_id=organization_id
+                )
+                if found.adapter == ExposureAdapter.FORM.value and found.node_instance_id == node_id
+            ),
+            None,
+        )
+        if exposure is None or exposure.form_token is None:
+            raise NotFoundError(message="Form not found")
+        decision = await rate_limit.form_submission_allowed(exposure.form_token)
+        if not decision.allowed:
+            raise RateLimitError(
+                message="This form is taking too many answers. Try again in a minute.",
+                details={"retry_after_seconds": decision.retry_after_seconds},
+            )
+        return await self._submit(
+            await self._opened(exposure), submission, source=(page_id, page_version)
+        )
+
+    async def _submit(
+        self,
+        opened: tuple[
+            WorkflowExposure, FormTriggerConfig, tuple[AuthContext, Workflow, WorkflowVersion]
+        ],
+        submission: WorkflowFormSubmission,
+        *,
+        source: tuple[UUID, int] | None = None,
+    ) -> WorkflowFormSubmitted:
+        """Start one run with `submission` through the open form, as its publisher.
+
+        A submission that fills in the hidden trap field is thanked and starts
+        nothing: answering it any other way would teach a script what to skip.
+        """
+        exposure, config, (ctx, workflow, version) = opened
         thanks = WorkflowFormSubmitted(message=config.success_message)
         if submission.website:
             logger.info("workflow_form_trap_filled", extra={"exposure_id": str(exposure.id)})
@@ -950,6 +1012,8 @@ class WorkflowExposureService:
             entry_node_id=exposure.node_instance_id,
             triggered_by=WorkflowRunTrigger.FORM,
             run_input=submission.values,
+            source_artifact_id=source[0] if source is not None else None,
+            source_version_number=source[1] if source is not None else None,
         )
         await workflow_exposure_repo.update(
             self.db,
@@ -962,7 +1026,16 @@ class WorkflowExposureService:
         self, token: str
     ) -> tuple[WorkflowExposure, FormTriggerConfig, tuple[AuthContext, Workflow, WorkflowVersion]]:
         """The form behind `token`, its configuration and the context it runs in."""
-        exposure = await workflow_exposure_repo.get_by_form_token(self.db, token)
+        return await self._opened(await workflow_exposure_repo.get_by_form_token(self.db, token))
+
+    async def _opened(
+        self, exposure: WorkflowExposure | None
+    ) -> tuple[WorkflowExposure, FormTriggerConfig, tuple[AuthContext, Workflow, WorkflowVersion]]:
+        """`exposure` as an open form: its configuration and the context it runs in.
+
+        Raises:
+            NotFoundError: It is no form, or not an open one, as `form_page` says.
+        """
         fire = None
         if exposure is not None and exposure.is_active:
             fire = await self._fire_context(exposure)

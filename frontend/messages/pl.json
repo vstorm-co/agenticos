@@ -12471,6 +12471,8 @@
     "observationScoreHint": "LLM zwraca ustrukturyzowaną ocenę 0–100. To jego ocena, a nie skalibrowane prawdopodobieństwo.",
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Standardowe generowanie",
+    "modelApiInteractions": "Interactions API",
+    "modelApiHintGoogle": "Domyślnie profil używa standardowego generowania. W trybie Interactions API każde żądanie zawiera całą rozmowę i parametr store=false. Ten tryb pomija top_k i ustawienia kar oraz nie obsługuje sterowania komputerem.",
     "observationTitle": "Dołączaj automatycznie do rozmów",
     "observationSummary": "Osobny model ocenia, kiedy warto się odezwać.",
     "observationOn": "Włączone",
@@ -14765,7 +14767,14 @@
       "jsonSchema": "JSON Schema",
       "formatHint": "Wybierz proste pola lub kontrakt JSON Schema. Oba zapisane formaty są zachowane, dopóki ten wyzwalacz pozostaje otwarty; tylko wybrany format jest zapisywany w workflow.",
       "schemaHint": "Użyj JSON Schema 2020-12 dla zagnieżdżonych obiektów, tablic i referencji. Dane są sprawdzane przed rozpoczęciem runu.",
-      "schemaInvalid": "Wpisz obiekt JSON. Ta zmiana nie została zapisana."
+      "schemaInvalid": "Wpisz obiekt JSON. Ta zmiana nie została zapisana.",
+      "fromLink": "Wartość z linku do formularza",
+      "fromLinkOptions": {
+        "never": "Nie pobieraj z linku",
+        "prefill": "Wypełnij pole z linku",
+        "hidden": "Prześlij z linku bez pokazywania pola"
+      },
+      "fromLinkHint": "Aby wypełnić pole, dodaj ?{name}=… do adresu formularza."
     },
     "pickerHostLabel": "Host sandboxa",
     "pickerHostDefault": "Domyślny host organizacji",
@@ -15513,6 +15522,10 @@
     "openLinkTitle": "Otworzyć ten link?",
     "openLinkWhy": "Aplikacja chce otworzyć inną witrynę w nowej karcie. Sprawdź adres, zanim przejdziesz dalej.",
     "openLink": "Otwórz link",
+    "formSending": "Wysyłanie do formularza: {values}",
+    "formSent": "Wysłano do formularza: {values}",
+    "formNotSent": "Nie wysłano: {values}",
+    "formClose": "Zamknij",
     "linkExpiry": "Przestaje działać po",
     "linkExpiryWhy": "Zostaw puste, żeby link działał, dopóki go nie wyłączysz.",
     "linkVersion": "Pokazuje",
@@ -23936,6 +23949,10 @@
           "fields__items__options": {
             "title": "Opcje",
             "description": "Co oferuje pole wyboru"
+          },
+          "fields__items__from_link": {
+            "title": "Z linku",
+            "description": "Czy wypełnić pole z parametru o tej samej nazwie w linku do formularza"
           }
         }
       },
@@ -24202,6 +24219,22 @@
           "body": {
             "title": "Treść",
             "description": "Zwykły tekst."
+          },
+          "attachments": {
+            "title": "Załączniki",
+            "description": "Do pięciu plików z tego uruchomienia, łącznie do 10 MB. Każdy odbiorca dostanie te same załączniki."
+          },
+          "attachments__items__kind": {
+            "title": "Rodzaj"
+          },
+          "attachments__items__file_id": {
+            "title": "Identyfikator pliku"
+          },
+          "attachments__items__content_type": {
+            "title": "Typ zawartości"
+          },
+          "attachments__items__byte_size": {
+            "title": "Rozmiar w bajtach"
           }
         }
       },
@@ -25928,6 +25961,10 @@
           "fields__items__options": {
             "title": "Opcje",
             "description": "Co oferuje pole wyboru"
+          },
+          "fields__items__from_link": {
+            "title": "Z linku",
+            "description": "Czy wypełnić pole z parametru o tej samej nazwie w linku do formularza"
           }
         }
       },
@@ -26004,6 +26041,10 @@
           "fields__items__options": {
             "title": "Opcje",
             "description": "Co oferuje pole wyboru"
+          },
+          "fields__items__from_link": {
+            "title": "Z linku",
+            "description": "Czy wypełnić pole z parametru o tej samej nazwie w linku do formularza"
           }
         }
       },
@@ -26140,6 +26181,10 @@
           "fields__items__options": {
             "title": "Opcje",
             "description": "Co oferuje pole wyboru"
+          },
+          "fields__items__from_link": {
+            "title": "Z linku",
+            "description": "Czy wypełnić pole z parametru o tej samej nazwie w linku do formularza"
           }
         }
       },

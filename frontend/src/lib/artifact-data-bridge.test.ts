@@ -20,6 +20,7 @@ interface BridgeConfig {
   names: string[];
   initial?: unknown;
   actions?: boolean;
+  form?: boolean;
 }
 
 type Bindings = Record<string, unknown>;
@@ -29,6 +30,7 @@ interface Agenticos {
   onData: (fn: (bindings: Bindings) => void) => void;
   run: (action: unknown, input?: unknown) => Promise<unknown>;
   onRun: (fn: (event: unknown) => void) => () => void;
+  submit: (values: unknown) => Promise<unknown>;
   onTask: (fn: (task: unknown) => void) => () => void;
   saveTask: (state: unknown, options?: { confirmed?: boolean }) => Promise<unknown>;
   chooseFiles: (field: unknown, options?: { multiple?: boolean }) => Promise<unknown>;
@@ -95,7 +97,7 @@ function start(
   // A page whose platform script runs while it is still parsing, unless told otherwise -
   // or one that runs actions, which a page may start only once it has loaded.
   const page = {
-    readyState: options.readyState ?? (config.actions ? "complete" : "loading"),
+    readyState: options.readyState ?? (config.actions || config.form ? "complete" : "loading"),
   } as Document;
   bridge(stub, page, { n: "nonce-1", live: true, names: ["deals", "owners"], ...config });
   const load = () => {
@@ -387,6 +389,90 @@ describe("the artifact data bridge answered at load", () => {
   it("asks as before when the page carries no initial data", () => {
     const { parent } = start({ initial: undefined });
     expect(parent.postMessage).toHaveBeenLastCalledWith(...ready(false));
+  });
+});
+
+describe("the artifact form bridge", () => {
+  const sentAt = (parent: Parent, at = 0) =>
+    parent.postMessage.mock.calls.at(at)?.[0] as { type: string; n: string; id: string };
+
+  it("rejects at once and posts nothing where the page has no form", async () => {
+    for (const config of [{ form: false }, { actions: true }] as Partial<BridgeConfig>[]) {
+      const { agenticos, parent } = start({ live: false, ...config });
+      await expect(agenticos.submit({ name: "Ada" })).rejects.toThrow(/^unavailable$/);
+      expect(parent.postMessage).not.toHaveBeenCalled();
+    }
+    const orphan = start({ live: false, form: true }, { orphan: true });
+    await expect(orphan.agenticos.submit({ name: "Ada" })).rejects.toThrow(/^unavailable$/);
+  });
+
+  it("refuses values that are not an object, and a page still loading", async () => {
+    const { agenticos, parent } = start({ live: false, form: true });
+    await expect(agenticos.submit(["Ada"])).rejects.toThrow(/^invalid_input$/);
+    await expect(agenticos.submit(null)).rejects.toThrow(/^invalid_input$/);
+    const early = start({ live: false, form: true }, { readyState: "interactive" });
+    await expect(early.agenticos.submit({ name: "Ada" })).rejects.toThrow(/^not_ready$/);
+    expect(parent.postMessage).not.toHaveBeenCalled();
+    expect(early.parent.postMessage).not.toHaveBeenCalled();
+  });
+
+  it("posts the values under the nonce and resolves once the parent says sent", async () => {
+    const { agenticos, parent, dispatch } = start({ live: false, form: true });
+    const pending = agenticos.submit({ name: "Ada" });
+    expect(parent.postMessage).toHaveBeenCalledWith(
+      { type: "agenticos:submit", n: "nonce-1", id: "s1", values: { name: "Ada" } },
+      "*",
+    );
+
+    dispatch({ type: "agenticos:submit-result", n: "nonce-1", id: "s1", status: "sent" });
+
+    await expect(pending).resolves.toEqual({ status: "sent" });
+  });
+
+  it("rejects with the parent's code and the fields the form named", async () => {
+    const { agenticos, parent, dispatch } = start({ live: false, form: true });
+    const pending = agenticos.submit({ seats: "3" });
+    const { id } = sentAt(parent);
+
+    dispatch({
+      type: "agenticos:submit-result",
+      n: "nonce-1",
+      id,
+      status: "invalid_input",
+      problems: [{ field: "seats", kind: "int_type" }],
+    });
+
+    const failure = await pending.catch((error: Error & { problems?: unknown }) => error);
+    expect(failure).toBeInstanceOf(Error);
+    expect((failure as Error).message).toBe("invalid_input");
+    expect((failure as { problems?: unknown }).problems).toEqual([
+      { field: "seats", kind: "int_type" },
+    ]);
+  });
+
+  it("hears only its parent, under its own nonce, about a request it made", async () => {
+    const { agenticos, parent, dispatch } = start({ live: false, form: true });
+    const pending = agenticos.submit({ name: "Ada" });
+    const { id } = sentAt(parent);
+    const settled = vi.fn();
+    void pending.then(settled, settled);
+
+    dispatch({ type: "agenticos:submit-result", n: "nonce-1", id, status: "sent" }, {});
+    dispatch({ type: "agenticos:submit-result", n: "other", id, status: "sent" });
+    dispatch({ type: "agenticos:submit-result", n: "nonce-1", id: "s9", status: "sent" });
+    await Promise.resolve();
+    expect(settled).not.toHaveBeenCalled();
+
+    dispatch({ type: "agenticos:submit-result", n: "nonce-1", id, status: "rate_limited" });
+    await expect(pending).rejects.toThrow(/^rate_limited$/);
+  });
+
+  it("rejects when the values cannot be cloned to the parent", async () => {
+    const { agenticos, parent } = start({ live: false, form: true });
+    parent.postMessage.mockImplementation(() => {
+      throw new Error("DataCloneError");
+    });
+    await expect(agenticos.submit({ f: () => 1 })).rejects.toThrow(/^invalid_input$/);
   });
 });
 

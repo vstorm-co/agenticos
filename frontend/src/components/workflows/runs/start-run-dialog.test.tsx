@@ -22,6 +22,7 @@ function field(patch: Partial<InputField>): InputField {
     required: true,
     description: null,
     options: [],
+    from_link: "never",
     ...patch,
   };
 }

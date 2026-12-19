@@ -615,9 +615,13 @@
 }
 .languageName,
 .languageHint {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .language {
+    gap: 0.5rem;
+    padding-inline: 0.5rem;
+  }
 }
 .languageName {
   font-size: 0.875rem;

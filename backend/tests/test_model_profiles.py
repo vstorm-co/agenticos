@@ -34,6 +34,7 @@ from app.agents.model_resolver import (
     get_provider,
     lacks_key,
 )
+from app.agents.openrouter_cost import OpenRouterCostModel
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
@@ -349,6 +350,7 @@ class TestProviderCatalog:
             ("atlara", "https://api.atlara.ai/v1/"),
             ("straitly", "https://api.straitly.ai/v1/"),
             ("bf16", "https://api.bf16.ai/v1/"),
+            ("cheaper_inference", "https://api.cheaperinference.com/v1/"),
             ("chutes", "https://llm.chutes.ai/v1/"),
             ("synthetic", "https://api.synthetic.new/openai/v1/"),
         ],
@@ -364,7 +366,7 @@ class TestProviderCatalog:
         model = build_model(
             ResolvedCredential(provider=provider, secret=ApiKeySecret(api_key="plan-key")), "m"
         )
-        if provider in {"martllm", "requesty", "atlara", "straitly", "bf16"}:
+        if provider in {"martllm", "requesty", "atlara", "straitly", "bf16", "cheaper_inference"}:
             assert isinstance(model, PriceRequiredModel)
             model = model.wrapped
         assert isinstance(model, OpenAIChatModel)
@@ -378,7 +380,7 @@ class TestProviderCatalog:
             ),
             "m",
         )
-        if provider in {"martllm", "requesty", "atlara", "straitly", "bf16"}:
+        if provider in {"martllm", "requesty", "atlara", "straitly", "bf16", "cheaper_inference"}:
             assert isinstance(regional, PriceRequiredModel)
             regional = regional.wrapped
         assert isinstance(regional, OpenAIChatModel)
@@ -580,7 +582,9 @@ class TestProviderCatalog:
         credential = ResolvedCredential(
             provider="openrouter", secret=ApiKeySecret(api_key="sk-or-test")
         )
-        model = build_model(credential, "anthropic/claude-opus-4.1")
+        built = build_model(credential, "anthropic/claude-opus-4.1")
+        assert isinstance(built, OpenRouterCostModel)
+        model = built.wrapped
 
         assert isinstance(model, OpenRouterModel)
         assert model.profile.get("openrouter_supports_cache_control") is True
@@ -592,7 +596,9 @@ class TestProviderCatalog:
             secret=ApiKeySecret(api_key="sk-or-test"),
             base_url="https://eu.openrouter.ai/api/v1",
         )
-        model = build_model(credential, "anthropic/claude-opus-4.1")
+        built = build_model(credential, "anthropic/claude-opus-4.1")
+        assert isinstance(built, OpenRouterCostModel)
+        model = built.wrapped
         assert isinstance(model, OpenRouterModel)
         assert str(model.client.base_url) == "https://eu.openrouter.ai/api/v1/"
         assert model.profile.get("openrouter_supports_cache_control") is True
@@ -621,7 +627,7 @@ class TestProviderCatalog:
         assert offering == {
             "openai": ("responses", "chat", "decisions"),
             "openai_chatgpt": ("responses",),
-            "google": ("chat", "decisions"),
+            "google": ("chat", "interactions", "decisions"),
             "openrouter": ("chat", "decisions"),
             "typesafe": ("decisions",),
             "system-one": ("decisions",),

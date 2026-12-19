@@ -2811,6 +2811,15 @@ work that needs several steps held in mind at once.
 Unset means the provider's own default effort. A level a provider does not have
 maps to its closest one, so a spec stays portable across a model swap.
 
+**What a person sees of the reasoning.** On Anthropic, and on Claude through
+Bedrock, a thinking agent asks for readable summaries of the model's reasoning.
+They stream into the reasoning pane as they arrive, before the answer, to the
+people who already see reasoning: members in the console, and an embed only when
+its page shows thinking. Reasoning the provider returns encrypted is never shown
+or stored as text. It is kept in the run's history only so the next request can
+send it back. With an output guardrail configured, each piece of reasoning
+appears only once it is complete, because the guardrail reads it whole first.
+
 ## Instruction reminders { #system-reminders }
 
 No tools. Re-states steering guidance mid-run so a long session stops drifting

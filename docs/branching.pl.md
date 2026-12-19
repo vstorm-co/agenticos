@@ -1,5 +1,5 @@
 ---
-source_sha: "6cac3491065a"
+source_sha: "25ba8e1da2d4"
 ---
 
 # Gałęzie i to, co je chroni { #branches-and-what-protects-them }
@@ -330,6 +330,9 @@ checkpointy Code Mode.
 Uruchamia się co tydzień i ręcznie, tak jak `dependency-freshness.yml`, a do tego przy
 pull requeście lub pushu do `main`, który zmienia `backend/pyproject.toml` albo
 `backend/uv.lock`, łącznie z podbiciem frameworków przez Dependabota.
+Oba warianty uruchamiają się też po zmianie obsługi checkpointów Code Mode,
+filtrów wejściowych lub wykrywania pętli.
+
 Podsumowanie joba podaje testowaną krotkę obok najnowszego wydania, a błąd podaje
 ją w adnotacji. Gdy najnowsze wydanie się nie rozwiązuje, wariant `next`
 ostrzega, a podsumowanie zawiera wyjaśnienie resolvera. Żeby odtworzyć ten

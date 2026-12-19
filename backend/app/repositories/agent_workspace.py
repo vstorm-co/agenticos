@@ -5,7 +5,21 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import Select, String, and_, cast, false, func, inspect, or_, select, true, update
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    String,
+    and_,
+    case,
+    cast,
+    false,
+    func,
+    inspect,
+    or_,
+    select,
+    true,
+    update,
+)
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
@@ -177,6 +191,61 @@ async def get_for_project(
         .limit(1)
     )
     return result.scalar_one_or_none()
+
+
+def _stored_file_size(path: str) -> ColumnElement[int | None]:
+    """The bytes StateBackend would read, excluding JSON and base64 overhead."""
+    entry = AgentWorkspace.files[path]
+    line = func.jsonb_array_elements_text(entry["content"]).column_valued("line")
+    # Text has a newline between each pair of lines. Base64 joins the chunks
+    # directly and encodes six bits per non-padding character.
+    text_bytes = func.sum(func.octet_length(line)) + func.count() - 1
+    binary_bytes = func.sum(func.octet_length(func.rtrim(line, "="))) * 3 // 4
+    size = (
+        select(case((entry["encoding"].astext == "base64", binary_bytes), else_=text_bytes))
+        .correlate(AgentWorkspace)
+        .scalar_subquery()
+    )
+    return case((entry.is_(None), None), else_=func.coalesce(size, 0))
+
+
+async def tracked_project_files(
+    db: AsyncSession, *, organization_id: UUID, project_id: UUID, paths: Sequence[str], budget: int
+) -> tuple[dict[str, object], frozenset[str]]:
+    """Project only files that fit, distinguishing deferred paths from deletions."""
+    active = (
+        _active_project_workspaces(organization_id)
+        .where(Project.id == project_id, Project.backend == "state")
+        .order_by(AgentWorkspace.last_used_at.desc().nulls_last())
+        .limit(1)
+    )
+    sizes = active.with_only_columns(
+        AgentWorkspace.id, AgentWorkspace.version, *(_stored_file_size(path) for path in paths)
+    )
+    row = (await db.execute(sizes)).first()
+    if row is None:
+        return {}, frozenset()
+    workspace_id, version, *lengths = row
+    selected: list[str] = []
+    deferred: set[str] = set()
+    for path, length in zip(paths, lengths, strict=True):
+        if length is None:
+            continue
+        if length > budget:
+            deferred.add(path)
+        else:
+            selected.append(path)
+            budget -= length
+    if not selected:
+        return {}, frozenset(deferred)
+    contents = active.where(
+        AgentWorkspace.id == workspace_id, AgentWorkspace.version == version
+    ).with_only_columns(*(AgentWorkspace.files[path] for path in selected))
+    values = (await db.execute(contents)).first()
+    if values is None:
+        # A concurrent write invalidated the sizes. Retry on the next request.
+        return {}, frozenset(paths)
+    return dict(zip(selected, values, strict=True)), frozenset(deferred)
 
 
 async def active_for_projects(

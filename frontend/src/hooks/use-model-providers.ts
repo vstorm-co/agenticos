@@ -392,6 +392,7 @@ export const KEYED_LISTINGS = [
   "atlara",
   "straitly",
   "bf16",
+  "cheaper_inference",
   ...KEYED_PLAN_ENDPOINTS,
 ];
 

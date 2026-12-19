@@ -1211,6 +1211,8 @@
     "observationScoreHint": "Das LLM liefert eine strukturierte Bewertung von 0 bis 100, keine kalibrierte Wahrscheinlichkeit.",
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Standardgenerierung",
+    "modelApiInteractions": "Interactions API",
+    "modelApiHintGoogle": "Standardmäßig verwendet das Profil die Standardgenerierung. Mit der Interactions API sendet jede Anfrage den gesamten Gesprächsverlauf mit store=false. Diese API ignoriert top_k und die Penalty-Einstellungen und unterstützt kein Computer Use.",
     "observationTitle": "Automatisch an Gesprächen teilnehmen",
     "observationSummary": "Ein separates Modell entscheidet, wann ein Beitrag hilfreich ist.",
     "observationOn": "Ein",
@@ -13534,6 +13536,13 @@
       "nameInvalid": "Kleinbuchstaben, Ziffern und Unterstriche, beginnend mit einem Buchstaben.",
       "nameTaken": "Ein anderes Feld hat diesen Namen schon.",
       "add": "Feld hinzufügen",
+      "fromLink": "Aus dem Link des Formulars",
+      "fromLinkOptions": {
+        "never": "Nicht aus dem Link",
+        "prefill": "Aus dem Link vorausgefüllt",
+        "hidden": "Aus dem Link, ohne Feld"
+      },
+      "fromLinkHint": "Der Link des Formulars füllt das Feld mit ?{name}=… an seiner Adresse.",
       "types": {
         "text": "Text",
         "string_list": "Liste von Texten",
@@ -14298,6 +14307,10 @@
     "openLinkTitle": "Diesen Link öffnen?",
     "openLinkWhy": "Die App möchte eine andere Website in einem neuen Tab öffnen. Prüfen Sie die Adresse, bevor Sie fortfahren.",
     "openLink": "Link öffnen",
+    "formSending": "Wird an das Formular gesendet: {values}",
+    "formSent": "An das Formular gesendet: {values}",
+    "formNotSent": "Nicht gesendet: {values}",
+    "formClose": "Schließen",
     "linkExpiry": "Öffnet nichts mehr nach",
     "linkExpiryWhy": "Leer lassen, damit der Link aktiv bleibt, bis Sie ihn ausschalten.",
     "linkVersion": "Zeigt",
@@ -23487,6 +23500,10 @@
           "fields__items__options": {
             "title": "Optionen",
             "description": "Was eine Auswahl anbietet"
+          },
+          "fields__items__from_link": {
+            "title": "Aus dem Link",
+            "description": "Ob die Seite eines Formulars das Feld aus dem gleichnamigen Parameter ihres Links füllt"
           }
         }
       },
@@ -23753,6 +23770,22 @@
           "body": {
             "title": "Nachrichtentext",
             "description": "Reiner Text."
+          },
+          "attachments": {
+            "title": "Anhänge",
+            "description": "Bis zu fünf Dateien aus diesem Lauf, insgesamt 10 MB. Alle Empfänger erhalten dieselben Anhänge."
+          },
+          "attachments__items__kind": {
+            "title": "Art"
+          },
+          "attachments__items__file_id": {
+            "title": "Datei-ID"
+          },
+          "attachments__items__content_type": {
+            "title": "Inhaltstyp"
+          },
+          "attachments__items__byte_size": {
+            "title": "Größe in Bytes"
           }
         }
       },
@@ -25479,6 +25512,10 @@
           "fields__items__options": {
             "title": "Optionen",
             "description": "Was eine Auswahl anbietet"
+          },
+          "fields__items__from_link": {
+            "title": "Aus dem Link",
+            "description": "Ob die Seite eines Formulars das Feld aus dem gleichnamigen Parameter ihres Links füllt"
           }
         }
       },
@@ -25555,6 +25592,10 @@
           "fields__items__options": {
             "title": "Optionen",
             "description": "Was eine Auswahl anbietet"
+          },
+          "fields__items__from_link": {
+            "title": "Aus dem Link",
+            "description": "Ob die Seite eines Formulars das Feld aus dem gleichnamigen Parameter ihres Links füllt"
           }
         }
       },
@@ -25691,6 +25732,10 @@
           "fields__items__options": {
             "title": "Optionen",
             "description": "Was eine Auswahl anbietet"
+          },
+          "fields__items__from_link": {
+            "title": "Aus dem Link",
+            "description": "Ob die Seite eines Formulars das Feld aus dem gleichnamigen Parameter ihres Links füllt"
           }
         }
       },

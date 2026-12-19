@@ -2196,6 +2196,10 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # link's own bucket bounding a guessing loop.
         ("POST", f"{settings.API_V1_STR}/public/apps/{{public_key}}/unlock"),
         ("POST", f"{settings.API_V1_STR}/public/artifacts/{{public_key}}/unlock"),
+        # A public page's values for the one form its version declares: the
+        # link's own bucket and the form's per-form allowance both count it.
+        ("POST", f"{settings.API_V1_STR}/public/apps/{{public_key}}/form"),
+        ("POST", f"{settings.API_V1_STR}/public/artifacts/{{public_key}}/form"),
         # A workflow's form (`trigger.form`). The link is the page's only
         # credential, minted at publish with 192 bits and replaced on request;
         # reading and submitting are counted per form before anything is read, and
@@ -2405,6 +2409,13 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # 403 that names nothing, and the link's bucket counts every attempt.
         ("POST", f"{V1}/public/apps/{{public_key}}/unlock"),
         ("POST", f"{V1}/public/artifacts/{{public_key}}/unlock"),
+        # A public page's values for the form its version declares. The link is the
+        # credential, behind its password when it has one; the link's bucket and the
+        # form's own per-form allowance both count each one, and the run is the form's
+        # publisher's, as from the form's own page. Refusals:
+        # `tests/api/test_artifact_routes.py::TestStrangersSendingAForm`.
+        ("POST", f"{V1}/public/apps/{{public_key}}/form"),
+        ("POST", f"{V1}/public/artifacts/{{public_key}}/form"),
         # A workflow's form. The link is the page's only credential, 192 bits,
         # replaced on request; reading and submitting are counted per form before
         # anything is read, and a submission is a run as the form's publisher.

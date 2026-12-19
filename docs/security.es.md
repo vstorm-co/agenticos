@@ -1,5 +1,5 @@
 ---
-source_sha: "ff3a2cff890e"
+source_sha: "faf2351b9f5f"
 ---
 
 # Seguridad { #security }
@@ -309,6 +309,50 @@ que lo que puede hacer está acotado por controles que la página no puede cambi
   estructurada sin referencias a archivos y la primera línea de un error, de 200 caracteres como
   máximo, solo para un run que esa página inició para esa persona.
 
+### Una página pública y su formulario { #a-public-page-and-its-form }
+
+En un enlace público o en un embed nadie puede confirmar un run, así que allí una página no
+recibe acciones. Aun así puede enviar valores a un [trigger **Form**](artifacts.md#public-form).
+Un formulario ya está abierto a cualquiera que tenga su enlace, así que el objetivo es que
+una página no le añada alcance, no se convierta en una forma de enviar a otro sitio y no
+pueda gastar más de lo que el formulario permite:
+
+- **Declarado, no elegido.** El formulario se nombra al publicar, por un run que actúa por
+  un miembro, entre los workflows vinculados en la capability Workflows del agent, y se
+  guarda con la versión como ese workflow y el paso de su trigger **Form**. La petición de
+  envío no nombra ningún formulario. El servidor encuentra el que declara la versión
+  servida, así que una página no alcanza un formulario que no declaró, y una página
+  desfasada cuya versión ya no se sirve no alcanza ninguno.
+- **Sin red para la página.** La política de la página mantiene `connect-src 'none'` y
+  `form-action 'none'`. Publica los valores a su página padre, que los acepta solo de su
+  propio frame bajo el nonce de esa carga y los envía solo a la ruta de formulario del
+  propio enlace. El documento del embed puede entonces conectarse a su propio origen y a
+  nada más.
+- **No se filtra ninguna credencial.** La ruta se dirige con la clave pública de la página,
+  que el visitante ya tiene. El token del enlace del formulario nunca llega a la página, a
+  la página pública ni al embed. Un enlace con contraseña debe enviarse con la contraseña,
+  comprobada como al desbloquear y contada contra el enlace.
+- **No más de lo que el formulario permite.** Cada envío gasta la cuota propia
+  `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` del formulario, compartida con la página del
+  formulario, y además la cuota del enlace por clave. El campo trampa oculto del formulario,
+  sus comprobaciones de campos y la cuota de admisión de la organización se aplican sin
+  cambios, y hay un envío en curso por página abierta a la vez. Un script que llama a la ruta
+  directamente queda sujeto a los mismos límites que uno que llama a la ruta propia del
+  formulario.
+- **El visitante lo ve.** Nada pregunta antes al visitante, pero la página pública y el
+  embed muestran cada valor enviado, como texto, y si llegó. Una página puede enviar valores
+  que el visitante no escribió, como los registros escritos en ella. Esos van solo al
+  workflow propio de la organización, así que sus pasos tratan `payload` como cualquier
+  respuesta de formulario: como entrada no fiable.
+- **El run es del formulario.** Se ejecuta como el miembro que publicó el formulario,
+  comprobado de nuevo en cada envío. Se rechaza si ese miembro se fue o ya no puede ejecutar
+  el workflow, y registra la página y la versión como `source`. Pausar el formulario o
+  desactivar el enlace lo detiene al instante. Como cualquier respuesta de formulario, un
+  envío no está en el registro de auditoría. El run sí.
+- **La página recibe un código.** `sent`, `invalid_input` con los campos que nombró el
+  formulario, `rate_limited`, `unavailable`, `busy` o `failed`. Nunca recibe la dirección
+  del formulario, su título, el run ni por qué se rechazó un envío.
+
 ## Una rutina que actúa sin supervisión { #unattended-routines }
 
 Una rutina se ejecuta con la autoridad de su creador, pero su agent puede publicarlo
@@ -428,6 +472,7 @@ Encuadrado frente a las salvaguardas técnicas de HIPAA §164.312 y SOC 2 CC6–
 | Las rutas por recurso autorizan en el servicio, no en la ruta | Una ruta que actúa sobre un agent, un skill o una colección no lleva gate `require()` — un gate de rol rechazaría al portador de un grant antes de que el grant se aplicara — y en su lugar llama a `resolve_access` (`app/services/access.py`) | `test_platform_routes.py::TestEveryPlatformRouteIsGuarded` (toda ruta está gateada o la decide el servicio) |
 | Un grant amplía el acceso sin ascender al miembro | El `resolve_access` por recurso toma `max(alcance del rol, grant)` (`app/services/access.py`) | `test_resource_access.py::TestGrantsWidenAccess`, `::TestPermissionsGrantsCannotWiden` |
 | Una página inicia un workflow solo como la persona que lo confirma | La lista permitida de la publicación (`app/services/artifact_actions.py`), la lista propia del lector, las comprobaciones de origen y nonce de la consola y su diálogo de confirmación (`frontend/src/hooks/use-artifact-actions.ts`), la claim `acts` que solo lleva la dirección del lector (`app/core/security.py`), y una ruta de inicio que ejecuta el workflow como el llamante y rechaza otra versión o una sesión suplantada. Consulta [una página que inicia workflows](#a-page-that-starts-workflows) | `tests/integration/test_artifact_actions.py`, `tests/integration/test_artifact_action_runs.py`, `src/components/artifacts/artifact-actions.test.tsx` |
+| Una página pública envía solo al formulario que declaró | El formulario guardado con la versión al publicar (`app/services/artifact_actions.py`), una ruta dirigida por el enlace que comprueba la versión servida y la contraseña (`ArtifactService.submit_public_form`), las comprobaciones y la cuota propias del formulario (`WorkflowExposureService.submit_from_page`), el indicador `form` servido solo a una dirección pública, y las comprobaciones de frame y nonce de la página padre (`frontend/src/hooks/use-public-form.ts`, el documento del embed). Ver [una página pública y su formulario](#a-public-page-and-its-form) | `tests/integration/test_artifact_forms.py`, `tests/api/test_artifact_routes.py`, `src/hooks/use-public-form.test.tsx` |
 | Un desconocido en una línea pública actúa como el agente, solo con sus permisos publicados | El contexto lleva los permisos del agente y ningún rol; publicar una página y el servidor MCP de la plataforma se rechazan, y el límite de gasto se comprueba al abrir, vincular, cambiar de entorno, reanudar, reactivar, publicar y en tiempo de ejecución (`app/services/channels/public_line.py`) | `test_public_line.py` |
 | Una mención en un canal se ejecuta como el remitente, no como el bot | Se usa el `AuthContext` propio de un remitente vinculado y activo (`app/services/channels/mentions.py`) | `test_channel_mentions.py::TestAnswer::test_the_run_carries_the_senders_own_role` |
 

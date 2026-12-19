@@ -265,6 +265,40 @@ The desktop console passes file drags to the same drop targets as the web app. D
 onto a file to use its containing folder, or onto empty space in either pane to use
 the project root. Blobby and the Dock keep their separate drop-to-chat behavior.
 
+### When a shared file changes during a run { #when-a-shared-file-changes-during-a-run }
+
+Another member, an App or another run can change a project file while an agent
+works with it. A deployment that sets `PROJECT_STALE_FILE_NOTICES`
+([configuration](configuration.md#agent-workspaces)) tells the agent about these
+changes:
+
+- Before each model request, the run checks the project files it read or wrote
+  in the selected project. It tracks the 20 most recent and reads up to 1 MiB
+  per check. Files that did not fit get priority on the next check. A file
+  larger than 1 MiB must shrink before the agent can detect a content change.
+- A changed file is named in a notice until the agent reads it again. A deleted
+  file is named once. The agent's own writes are not reported.
+- The notice gives the project ID, the path and the tool for reading the file
+  again. This distinguishes a project file from a file with the same path in
+  the agent's own workspace. A delegate sharing the workspace tracks its own
+  reads. The check works with the project tools even without Sandbox.
+- A run that lost access to the project reports nothing, and checks again on the
+  next request.
+
+Limits:
+
+- The record belongs to one run. A run continued later, on any worker, starts
+  with an empty record, so it reports nothing that changed before it continued.
+  A write still requires a fresh read of a changed file.
+- Only the project file tools and file operations through the selected project
+  are recorded. A file read with a shell command, or through `PROJECT_DIR`, is
+  not.
+- The notice identifies the selected project workspace. Its authority is at
+  most that of the user. Moving a project to new storage starts a fresh record.
+- Each check reads the tracked paths from storage or opens the remote
+  workspace once. It stops after two seconds. A timeout or connection failure
+  postpones the notice until a later request. The setting is off by default.
+
 ## Workflow runs { #workflow-runs }
 
 Work done through an App in a task kept in the project - an
