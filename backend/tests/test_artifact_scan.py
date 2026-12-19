@@ -201,7 +201,7 @@ def test_the_bounded_matcher_finds_what_the_harness_finds(markdown):
     assert every
 
 
-def test_the_budget_counts_utf8_bytes_and_cuts_on_a_character(monkeypatch):
+def test_the_scan_reads_utf8_bytes_and_cuts_on_a_character(monkeypatch):
     monkeypatch.setattr(artifact_scan, "MAX_SCANNED_BYTES", 5)
     two_bytes_each = ScannedPart("SKILL.md", "\u0105\u0105\u200b")
 
