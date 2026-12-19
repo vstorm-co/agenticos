@@ -24,6 +24,7 @@ from app.repositories import (
 from app.repositories import coding_account as coding_account_repo
 from app.repositories import telephony as telephony_repo
 from app.services.organization import OrganizationService
+from app.services.room import RoomService
 
 
 async def end_membership(db: AsyncSession, membership: OrganizationMember) -> None:
@@ -32,10 +33,12 @@ async def end_membership(db: AsyncSession, membership: OrganizationMember) -> No
     Keys and connected apps are revoked with it, in the same transaction. Left
     active, a missing membership only refused them for now - inviting the person
     back would have woken every old key, and any copy of one, under the new role.
+    Rooms go the same way: inviting them back must not reopen a private room.
     """
     at = datetime.now(UTC)
     organization_id, user_id = membership.organization_id, membership.user_id
     await group_repo.delete_memberships_in_org(db, organization_id=organization_id, user_id=user_id)
+    await RoomService(db).leave_organization(organization_id, user_id)
     await oauth_repo.revoke_grants_for_member(
         db, organization_id=organization_id, user_id=user_id, at=at
     )

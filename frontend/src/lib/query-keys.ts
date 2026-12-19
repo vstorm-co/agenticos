@@ -863,6 +863,12 @@ export const qk = {
     boardColumn: (column: string, orgId: string | null) =>
       ["conversations", "board", column, orgId] as const,
   },
+  rooms: {
+    all: () => ["rooms"] as const,
+    /** The reader's rooms and the open ones they may join, in one organization. */
+    list: (orgId: string | null) => ["rooms", "list", orgId] as const,
+    members: (roomId: string, orgId: string | null) => ["rooms", "members", roomId, orgId] as const,
+  },
   conversationShares: {
     all: () => ["conversation-shares"] as const,
     list: (conversationId: string) => ["conversation-shares", conversationId] as const,

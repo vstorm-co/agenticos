@@ -1891,7 +1891,8 @@
       "attachmentReadFailed": "Could not be read",
       "waitingForAttachments": "Waiting for attachments to be read",
       "shareLarge": "Save large files in {project}? Everyone with access to the project can read them.",
-      "containerDrop": "Files above 100 MiB go to the sandboxd container."
+      "containerDrop": "Files above 100 MiB go to the sandboxd container.",
+      "mention": "Mention someone"
     },
     "knowledgeBase": "Knowledge base",
     "link": "Link",
@@ -2496,7 +2497,13 @@
     "room": {
       "here": "{count, plural, =1 {{name} is here too} other {# people are here with you}}",
       "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} is typing} other {{name} are typing}}"
+      "typing": "{count, plural, =1 {{name} is typing} other {{name} are typing}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} is answering} other {{name} are answering}}",
+      "placeholder": "{name, select, none {Message the room} other {Message #{name}}}",
+      "waitsFor": "Waiting for {name} to answer this.",
+      "approved": "{named, select, no {Approved} other {Approved by {name}}}",
+      "rejected": "{named, select, no {Rejected} other {Rejected by {name}}}"
     },
     "rail": {
       "label": "Jump to a message",
@@ -2541,6 +2548,7 @@
     "sendNowHint": "Send it into the running task now, instead of after the answer",
     "sendNowNotWithFiles": "A message with files waits for the answer",
     "sendNowNotWithMentions": "A message pointing at something waits for the answer",
+    "sendNowNotInThread": "A reply in a thread waits for the answer",
     "queuedCount": "{count, plural, =1 {1 message queued} other {# messages queued}}",
     "sentIntoTask": "sent into the task",
     "moveUp": "Move up",
@@ -3058,6 +3066,14 @@
     "queuedPaused": "Queue paused",
     "resumeQueue": "Resume queue",
     "routineHistoryReadOnly": "This is a read-only routine history. Fork an answer to continue in a new chat.",
+    "roomEmpty": "Nothing here yet. Write the first message to the room.",
+    "thread": {
+      "title": "Thread",
+      "replies": "{count, plural, =1 {1 reply} other {# replies}}",
+      "lastReply": "last at {time}",
+      "close": "Close thread",
+      "placeholder": "Reply in the thread"
+    },
     "routineContinueChat": "Continue in a new chat",
     "approvalOthersWait": "Your answer covers only your own platform calls. The others wait for somebody who can decide approvals.",
     "approvalNeedsItsPerson": "Only the person this run acts for can approve this. You can reject it.",
@@ -3467,6 +3483,14 @@
         "title": "Continue where you left off",
         "untitled": "Untitled conversation",
         "description": "Pick up a recent chat where you left off."
+      },
+      "rooms": {
+        "title": "Rooms",
+        "description": "Your rooms, with the ones that mention you and the most unread on top.",
+        "empty": {
+          "title": "No rooms yet",
+          "description": "Create a room in Chat, or join an open one there."
+        }
       },
       "health": {
         "empty": {
@@ -6034,6 +6058,10 @@
       "chat-agent-picker": {
         "title": "Choose who answers",
         "body": "Switch between your agents right here. Each brings its own instructions, tools and knowledge, so the same question can get a very different answer."
+      },
+      "chat-rooms": {
+        "title": "Rooms",
+        "body": "Conversations you share with colleagues. Open a room, or browse the open ones and join. Only the people in a room read it."
       },
       "chat-approval-mode": {
         "title": "Decide how much you are asked",
@@ -32402,5 +32430,56 @@
     "unexpectedEnd": "Line {line}, column {column}: the JSON ends early. A bracket, brace or quote isn't closed.",
     "unexpectedCharacter": "Line {line}, column {column}: unexpected character.",
     "format": "Format JSON"
+  },
+  "rooms": {
+    "created": "Room created",
+    "saved": "Room saved",
+    "membersAdded": "People added",
+    "memberRemoved": "Removed from the room",
+    "left": "You left the room",
+    "heading": "Rooms",
+    "browse": "Browse rooms",
+    "browseHint": "Open rooms in your organization. Join one to read and write in it.",
+    "noneToJoin": "No open rooms to join",
+    "memberCount": "{count, plural, =1 {1 person} other {# people}}",
+    "join": "Join",
+    "joinRoom": "Join {name}",
+    "unread": "{count, plural, =1 {1 unread message} other {# unread messages}}",
+    "unreadMentioned": "{count, plural, =1 {1 unread message, it mentions you} other {# unread messages, one mentions you}}",
+    "newRoom": "New room",
+    "newRoomHint": "A room is a conversation people share. Only the people in it read it.",
+    "create": "Create room",
+    "name": "Name",
+    "namePlaceholder": "e.g. Launch",
+    "description": "Description",
+    "descriptionPlaceholder": "What the room is for",
+    "whoFindsIt": "Who can find it",
+    "open": "Open",
+    "private": "Private",
+    "openHint": "Anyone in the organization can find this room and join it. Only members read it.",
+    "privateHint": "Only the people you add are in this room. Nobody else can find it.",
+    "people": "People",
+    "choosePeople": "Choose people",
+    "chosen": "{count, plural, =1 {1 chosen} other {# chosen}}",
+    "options": "Options for {name}",
+    "members": "Members",
+    "membersOf": "People in {name}",
+    "membersHint": "Everyone here reads the room. Its owner adds and removes people.",
+    "owner": "Owner",
+    "add": "Add",
+    "remove": "Remove",
+    "removePerson": "Remove {name} from the room",
+    "leave": "Leave room",
+    "leaveTitle": "Leave {name}?",
+    "leaveHint": "You stop reading this room. An owner can add you again, or you can join it again if it is open.",
+    "leaveOwnerHint": "You stop reading this room. The person who joined first after you becomes its owner. If nobody else is in it, the room is archived.",
+    "settings": "Settings",
+    "settingsOf": "{name} settings",
+    "settingsHint": "Change the room's name, description and who can find it.",
+    "archive": "Archive room",
+    "header": {
+      "counts": "{people, plural, =1 {1 person} other {# people}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
+      "addAgent": "Add an agent"
+    }
   }
 }

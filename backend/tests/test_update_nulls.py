@@ -131,6 +131,7 @@ from app.schemas.project_resource import ProjectEntrypointUpdate
 from app.schemas.push import ApnsKeyUpdate, PushFocusUpdate, PushPreferencesUpdate
 from app.schemas.resource_grant import VisibilityUpdate
 from app.schemas.retention import RetentionUpdate
+from app.schemas.room import RoomUpdate
 from app.schemas.routine_access import RoutineAccessUpdate
 from app.schemas.sandbox_connection import SandboxConnectionUpdate
 from app.schemas.scoring import DatasetScoringUpdate, JudgeScorerUpdate
@@ -185,6 +186,8 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     OrganizationDashboardUpdate: None,
     RoleConsoleUpdate: None,
     TaskUpdate: None,
+    # `name` is written to the room's `title`; a null for any field is refused by name.
+    RoomUpdate: Conversation,
     NotificationRouteUpdate: NotificationRoute,
     # Sets `auto_consent` from `enabled`; `confirmed` is checked and audited, never stored.
     ArtifactAutoConsentUpdate: Artifact,

@@ -1891,7 +1891,8 @@
       "attachmentReadFailed": "Não foi possível ler",
       "waitingForAttachments": "À espera que os anexos sejam lidos",
       "shareLarge": "Salvar arquivos grandes em {project}? Todas as pessoas com acesso ao projeto poderão lê-los.",
-      "containerDrop": "Arquivos acima de 100 MiB vão para o contêiner sandboxd."
+      "containerDrop": "Arquivos acima de 100 MiB vão para o contêiner sandboxd.",
+      "mention": "Mencionar alguém"
     },
     "knowledgeBase": "Base de conhecimento",
     "link": "Link",
@@ -2496,7 +2497,13 @@
     "room": {
       "here": "{count, plural, =1 {{name} também está aqui} other {# pessoas estão aqui com você}}",
       "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} está digitando} other {{name} estão digitando}}"
+      "typing": "{count, plural, =1 {{name} está digitando} other {{name} estão digitando}}",
+      "agent": "agente",
+      "answering": "{count, plural, =1 {{name} está respondendo} other {{name} estão respondendo}}",
+      "placeholder": "{name, select, none {Escrever na sala} other {Escrever em #{name}}}",
+      "waitsFor": "Aguardando a resposta de {name}.",
+      "approved": "{named, select, no {Aprovado} other {Aprovado por {name}}}",
+      "rejected": "{named, select, no {Rejeitado} other {Rejeitado por {name}}}"
     },
     "rail": {
       "label": "Ir para uma mensagem",
@@ -2541,6 +2548,7 @@
     "sendNowHint": "Envia para a tarefa em execução agora, em vez de depois da resposta",
     "sendNowNotWithFiles": "Uma mensagem com arquivos aguarda a resposta",
     "sendNowNotWithMentions": "Uma mensagem que aponta para algo aguarda a resposta",
+    "sendNowNotInThread": "Uma resposta numa thread aguarda a resposta",
     "queuedCount": "{count, plural, =1 {1 mensagem na fila} other {# mensagens na fila}}",
     "sentIntoTask": "enviado para a tarefa",
     "moveUp": "Mover para cima",
@@ -3047,6 +3055,14 @@
     "queuedPaused": "Fila pausada",
     "resumeQueue": "Retomar fila",
     "routineHistoryReadOnly": "Este é um histórico de rotina somente leitura. Bifurque uma resposta para continuar em um novo chat.",
+    "roomEmpty": "Ainda não há nada aqui. Escreva a primeira mensagem na sala.",
+    "thread": {
+      "title": "Conversa",
+      "replies": "{count, plural, =1 {1 resposta} other {# respostas}}",
+      "lastReply": "última às {time}",
+      "close": "Fechar conversa",
+      "placeholder": "Responder na conversa"
+    },
     "routineContinueChat": "Continuar em um novo chat",
     "approvalOthersWait": "Sua resposta vale apenas para as suas próprias chamadas à plataforma. As outras aguardam alguém que possa decidir aprovações.",
     "approvalNeedsItsPerson": "Somente a pessoa em nome de quem esta execução age pode aprovar isto. Você pode rejeitar.",
@@ -3467,6 +3483,14 @@
         "title": "Continue de onde parou",
         "untitled": "Conversa sem título",
         "description": "Retome um chat recente de onde você parou."
+      },
+      "rooms": {
+        "title": "Salas",
+        "description": "As suas salas, com as que o mencionam e as que têm mais mensagens não lidas no topo.",
+        "empty": {
+          "title": "Ainda sem salas",
+          "description": "Crie uma sala no chat ou junte-se lá a uma sala aberta."
+        }
       },
       "health": {
         "empty": {
@@ -5918,6 +5942,10 @@
       "chat-agent-picker": {
         "title": "Escolha quem responde",
         "body": "Alterne entre seus agentes aqui mesmo. Cada um traz suas próprias instruções, ferramentas e conhecimento, então a mesma pergunta pode receber uma resposta bem diferente."
+      },
+      "chat-rooms": {
+        "title": "Salas",
+        "body": "Conversas que partilha com colegas. Abra uma sala, ou explore as abertas e entre. Só as pessoas de uma sala a leem."
       },
       "chat-approval-mode": {
         "title": "Defina quanto você será consultado",
@@ -32286,5 +32314,56 @@
     "unexpectedEnd": "Linha {line}, coluna {column}: o JSON termina cedo demais. Um colchete, chave ou aspa não foi fechado.",
     "unexpectedCharacter": "Linha {line}, coluna {column}: caractere inesperado.",
     "format": "Formatar JSON"
+  },
+  "rooms": {
+    "created": "Sala criada",
+    "saved": "Sala guardada",
+    "membersAdded": "Pessoas adicionadas",
+    "memberRemoved": "Removido da sala",
+    "left": "Saiu da sala",
+    "heading": "Salas",
+    "browse": "Explorar salas",
+    "browseHint": "Salas abertas da sua organização. Entre numa para ler e escrever nela.",
+    "noneToJoin": "Não há salas abertas para entrar",
+    "memberCount": "{count, plural, =1 {1 pessoa} other {# pessoas}}",
+    "join": "Entrar",
+    "joinRoom": "Entrar em {name}",
+    "unread": "{count, plural, =1 {1 mensagem não lida} other {# mensagens não lidas}}",
+    "unreadMentioned": "{count, plural, =1 {1 mensagem não lida, que menciona você} other {# mensagens não lidas, uma menciona você}}",
+    "newRoom": "Nova sala",
+    "newRoomHint": "Uma sala é uma conversa partilhada por pessoas. Só quem está nela a lê.",
+    "create": "Criar sala",
+    "name": "Nome",
+    "namePlaceholder": "p. ex. Lançamento",
+    "description": "Descrição",
+    "descriptionPlaceholder": "Para que serve a sala",
+    "whoFindsIt": "Quem a pode encontrar",
+    "open": "Aberta",
+    "private": "Privada",
+    "openHint": "Qualquer pessoa da organização pode encontrar esta sala e entrar. Só os membros a leem.",
+    "privateHint": "Só as pessoas que adicionar estão nesta sala. Mais ninguém a pode encontrar.",
+    "people": "Pessoas",
+    "choosePeople": "Escolher pessoas",
+    "chosen": "{count, plural, =1 {1 escolhida} other {# escolhidas}}",
+    "options": "Opções de {name}",
+    "members": "Membros",
+    "membersOf": "Pessoas em {name}",
+    "membersHint": "Todos aqui leem a sala. O proprietário adiciona e remove pessoas.",
+    "owner": "Proprietário",
+    "add": "Adicionar",
+    "remove": "Remover",
+    "removePerson": "Remover {name} da sala",
+    "leave": "Sair da sala",
+    "leaveTitle": "Sair de {name}?",
+    "leaveHint": "Deixa de ler esta sala. Um proprietário pode voltar a adicioná-lo, e pode voltar a entrar numa sala aberta.",
+    "leaveOwnerHint": "Deixa de ler esta sala. A pessoa que entrou primeiro depois de si passa a ser a proprietária. Se não houver mais ninguém, a sala é arquivada.",
+    "settings": "Definições",
+    "settingsOf": "Definições de {name}",
+    "settingsHint": "Altere o nome da sala, a descrição e quem a pode encontrar.",
+    "archive": "Arquivar sala",
+    "header": {
+      "counts": "{people, plural, =1 {1 pessoa} other {# pessoas}}{agents, plural, =0 {} =1 {, 1 agente} other {, # agentes}}",
+      "addAgent": "Adicionar um agente"
+    }
   }
 }

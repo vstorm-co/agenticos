@@ -1,5 +1,5 @@
 ---
-source_sha: "8730923b2e33"
+source_sha: "b93b5cda60cd"
 ---
 
 # Słownik { #glossary }
@@ -47,6 +47,8 @@ skrypt napisany pod nie nie przestał działać po zmianie nazwy.
 |---|---|---|
 | Czat | Rozmowa z agentem w przeglądarce | `conversation` |
 | Kanał | Slack, Telegram, Mattermost, Teams, Discord, Matrix albo WhatsApp, gdzie ludzie piszą do agenta | `channel_bot` |
+| Pokój | Rozmowa, którą ludzie dzielą przez członkostwo, otwarta albo prywatna; agent odpowiada w niej, gdy ktoś nazwie go przez `@`. To nie kanał: kanał to inny produkt, w którym ludzie piszą do agenta | `conversation` z `kind: room`, `/rooms` |
+| Wątek | Odpowiedzi na jedną wiadomość w pokoju, czytane w kolumnie obok niego | `reply_to_message_id` |
 | Rutyna | Agent działający sam, według harmonogramu albo zdarzenia | `trigger` |
 | Suita ewaluacji | Dataset, na którym sprawdzany jest agent, uruchamiany według harmonogramu, po publikacji albo promocji, albo po zmianie | `eval_suite` |
 | Run | Jedna odpowiedź agenta, z jej kosztem i krokami | `agent_run` |

@@ -171,6 +171,78 @@ describe("ChatInput idle slot", () => {
   });
 });
 
+describe("ChatInput that takes words alone (#3902)", () => {
+  it("keeps a long paste as text and uploads nothing", async () => {
+    render(<ChatInput onSend={vi.fn()} textOnly />);
+    const box = screen.getByRole("textbox");
+
+    await userEvent.click(box);
+    await userEvent.paste(LONG);
+
+    expect(messageOf(box)).toBe(LONG);
+    expect(state.upload).not.toHaveBeenCalled();
+  });
+
+  it("does not take a file handed to it from outside", async () => {
+    const file = new File(["a"], "notes.txt", { type: "text/plain" });
+    render(<ChatInput onSend={vi.fn()} textOnly incoming={{ id: 1, files: [file] }} />);
+
+    await act(async () => {});
+    expect(state.upload).not.toHaveBeenCalled();
+    expect(screen.queryByText("notes.txt")).toBeNull();
+  });
+
+  it("takes no file dropped on the page, where sending it would lose it", async () => {
+    render(<ChatInput onSend={vi.fn()} textOnly />);
+    const file = new File(["a"], "notes.txt", { type: "text/plain" });
+    const drop = new Event("drop", { bubbles: true, cancelable: true });
+    Object.defineProperty(drop, "dataTransfer", { value: { types: ["Files"], files: [file] } });
+
+    await act(async () => void window.dispatchEvent(drop));
+
+    expect(state.upload).not.toHaveBeenCalled();
+    expect(screen.queryByText("notes.txt")).toBeNull();
+  });
+
+  const legal = [{ kind: "participant" as const, id: "a-legal", name: "Legal", slug: "legal" }];
+
+  it("starts an @ after what is typed from its button, with the menu open", async () => {
+    const onSend = vi.fn();
+    render(
+      <ChatInput onSend={onSend} agentId="agent-1" textOnly mentionButton participants={legal} />,
+    );
+    const box = screen.getByRole("textbox");
+
+    await userEvent.type(box, "ask");
+    await userEvent.click(screen.getByRole("button", { name: "Mention someone" }));
+
+    expect(messageOf(box)).toBe("ask @");
+    expect(await screen.findByRole("option", { name: /Legal/ })).toBeVisible();
+    await userEvent.keyboard("{Enter}");
+    expect(messageOf(box)).toBe("ask @Legal ");
+  });
+
+  it("starts an @ when it is asked from outside, and has no button unless offered", async () => {
+    const { rerender } = render(
+      <ChatInput onSend={vi.fn()} agentId="agent-1" textOnly participants={legal} />,
+    );
+    expect(screen.queryByRole("button", { name: "Mention someone" })).toBeNull();
+
+    rerender(
+      <ChatInput
+        onSend={vi.fn()}
+        agentId="agent-1"
+        textOnly
+        participants={legal}
+        mentionRequest={1}
+      />,
+    );
+
+    expect(messageOf(screen.getByRole("textbox"))).toBe("@");
+    expect(await screen.findByRole("option", { name: /Legal/ })).toBeVisible();
+  });
+});
+
 describe("ChatInput paste", () => {
   it("turns a long paste into an attachment and leaves the composer empty", async () => {
     // The point of the whole feature: the question somebody is about to type has

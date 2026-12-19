@@ -99,6 +99,11 @@ class Perm(StrEnum):
     PROJECTS_USE = "projects:use"
     PROJECTS_EDIT = "projects:edit"
 
+    # A room is a conversation people open among themselves (#3902). Creating one
+    # is global, like `tables:create`, because there is no row yet to scope; who
+    # reads and writes a room that exists is its membership, not a role.
+    ROOMS_CREATE = "rooms:create"
+
     APPROVALS_DECIDE = "approvals:decide"
     # Promoting past an environment's eval suites, with a reason the audit log keeps.
     # Apart from `agents:publish`, so whoever promotes is not who waves the evals aside.
@@ -376,6 +381,7 @@ ROLE_PERMS: dict[str, dict[Perm, Scope]] = {
         Perm.RUNS_VIEW: Scope.ALL,
         Perm.ML_INVOKE: Scope.ALL,
         Perm.API_KEYS_CREATE: Scope.ALL,
+        Perm.ROOMS_CREATE: Scope.ALL,
         Perm.PERSONAL_CONSENT: Scope.ALL,
         Perm.MCP_PERSONAL_USE: Scope.ALL,
         Perm.MEMBERS_VIEW: Scope.ALL,
@@ -410,6 +416,7 @@ ROLE_PERMS: dict[str, dict[Perm, Scope]] = {
         Perm.RUNS_VIEW: Scope.ALL,
         Perm.ML_INVOKE: Scope.ALL,
         Perm.API_KEYS_CREATE: Scope.ALL,
+        Perm.ROOMS_CREATE: Scope.ALL,
         Perm.PERSONAL_CONSENT: Scope.ALL,
         Perm.MCP_PERSONAL_USE: Scope.ALL,
         Perm.MEMBERS_VIEW: Scope.ALL,
@@ -448,6 +455,7 @@ ROLE_PERMS: dict[str, dict[Perm, Scope]] = {
         Perm.SECRETS_EDIT: Scope.OWN,
         Perm.ML_INVOKE: Scope.ALL,
         Perm.API_KEYS_CREATE: Scope.ALL,
+        Perm.ROOMS_CREATE: Scope.ALL,
         Perm.PERSONAL_CONSENT: Scope.ALL,
         Perm.MCP_PERSONAL_USE: Scope.ALL,
         Perm.MEMBERS_VIEW: Scope.ALL,

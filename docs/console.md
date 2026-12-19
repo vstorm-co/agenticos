@@ -1251,6 +1251,30 @@ A status mark sits before the chat's title in the list. Done chats leave their d
 
 The board button at the top of the list opens the **Chat board**: one column per status and one for chats without a status, each holding your own chats and those shared with you, newest first. Drag a card to another column to change its status, or use **Move to** in the card's menu from the keyboard. A chat shared with you to view can be opened from the board but not moved. Each column shows its newest 100 chats and says how many it holds in all; archived chats are left out.
 
+### Rooms { #rooms }
+
+A room is a conversation people share by membership. **Rooms** sits in the chat list under your agents and lists the rooms you are in. A lock marks a private one.
+
+- **New room** opens one. Give it a name, an optional description, and choose who can find it: **Open** rooms are listed to everyone in the organization, who can join them; **Private** rooms hold only the people you add. You are its owner. Every role but Viewer can open a room (`rooms:create`).
+- **Browse rooms** lists the open rooms you are not in, with what each is for and how many people are in it. **Join** puts you in the room and opens it.
+- A room's menu in the list has **Members**: everybody in it, and **Leave room**. Its owner also adds and removes people there, and changes its name, description and visibility, or archives it, under **Settings**.
+
+Only the people in a room read it, whatever their role, so an administrator who is not in a private room does not see it. When the owner leaves, the person who joined first after them becomes the owner; when the last person leaves, the room is archived. A person who leaves the organization, or deletes their account, leaves its rooms with it.
+
+An open room has a header with its name, what it is for, and how many people and agents are in it, the agents being the ones that answered there. Its faces open **Members**, and **Add an agent** puts an `@` in the message box, so you can name the agent to ask.
+
+Every message sits on the left under its author's name and the time, yours too, and an agent's name is marked **agent**. A dot on a face, in the header and beside the messages, marks somebody who has the room open now. Over the message box a line says who is typing and which agent is answering.
+
+The people in a room write to each other in it. A message goes to every member at once, and no agent answers it unless one is named. Naming a member with `@` tells them in [the bell](#the-bell). Somebody named who is not in the room is only named: they are not told and the room is not shared with them.
+
+Naming an agent with `@` asks it a question. You can name any agent you can use, and everybody in the room reads its answer as it is written. The agent runs as you and counts toward your budgets. It remembers the room rather than you: your own memory, personal accounts and signed-in browser are not used. Anything it would change on the platform waits for you to approve it, and its workspace lasts for that one answer.
+
+When an agent asked in a room waits for an [approval](governance.md#approvals), the call it wants to make shows under its message for everybody in the room. Who may answer it does not change: a change on the platform waits for the person who asked the agent, and any other call for somebody who can decide approvals. Everybody else sees the call and whom it waits for, with no buttons. Once somebody answers, everybody in the room sees at once that it was approved or rejected, and by whom, and the agent goes on answering where it was asked, in the room or in its thread.
+
+**Reply** on a message in a room opens its thread beside the room, where you can keep writing in the room while the thread is open. The message shows how many replies are under it, who wrote them and when the last one came. A reply to a reply stays in the same thread. In the thread under an agent's answer, every reply asks that agent again, with no need to name it. In a thread a person started, people write to each other and name an agent with `@` to ask it. An agent answering in a thread reads that thread and the room up to the message that started it, never another thread.
+
+A room's row in the list counts the messages you have not read since you last opened it, with an `@` when one of them names you; opening the room reads them. A room's message is text only, with no attachments. The **Rooms** card on the dashboard lists the rooms you are in, the ones that name you and the ones with the most unread messages first.
+
 ## Activity { #activity }
 
 Open **Runs → RAG & summaries** to see model calls for indexing, search and embedding tests. Filter by period and operation, then select a row to inspect the input, image, generated text or embedding vectors. Calls from before the upgrade have no individual recording. The list requires `runs:view` and rechecks access to the source knowledge base.

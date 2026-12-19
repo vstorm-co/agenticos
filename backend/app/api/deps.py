@@ -1362,6 +1362,16 @@ def get_virtual_table_service(db: DBSession) -> VirtualTableService:
 
 VirtualTableSvc = Annotated[VirtualTableService, Depends(get_virtual_table_service)]
 
+from app.services.room import RoomService
+
+
+def get_room_service(db: DBSession) -> RoomService:
+    """Create RoomService instance with database session."""
+    return RoomService(db)
+
+
+RoomSvc = Annotated[RoomService, Depends(get_room_service)]
+
 
 def get_streaming_virtual_table_service(db: StreamingDBSession) -> VirtualTableService:
     """The table service for a CSV export, and nothing else.

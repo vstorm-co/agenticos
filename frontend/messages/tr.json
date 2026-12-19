@@ -9691,6 +9691,14 @@
         "untitled": "Adsız konuşma",
         "description": "Son konuşmalarınızdan birine kaldığınız yerden devam edin."
       },
+      "rooms": {
+        "title": "Odalar",
+        "description": "Odalarınız; sizden bahsedenler ve en çok okunmamış mesajı olanlar en üstte.",
+        "empty": {
+          "title": "Henüz oda yok",
+          "description": "Sohbette bir oda oluşturun ya da orada açık bir odaya katılın."
+        }
+      },
       "health": {
         "empty": {
           "description": "Sistem durumu kontrolü henüz yanıt vermedi.",
@@ -10557,6 +10565,10 @@
       "chat-agent-picker": {
         "title": "Yanıt verecek agent’ı seçin",
         "body": "Buradan agent’larınız arasında geçiş yapın. Her agent kendi talimatlarını, araçlarını ve bilgisini getirir; aynı soru çok farklı yanıtlar alabilir."
+      },
+      "chat-rooms": {
+        "title": "Odalar",
+        "body": "İş arkadaşlarınızla paylaştığınız sohbetler. Bir oda açın ya da açık odalara göz atıp katılın. Bir odayı yalnızca içindekiler okuyabilir."
       },
       "chat-approval-mode": {
         "title": "Ne sıklıkla sorulacağını belirleyin",
@@ -11892,7 +11904,8 @@
       "attachmentReadFailed": "Okunamadı",
       "waitingForAttachments": "Eklerin okunması bekleniyor",
       "shareLarge": "Büyük dosyalar {project} projesine kaydedilsin mi? Projeye erişimi olan herkes bu dosyaları okuyabilir.",
-      "containerDrop": "100 MiB üzerindeki dosyalar sandboxd konteynerine gider."
+      "containerDrop": "100 MiB üzerindeki dosyalar sandboxd konteynerine gider.",
+      "mention": "Birinden bahset"
     },
     "knowledgeBase": "Bilgi tabanı",
     "link": "Bağlantı",
@@ -12467,7 +12480,13 @@
     "room": {
       "here": "{count, plural, =1 {{name} de burada} other {# kişi sizinle burada}}",
       "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} yazıyor} other {{name} yazıyor}}"
+      "typing": "{count, plural, =1 {{name} yazıyor} other {{name} yazıyor}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} yanıtlıyor} other {{name} yanıtlıyor}}",
+      "placeholder": "{name, select, none {Odaya yaz} other {#{name} odasına yaz}}",
+      "waitsFor": "{name} adlı kişinin yanıtı bekleniyor.",
+      "approved": "{named, select, no {Onaylandı} other {{name} onayladı}}",
+      "rejected": "{named, select, no {Reddedildi} other {{name} reddetti}}"
     },
     "rail": {
       "label": "Bir mesaja git",
@@ -12512,6 +12531,7 @@
     "sendNowHint": "Yanıt sonrasını beklemek yerine şu anda çalışan göreve gönder",
     "sendNowNotWithFiles": "Dosya içeren mesaj için yanıt beklenir",
     "sendNowNotWithMentions": "Bir öğeye işaret eden mesaj için yanıt beklenir",
+    "sendNowNotInThread": "Bir konudaki yanıt, cevabı bekler",
     "queuedCount": "{count, plural, =1 {1 mesaj sıraya alındı} other {# mesaj sıraya alındı}}",
     "sentIntoTask": "göreve gönderildi",
     "moveUp": "Yukarı taşı",
@@ -13009,6 +13029,14 @@
     "queuedPaused": "Kuyruk duraklatıldı",
     "resumeQueue": "Kuyruğu sürdür",
     "routineHistoryReadOnly": "Bu rutin geçmişi salt okunurdur. Yeni bir sohbette devam etmek için yanıtı dallandır.",
+    "roomEmpty": "Burada henüz bir şey yok. Odaya ilk mesajı yazın.",
+    "thread": {
+      "title": "Konu",
+      "replies": "{count, plural, =1 {1 yanıt} other {# yanıt}}",
+      "lastReply": "son yanıt {time}",
+      "close": "Konuyu kapat",
+      "placeholder": "Konuda yanıtla"
+    },
     "routineContinueChat": "Yeni sohbette devam et",
     "approvalNeedsItsAdminPerson": "Yalnızca bu çalıştırmanın adına işlem yaptığı kişi, dağıtım yöneticisi olarak oturum açtığında onaylayabilir. Reddedebilirsiniz.",
     "environmentView": {
@@ -29183,5 +29211,56 @@
     "unexpectedEnd": "Satır {line}, sütun {column}: JSON erken bitiyor. Bir köşeli ayraç, küme parantezi veya tırnak kapatılmamış.",
     "unexpectedCharacter": "Satır {line}, sütun {column}: beklenmeyen karakter.",
     "format": "JSON’u biçimlendir"
+  },
+  "rooms": {
+    "created": "Oda oluşturuldu",
+    "saved": "Oda kaydedildi",
+    "membersAdded": "Kişiler eklendi",
+    "memberRemoved": "Odadan çıkarıldı",
+    "left": "Odadan ayrıldınız",
+    "heading": "Odalar",
+    "browse": "Odalara göz at",
+    "browseHint": "Kuruluşunuzdaki açık odalar. Okumak ve yazmak için birine katılın.",
+    "noneToJoin": "Katılınacak açık oda yok",
+    "memberCount": "{count, plural, =1 {1 kişi} other {# kişi}}",
+    "join": "Katıl",
+    "joinRoom": "{name} odasına katıl",
+    "unread": "{count, plural, =1 {1 okunmamış mesaj} other {# okunmamış mesaj}}",
+    "unreadMentioned": "{count, plural, =1 {1 okunmamış mesaj, sizden bahsediyor} other {# okunmamış mesaj, biri sizden bahsediyor}}",
+    "newRoom": "Yeni oda",
+    "newRoomHint": "Oda, kişilerin paylaştığı bir sohbettir. Yalnızca içindekiler okuyabilir.",
+    "create": "Oda oluştur",
+    "name": "Ad",
+    "namePlaceholder": "ör. Lansman",
+    "description": "Açıklama",
+    "descriptionPlaceholder": "Odanın amacı",
+    "whoFindsIt": "Kimler bulabilir",
+    "open": "Açık",
+    "private": "Özel",
+    "openHint": "Kuruluştaki herkes bu odayı bulup katılabilir. Yalnızca üyeler okuyabilir.",
+    "privateHint": "Bu odada yalnızca eklediğiniz kişiler var. Başka kimse bulamaz.",
+    "people": "Kişiler",
+    "choosePeople": "Kişi seçin",
+    "chosen": "{count, plural, =1 {1 seçildi} other {# seçildi}}",
+    "options": "{name} seçenekleri",
+    "members": "Üyeler",
+    "membersOf": "{name} odasındaki kişiler",
+    "membersHint": "Buradaki herkes odayı okur. Sahibi kişi ekler ve çıkarır.",
+    "owner": "Sahip",
+    "add": "Ekle",
+    "remove": "Çıkar",
+    "removePerson": "{name} kişisini odadan çıkar",
+    "leave": "Odadan ayrıl",
+    "leaveTitle": "{name} odasından ayrılsın mı?",
+    "leaveHint": "Bu odayı artık okumayacaksınız. Bir sahip sizi yeniden ekleyebilir, açık bir odaya yeniden katılabilirsiniz.",
+    "leaveOwnerHint": "Bu odayı artık okumayacaksınız. Sizden sonra ilk katılan kişi odanın sahibi olur. Odada başka kimse yoksa oda arşivlenir.",
+    "settings": "Ayarlar",
+    "settingsOf": "{name} ayarları",
+    "settingsHint": "Odanın adını, açıklamasını ve kimlerin bulabileceğini değiştirin.",
+    "archive": "Odayı arşivle",
+    "header": {
+      "counts": "{people, plural, =1 {1 kişi} other {# kişi}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agent}}",
+      "addAgent": "Agent ekle"
+    }
   }
 }

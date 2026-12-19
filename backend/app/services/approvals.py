@@ -44,12 +44,15 @@ from app.repositories import (
     agent_run_repo,
     channel_prompt_repo,
     organization_repo,
+    user_repo,
     voice_call_repo,
 )
 from app.repositories import background_job as job_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.repositories.agent_run import ApprovalFilters, ApprovalRow
 from app.schemas.agent_run import ToolConsentRead
+from app.schemas.conversation import ChatPerson
+from app.services import chat_room
 from app.services.channels.handback import (
     EXPIRED_NOTICE,
     STRANDED_NOTICE,
@@ -60,6 +63,7 @@ from app.services.channels.handback import (
 from app.services.channels.handback_jobs import queue_notices
 from app.services.operator_plan import PLAN_TOOL, PlanGrant, is_next_step
 from app.services.outcome import OutcomeService
+from app.services.room import RoomService
 from app.services.transcript import TranscriptService
 from app.services.workflow_execution.approval_wake import wake_after_approval_decision
 from app.worker.jobs import CONTINUE_WEB_CHAT
@@ -648,7 +652,30 @@ class ApprovalService:
                 ),
                 name="workflow-approval-wake",
             )
+        if run is not None and run.conversation_id is not None:
+            await self._tell_the_room(ctx, run.conversation_id, decided)
         return decided
+
+    async def _tell_the_room(
+        self, ctx: AuthContext, conversation_id: UUID, decided: ToolApproval
+    ) -> None:
+        """Queue the news of `decided` for its room, when the run answers in one (#3902)."""
+        if not await RoomService(self.db).is_room(ctx.organization_id, conversation_id):
+            return
+        decider = await user_repo.get_by_id(self.db, ctx.subject_id)
+        spawn_after_commit(
+            self.db,
+            chat_room.approval_decided(
+                str(conversation_id),
+                approval_id=str(decided.id),
+                run_id=str(decided.run_id),
+                status=decided.status,
+                decided_by=None
+                if decider is None
+                else ChatPerson.of(decider).model_dump(mode="json"),
+            ),
+            name="room-approval-decided",
+        )
 
     @staticmethod
     def can_remember_in_run(ctx: AuthContext, run: AgentRun | None) -> bool:

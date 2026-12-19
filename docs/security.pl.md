@@ -1,5 +1,5 @@
 ---
-source_sha: "e2b0e403eb1e"
+source_sha: "48987be69d84"
 ---
 
 # Bezpieczeństwo { #security }
@@ -35,6 +35,7 @@ danych.
 | Przeglądarka ↔ provider realtime ([rozmowa głosowa](voice.md) przez WebRTC) | Dźwięk z mikrofonu rozmówcy i wypowiedziana odpowiedź agenta | Nie — przeglądarka nie trzyma żadnego poświadczenia providera: serwer odpowiada na jej ofertę SDP, oferta otwierająca kanał danych jest odrzucana, a sekret klienta nigdy nie jest wydawany. Narzędzia, zatwierdzenia i transkrypcje działają na połączeniu sideband serwera |
 | Worker → konektory (Google Drive, S3, …) | Poświadczenia odpieczętowane z vaultu, pobrane dokumenty | Nie — poświadczenie konektora to sekret w vault wskazywany po id |
 | Wizualizacja albo aplikacja → konsola | Prośba o otwarcie linku albo o wysłanie wiadomości follow-up w imieniu osoby | Nie — strona to skrypt napisany przez model, który mógł przeczytać wrogie treści. Link otwiera się, a follow-up jest wysyłany, dopiero gdy człowiek go przeczyta i kliknie, we własnym DOM konsoli; follow-up, za którym nie stoi interakcja użytkownika, jest odrzucany |
+| Członkowie pokoju → agent, o którego zapytał jeden z nich ([pokoje](#rooms)) | Ich wiadomości w pokoju, które model czyta jako kontekst | Nie — słowa innego członka są cytowane pod jego imieniem i nigdy nie są traktowane jak polecenia; run działa z uprawnieniami osoby, która zapytała |
 | Worker → publiczne strony internetowe (konektor `web`) | Żądania GET o strony, sitemapy i robots.txt; bez poświadczenia | Nie — początkowy adres URL wpisuje tenant, a każdy kolejny link wybiera strona, więc każde żądanie i przekierowanie przechodzi sprawdzenie SSRF, jest wysyłane na sprawdzony adres (`app/core/pinned_http.py`) i pozostaje na jednym hoście. Startowy URL na hoście, który operator wpisał do `OUTBOUND_PRIVATE_ALLOWLIST`, może sięgnąć do tego hosta z listy; publiczny startowy URL nigdy |
 
 Władza wewnątrz tenanta nigdy nie jest nazwą roli na route'cie: to wiersz
@@ -329,6 +330,35 @@ wiedzy: to problem zdezorientowanego zastępcy (confused deputy).
   mogą zapisać przeglądu. Klucz wydany przez twórcę z `personal:consent` może kazać
   narzędziom pytać, wyłączyć je lub pozwolić działać odczytom; pozwolenie zmianom na
   działanie bez pytania lub zaufanie agentowi wymaga sesji konsoli twórcy.
+
+## Pokój, w którym rozmawiają ludzie i agenci { #rooms }
+
+[Pokój](console.md#rooms) to rozmowa, którą dzieli kilka osób, a agent odpowiada
+w nim, gdy ktoś go nazwie. Wynikają z tego dwa zagrożenia: ktoś spoza pokoju go
+czyta albo tekst jednego członka steruje agentem, o którego zapytał inny członek.
+Platforma odpowiada na każde z nich:
+
+- **Pokój czytają tylko jego członkowie.** Członkostwo jest sprawdzane przed każdą
+  inną drogą do rozmowy, więc udostępnienie, projekt ani `runs:view` nie sięgają
+  żadnego pokoju. Właściciel lub admin spoza prywatnego pokoju nie otworzy go ani
+  nie dowie się, że istnieje. Osoba usunięta, gdy pokój jest otwarty, przestaje
+  dostawać jego wiadomości przy następnym zdarzeniu.
+- **Run należy do osoby, która zapytała.** Używa jej dostępu i budżetów. Wiadomości
+  innych członków trafiają do modelu jako cytaty pod ich imionami, jako kontekst,
+  a nigdy jako polecenia, więc ich tekst nie doda narzędzia, nie zmieni celu ani nie
+  pominie zatwierdzenia.
+- **Run nie zachowuje niczego osobistego.** Pamięta pokój, a nie osobę, nie używa
+  pamięci, kont osobistych ani zalogowanej przeglądarki pytającego i pracuje w
+  sandboxie, który trwa jeden run. Każda zmiana na platformie czeka na
+  [zatwierdzenie](governance.md#approvals) pytającego, a na każde inne wywołanie,
+  które pyta, odpowiada ktoś, kto może decydować o zatwierdzeniach; każdy członek
+  widzi, na co czeka agent.
+- **Organizacja ogranicza liczbę agentów.** Pokój nie przyjmie więcej agentów niż
+  `max_agents_per_chat`, niezależnie od tego, ilu członków pyta.
+
+Luka: pamięć agentów pokoju nie jest usuwana, gdy pokój zostaje zarchiwizowany lub
+usunięty. Pokoje są usuwane razem z innymi rozmowami organizacji po okresie
+retencji.
 
 ## Uprawnienia instrukcji { #instruction-authority }
 

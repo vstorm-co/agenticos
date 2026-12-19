@@ -26,6 +26,7 @@ from app.db.models.agent import AgentKind
 from app.db.models.agent_run import PartialReason, RunStatus
 from app.db.models.resource_grant import Visibility
 from app.schemas.base import BaseSchema
+from app.schemas.conversation import ChatPerson
 from app.schemas.mcp_connection import McpPersonalField
 from app.schemas.promotion_gate import PromotionOverrideRead
 from app.schemas.resource_grant import AudienceChoice
@@ -1226,6 +1227,14 @@ class ParkedCall(BaseSchema):
     may_approve: bool = Field(
         default=False,
         description="As `ApprovalRead.may_approve`: whether an approval from the caller is accepted",
+    )
+    waits_for: ChatPerson | None = Field(
+        default=None,
+        description=(
+            "The one person whose answer this call waits for: the run's own person, for a "
+            "platform call that always asks. Null when anybody holding `approvals:decide` "
+            "may answer it"
+        ),
     )
 
 

@@ -59,6 +59,26 @@ class Conversation(Base, TimestampMixin):
         CheckConstraint(
             "work_status IN ('todo', 'in_progress', 'done')", name="ck_conversation_work_status"
         ),
+        CheckConstraint("kind IN ('chat', 'room', 'direct')", name="ck_conversation_kind"),
+        # A room is named and open or private; nothing else carries a visibility,
+        # so a chat cannot be made to look like a room by setting one (#3902). It
+        # is in no project: every path that reads a project's chats would show it
+        # to the project's members, and a project's room is #3901's to design.
+        CheckConstraint(
+            "(kind = 'room') = (visibility IS NOT NULL)"
+            " AND (kind <> 'room' OR (title IS NOT NULL AND project_id IS NULL))"
+            " AND (visibility IS NULL OR visibility IN ('open', 'private'))",
+            name="ck_conversation_room_shape",
+        ),
+        # A room's name is how people find and mention it, so it is taken once per
+        # organization whatever its case. Chats keep sharing titles freely.
+        Index(
+            "uq_conversation_room_name",
+            "organization_id",
+            text("lower(title)"),
+            unique=True,
+            postgresql_where=text("kind = 'room'"),
+        ),
         ForeignKeyConstraint(
             ["organization_id", "workflow_id"],
             ["workflows.organization_id", "workflows.id"],
@@ -130,6 +150,18 @@ class Conversation(Base, TimestampMixin):
     )
     """Copied payload and row reservations charged until the fork itself is deleted."""
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    kind: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="chat", server_default="chat"
+    )
+    """`chat` for a person's conversation with agents, `room` for one people share
+    by membership (#3902), `direct` for a direct message (Part 3). A room has no
+    `user_id`: who owns it is its `owner` members, so it outlives its creator."""
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    """What a room is for, shown where people find it. Rooms only."""
+    visibility: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    """A room's `open` (anyone in the organization may find and join it) or
+    `private` (members add people). Null for everything that is not a room.
+    Either way only members read and write it."""
     work_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
     """Where the work this chat holds stands: `todo`, `in_progress` or `done` (#3745).
 

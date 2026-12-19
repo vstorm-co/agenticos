@@ -34,9 +34,11 @@ describe("staleQueries", () => {
       qk.notifications.all(),
       qk.outcomes.all(),
     ]);
+    // A room's message is a conversation change, and moves its members' unread counts.
     expect(staleQueries(change("conversation"))).toEqual([
       qk.conversations.all(),
       qk.projects.all(),
+      qk.rooms.all(),
     ]);
     expect(staleQueries(change("run"))).toEqual([
       qk.runs.all(),

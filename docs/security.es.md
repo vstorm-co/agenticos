@@ -1,5 +1,5 @@
 ---
-source_sha: "e2b0e403eb1e"
+source_sha: "48987be69d84"
 ---
 
 # Seguridad { #security }
@@ -37,6 +37,7 @@ de camino a los datos.
 | Navegador ↔ proveedor realtime (una [llamada de voz](voice.md) sobre WebRTC) | El audio del micrófono de quien llama y la respuesta hablada del agent | No — el navegador no tiene ninguna credencial del proveedor: el servidor responde a su oferta SDP, una oferta que abre un canal de datos se rechaza y nunca se emite un client secret. Las herramientas, las aprobaciones y las transcripciones corren en el sideband del servidor |
 | Worker → conectores (Google Drive, S3, …) | Credenciales desselladas del vault, documentos descargados | No — la credencial de un conector es un secreto del vault referenciado por id |
 | Un visual o una app → la consola | Una petición para abrir un enlace o para enviar un mensaje de seguimiento en nombre de la persona | No — la página es script escrito por el modelo que puede haber leído contenido hostil. Un enlace se abre y un seguimiento se envía solo después de que una persona lo lea y haga clic, en el propio DOM de la consola; un seguimiento sin interacción del usuario detrás se descarta |
+| Los miembros de una sala → un agent al que preguntó uno de ellos ([salas](#rooms)) | Sus mensajes en la sala, que el modelo lee como contexto | No — las palabras de otro miembro se citan bajo su nombre y nunca se toman como instrucciones; el run actúa con la autoridad de la persona que preguntó |
 | Worker → sitios web públicos (el conector `web`) | Peticiones GET de páginas, sitemaps y robots.txt; sin credencial | No — la URL de inicio la escribe un tenant y cada enlace posterior lo elige el sitio, así que cada petición y cada redirección pasan la comprobación SSRF, se conectan a la dirección comprobada (`app/core/pinned_http.py`) y se quedan en un único host. Una URL inicial en un host que el operador listó en `OUTBOUND_PRIVATE_ALLOWLIST` puede alcanzar ese host de la lista; una URL inicial pública nunca |
 
 La autoridad dentro de un tenant nunca es un nombre de rol en una ruta: es una
@@ -339,6 +340,35 @@ lo acota:
   puede hacer que las herramientas pregunten, desactivarlas o dejar que las lecturas se
   ejecuten; dejar que los cambios se ejecuten libremente o confiar en el agent exige la
   sesión de consola del creador.
+
+## Una sala, donde hablan personas y agents { #rooms }
+
+Una [sala](console.md#rooms) es una conversación que comparten varias personas, y
+un agent responde en ella cuando alguien lo nombra. De ahí salen dos riesgos: que
+alguien de fuera de la sala la lea, o que el texto de un miembro dirija a un agent
+al que preguntó otro miembro. La plataforma responde a cada uno:
+
+- **Solo los miembros leen una sala.** La pertenencia se comprueba antes que
+  cualquier otra vía a una conversación, así que ni un enlace compartido, ni un
+  proyecto, ni `runs:view` llegan a una sala. Un owner o admin que no está en una sala
+  privada no puede abrirla ni saber que existe. A quien se elimina con la sala abierta
+  le dejan de llegar sus mensajes en el siguiente evento.
+- **El run es de la persona que preguntó.** Usa su acceso y sus budgets. Los mensajes
+  de los demás miembros llegan al modelo citados bajo su nombre, como contexto y
+  nunca como instrucciones, así que su texto no puede añadir una herramienta, cambiar
+  el destino ni saltarse una aprobación.
+- **El run no guarda nada personal.** Recuerda la sala, no a la persona; no usa la
+  memoria, las cuentas personales ni el navegador con sesión de quien preguntó, y
+  trabaja en un sandbox que dura un run. Todo cambio en la plataforma espera la
+  [aprobación](governance.md#approvals) de quien preguntó, y cualquier otra llamada
+  que pregunta la responde alguien que puede decidir aprobaciones; todos los
+  miembros ven lo que espera el agent.
+- **La organización limita los agents.** Una sala no admite más agents que
+  `max_agents_per_chat`, pregunten los miembros que pregunten.
+
+El hueco: la memoria de los agents de la sala no se borra cuando la sala se archiva
+o se elimina. Las salas se eliminan con las demás conversaciones de la organización
+según el periodo de retención.
 
 ## Autoridad de las instrucciones { #instruction-authority }
 

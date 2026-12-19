@@ -63,6 +63,7 @@ const GATE_TABLE: Record<WidgetId, Permission | "app_admin" | "everyone"> = {
   "department-quality": Perm.runsView,
   "my-agents": Perm.agentsView,
   conversations: Perm.agentsRun,
+  rooms: "everyone",
   "my-activity": Perm.agentsRun,
   "my-summary": Perm.agentsRun,
   "my-top-agents": Perm.agentsRun,
@@ -89,8 +90,8 @@ const GATE_TABLE: Record<WidgetId, Permission | "app_admin" | "everyone"> = {
 };
 
 describe("the widget catalog", () => {
-  it("holds all fifty-nine widgets", () => {
-    expect(WIDGET_IDS).toHaveLength(60);
+  it("holds all sixty-one widgets", () => {
+    expect(WIDGET_IDS).toHaveLength(61);
   });
 
   it.each(WIDGET_IDS)("%s has a title and a description under its own id", (id) => {
@@ -120,12 +121,13 @@ describe("the widget catalog", () => {
     }
   });
 
-  it("shows personal inbox, background tasks and telephone receipts without organization permissions", () => {
+  it("shows personal inbox, background tasks, telephone receipts and rooms without organization permissions", () => {
     // Every own inbox is a person's own, not an organization's - the same
-    // reason a Viewer, who holds nothing else on this page, still gets it.
+    // reason a Viewer, who holds nothing else on this page, still gets it. So
+    // are the rooms a person is in: membership, not a role, opens a room.
     const visible = WIDGET_IDS.filter((id) => WIDGETS[id].gate(NOBODY, false));
 
-    expect(visible).toEqual(["background-tasks", "notifications", "phone-calls"]);
+    expect(visible).toEqual(["background-tasks", "notifications", "phone-calls", "rooms"]);
   });
 
   it("every widget's default span is a class the grid knows", () => {

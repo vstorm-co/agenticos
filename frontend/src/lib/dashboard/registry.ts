@@ -49,6 +49,7 @@ export type WidgetId =
   | "department-quality"
   | "my-agents"
   | "conversations"
+  | "rooms"
   | "my-activity"
   | "my-summary"
   | "my-top-agents"
@@ -637,6 +638,16 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     id: "conversations",
     gate: holds(Perm.agentsRun),
     defaultSpan: "s6",
+    defaultRows: "r3",
+    category: "workspace",
+    seeAll: ROUTES.CHAT,
+  },
+  // The reader's rooms with what is new in them (#3902). `GET /rooms` asks for
+  // nothing beyond being in the organization, and a room is read by its members.
+  rooms: {
+    id: "rooms",
+    gate: everyone,
+    defaultSpan: "s4",
     defaultRows: "r3",
     category: "workspace",
     seeAll: ROUTES.CHAT,
