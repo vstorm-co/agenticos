@@ -318,6 +318,15 @@ offered Admin and refused after typing the email address (#1028).
 
 The member details panel offers role editing only when the server allows the caller to change that member and the catalog contains a role the caller can assign. Changing a role assigned by Directory or Discord requires confirming that the membership will become manually managed.
 
+To transfer ownership, open another member's details on the **Members** page and
+choose **Account actions** → **Transfer ownership**. Check the name and email
+before confirming. You become an Admin. Only the new Owner can give ownership back.
+
+Only the Owner acting in person can transfer a non-personal organization.
+`POST /orgs/{id}/transfer-ownership` requires a recent sign-in. If the recipient's
+account is disabled or has reached the deployment's organization limit, you
+see the reason and both roles stay the same.
+
 ### Custom roles { #custom-roles }
 
 An organization can define its own roles on the **Roles** page: a name, a

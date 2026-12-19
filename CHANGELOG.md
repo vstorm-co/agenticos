@@ -30,6 +30,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Owners can transfer an organization from **Account actions** in another member's details. The confirmation shows the recipient's name and email and explains that the former Owner becomes an Admin.
 - Choose Simplified Chinese (`zh-hans`) or Traditional Chinese (`zh-hant`,
   Taiwan wording) for the console, notifications, desktop app and widgets.
   The desktop app uses the system script or region to pick the initial
@@ -62,6 +63,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Refuse ownership transfers to disabled accounts before changing either role. If the recipient has reached the organization limit, the message now identifies whose limit applies.
 - Code Mode keeps sequential tools in order across approval checkpoints with
   Pydantic AI Harness 0.81 and 0.82. The compatibility checks now run
   when the checkpoint adapter, input guardrails or loop guard change. (#4262)

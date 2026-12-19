@@ -88,15 +88,15 @@ export default function OrgMembersPage({ params }: PageProps) {
   const tenantId = useTenantId();
   const {
     can,
+    role,
     isLoaded,
     isLoading: permissionsLoading,
     error: permissionsError,
   } = usePermissions();
   const canView = tenantId === id && isLoaded && can(Perm.membersView);
   const canManage = tenantId === id && isLoaded && can(Perm.membersManage);
-  const { members, isLoading, error, fetchMembers, changeRole, removeMember } = useMembers(
-    canView ? id : "",
-  );
+  const { members, isLoading, error, fetchMembers, changeRole, removeMember, transferOwnership } =
+    useMembers(canView ? id : "");
   const { invitations, fetchInvitations, revokeInvitation } = useInvitations(canManage ? id : "");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const memberDetails = members.find((member) => member.user_id === selectedId);
@@ -124,6 +124,14 @@ export default function OrgMembersPage({ params }: PageProps) {
   const canSeeMemberActivity = tenantId === id && can(Perm.auditRead);
   const { org, tab, tabParam, canConfigureAssistant, canSystemServices } =
     useOrganizationSettings();
+  // Deployment admins can manage members, but only the actual Owner can transfer.
+  const canTransfer =
+    canManage &&
+    role === "owner" &&
+    !!user &&
+    !user.impersonation &&
+    org?.id === id &&
+    !org.is_personal;
   const visibleMembers = members.filter((member) => {
     const needle = memberQuery.trim().toLocaleLowerCase(locale);
     return (
@@ -487,6 +495,7 @@ export default function OrgMembersPage({ params }: PageProps) {
           onClose={() => setSelectedId(null)}
           onRoleChange={(role) => changeRole(memberDetails.user_id, role)}
           onRemove={() => setRemoving(memberDetails)}
+          onTransfer={canTransfer ? () => transferOwnership(memberDetails.user_id) : undefined}
         />
       )}
       <ConfirmDialog

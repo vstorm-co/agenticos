@@ -441,8 +441,9 @@ class MemberService:
 
         Raises:
             AuthorizationError: The requester is not the Owner.
-            BadRequestError: The requester named themselves, or the new owner
-                already owns as many organizations as the deployment allows.
+            BadRequestError: The requester named themselves, the new owner's
+                account is disabled, or the new owner already owns as many
+                organizations as the deployment allows.
             NotFoundError: The named user is not a member of this organization.
         """
         requester = await member_repo.get(
@@ -473,7 +474,7 @@ class MemberService:
         # remove, leaving the org with no owner (#1136). Locking the incoming
         # owner's row makes a transfer that races their deletion wait, then find
         # them gone at the membership check below.
-        await user_repo.get_by_id_for_update(self.db, new_owner_user_id)
+        account = await user_repo.get_by_id_for_update(self.db, new_owner_user_id)
 
         new_owner = await member_repo.get(
             self.db, organization_id=organization_id, user_id=new_owner_user_id
@@ -483,8 +484,12 @@ class MemberService:
                 message="Target user is not a member of this organization",
                 details={"user_id": str(new_owner_user_id)},
             )
+        # The member list shows disabled accounts too; an owner who cannot sign in
+        # leaves nobody able to administer the organization or hand it back.
+        if account is None or not account.is_active:
+            raise BadRequestError(message="A disabled account cannot become the owner")
 
-        await OrganizationService(self.db).refuse_past_the_ceiling(new_owner_user_id)
+        await OrganizationService(self.db).refuse_past_the_ceiling(new_owner_user_id, transfer=True)
         # Engine admits only the current owner membership; demote that row always.
         if requester is None:
             raise AuthorizationError(message="Only the Owner can transfer ownership")

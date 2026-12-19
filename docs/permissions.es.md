@@ -1,5 +1,5 @@
 ---
-source_sha: "b68d5f8c3e79"
+source_sha: "1a5e944f9b60"
 ---
 
 # Permisos { #permissions }
@@ -346,6 +346,15 @@ quienquiera que preguntara, así que a un Admin se le ofrecía Admin y se le
 rechazaba después de teclear la dirección de correo (#1028).
 
 Los detalles del miembro permiten editar su rol cuando el servidor autoriza el cambio y el catálogo incluye un rol que el solicitante puede asignar. Cambiar un rol asignado por el directorio o Discord requiere confirmar que la pertenencia pasará a gestionarse manualmente.
+
+En **Miembros**, abre los detalles de otro miembro y elige **Acciones de la cuenta**
+→ **Transferir propiedad**. Comprueba el nombre y el correo antes de confirmar.
+Pasarás a ser Admin. Solo el nuevo Owner puede devolverte la propiedad.
+
+Solo el Owner en persona puede transferir una organización que no sea personal.
+`POST /orgs/{id}/transfer-ownership` requiere un inicio de sesión reciente.
+Si la cuenta de destino está desactivada o ha alcanzado el límite de organizaciones
+de la instalación, verás el motivo y ambos roles se mantienen.
 
 ### Roles personalizados { #custom-roles }
 

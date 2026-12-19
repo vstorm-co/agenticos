@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense, type ReactNode } from "react";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import MembersPage from "./page";
@@ -12,6 +13,7 @@ import {
 import { ActiveOrgGuard } from "@/components/layout/active-org-guard";
 import { DEFAULT_CHAT_HOME, type ConsoleExperience } from "@/lib/console-experience-api";
 import { apiClient } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-error";
 import { useAuthStore, useOrgStore } from "@/stores";
 import { permissionsOf, ROLE_CATALOG } from "@/test-utils/role-catalog";
 import { assignableRoles } from "@/lib/assignable-roles";
@@ -119,8 +121,33 @@ function serve(
   role: string,
   extraPermissions: MyPermissions["permissions"] = [],
   configuration: Partial<Organization> = {},
+  peerRole = "admin",
 ) {
+  // One Owner: a row of its own only when neither the caller nor the peer holds it.
+  const members = [
+    member(ME, "me@acme.test", role, mayChangeRole(role, role)),
+    member("user-peer", "peer@acme.test", peerRole, mayChangeRole(role, peerRole)),
+    member(
+      "user-deployment-admin",
+      "deployment@acme.test",
+      "member",
+      mayChangeRole(role, "member"),
+      "manual",
+      true,
+    ),
+    member(
+      "user-builder",
+      "builder@acme.test",
+      "builder",
+      mayChangeRole(role, "builder"),
+      "directory",
+    ),
+    ...(role === "owner" || peerRole === "owner"
+      ? []
+      : [member("user-owner", "owner@acme.test", "owner", mayChangeRole(role, "owner"))]),
+  ];
   vi.mocked(apiClient.get).mockImplementation((url: string) => {
+    if (url === "/auth/me") return Promise.resolve(useAuthStore.getState().user);
     if (url === "/users/me/console-experience") return Promise.resolve(CONSOLE_EXPERIENCE);
     if (url === "/roles/catalog") return Promise.resolve(ROLE_CATALOG);
     if (url.startsWith("/me/permissions"))
@@ -149,31 +176,7 @@ function serve(
         items: [{ id: "org-1", name: "Acme", avatar_color: null, ...configuration }],
         total: 1,
       });
-    if (url.includes("/members")) {
-      return Promise.resolve({
-        items: [
-          member(ME, "me@acme.test", role, mayChangeRole(role, role)),
-          member("user-peer", "peer@acme.test", "admin", mayChangeRole(role, "admin")),
-          member(
-            "user-deployment-admin",
-            "deployment@acme.test",
-            "member",
-            mayChangeRole(role, "member"),
-            "manual",
-            true,
-          ),
-          member(
-            "user-builder",
-            "builder@acme.test",
-            "builder",
-            mayChangeRole(role, "builder"),
-            "directory",
-          ),
-          member("user-owner", "owner@acme.test", "owner", mayChangeRole(role, "owner")),
-        ],
-        total: 5,
-      });
-    }
+    if (url.includes("/members")) return Promise.resolve({ items: members, total: members.length });
     return Promise.resolve({ items: [], total: 0 });
   });
 }
@@ -885,4 +888,175 @@ it("shows the membership's onboarding status and readable current step", async (
   const row = await roleCell("me@acme.test");
   expect(within(row).getByText("In progress")).toBeVisible();
   expect(within(row).getByText("Your profile")).toBeVisible();
+});
+
+describe("transferring ownership", () => {
+  async function actions(email = "peer@acme.test") {
+    const details = await openMember(email);
+    await userEvent.click(details.getByRole("tab", { name: "Account actions" }));
+    return details;
+  }
+
+  it("does not offer a transfer to the Owner themselves", async () => {
+    serve("owner", [], { is_personal: false });
+    await mount();
+    expect(
+      (await actions("me@acme.test")).queryByRole("button", { name: /Transfer ownership/ }),
+    ).toBeNull();
+  });
+
+  it("waits for the signed-in user even when permissions say Owner", async () => {
+    serve("owner", [], { is_personal: false });
+    useAuthStore.setState({ user: null });
+    await mount();
+    expect((await actions()).queryByRole("button", { name: /Transfer ownership/ })).toBeNull();
+  });
+
+  it("hides the action when a deployment admin impersonates the Owner", async () => {
+    serve("owner", [], { is_personal: false });
+    useAuthStore.setState({
+      user: {
+        ...useAuthStore.getState().user!,
+        impersonation: {
+          session_id: "s-1",
+          impersonator: { id: "admin", email: "admin@acme.test" },
+          expires_at: "2030-01-01T00:00:00Z",
+        },
+      },
+    });
+    await mount();
+    expect((await actions()).queryByRole("button", { name: /Transfer ownership/ })).toBeNull();
+  });
+
+  it("is not offered to an Admin, who manages members but does not own the organization", async () => {
+    serve("admin", [], { is_personal: false });
+    await mount();
+    expect((await actions()).queryByRole("button", { name: /Transfer ownership/ })).toBeNull();
+  });
+
+  it("is not offered to a deployment admin who is not the Owner, whatever they may do", async () => {
+    // A deployment admin holds every permission in any organization, `org:delete`
+    // among them, while the server lets only the Owner transfer.
+    serve("admin", [{ permission: Perm.orgDelete, scope: "all" }], { is_personal: false });
+    const served = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) =>
+      url.startsWith("/me/permissions")
+        ? { ...((await served(url)) as MyPermissions), is_app_admin: true }
+        : served(url),
+    );
+    await mount();
+    expect((await actions()).queryByRole("button", { name: /Transfer ownership/ })).toBeNull();
+  });
+
+  it("is not offered in a personal organization, which cannot change owner", async () => {
+    serve("owner", [], { is_personal: true });
+    await mount();
+    expect((await actions()).queryByRole("button", { name: /Transfer ownership/ })).toBeNull();
+  });
+
+  it("returns to the member's actions without posting when the Owner cancels", async () => {
+    serve("owner", [], { is_personal: false });
+    await mount();
+    const details = await actions();
+    const transfer = details.getByRole("button", { name: "Transfer ownership to peer…" });
+    await userEvent.click(transfer);
+    const dialog = screen.getByRole("dialog", { name: "Transfer ownership to peer?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    expect(dialog).not.toBeInTheDocument();
+    expect(transfer).toBeVisible();
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+
+  it("names the new owner, says what the caller keeps, and drops the owner's controls", async () => {
+    serve("owner", [], { is_personal: false });
+    // The server's answers after the transfer: the caller is an Admin, the peer the Owner.
+    const transfer = Promise.withResolvers<void>();
+    vi.mocked(apiClient.post).mockImplementation(async () => {
+      await transfer.promise;
+      serve("admin", [], { is_personal: false }, "owner");
+    });
+    await mount();
+    await userEvent.click(
+      (await actions()).getByRole("button", { name: "Transfer ownership to peer…" }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Transfer ownership to peer?" });
+    expect(dialog).toHaveTextContent(
+      "peer@acme.test becomes the owner of this organization and you become an admin. Only the new owner can give ownership back.",
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Transfer ownership" }));
+
+    expect(within(dialog).getByRole("button", { name: "Transfer ownership" })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeDisabled();
+    transfer.resolve();
+    expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/orgs/org-1/transfer-ownership", {
+      new_owner_user_id: "user-peer",
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(toast.success).toHaveBeenCalledWith("Ownership transferred");
+    expect(within(await roleCell("peer@acme.test")).getByText("owner")).toBeVisible();
+    expect(within(await roleCell("me@acme.test")).getByText("admin")).toBeVisible();
+    expect(
+      (await actions("builder@acme.test")).queryByRole("button", { name: /Transfer ownership/ }),
+    ).toBeNull();
+  });
+
+  it("leaves no owner's control behind when the permissions cannot be read again", async () => {
+    serve("owner", [], { is_personal: false });
+    vi.mocked(apiClient.post).mockImplementation(async () => {
+      serve("admin", [], { is_personal: false }, "owner");
+      const served = vi.mocked(apiClient.get).getMockImplementation()!;
+      vi.mocked(apiClient.get).mockImplementation((url: string) =>
+        url.startsWith("/me/permissions")
+          ? Promise.reject(new ApiError(503, "Service unavailable"))
+          : served(url),
+      );
+    });
+    await mount();
+    await userEvent.click(
+      (await actions()).getByRole("button", { name: "Transfer ownership to peer…" }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Transfer ownership to peer?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Transfer ownership" }));
+
+    // The permissions read is retried once, a second later, before it fails for good.
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Ownership transferred"), {
+      timeout: 3000,
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(await screen.findByText("Service unavailable")).toBeVisible();
+  });
+
+  it.each([
+    [
+      "the server refuses it",
+      400,
+      "BAD_REQUEST",
+      "The new owner already owns as many organizations as this deployment allows",
+      { limit: 1 },
+    ],
+    // The API client keeps this refusal when the owner cancels its sign-in prompt.
+    [
+      "the owner does not confirm it's them",
+      403,
+      "STEP_UP_REQUIRED",
+      "Confirm it's you to continue",
+      null,
+    ],
+  ])("keeps the dialog open and usable when %s", async (_, status, code, reason, details) => {
+    serve("owner", [], { is_personal: false });
+    vi.mocked(apiClient.post).mockRejectedValue(
+      new ApiError(status, reason, { error: { code, message: reason, details } }),
+    );
+    await mount();
+    await userEvent.click(
+      (await actions()).getByRole("button", { name: "Transfer ownership to peer…" }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Transfer ownership to peer?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Transfer ownership" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(reason));
+    expect(dialog).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Transfer ownership" })).toBeEnabled();
+  });
 });

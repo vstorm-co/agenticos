@@ -144,10 +144,16 @@ export class SealedStore<Records extends object> {
     return new SealedStore(db, key, apis.subtle);
   }
 
-  async put<K extends keyof Records & string>(name: K, value: Records[K]): Promise<void> {
+  async put<K extends keyof Records & string>(
+    name: K,
+    value: Records[K],
+    stillCurrent?: () => boolean,
+  ): Promise<void> {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const plain = new TextEncoder().encode(JSON.stringify(value));
     const data = await this.subtle.encrypt({ name: "AES-GCM", iv }, this.key, plain);
+    // The record may have been invalidated while encryption was in progress.
+    if (stillCurrent && !stillCurrent()) return;
     const transaction = this.db.transaction(SEALED, "readwrite");
     transaction
       .objectStore(SEALED)

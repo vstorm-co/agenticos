@@ -314,7 +314,7 @@ class OrganizationService:
                 # the seed-skills command tolerates the same collision.
                 logger.warning("Bundled skill %r shares a name with another; skipped", bundled.key)
 
-    async def refuse_past_the_ceiling(self, owner_id: UUID) -> None:
+    async def refuse_past_the_ceiling(self, owner_id: UUID, *, transfer: bool = False) -> None:
         """Refuse a transition that would put this account over the deployment's limit.
 
         Checked here rather than at the route, because the route is not the only
@@ -344,11 +344,14 @@ class OrganizationService:
         if owned >= limit:
             raise BadRequestError(
                 message=(
-                    f"This deployment allows {limit} organizations per account, and you own "
+                    "The new owner already owns as many organizations as this deployment allows"
+                    if transfer
+                    else f"This deployment allows {limit} organizations per account, and you own "
                     f"{owned}. Ask an administrator to raise the limit, or leave one you no "
                     "longer need."
                 ),
-                details={"limit": limit, "owned": owned},
+                # Only a caller checking their own limit may see the account-wide count.
+                details={"limit": limit} if transfer else {"limit": limit, "owned": owned},
             )
 
     async def _default_organization_id(self) -> UUID | None:
