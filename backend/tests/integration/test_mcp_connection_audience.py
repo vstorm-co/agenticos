@@ -133,7 +133,9 @@ async def test_personal_template_publish_and_withdraw_are_audited(db: AsyncSessi
         )
         .order_by(AppAdminAuditLog.seq)
     )
-    assert [(row.action, row.target_id, row.actor_user_id) for row in audit_rows] == [
+    rows = audit_rows.all()
+    assert [row.details for row in rows] == [{"slug": "a", "key": published.key}] * 2
+    assert [(row.action, row.target_id, row.actor_user_id) for row in rows] == [
         ("mcp_template.published", "a", owner.user_id),
         ("mcp_template.removed", "a", owner.user_id),
     ]
