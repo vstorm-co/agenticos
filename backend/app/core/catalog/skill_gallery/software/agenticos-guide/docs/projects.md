@@ -276,7 +276,10 @@ changes:
   larger than 1 MiB must shrink before the agent can detect a content change.
 - A changed file is named in a notice until the agent reads it again. A deleted
   file is named once. The agent's own writes are not reported.
-- Each path is named as the file tools take it, with the authority of that file.
+- The notice gives the project ID, the path and the tool for reading the file
+  again. This distinguishes a project file from a file with the same path in
+  the agent's own workspace. A delegate sharing the workspace tracks its own
+  reads. The check works with the project tools even without Sandbox.
 - A run that lost access to the project reports nothing, and checks again on the
   next request.
 

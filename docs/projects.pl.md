@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "a91e9a858059"
+source_sha: "d621dc13fb56"
 ---
 
 # Projekty { #projects }
@@ -281,8 +281,10 @@ zmianach:
 - Zmieniony plik jest wymieniany w powiadomieniu, dopóki agent nie odczyta go
   ponownie. Usunięty plik jest wymieniany raz. Własne zapisy agenta nie są
   zgłaszane.
-- Każda ścieżka jest podana tak, jak przyjmują ją narzędzia plikowe, z
-  uprawnieniem (authority) tego pliku.
+- Powiadomienie podaje ID projektu, ścieżkę i narzędzie do ponownego odczytu.
+  To odróżnia plik projektu od pliku o tej samej ścieżce w przestrzeni agenta.
+  Delegat współdzielący przestrzeń śledzi własne odczyty. Sprawdzenie działa
+  też z narzędziami projektu bez Sandboxa.
 - Run, który stracił dostęp do projektu, nie zgłasza niczego i sprawdza ponownie
   przy następnym żądaniu.
 

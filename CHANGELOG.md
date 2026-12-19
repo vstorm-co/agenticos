@@ -54,7 +54,8 @@ Two things are versioned separately from this file and worth knowing about:
 - Tell an agent which shared project files changed or were deleted since it
   read them. Set `PROJECT_STALE_FILE_NOTICES=true`. Before each model request,
   the run checks up to 20 project files it read or wrote. Files deferred by
-  the 1 MiB read limit get priority on the next check.
+  the 1 MiB read limit get priority on the next check. Notices include
+  the project ID and the tool for reading the file again.
   The setting is off by default. (#3578)
 - Audit entries for publishing and removing a personal MCP template now
   include its full key. Existing searches by template slug still work. (#4233)

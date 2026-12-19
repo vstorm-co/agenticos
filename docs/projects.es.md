@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "a91e9a858059"
+source_sha: "d621dc13fb56"
 ---
 
 # Proyectos { #projects }
@@ -297,8 +297,11 @@ informa al agente de estos cambios:
 - Un archivo cambiado se nombra en un aviso hasta que el agente lo vuelve a
   leer. Un archivo eliminado se nombra una vez. Las escrituras propias del
   agente no se notifican.
-- Cada ruta se nombra tal como la aceptan las herramientas de archivos, con la
-  autoridad (authority) de ese archivo.
+- El aviso indica el ID del proyecto, la ruta y la herramienta para volver
+  a leer el archivo. Así se distingue de otro con la misma ruta en el workspace
+  del agente. Un delegado que comparte el workspace registra sus propias
+  lecturas. La comprobación también funciona con las herramientas del proyecto
+  sin Sandbox.
 - Un run que perdió el acceso al proyecto no notifica nada y vuelve a comprobar
   en la siguiente solicitud.
 

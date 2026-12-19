@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "a91e9a858059"
+source_sha: "d621dc13fb56"
 ---
 
 # Projekte { #projects }
@@ -298,8 +298,11 @@ teilt dem Agenten diese Änderungen mit:
 - Eine geänderte Datei wird in einem Hinweis genannt, bis der Agent sie erneut
   liest. Eine gelöschte Datei wird einmal genannt. Eigene Schreibvorgänge des
   Agenten werden nicht gemeldet.
-- Jeder Pfad wird so genannt, wie die Datei-Tools ihn annehmen, mit der
-  Autorität (authority) dieser Datei.
+- Der Hinweis nennt die Projekt-ID, den Pfad und das Tool zum erneuten Lesen.
+  So lässt sich eine Projektdatei von einer Datei mit demselben Pfad im
+  eigenen Workspace des Agenten unterscheiden. Ein Delegat im gemeinsamen
+  Workspace erfasst seine eigenen Lesevorgänge. Die Prüfung funktioniert
+  auch mit den Projekt-Tools ohne Sandbox.
 - Ein Run, der den Zugriff auf das Projekt verloren hat, meldet nichts und prüft
   bei der nächsten Anfrage erneut.
 

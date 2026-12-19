@@ -7,6 +7,7 @@ call, and a revoked grant cannot survive in a cached workspace handle.
 
 import asyncio
 import json
+import logging
 import posixpath
 from collections import OrderedDict
 from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping, Sequence
@@ -36,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.audience import RunAudience
 from app.agents.capabilities.sandbox._stale import (
+    STALE_CHECK_SECONDS,
     STALE_CHECKED_BYTES,
     STALE_TRACKED_FILES,
     StaleSharedFiles,
@@ -68,6 +70,8 @@ from app.services.sandbox_workspace import (
     project_probe_budget,
 )
 from app.services.virtual_tables.imports import project_csv_metadata
+
+logger = logging.getLogger(__name__)
 
 _TRACKED_FILES = TypeAdapter(dict[str, FileData])
 
@@ -685,6 +689,7 @@ class RunProjectWorkspace(Workspace):
 
     async def read_file(self, path: str) -> str:
         project_id = self._require_selection()
+        generation = self.project_generation
         async with self._open() as workspace:
             relative = await self._file_path(workspace, path)
             metadata = await workspace.stat(relative)
@@ -707,7 +712,7 @@ class RunProjectWorkspace(Workspace):
                     details={"path": path},
                 ) from error
             version_path = await self._version_path(workspace, relative)
-        self._remember(project_id, version_path, data)
+        self._remember(project_id, generation, version_path, data)
         return json.dumps(
             {
                 "path": relative,
@@ -720,6 +725,7 @@ class RunProjectWorkspace(Workspace):
 
     async def write_file(self, path: str, content: str) -> str:
         project_id = self._require_selection()
+        generation = self.project_generation
         if "projects:write" not in self.granted_scopes:
             raise AuthorizationError(
                 message="Project writes are disabled for this run.", details={}
@@ -735,7 +741,7 @@ class RunProjectWorkspace(Workspace):
             await self._refuse_changed(workspace, relative)
             await workspace.write_bytes(relative, data)
             version_path = await self._version_path(workspace, relative)
-        self._remember(project_id, version_path, data)
+        self._remember(project_id, generation, version_path, data)
         return json.dumps({"path": relative, "namespace": "project", "saved": True})
 
     async def present(self, path: str, *, project: bool = False) -> str:
@@ -1029,7 +1035,7 @@ class RunProjectWorkspace(Workspace):
                 )
             version_path = await self._version_path(project, project_file)
             actual_agent_path = await agent.resolve(agent_file)
-        self._remember(selected, version_path, data)
+        self._remember(selected, generation, version_path, data)
         return json.dumps(
             {
                 "direction": direction,
@@ -1063,13 +1069,14 @@ class RunProjectWorkspace(Workspace):
             return await workspace.working_dir()
 
     async def read_bytes(self, path: str) -> bytes:
+        project_id = self.project_id if self.execution_target == "project" else None
+        generation = self.project_generation
         async with self._open_files() as workspace:
             data = await workspace.read_bytes(path)
-            project_id = self.project_id if self.execution_target == "project" else None
             if project_id is not None:
                 version_path = await self._version_path(workspace, path)
         if project_id is not None:
-            self._remember(project_id, version_path, data)
+            self._remember(project_id, generation, version_path, data)
         return data
 
     @staticmethod
@@ -1079,13 +1086,17 @@ class RunProjectWorkspace(Workspace):
         except FileNotFoundError:
             return await workspace.resolve(path)
 
-    def _remember(self, project_id: UUID, version_path: str, data: bytes) -> None:
-        """Record the project file content this run last read or wrote."""
+    def _remember(
+        self, project_id: UUID, generation: UUID | None, version_path: str, data: bytes
+    ) -> None:
+        """Record a committed observation against the generation that served it."""
+        if (project_id, generation) != (self.project_id, self.project_generation):
+            return
         digest = sha256(data).digest()
         self._read_versions[(project_id, version_path)] = digest
         if not settings.PROJECT_STALE_FILE_NOTICES:
             return
-        key = (project_id, self.project_generation, version_path)
+        key = (project_id, generation, version_path)
         self._shared_reads[key] = _SharedRead(digest, self._probe_round)
         self._shared_reads.move_to_end(key)
         while len(self._shared_reads) > STALE_TRACKED_FILES:
@@ -1116,7 +1127,7 @@ class RunProjectWorkspace(Workspace):
         notices: dict[str, WorkspaceSource] = {}
         try:
             async with (
-                asyncio.timeout(2),
+                asyncio.timeout(STALE_CHECK_SECONDS),
                 self._open(probe=probe) as workspace,
             ):
                 labels = AuthorityWorkspace(workspace, authority="user")
@@ -1133,9 +1144,13 @@ class RunProjectWorkspace(Workspace):
                         notices[path] = await WorkspaceSource.from_workspace(
                             labels, path, label=_shown(path, working_dir)
                         )
-        except OSError, WorkspaceError, ExternalServiceError, httpx.HTTPError:
+        except (OSError, WorkspaceError, ExternalServiceError, httpx.HTTPError) as error:
+            logger.warning("Stale project file check skipped: %s", type(error).__name__)
             return None
 
+        # Selection can change while the workspace closes or the transaction commits.
+        if (project_id, generation) != (self.project_id, self.project_generation):
+            return None
         # A failed check or a concurrent read must not advance or forget a record.
         changed: list[str] = []
         deleted: list[str] = []
@@ -1156,7 +1171,13 @@ class RunProjectWorkspace(Workspace):
                 sources.append(source)
         if not sources:
             return None
-        return StaleSharedFiles(tuple(changed), tuple(deleted), tuple(sources))
+        return StaleSharedFiles(
+            tuple(changed),
+            tuple(deleted),
+            tuple(sources),
+            project_id=project_id,
+            project_tools=self.execution_target != "project",
+        )
 
     async def _refuse_changed(self, workspace: Workspace, path: str) -> None:
         project_id = self._require_selection()
@@ -1179,15 +1200,16 @@ class RunProjectWorkspace(Workspace):
     async def write_bytes(self, path: str, data: bytes) -> None:
         if self.execution_target == "project" and "projects:write" not in self.granted_scopes:
             raise PermissionError("Project writes are disabled for this run.")
+        project_id = self.project_id if self.execution_target == "project" else None
+        generation = self.project_generation
         async with self._open_files() as workspace:
             if self.execution_target == "project":
                 await self._refuse_changed(workspace, path)
             await workspace.write_bytes(path, data)
-            project_id = self.project_id if self.execution_target == "project" else None
             if project_id is not None:
                 version_path = await self._version_path(workspace, path)
         if project_id is not None:
-            self._remember(project_id, version_path, data)
+            self._remember(project_id, generation, version_path, data)
 
     async def stat(self, path: str) -> FileEntry:
         async with self._open_files() as workspace:
@@ -1206,15 +1228,19 @@ class RunProjectWorkspace(Workspace):
     async def remove(self, path: str) -> None:
         if self.execution_target == "project" and "projects:write" not in self.granted_scopes:
             raise PermissionError("Project writes are disabled for this run.")
+        project_id = self.project_id if self.execution_target == "project" else None
+        generation = self.project_generation
         async with self._open_files() as workspace:
             if self.execution_target == "project":
                 await self._refuse_changed(workspace, path)
             version_path = await self._version_path(workspace, path)
             await workspace.remove(path)
-            project_id = self.project_id if self.execution_target == "project" else None
-        if project_id is not None:
+        if project_id is not None and (project_id, generation) == (
+            self.project_id,
+            self.project_generation,
+        ):
             self._read_versions.pop((project_id, version_path), None)
-            self._shared_reads.pop((project_id, self.project_generation, version_path), None)
+            self._shared_reads.pop((project_id, generation, version_path), None)
 
     async def exists(self, path: str) -> bool:
         async with self._open_files() as workspace:
