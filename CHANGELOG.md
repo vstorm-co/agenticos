@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.128.0] - 2026-12-19
+
 ### Added
 
 - Each shareable resource type has its own create permission: `agents:create`, `collections:create`, `skills:create`, `context:create`, `secrets:create`, `artifacts:create`, `datasets:create`, `event_sources:create` and `projects:create`, beside the existing `tables:create` and `workflows:create`. Creating, importing, cloning, installing a solution or promoting a specialist now checks it instead of `<resource>:edit`. Every built-in role holds it exactly where it holds the matching `edit`, so nobody's access changes. The console hides create controls by the new permissions, and the role matrix lists them.
@@ -25374,7 +25376,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.127.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.128.0...HEAD
+[1.128.0]: https://github.com/vstorm-co/agenticos/compare/v1.127.0...v1.128.0
 [1.127.0]: https://github.com/vstorm-co/agenticos/compare/v1.126.0...v1.127.0
 [1.126.0]: https://github.com/vstorm-co/agenticos/compare/v1.125.0...v1.126.0
 [1.125.0]: https://github.com/vstorm-co/agenticos/compare/v1.124.0...v1.125.0
