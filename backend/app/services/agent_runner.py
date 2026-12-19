@@ -11752,6 +11752,9 @@ class AgentRunnerService:
         `messages`, `transcript`, `code_runs` and `reviews`, and a platform agent's
         without its prompt too.
 
+        A run in a room the reader is not in was sent the room's history, so that
+        reader gets its record without `messages` and `transcript` either.
+
         Raises:
             NotFoundError: The run is not in the caller's organization, or
                 nothing was recorded for it.
@@ -11811,6 +11814,10 @@ class AgentRunnerService:
                 created_at=manifest.created_at,
             )
         hidden = await self._case_text(ctx, run)
+        # What the model read in a room is the room's history: outside it, the
+        # reader keeps the configuration and the timings, not the talk (#3902).
+        if run.conversation_id is not None and await self._outside_room(ctx, run.conversation_id):
+            hidden = {**hidden, "messages": [], "transcript": []}
         if not hidden:
             return manifest
         return RunManifest(

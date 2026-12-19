@@ -27,6 +27,7 @@ from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.organization import Organization
+from app.db.models.run_manifest import RunManifest
 from app.db.models.user import User
 from app.services.agent_runner import AgentRunnerService
 from app.services.conversation import ConversationService
@@ -474,3 +475,39 @@ async def test_a_file_shared_in_a_private_room_is_not_reached_through_a_run_in_i
     assert (await service.get_run_attachment(outside, run.id, produced.id)).id == produced.id
     inside = await service.get_run_attachment(_operator(organization, member.id), run.id, shared.id)
     assert inside.id == shared.id
+
+
+@pytest.mark.security
+async def test_a_run_in_a_private_room_shows_what_its_model_read_only_to_its_members(db) -> None:
+    """The recorded model input holds the room's history, so an administrator
+    outside the room reads the run's configuration and timings, not that."""
+    organization, member = await _org(db)
+    outsider = await _user(db)
+    agent = await _agent(db, organization)
+    room = await _private_room(db, organization, member)
+    run = await _run(db, organization, agent, conversation=room)
+    db.add(
+        RunManifest(
+            run_id=run.id,
+            organization_id=organization.id,
+            payload={
+                "instructions": "Be brief.",
+                "messages": [{"content": "Salaries are in the sheet"}],
+                "requests": [],
+            },
+        )
+    )
+    await db.flush()
+    service = AgentRunnerService(db)
+
+    def admin(user: User) -> AuthContext:
+        return AuthContext(
+            user_id=user.id, organization_id=organization.id, role=OrgRoleName.ADMIN.value
+        )
+
+    outside = await service.get_run_manifest(admin(outsider), run.id)
+    inside = await service.get_run_manifest(admin(member), run.id)
+
+    assert outside.payload["messages"] == []
+    assert outside.payload["instructions"] == "Be brief."
+    assert inside.payload["messages"] == [{"content": "Salaries are in the sheet"}]
