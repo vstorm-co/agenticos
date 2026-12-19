@@ -1,0 +1,13 @@
+[project]
+name = "agenticos-durable-execution-eval"
+version = "0.0.0"
+description = "Crash-recovery experiment for pgtask through Pydantic AI Harness, kept out of the backend's dependencies."
+requires-python = ">=3.13"
+dependencies = [
+    "pydantic-ai-slim==2.81.0",
+    "pydantic-ai-harness[pgtask]==0.81.0",
+    "asyncpg==0.32.0",
+]
+
+[tool.uv]
+package = false

@@ -28,14 +28,16 @@ on:
     # Monday, before `dependency-freshness.yml` at 06:00 and before Dependabot.
     - cron: '30 5 * * 1'
   workflow_dispatch:
-  # Only a change that can move the tuple: a framework bump arrives through these
-  # two files, and Dependabot's agent-frameworks pull requests are one.
+  # Check the framework pins and the adapters that span both Harness APIs.
   pull_request:
     paths:
       - backend/pyproject.toml
       - backend/uv.lock
       - .github/workflows/agent-frameworks.yml
       - scripts/agent_frameworks_tuple.py
+      - backend/app/agents/durable_code.py
+      - backend/app/agents/capabilities/guardrails/_capability.py
+      - backend/app/agents/loop_guard.py
   push:
     branches: [main]
     paths:
@@ -43,6 +45,9 @@ on:
       - backend/uv.lock
       - .github/workflows/agent-frameworks.yml
       - scripts/agent_frameworks_tuple.py
+      - backend/app/agents/durable_code.py
+      - backend/app/agents/capabilities/guardrails/_capability.py
+      - backend/app/agents/loop_guard.py
 
 permissions:
   contents: read

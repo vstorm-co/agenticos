@@ -1218,6 +1218,8 @@
     "observationScoreHint": "Le LLM renvoie un score structuré de 0 à 100. C’est son évaluation, pas une probabilité calibrée.",
     "modelApiDecisions": "API de décisions",
     "modelApiNative": "Génération standard",
+    "modelApiInteractions": "API Interactions",
+    "modelApiHintGoogle": "La génération standard est activée par défaut. Avec l’API Interactions, chaque requête envoie toute la conversation avec store=false. Cette API ignore top_k et les pénalités et ne prend pas en charge l’utilisation de l’ordinateur.",
     "observationTitle": "Rejoindre automatiquement les conversations",
     "observationSummary": "Un modèle distinct décide quand une contribution serait utile.",
     "observationOn": "Activé",
@@ -13225,7 +13227,14 @@
       "jsonSchema": "JSON Schema",
       "formatHint": "Choisissez des champs simples ou un contrat JSON Schema. Chaque format enregistré est conservé tant que ce déclencheur reste ouvert ; seul le format sélectionné est enregistré dans le workflow.",
       "schemaHint": "Utilisez JSON Schema Draft 2020-12 pour les objets imbriqués, les tableaux et les références. Les entrées sont vérifiées avant le début d’un run.",
-      "schemaInvalid": "Saisissez un objet JSON. Cette modification n’a pas été enregistrée."
+      "schemaInvalid": "Saisissez un objet JSON. Cette modification n’a pas été enregistrée.",
+      "fromLink": "Valeur du lien du formulaire",
+      "fromLinkOptions": {
+        "never": "Ignorer le lien",
+        "prefill": "Préremplir à partir du lien",
+        "hidden": "Envoyer sans afficher le champ"
+      },
+      "fromLinkHint": "Ajoutez ?{name}=… à l’adresse du formulaire pour remplir ce champ."
     },
     "pickerHostLabel": "Hôte sandbox",
     "pickerHostDefault": "L’hôte par défaut de l’organisation",
@@ -13973,6 +13982,10 @@
     "openLinkTitle": "Ouvrir ce lien ?",
     "openLinkWhy": "L’app veut ouvrir un autre site dans un nouvel onglet. Vérifiez l’adresse avant de continuer.",
     "openLink": "Ouvrir le lien",
+    "formSending": "Envoi au formulaire : {values}",
+    "formSent": "Envoyé au formulaire : {values}",
+    "formNotSent": "Non envoyé : {values}",
+    "formClose": "Fermer",
     "linkExpiry": "Cesse de s’ouvrir après",
     "linkExpiryWhy": "Laissez vide pour garder le lien actif jusqu’à ce que vous le désactiviez.",
     "linkVersion": "Affiche",
@@ -22237,6 +22250,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "Ce que propose un choix"
+          },
+          "fields__items__from_link": {
+            "title": "Depuis le lien",
+            "description": "Remplir le champ à partir du paramètre du même nom dans le lien du formulaire"
           }
         }
       },
@@ -22503,6 +22520,22 @@
           "body": {
             "title": "Corps",
             "description": "Texte brut."
+          },
+          "attachments": {
+            "title": "Pièces jointes",
+            "description": "Jusqu’à cinq fichiers de cette exécution, 10 Mo au total. Chaque destinataire reçoit les mêmes pièces jointes."
+          },
+          "attachments__items__kind": {
+            "title": "Type"
+          },
+          "attachments__items__file_id": {
+            "title": "ID du fichier"
+          },
+          "attachments__items__content_type": {
+            "title": "Type de contenu"
+          },
+          "attachments__items__byte_size": {
+            "title": "Taille en octets"
           }
         }
       },
@@ -24229,6 +24262,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "Ce que propose un choix"
+          },
+          "fields__items__from_link": {
+            "title": "Depuis le lien",
+            "description": "Remplir le champ à partir du paramètre du même nom dans le lien du formulaire"
           }
         }
       },
@@ -24305,6 +24342,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "Ce que propose un choix"
+          },
+          "fields__items__from_link": {
+            "title": "Depuis le lien",
+            "description": "Remplir le champ à partir du paramètre du même nom dans le lien du formulaire"
           }
         }
       },
@@ -24429,6 +24470,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "Ce que propose un choix"
+          },
+          "fields__items__from_link": {
+            "title": "Depuis le lien",
+            "description": "Remplir le champ à partir du paramètre du même nom dans le lien du formulaire"
           }
         }
       },

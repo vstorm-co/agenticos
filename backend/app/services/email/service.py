@@ -1,11 +1,17 @@
 import enum
 import logging
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
 from app.core.config import settings
 from app.services.email import get_email_provider
-from app.services.email.providers.base import EmailMessage, EmailProvider, SendResult
+from app.services.email.providers.base import (
+    EmailAttachment,
+    EmailMessage,
+    EmailProvider,
+    SendResult,
+)
 from app.services.email.templates import render_email
 
 logger = logging.getLogger(__name__)
@@ -116,6 +122,7 @@ class EmailService:
         to: str,
         context: dict[str, Any],
         reply_to: str | None = None,
+        attachments: Sequence[EmailAttachment] = (),
     ) -> SendResult:
         """Render and send one email.
 
@@ -128,6 +135,7 @@ class EmailService:
 
         `reply_to` replaces the deployment's own reply address for this one
         message - a workflow's mail is answered to whoever runs that process.
+        `attachments` go with it as they are given.
         """
         subject, html, text = render_email(key.value, context)
 
@@ -140,6 +148,7 @@ class EmailService:
             text=text,
             reply_to=reply_to or self.reply_to,
             tags=[_CATEGORIES[key].value, key.value],
+            attachments=list(attachments),
         )
 
         result = await self.provider.send(message)

@@ -1,5 +1,5 @@
 ---
-source_sha: "436c60de5e4e"
+source_sha: "0255e77c8244"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -329,8 +329,10 @@ segundo plano no tienen spec de agent y usan directamente el `thinking` del perf
 ### Responses o Chat Completions { #responses-or-chat-completions }
 
 OpenAI publica dos APIs para los mismos modelos, y un perfil en `openai`,
-`azure` o `stav` guarda a cuál de ellas van sus peticiones: `responses` o `chat`. Cualquier
-otro provider sirve una sola API y aquí no guarda nada.
+`azure` o `stav` guarda a cuál de ellas van sus peticiones: `responses` o `chat`. Un
+perfil `google` elige entre la generación estándar y
+[la Interactions API](#googles-interactions-api). Cualquier otro provider sirve una
+sola API y aquí no guarda nada.
 
 Ninguna es la correcta en todas partes. Los modelos más nuevos de OpenAI solo se
 sirven por Responses y a Chat Completions responden con un 400, mientras que la
@@ -357,6 +359,31 @@ mientras que Chat Completions no guarda nada por defecto, así que un modelo en
 Responses envía `store: false`. El razonamiento pasa entre turnos como contenido
 cifrado y no mediante un id de respuesta guardado, así que nada necesita la copia
 guardada. Un perfil que la quiera pone `openai_store` a `true` en sus ajustes.
+
+### La Interactions API de Google { #googles-interactions-api }
+
+Un perfil `google` envía sus peticiones a la API de generación estándar de Gemini,
+salvo que elija `interactions` en **Agents → add a model → API**. Eso
+construye el `GoogleInteractionsModel` de Pydantic AI con la misma clave. Es
+opcional: un perfil existente y uno nuevo que no elige nada se quedan en `chat`.
+
+AgenticOS envía toda la conversación, incluido el razonamiento firmado del
+modelo, con `store: false` en cada petición a la API Interactions. Al cambiar de
+API, reproduce el historial sin recurrir al identificador de la interacción
+anterior. El parámetro describe la petición. Consulta la política del proveedor
+para conocer sus plazos de conservación de datos.
+
+| | Generación estándar (`chat`) | Interactions (`interactions`) |
+|---|---|---|
+| Parámetro de almacenamiento de la interacción | No se aplica | `store: false` |
+| Continuación | Todo el historial en cada petición | Todo el historial en cada petición, con el razonamiento firmado |
+| Herramientas nativas | Búsqueda web, lectura de páginas, ejecución de código, búsqueda en archivos, generación de imágenes, computer use | Las mismas sin computer use, más servidores MCP remotos |
+| Ajustes que ignora, con un aviso | `extra_body`, `logit_bias`, `parallel_tool_calls` | `top_k`, `presence_penalty`, `frequency_penalty`, `logit_bias`, `parallel_tool_calls`, `max_retries` |
+| Coste y budgets | Con precio por modelo | Igual: por modelo y provider |
+
+Los perfiles de Google Vertex AI (`google_cloud`) todavía no la ofrecen. Una prueba
+ata la tabla al Pydantic AI instalado, así que una actualización del framework que
+cambie una fila falla hasta que también se cambie esta página.
 
 ### Dónde se ejecutan las peticiones de un perfil de Stav { #where-a-stav-profiles-requests-run }
 
@@ -443,6 +470,7 @@ Los providers estándar usan la inferencia de modelos y providers de Pydantic AI
 | Atlara | `atlara` | clave de API | ✓ |
 | Straitly | `straitly` | clave de API | ✓ |
 | bf16.ai | `bf16` | clave de API | ✓ |
+| Cheaper Inference | `cheaper_inference` | clave de API | ✓ |
 | Mistral | `mistral` | clave de API | |
 | MiniMax | `minimax` | clave de API | ✓ |
 | Kimi Code (plan) | `kimi_code` | clave de API | ✓ |
@@ -488,7 +516,7 @@ Una clave de plan no es intercambiable con la clave de API facturada por uso del
 
 OpenCode Go está destinado al tráfico típico de agentes de programación. Estos encabezados de enrutamiento no cambian el uso permitido de la suscripción; un perfil Go no ofrece inferencia de uso general sin restricciones.
 
-**Más cuentas compatibles con OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Chutes y Synthetic usan la clave de la consola de cada servicio. Un Endpoint vacío usa el predeterminado de abajo, y la lista de modelos procede del catálogo de la clave. Las suscripciones de Nous Portal, Chutes y Synthetic se tratan sin precio. AgenticOS calcula el coste de los créditos de Cline y del uso de Inception cuando conoce el precio del modelo.
+**Más cuentas compatibles con OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Chutes y Synthetic usan la clave de la consola de cada servicio. Un Endpoint vacío usa el predeterminado de abajo, y la lista de modelos procede del catálogo de la clave. Las suscripciones de Nous Portal, Chutes y Synthetic se tratan sin precio. AgenticOS calcula el coste de los créditos de Cline y del uso de Inception cuando conoce el precio del modelo.
 
 | Provider | Endpoint predeterminado |
 |---|---|
@@ -500,6 +528,7 @@ OpenCode Go está destinado al tráfico típico de agentes de programación. Est
 | Atlara | `https://api.atlara.ai/v1` |
 | Straitly | `https://api.straitly.ai/v1` |
 | bf16.ai | `https://api.bf16.ai/v1` |
+| Cheaper Inference | `https://api.cheaperinference.com/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -512,6 +541,8 @@ OpenCode Go está destinado al tráfico típico de agentes de programación. Est
 **Precios de Straitly.** Straitly cobra sus propias tarifas por token, que pueden ser distintas de las del proveedor del modelo. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en Straitly quedan sin calcular. Consulta los [precios de Straitly](https://straitly.ai/pricing).
 
 **Precios de bf16.ai.** bf16.ai cobra sus propias tarifas por token, que pueden ser distintas de las del proveedor del modelo, y los alias de enrutamiento como `bf16/auto` eligen un modelo por solicitud. Configura tus propios precios por token en el perfil para utilizar un límite de gasto. Sin esos precios se permiten las ejecuciones sin límite, y sus costes en bf16.ai quedan sin calcular. Consulta los [precios de bf16.ai](https://bf16.ai/pricing) y la [documentación de bf16.ai](https://bf16.ai/docs).
+
+**Precios de Cheaper Inference.** El selector muestra modelos compatibles con Chat Completions. Las [tarifas](https://api.cheaperinference.com/public/models) pueden variar según la ruta. Para usar un límite de gasto, configura los precios de los tokens de entrada y salida en el perfil. Sin esos precios, puedes seguir usando los modelos sin límite de gasto, pero no verás una estimación del coste.
 
 **Precios de MartLLM.** Las tarifas del mercado dependen de la ruta. AgenticOS no calcula una factura a partir del precio del fabricante ni del promedio móvil del catálogo. Configura precios de tokens propios en el perfil para ejecuciones con un límite en dólares; sin ellos se permiten ejecuciones sin límite y su coste queda sin precio. Estos precios son tu política contable, no una factura confirmada del mercado. Consulta [la facturación y los límites de precio de MartLLM](https://martllm.com/docs/pricing).
 
@@ -650,6 +681,27 @@ clave archivada bajo el nombre de un proveedor habla de ese proveedor.
 desplegable ofrece lo que tu servidor sirve de verdad. El identificador del
 modelo sigue siendo texto libre: un servidor que no publica ninguna lista se
 puede usar escribiendo el identificador a mano.
+
+**Los identificadores de las llamadas a herramientas son por respuesta.**
+Algunos servidores numeran las llamadas a herramientas de cada respuesta desde
+`call_0`, así que dos llamadas distintas llevan el mismo identificador. Un
+perfil `openai_compatible` guarda cada identificador con un sufijo corto de la
+respuesta en la que llegó, como `call_0_k3ZcR9aQ`, y a tu servidor le envía el
+identificador que él mismo escribió. Las aprobaciones, los dibujos y la
+transcripción usan el identificador guardado. Los demás providers conservan la
+protección de la plataforma: un identificador repetido pasa a llamarse
+`call_0_r2`, y ese nombre es el que se le devuelve al provider.
+
+**Anthropic y Bedrock reciben identificadores que aceptan.** Sus API rechazan un
+identificador de llamada a herramienta con caracteres que no sean letras,
+dígitos, `_` y `-`, y Bedrock también uno de más de 64 caracteres. Un historial
+que les llega desde otro provider, por un fallback o por un run en pausa
+reanudado con otro perfil, puede tener un identificador así, como
+`functions.lookup:0` o el `call_0~2` de renombrados antiguos. Cada petición que
+reciben lleva una copia con esos identificadores sustituidos por un prefijo
+legible y un resumen corto, el mismo para una llamada y sus resultados. El
+historial guardado conserva el identificador original, y un historial cuyos
+identificadores ya encajan se envía sin cambios.
 
 **Embeddings a través del mismo gateway.** Un gateway al que llega un perfil de chat `openai_compatible` también
 puede generar embeddings: regístralo en Knowledge → Integrations como **conexión de servicio** con estilo de
@@ -804,7 +856,7 @@ Los endpoints de catálogo ofrecen las listas actuales de modelos de estos provi
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Las formas de la respuesta no coinciden — el array está en `data`, en `models` o
 en la raíz del documento; el id es `id`, `name` o `model`; Gemini lo prefija con
@@ -963,6 +1015,10 @@ conviene saber:
   guiones: el `anthropic/claude-sonnet-5.5` de OpenRouter cuesta lo que el
   `claude-sonnet-5-5` de Anthropic.
 - Actualizar los precios es subir una dependencia.
+
+La excepción es OpenRouter: al run se le carga el coste que OpenRouter informa por
+cada solicitud, lo que también tarifa un modelo que el snapshot no incluye. Consulta
+[Un coste que no se pudo medir lo dice](governance.md#a-cost-that-could-not-be-measured-says-so).
 
 En la sección **Precios** de un perfil puedes sustituir los precios automáticos
 de tokens. Indica entrada y salida por millón de tokens en la moneda elegida (USD por defecto). Las tarifas de

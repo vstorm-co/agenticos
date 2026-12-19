@@ -360,6 +360,39 @@ button.addEventListener("click", function () {
   cannot run (no actions for this viewer, or a shared link): hide or disable the
   button, and keep the numbers.
 
+## A form on the public link
+
+On a public link or an embed there are no actions: nobody there can confirm a run. To let
+a visitor send something - a contact request, an order - declare a form when you publish:
+pass `form` to `publish_artifact`, the id or exact name of a workflow from
+`list_workflows` that starts from one published Form trigger. The result's `form` names
+it, or says `kept`. Omit `form` to keep it, `""` to remove it. A run with no person behind
+it cannot declare one.
+
+In the page, `AO.submit(values)` (the same as `agenticos.submit`) sends exactly the
+form's fields and resolves with `{status: "sent"}`. Nobody is asked first; the visitor
+sees what was sent under the page. It works only on the public link and in embeds -
+in the console it rejects with `unavailable`, so a page shown to members as well uses
+an action there.
+
+```js
+form.addEventListener("submit", function (event) {
+  event.preventDefault();
+  button.disabled = true;
+  AO.submit({ name: nameInput.value, email: emailInput.value }).then(
+    function () { note.textContent = "Thank you - we will be in touch."; },
+    function (error) {
+      note.textContent = error.message === "invalid_input"
+        ? "Please check: " + (error.problems || []).map(function (p) { return p.field; }).join(", ")
+        : error.message === "rate_limited" ? "Too many requests - try again in a minute."
+        : "This form is not available right now.";
+    }
+  ).finally(function () { button.disabled = false; });
+});
+```
+
+Send only from a submit or a click, once per click, and only what the visitor entered.
+
 ## Tasks: files, answers and results that last
 
 A person works through an App in a **task**: they start one in the bar above the page

@@ -40,6 +40,7 @@ from collections.abc import (
 )
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
@@ -177,6 +178,37 @@ async def _on_host_thread[T](call: Callable[..., T], *args: object) -> T:
     )
 
 
+# Only a stale-file probe sets this. The process-wide client also serves
+# unrelated tasks, which must keep their ordinary file transfer limits.
+project_probe_budget: ContextVar[int | None] = ContextVar("project_probe_budget", default=None)
+
+
+class _ProbeStream(httpx.AsyncByteStream):
+    def __init__(self, source: httpx.AsyncByteStream, remaining: int) -> None:
+        self.source = source
+        self.remaining = remaining
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        async for chunk in self.source:
+            self.remaining -= len(chunk)
+            if self.remaining < 0:
+                raise OSError("Project file grew beyond the notice budget")
+            yield chunk
+
+    async def aclose(self) -> None:
+        await self.source.aclose()
+
+
+async def _limit_project_probe(response: httpx.Response) -> None:
+    remaining = project_probe_budget.get()
+    if remaining is None or not response.request.url.path.endswith("/files/read"):
+        return
+    if response.headers.get("content-encoding", "identity") != "identity":
+        raise OSError("Compressed file cannot be checked within the notice budget")
+    assert isinstance(response.stream, httpx.AsyncByteStream)
+    response.stream = _ProbeStream(response.stream, remaining)
+
+
 _sandboxd_client: httpx.AsyncClient | None = None
 _sandboxd_loop: asyncio.AbstractEventLoop | None = None
 
@@ -199,7 +231,10 @@ def _sandboxd_http() -> httpx.AsyncClient:
     global _sandboxd_client, _sandboxd_loop
     loop = asyncio.get_running_loop()
     if _sandboxd_client is None or _sandboxd_client.is_closed or _sandboxd_loop is not loop:
-        _sandboxd_client = httpx.AsyncClient(limits=httpx.Limits(max_connections=None))
+        _sandboxd_client = httpx.AsyncClient(
+            limits=httpx.Limits(max_connections=None),
+            event_hooks={"response": [_limit_project_probe]},
+        )
         _sandboxd_loop = loop
     return _sandboxd_client
 

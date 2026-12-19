@@ -241,7 +241,7 @@ interface ArtifactFrameViewProps {
   className?: string;
   /**
    * The caller that talks to the page: the frame's element, and each load of it.
-   * None on the public link, whose pages are never live.
+   * The public link passes one only to answer its page's form; it is never live.
    */
   bridge?: {
     frame: React.RefObject<HTMLIFrameElement | null>;

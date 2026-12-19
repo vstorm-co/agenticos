@@ -36,7 +36,7 @@ interface ProviderCapabilities {
   supports_base_url: boolean;
   requires_base_url?: boolean;
   keyless: boolean;
-  apis: ("chat" | "responses" | "decisions")[];
+  apis: ("chat" | "responses" | "decisions" | "interactions")[];
   native_api: "chat" | "responses" | null;
   regions?: ("eu" | "eea" | "global")[];
   api_from_model?: boolean;
@@ -1277,6 +1277,30 @@ describe("choosing which of OpenAI's APIs a model's requests go to", () => {
     expect(screen.getByLabelText("API")).toHaveTextContent("Chat Completions");
     // Azure's Responses API depends on the key's api_version, so its hint says so.
     expect(screen.getByText(/recent api_version on the Azure key/)).toBeInTheDocument();
+  });
+
+  it("offers Google's Interactions API only when asked for, and sends it", async () => {
+    state.purposes = [...state.purposes, purpose("google", "Google Gemini")];
+    state.catalog = [
+      ...state.catalog,
+      capabilities("google", "Google Gemini", {
+        apis: ["chat", "interactions", "decisions"],
+        native_api: null,
+      }),
+    ];
+    state.secrets = [secret({ purpose: "google" })];
+    state.models = [{ id: "gemini-3-flash", name: "Gemini 3 Flash" }];
+    mount();
+    await pickProvider("Google Gemini");
+    await userEvent.click(screen.getByLabelText("Model"));
+    await userEvent.click(screen.getByRole("option", { name: /Gemini 3 Flash/ }));
+
+    expect(screen.getByLabelText("API")).toHaveTextContent("Standard generation");
+    expect(screen.getByText(/full conversation with store=false/)).toBeInTheDocument();
+    await pickApi("Interactions API");
+
+    await userEvent.click(screen.getByRole("button", { name: "Add model" }));
+    expect(sent()).toEqual(expect.objectContaining({ provider: "google", api: "interactions" }));
   });
 });
 

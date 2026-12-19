@@ -3940,7 +3940,7 @@ class McpConnectionService:
             action="mcp_template.published" if candidate else "mcp_template.removed",
             target_type="mcp_template",
             target_id=slug,
-            details={"slug": slug},
+            details={"slug": slug, "key": key},
         )
         return response
 

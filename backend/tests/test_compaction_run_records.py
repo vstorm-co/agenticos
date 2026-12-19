@@ -293,7 +293,7 @@ async def test_a_provider_reusing_an_id_across_a_compaction_records_each_call_ap
     assert [call.args["q"] for call in calls] == ["c1", "c2", "c3", "c4"]
     assert all(call.result.startswith(f"found {call.args['q']} ") for call in calls)
     if renaming:
-        assert _ids(calls) == ["call_0", "call_0~2", "call_0~3", "call_0~4"]
+        assert _ids(calls) == ["call_0", "call_0_r2", "call_0_r3", "call_0_r4"]
 
 
 @pytest.mark.parametrize("renaming", [True, False], ids=["renamed", "reused"])
@@ -318,4 +318,4 @@ async def test_a_parked_call_sharing_an_earlier_calls_id_stays_pending(
     assert [call.result is not None for call in calls[:-1]] == [True, True]
     assert recorded["parked"] == frozenset({parked.tool_call_id})
     if renaming:
-        assert parked.tool_call_id == "call_0~3"
+        assert parked.tool_call_id == "call_0_r3"

@@ -1,5 +1,5 @@
 ---
-source_sha: "ed01f69ba957"
+source_sha: "6f06927e0dde"
 ---
 
 # Governance { #governance }
@@ -309,6 +309,8 @@ Währung, Kurs und USD-Kosten; das Ledger markiert die Quelle als vom Anbieter
 gemeldet.
 
 Ein ungültiger oder fehlender Anbieterbetrag erlaubt den Katalog-Fallback. Eine gültige Rechnung ohne unterstützten Kurs bleibt unbepreist: ursprünglicher Betrag und Währung bleiben erhalten, und ein gedeckelter Lauf verweigert weitere Anfragen. Konfigurierte eigene Tokenpreise bleiben maßgeblich.
+
+Die von OpenRouter gemeldeten Kosten haben ebenso Vorrang vor dem Katalog. Sie kommen in USD mit einer Antwort oder der abschließenden Nutzung eines Streams. Mit eigenem Anbieterschlüssel (BYOK) sind es die Gebühr von OpenRouter plus die Inferenzkosten des vorgelagerten Anbieters, und der Run wird mit der Summe belastet. Ein Modell, das der Katalog nicht kennt, wird nach diesen Kosten bepreist. Eine Antwort ohne gültige Kosten wird aus dem Katalog bepreist, und eigene Tokenpreise eines Profils haben weiterhin Vorrang. Entscheidungsprofile werden wie bisher bepreist.
 
 Ohne verwendbare vom Anbieter gemeldete Kosten gilt: `genai-prices` kennt nicht jedes Modell. Trifft ein Run auf eines, für das es
 keinen Eintrag hat, wird diese Anfrage mit null gebucht und der Run als

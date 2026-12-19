@@ -19,6 +19,12 @@ InputFieldType = Literal[
 FILE_FIELD_TYPES = frozenset({"file", "files"})
 """Fields an App task fills with its own input files; nothing else can (#3712)."""
 
+# Whether a form's public page takes the field's value from its own address: the query
+# parameter of the field's name. `prefill` shows it in the box to change; `hidden`
+# sends it without a box, for what the page that linked here knows and the visitor
+# need not type - a campaign tag, a result. Only a form's page reads it.
+FromLink = Literal["never", "prefill", "hidden"]
+
 
 class InputField(BaseModel):
     """One value a run starts with, asked for by name in the Run dialog."""
@@ -36,6 +42,10 @@ class InputField(BaseModel):
     options: list[str] = Field(
         default_factory=list, max_length=MAX_OPTIONS, description="What a choice offers"
     )
+    from_link: FromLink = Field(
+        default="never",
+        description="Whether a form's page fills the field from its link's query parameter of the same name",
+    )
 
     @model_validator(mode="after")
     def _fits_its_type(self) -> InputField:
@@ -50,4 +60,10 @@ class InputField(BaseModel):
                 raise ValueError("A choice offers each option once")
         elif self.options:
             raise ValueError("Only a choice has options")
+        # A visitor cannot fill in a box they are not shown, so a link without the value
+        # would leave the form impossible to send.
+        if self.type in FILE_FIELD_TYPES and self.from_link != "never":
+            raise ValueError("A file cannot be supplied by a link")
+        if self.from_link == "hidden" and self.required:
+            raise ValueError("A field filled from the link without a box cannot be required")
         return self
