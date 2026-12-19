@@ -24,6 +24,7 @@ export type ChangeResource =
   | "knowledge_gap"
   | "improvement"
   | "conversation"
+  | "room"
   | "presence"
   | "table_viewers";
 
@@ -66,7 +67,7 @@ export interface RunChange extends ChangeEventBase {
 /** Work the platform does on its own schedule, such as a grouping pass placing questions
  *  or an improvement session moving to its next stage. */
 export interface SystemChange extends ChangeEventBase {
-  resource: "knowledge_gap" | "improvement";
+  resource: "knowledge_gap" | "improvement" | "room";
   surface: "system";
   actor_user_id: null;
   actor_name: null;

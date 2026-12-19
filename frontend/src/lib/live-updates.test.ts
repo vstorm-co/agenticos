@@ -39,7 +39,11 @@ describe("staleQueries", () => {
     expect(staleQueries(change("conversation"))).toEqual([
       qk.conversations.all(),
       qk.projects.all(),
+      qk.rooms.list(ORG),
+    ]);
+    expect(staleQueries(change("room"))).toEqual([
       qk.rooms.all(),
+      qk.conversationShares.accessAll(),
     ]);
     expect(staleQueries(change("run"))).toEqual([
       qk.runs.all(),

@@ -1,5 +1,5 @@
 ---
-source_sha: "27f47ac36a44"
+source_sha: "1fd880145721"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1219,6 +1219,7 @@ el proveedor emite un endpoint por cuenta.
 | --- | --- | --- |
 | GitHub | token | `https://api.githubcopilot.com/mcp/` |
 | Cloudflare docs | none | `https://docs.mcp.cloudflare.com/mcp` |
+| battle.training | none | `https://api.battle.training/mcp` |
 | GitLab | token | self-hosted |
 | Postman | token | `https://mcp.postman.com/mcp` |
 | Vercel | oauth | `https://mcp.vercel.com/` |

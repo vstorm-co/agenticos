@@ -57,7 +57,7 @@ function StatusSubmenu({ userId, onCustom }: { userId: string; onCustom: () => v
           time: format.dateTime(preset.until, { hour: "numeric", minute: "2-digit" }),
         });
   const hasStatus = presence?.state === "focus" || presence?.state === "away";
-  const calendar = useAuthStore((state) => state.user?.calendar_presence ?? true);
+  const calendar = useAuthStore((state) => state.user?.calendar_presence ?? false);
   const saveCalendar = useSaveCalendarPresence();
 
   return (

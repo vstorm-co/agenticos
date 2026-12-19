@@ -128,7 +128,28 @@ def _answers(monkeypatch: pytest.MonkeyPatch, *answers: object) -> AsyncMock:
 
 
 async def _read(*accounts: CalendarAccount) -> str:
-    return await CalendarPresenceService(AsyncMock()).read(_holder(*accounts), now=NOW)
+    db = AsyncMock()
+    db.scalar.return_value = True
+    return await CalendarPresenceService(db).read(_holder(*accounts), now=NOW)
+
+
+@pytest.mark.parametrize("enabled", [[False], [True, False], [True, True, False]])
+async def test_revoking_sharing_stops_queued_reads_and_discards_in_flight_results(
+    enabled: list[bool],
+    monkeypatch: pytest.MonkeyPatch,
+    kept: dict[tuple[UUID, UUID], datetime],
+    published: AsyncMock,
+) -> None:
+    from app.repositories import user_repo
+
+    reader = AsyncMock(side_effect=enabled)
+    monkeypatch.setattr(user_repo, "calendar_presence_enabled", reader)
+    run = _answers(monkeypatch, _google((-5, 15)), _google((-5, 15)))
+
+    assert await _read(GOOGLE, GOOGLE) == "unreadable"
+    assert run.await_count == len(enabled) - 1
+    assert not kept
+    published.assert_not_awaited()
 
 
 async def test_a_busy_google_calendar_shows_the_person_in_a_meeting_until_it_ends(

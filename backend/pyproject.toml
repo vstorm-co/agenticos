@@ -1737,6 +1737,7 @@ include = [
     # route file. Every branch here is also a refusal - a private view another
     # member owns, a rename that collides, a non-owner without `tables:edit` `ALL`.
     "app/db/models/table_view.py",
+    "app/db/models/user_status.py",
     "app/repositories/table_view.py",
     "app/schemas/table_view.py",
     "app/api/routes/v1/table_views.py",
@@ -2965,6 +2966,7 @@ include = [
     # route file. Every branch here is also a refusal - a private view another
     # member owns, a rename that collides, a non-owner without `tables:edit` `ALL`.
     "app/db/models/table_view.py",
+    "app/db/models/user_status.py",
     "app/repositories/table_view.py",
     "app/schemas/table_view.py",
     "app/api/routes/v1/table_views.py",

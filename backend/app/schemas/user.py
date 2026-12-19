@@ -145,13 +145,6 @@ class UserUpdate(BaseSchema):
             "organization has turned on."
         ),
     )
-    calendar_presence: bool | None = Field(
-        default=None,
-        description=(
-            "Show me as in a meeting, and until when, while my connected calendar says I"
-            " am busy. Never the meeting's title or who is invited."
-        ),
-    )
 
     @field_validator("email")
     @classmethod
@@ -169,6 +162,18 @@ class UserUpdate(BaseSchema):
         except ZoneInfoNotFoundError, ValueError:
             raise ValueError("Not an IANA time zone, such as Europe/Warsaw") from None
         return value
+
+
+class CurrentUserUpdate(UserUpdate):
+    """Only the account holder can consent to calendar sharing."""
+
+    calendar_presence: bool | None = Field(
+        default=None,
+        description=(
+            "Show me as in a meeting, and until when, while my connected calendar says I"
+            " am busy. Never the meeting's title or who is invited."
+        ),
+    )
 
 
 class UserRead(UserBase, TimestampSchema):
@@ -199,7 +204,7 @@ class UserRead(UserBase, TimestampSchema):
     about: str | None = None
     working_hours: WorkingHours | None = None
     proactive_opt_out: bool = False
-    calendar_presence: bool = True
+    calendar_presence: bool = False
 
 
 class UserAgentContext(BaseSchema):

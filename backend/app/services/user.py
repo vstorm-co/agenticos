@@ -725,6 +725,17 @@ class UserService:
             update_data["email_change_nonce"] = None
             update_data["magic_link_nonce"] = None
         updated = await user_repo.update(self.db, db_user=user, update_data=update_data)
+        if "calendar_presence" in update_data:
+            from app.services import change_feed, meeting_presence
+
+            # The preference is global, while readings and subscribers belong
+            # to each organization separately.
+            for org_id in await member_repo.list_organization_ids(self.db, user_id=user_id):
+                if not updated.calendar_presence:
+                    spawn_after_commit(
+                        self.db, meeting_presence.clear(org_id, user_id), name="clear-meeting"
+                    )
+                change_feed.announce_presence(self.db, organization_id=org_id, user_id=user_id)
         if password_changed:
             # A changed password revokes the account's other sessions so a stolen
             # refresh token cannot outlive it (#1439). `current_session_id` spares

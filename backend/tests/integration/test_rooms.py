@@ -284,6 +284,31 @@ async def test_an_administrator_archives_a_room_they_are_not_in_and_changes_noth
         await service.update(admin, room.id, RoomUpdate(name="Renamed"))
 
 
+async def test_an_admin_does_not_read_a_private_room_by_archiving_it(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "boss")
+    service = RoomService(db)
+    private = await service.create(org.ctx("ada"), RoomCreate(name="Secret", visibility="private"))
+    with pytest.raises(NotFoundError):
+        await service.update(
+            org.ctx("boss", role="admin"), private.id, RoomUpdate(is_archived=True)
+        )
+    assert not (await service.get(org.ctx("ada"), private.id)).is_archived
+
+
+async def test_restoring_an_open_room_requires_a_remaining_member(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "boss")
+    service = RoomService(db)
+    room = await service.create(org.ctx("ada"), RoomCreate(name="Open"))
+    admin = org.ctx("boss", role="admin")
+    await service.update(admin, room.id, RoomUpdate(is_archived=True))
+    assert not (await service.update(admin, room.id, RoomUpdate(is_archived=False))).is_archived
+    await service.leave(org.ctx("ada"), room.id)
+    with pytest.raises(BadRequestError):
+        await service.update(admin, room.id, RoomUpdate(is_archived=False))
+    with pytest.raises(NotFoundError):
+        await service.join(admin, room.id)
+
+
 async def test_the_owner_leaving_hands_the_room_to_whoever_joined_first(
     db: AsyncSession,
 ) -> None:
@@ -600,6 +625,23 @@ async def test_the_owner_and_the_heir_leaving_at_once_still_leave_the_room_an_ow
         assert await _members(session, room_id) == {org.id("linus"): "owner"}
 
 
+async def test_a_departing_owner_cannot_also_remove_their_successor(engine: AsyncEngine) -> None:
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    org, room_id = await _three_in_a_room(factory)
+
+    async def remove_heir(service: RoomService) -> None:
+        with pytest.raises(AuthorizationError):
+            await service.remove_member(org.ctx("ada"), room_id, org.id("grace"))
+
+    await _at_once(factory, lambda service: service.leave(org.ctx("ada"), room_id), remove_heir)
+
+    async with factory() as session:
+        assert await _members(session, room_id) == {
+            org.id("grace"): "owner",
+            org.id("linus"): "member",
+        }
+
+
 async def test_leaving_as_the_owner_removes_you_answers_without_an_error(
     engine: AsyncEngine,
 ) -> None:
@@ -663,3 +705,43 @@ async def test_joining_as_the_last_person_leaves_is_refused_once_the_room_is_arc
         assert await _members(session, room.id) == {}
         archived = await session.get(Conversation, room.id)
         assert archived is not None and archived.is_archived
+
+
+@pytest.mark.parametrize("depart_first", [False, True])
+async def test_no_invitation_survives_departure_from_the_organization(
+    engine: AsyncEngine, depart_first: bool
+) -> None:
+    from app.services.member import end_membership
+
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    async with factory() as setup:
+        org = await _org(setup, "boss", "ada", "grace")
+        room = await RoomService(setup).create(
+            org.ctx("ada"), RoomCreate(name="Private", visibility="private")
+        )
+        await setup.commit()
+
+    async def depart(service: RoomService) -> None:
+        membership = await service.db.scalar(
+            select(OrganizationMember).where(
+                OrganizationMember.organization_id == org.organization.id,
+                OrganizationMember.user_id == org.id("grace"),
+            )
+        )
+        assert membership is not None
+        await end_membership(service.db, membership)
+
+    async def invite(service: RoomService) -> None:
+        additions = RoomMembersAdd(user_ids=[org.id("grace")])
+        if depart_first:
+            with pytest.raises(BadRequestError):
+                await service.add_members(org.ctx("ada"), room.id, additions)
+        else:
+            await service.add_members(org.ctx("ada"), room.id, additions)
+
+    if depart_first:
+        await _at_once(factory, depart, invite)
+    else:
+        await _at_once(factory, invite, depart)
+    async with factory() as session:
+        assert await _members(session, room.id) == {org.id("ada"): "owner"}

@@ -50,23 +50,27 @@ describe("RoomApproval (#3902)", () => {
     ["approved", null, "Approved"],
     ["rejected", null, "Rejected"],
   ] as const)("says it was %s, and by whom (%#)", (status, decidedBy, said) => {
-    render(<RoomApproval decision={{ status, decidedBy }} onDecisions={vi.fn()} />);
+    render(<RoomApproval decisions={{ a: { status, decidedBy } }} onDecisions={vi.fn()} />);
 
     expect(screen.getByText(said)).toBeVisible();
     expect(screen.queryByRole("group", { name: "Tool approval required" })).toBeNull();
   });
 
-  it("offers the call still waiting over an earlier answer of the same run", () => {
+  it("keeps earlier answers alongside another call waiting in the same run", () => {
     render(
       <RoomApproval
         approval={waiting()}
-        decision={{ status: "approved", decidedBy: ada }}
+        decisions={{
+          a: { status: "approved", decidedBy: ada },
+          b: { status: "rejected", decidedBy: null },
+        }}
         onDecisions={vi.fn()}
       />,
     );
 
     expect(screen.getByRole("group", { name: "Tool approval required" })).toBeVisible();
-    expect(screen.queryByText("Approved by Ada")).toBeNull();
+    expect(screen.getByText("Approved by Ada")).toBeVisible();
+    expect(screen.getByText("Rejected")).toBeVisible();
   });
 
   it("draws nothing for a run with nothing waiting and nothing answered", () => {

@@ -63,6 +63,8 @@ async def _org(db: AsyncSession) -> Organization:
 
 async def _member(db: AsyncSession, org: Organization) -> User:
     user = await make_user(db)
+    assert user.calendar_presence is False
+    user.calendar_presence = True
     db.add(OrganizationMember(organization_id=org.id, user_id=user.id, role="member"))
     await db.flush()
     return user

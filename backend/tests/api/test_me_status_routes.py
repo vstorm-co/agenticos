@@ -1,4 +1,4 @@
-"""The route contract for PUT and DELETE /me/status (#3902).
+"""The route contract for GET, PUT and DELETE /me/status (#3902).
 
 The service is stubbed: under test is that each verb acts on the caller in
 their active organization and nobody else, that the bounds refuse a bad status
@@ -39,6 +39,18 @@ async def service() -> AsyncIterator[MagicMock]:
 async def client(service: MagicMock) -> AsyncIterator[AsyncClient]:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client
+
+
+async def test_only_the_callers_status_is_read(client: AsyncClient, service: MagicMock) -> None:
+    service.read = AsyncMock(return_value=[PersonPresence(user_id=USER_ID, state="available")])
+
+    response = await client.get("/api/v1/me/status", params={"user_ids": str(uuid4())})
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "items": [{"user_id": str(USER_ID), "state": "available", "text": None, "until": None}]
+    }
+    service.read.assert_awaited_once_with(ORG_ID, [USER_ID])
 
 
 async def test_a_status_is_set_for_the_caller_in_their_organization(

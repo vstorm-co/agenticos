@@ -5865,7 +5865,7 @@ class AgentRunnerService:
         )
         personal_mcp_user_id = (
             (owner_user_id or ctx.user_id)
-            if acts_for_sender and not subject_is_publisher_fallback
+            if acts_for_sender and not subject_is_publisher_fallback and not in_room
             else None
         )
         personal_mcp = None
@@ -5874,7 +5874,8 @@ class AgentRunnerService:
         if personal_mcp_key_id is not None:
             person = owner_user_id or ctx.user_id
             if (
-                surface is not RunSurface.API
+                in_room
+                or surface is not RunSurface.API
                 or person is None
                 or subject_is_publisher_fallback
                 or current_impersonator() is not None

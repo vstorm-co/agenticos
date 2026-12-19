@@ -42,6 +42,12 @@ export async function fetchPeoplePresence(userIds: string[]): Promise<PersonPres
   return personPresenceListSchema.parse(answer).items;
 }
 
+/** Reading your own status does not require access to the directory. */
+export async function fetchMyPresence(): Promise<PersonPresence | null> {
+  const answer = await apiClient.get<unknown>("/me/status");
+  return personPresenceListSchema.parse(answer).items[0] ?? null;
+}
+
 /** A status a person sets by hand. Available and Offline are worked out, never set. */
 export type StatusState = "focus" | "away";
 

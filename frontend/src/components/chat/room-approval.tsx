@@ -10,8 +10,8 @@ import { ToolApprovalDialog } from "./tool-approval-dialog";
 interface RoomApprovalProps {
   /** What the run under this message still waits on, as this reader may answer it. */
   approval?: PendingApproval | null;
-  /** The last answer the room was told of for this run. */
-  decision?: RoomDecision;
+  /** Decisions for this run keyed by approval ID. */
+  decisions?: Record<string, RoomDecision>;
   onDecisions: (decisions: Decision[], requests?: ActionRequest[]) => void;
   mayRemember?: boolean;
   disabled?: boolean;
@@ -25,28 +25,34 @@ interface RoomApprovalProps {
  */
 export function RoomApproval({
   approval,
-  decision,
+  decisions,
   onDecisions,
   mayRemember = false,
   disabled = false,
 }: RoomApprovalProps) {
+  return (
+    <>
+      {Object.entries(decisions ?? {}).map(([id, decision]) => (
+        <DecisionLine key={id} decision={decision} />
+      ))}
+      {approval && (
+        <div data-room-approval className="max-w-2xl pt-1">
+          <ToolApprovalDialog
+            savedDecisions={approval.savedDecisions}
+            actionRequests={approval.actionRequests}
+            reviewConfigs={approval.reviewConfigs}
+            onDecisions={onDecisions}
+            mayRemember={mayRemember}
+            disabled={disabled}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
+function DecisionLine({ decision }: { decision: RoomDecision }) {
   const t = useTranslations("chat.room");
-  if (approval) {
-    return (
-      // Under the message's words, in the answer's own column.
-      <div data-room-approval className="max-w-2xl pt-1">
-        <ToolApprovalDialog
-          savedDecisions={approval.savedDecisions}
-          actionRequests={approval.actionRequests}
-          reviewConfigs={approval.reviewConfigs}
-          onDecisions={onDecisions}
-          mayRemember={mayRemember}
-          disabled={disabled}
-        />
-      </div>
-    );
-  }
-  if (!decision) return null;
   const said = {
     named: decision.decidedBy ? "yes" : "no",
     name: decision.decidedBy?.name ?? "",

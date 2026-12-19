@@ -142,10 +142,8 @@ RECHECK_SECONDS = 30.0
 ROOM_READS_FOR_SECONDS = 5.0
 """How long a room's reader, once asked, is taken to still read it.
 
-Every piece of a room's news asks again - each keystroke announced, each
-arrival - and in a busy room that was a credential, membership and conversation
-query per reader per announcement. A reader removed is still cut off within
-this long."""
+Only presence and typing share this short interval. New messages, decisions,
+turns and departures recheck the reader even inside this interval."""
 
 ROOM_RETRY_SECONDS = 5.0
 """How long a socket whose room subscription failed waits before listening again."""
@@ -1277,7 +1275,9 @@ class AgentSession:
                     if people_refs
                     else []
                 )
-                posted = await RoomService(db).post_message(ctx, room_id, post, mentions=named)
+                posted, inserted = await RoomService(db).post_message(
+                    ctx, room_id, post, mentions=named
+                )
         except AppException as exc:
             await refuse(exc.message)
             return
@@ -1285,6 +1285,8 @@ class AgentSession:
         await send_event(
             self.websocket, "room_message", {"conversation_id": str(room_id), "message": payload}
         )
+        if not inserted:
+            return
         await chat_room.message(str(room_id), payload, socket=self._socket)
         if people_refs:
             await self._tell_mentioned(
@@ -1390,6 +1392,9 @@ class AgentSession:
         # and the setup reply belong to a person's own chat, so neither runs here.
         in_room = await self._turn_in_room(data)
         self._turn_room = in_room
+        if in_room and file_ids:
+            await self._emit("error", {"message": "Rooms accept text messages only"})
+            return
         if in_room and requested_testing(data).test:
             await self._emit("error", {"message": "Test an agent in its own chat"})
             return
@@ -2807,11 +2812,23 @@ class AgentSession:
         """Pass on the room's news until it ends or this person may no longer read it."""
         await self._send_presence(conversation_id)
         async for event in chat_room.events(conversation_id):
-            if not await self._reads_lately(conversation_id):
+            departure = event["type"] == chat_room.MEMBER_LEFT
+            if departure and event["by"] != str(self.user.id):
+                continue
+            # Only typing and heartbeat notices can reuse a recent check.
+            # A departure also interrupts the active turn follower immediately.
+            check = (
+                self._reads_lately
+                if event["type"] in (chat_room.PRESENCE, chat_room.TYPING)
+                else self._still_reads
+            )
+            if not await check(conversation_id):
                 await self._stop_following()
                 self._room = self._room_task = None
                 await chat_room.leave(conversation_id, self.user.id, self._socket)
                 return
+            if departure:
+                continue
             if event["type"] == chat_room.PRESENCE:
                 await self._send_presence(conversation_id)
             elif event["type"] == chat_room.NEXT_STEPS:

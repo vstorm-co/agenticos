@@ -18,10 +18,13 @@ vi.mock("@/lib/api-client", async () => {
   };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-// `rooms:create` is what a viewer lacks; nothing else here is gated by role.
+let mayBrowsePeople = true;
 let mayCreate = true;
 vi.mock("@/hooks/use-permissions", () => ({
-  usePermissions: () => ({ can: () => mayCreate, isLoading: false }),
+  usePermissions: () => ({
+    can: (permission: string) => (permission === "members:view" ? mayBrowsePeople : mayCreate),
+    isLoading: false,
+  }),
 }));
 
 let rooms: Room[] = [];
@@ -29,6 +32,7 @@ let rooms: Room[] = [];
 beforeEach(() => {
   vi.resetAllMocks();
   mayCreate = true;
+  mayBrowsePeople = true;
   rooms = [
     room({ id: "r-launch", name: "Launch", my_role: "owner" }),
     room({ id: "r-board", name: "Board", visibility: "private", my_role: "member" }),
@@ -57,6 +61,26 @@ function renderSection(onOpenRoom = vi.fn(), currentConversationId: string | nul
 }
 
 describe("the rooms section", () => {
+  it("allows creating a room without directory access or a directory request", async () => {
+    mayBrowsePeople = false;
+    renderSection();
+    await userEvent.click(await screen.findByRole("button", { name: "New room" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByLabelText("Name")).toBeEnabled();
+    expect(within(dialog).queryByText("Choose people")).toBeNull();
+    expect(vi.mocked(apiClient.get).mock.calls.some(([url]) => url.includes("/members"))).toBe(
+      false,
+    );
+  });
+
+  it("offers a retry instead of hiding a failed room list", async () => {
+    mayCreate = false;
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new Error("offline"));
+    renderSection();
+    await userEvent.click(await screen.findByRole("button", { name: /Retry/ }));
+    expect(await screen.findByText("Launch")).toBeVisible();
+  });
+
   it("lists the rooms I am in, marks a private one, and opens the one I click", async () => {
     const onOpenRoom = renderSection(vi.fn(), "r-board");
 

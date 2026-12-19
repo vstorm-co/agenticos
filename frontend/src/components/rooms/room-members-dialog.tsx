@@ -16,6 +16,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui";
+import { usePermissions } from "@/hooks/use-permissions";
+import { Perm } from "@/types/permissions";
 import { useMembers } from "@/hooks/use-members";
 import { useRoomActions, useRoomMembers } from "@/hooks/use-rooms";
 import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
@@ -39,11 +41,14 @@ export function RoomMembersDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useTranslations("rooms");
+  const { can } = usePermissions();
+  const mayInvite = can(Perm.membersView);
   const me = useAuthStore((state) => state.user?.id);
   const orgId = useOrgStore((state) => state.activeOrgId);
   const owner = room.my_role === "owner";
-  const { members } = useRoomMembers(room.id);
-  const { members: colleagues } = useMembers(owner ? (orgId ?? "") : "");
+  const { members, error, refetch } = useRoomMembers(room.id);
+  const retry = useTranslations("common");
+  const { members: colleagues } = useMembers(owner && mayInvite ? (orgId ?? "") : "");
   const { addMembers, removeMember, leave } = useRoomActions();
   const [chosen, setChosen] = useState<string[]>([]);
   const [leaving, setLeaving] = useState(false);
@@ -70,7 +75,12 @@ export function RoomMembersDialog({
             <DialogTitle>{t("membersOf", { name: room.name })}</DialogTitle>
             <DialogDescription>{t("membersHint")}</DialogDescription>
           </DialogHeader>
-          {owner && (
+          {error && (
+            <Button type="button" variant="outline" onClick={() => void refetch()}>
+              {retry("error")} · {retry("retry")}
+            </Button>
+          )}
+          {owner && mayInvite && !error && (
             <div className="flex gap-2 [&>button:first-child]:min-w-0 [&>button:first-child]:flex-1 [&>button:first-child]:justify-start">
               <MemberPicker
                 members={candidates}

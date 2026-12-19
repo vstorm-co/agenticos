@@ -1,14 +1,7 @@
-"""Let a person switch off being shown as in a meeting from their calendar (#3902).
+"""Opt into sharing meeting presence from a connected calendar (#3902).
 
-A person with a connected Google or Microsoft calendar is shown to colleagues as
-*In a meeting* while their calendar says they are busy, and until when; never a
-title or who else is invited. `users.calendar_presence` is their switch.
-
-It starts off for everybody who had already connected a Google or Microsoft
-account when this ran: they gave that consent for their agents, not for
-colleagues, so they turn it on themselves under **Status**. Everybody else, and
-everybody created later, starts with it on; the state only appears once a
-calendar account with permission to read it is connected.
+Connecting a calendar for an agent does not authorize sharing busy times with
+colleagues. New and existing users must enable this separately under Status.
 
 The downgrade drops the column, which loses only who has it on or off.
 
@@ -30,20 +23,7 @@ depends_on: None = None
 def upgrade() -> None:
     op.add_column(
         "users",
-        sa.Column("calendar_presence", sa.Boolean(), server_default=sa.true(), nullable=False),
-    )
-    # The providers `calendar_presence.PRODUCT_FOR` reads, as they are today; an
-    # account whose consent never completed was never readable, so it is left on.
-    op.execute(
-        """
-        UPDATE users SET calendar_presence = false
-        WHERE id IN (
-            SELECT user_id FROM mcp_connections
-            WHERE scope = 'user' AND purpose = 'account' AND user_id IS NOT NULL
-              AND catalog_key IN ('google', 'microsoft')
-              AND (oauth_payload IS NOT NULL OR auth_token IS NOT NULL)
-        )
-        """
+        sa.Column("calendar_presence", sa.Boolean(), server_default=sa.false(), nullable=False),
     )
 
 

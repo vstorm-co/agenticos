@@ -190,6 +190,7 @@ class TestWhatTheRoomHears:
         await chat_room.approval_decided(
             ROOM, approval_id="a-1", run_id="r-1", status="rejected", decided_by=None
         )
+        await chat_room.member_left(ROOM, anna)
         store.published += [(channel, "not json"), (channel, '{"type": "other"}')]
         store.published.append((f"room:{uuid4()}:events", '{"type": "presence"}'))
 
@@ -212,6 +213,7 @@ class TestWhatTheRoomHears:
                 "status": "rejected",
                 "decided_by": None,
             },
+            {"type": chat_room.MEMBER_LEFT, "by": str(anna)},
         ]
 
     async def test_a_publish_that_fails_is_swallowed_and_said(self, store: _Store) -> None:

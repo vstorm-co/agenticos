@@ -25,6 +25,8 @@ export function useRooms({ enabled = true }: { enabled?: boolean } = {}) {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.rooms.list(orgId),
     queryFn: listRooms,
+    // A former member no longer receives private room events. Refresh stale lists too.
+    refetchInterval: 60_000,
     enabled,
   });
   return { rooms: data?.items ?? [], isLoading, error, refetch };
@@ -33,11 +35,11 @@ export function useRooms({ enabled = true }: { enabled?: boolean } = {}) {
 /** Who is in a room. Its dialog mounts only while open, so there is always a room to ask about. */
 export function useRoomMembers(roomId: string) {
   const orgId = useOrgStore((state) => state.activeOrgId);
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.rooms.members(roomId, orgId),
     queryFn: () => listRoomMembers(roomId),
   });
-  return { members: data?.items ?? [], isLoading, error };
+  return { members: data?.items ?? [], isLoading, error, refetch };
 }
 
 /**
@@ -52,7 +54,12 @@ export function useRoomActions() {
   const t = useTranslations("rooms");
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: qk.rooms.all() });
+  const refresh = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: qk.rooms.all() }),
+      queryClient.invalidateQueries({ queryKey: qk.conversationShares.accessAll() }),
+    ]);
+  };
   const refused = (failure: unknown) => toast.error(getErrorMessage(failure, tErrors));
   const done = (message: string) => async () => {
     await refresh();

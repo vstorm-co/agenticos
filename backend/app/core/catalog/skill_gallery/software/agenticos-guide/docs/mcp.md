@@ -1123,6 +1123,7 @@ per-account endpoint.
 | --- | --- | --- |
 | GitHub | token | `https://api.githubcopilot.com/mcp/` |
 | Cloudflare docs | none | `https://docs.mcp.cloudflare.com/mcp` |
+| battle.training | none | `https://api.battle.training/mcp` |
 | GitLab | token | self-hosted |
 | Postman | token | `https://mcp.postman.com/mcp` |
 | Vercel | oauth | `https://mcp.vercel.com/` |

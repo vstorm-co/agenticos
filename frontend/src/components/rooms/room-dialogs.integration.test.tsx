@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { RoomSettingsDialog } from "./room-settings-dialog";
 import { RoomRow } from "./room-row";
 import { COLLEAGUES, ME, member, room, wrapper } from "@/test-utils/rooms";
 import { apiClient, ApiError } from "@/lib/api-client";
@@ -17,6 +18,7 @@ vi.mock("@/lib/api-client", async () => {
     apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
   };
 });
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 let people: RoomMember[] = [];
@@ -168,6 +170,24 @@ describe("a room's settings", () => {
       visibility: "private",
     });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("keeps a privacy change that arrived while the owner edited a description", async () => {
+    const view = (visibility: "open" | "private") => (
+      <RoomSettingsDialog
+        open
+        room={room({ my_role: "owner", visibility, description: null })}
+        onOpenChange={vi.fn()}
+      />
+    );
+    vi.mocked(apiClient.patch).mockResolvedValue(room({ visibility: "private" }));
+    const { rerender } = render(view("open"), { wrapper });
+    await userEvent.type(screen.getByLabelText("Description"), "Weekly plans");
+    rerender(view("private"));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(apiClient.patch).toHaveBeenCalledWith("/rooms/r-launch", {
+      description: "Weekly plans",
+    });
   });
 
   it("put a taken name under the name and keep the dialog open", async () => {

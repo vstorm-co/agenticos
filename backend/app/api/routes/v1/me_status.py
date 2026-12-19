@@ -11,9 +11,15 @@ from typing import Any
 from fastapi import APIRouter, status
 
 from app.api.deps import ActiveOrg, CurrentUser, PresenceSvc
-from app.schemas.presence import PersonPresence, StatusUpdate
+from app.schemas.presence import PersonPresence, PersonPresenceList, StatusUpdate
 
 router = APIRouter()
+
+
+@router.get("", response_model=PersonPresenceList)
+async def read_my_status(service: PresenceSvc, user: CurrentUser, org: ActiveOrg) -> Any:
+    """Read only the caller's own presence, even without directory access."""
+    return PersonPresenceList(items=await service.read(org.id, [user.id]))
 
 
 @router.put("", response_model=PersonPresence)

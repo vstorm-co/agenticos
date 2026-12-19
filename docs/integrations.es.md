@@ -1,5 +1,5 @@
 ---
-source_sha: "9512a4410cb0"
+source_sha: "c1f451db1dd9"
 ---
 
 # Integraciones incorporadas { #built-in-integrations }
@@ -73,7 +73,7 @@ Para hilos largos, llama a `gmail_read_thread` con `format=metadata`, `metadataH
 
 Microsoft: correo Outlook, Calendar, archivos OneDrive/SharePoint, Excel, documentos Word y chats/canales Teams. Slack ofrece búsqueda, mis menciones, historial/hilos, canales/usuarios, consultas, publicaciones/respuestas, DM y reacciones. IMAP busca y lee sin marcar mensajes como leídos.
 
-Un calendario de Google o de Outlook conectado como cuenta propia también te muestra a los demás como **En una reunión** ([Quién está disponible](console.md#presence)). Cada cinco minutos aproximadamente, AgenticOS pregunta a esa cuenta tus horas ocupadas de las próximas ocho horas y solo guarda cuándo termina la reunión en curso; Outlook necesita para ello una cuenta profesional o educativa. **Mostrar reuniones de mi calendario** en **Estado**, en el menú de la cuenta, lo desactiva. Una cuenta conectada antes de que AgenticOS mostrara reuniones empieza con esto desactivado, hasta que lo actives ahí.
+Un calendario de Google o de Outlook puede mostrarte como **En una reunión** ([Quién está disponible](console.md#presence)). Si activas esta opción, AgenticOS consulta la disponibilidad de las próximas ocho horas aproximadamente cada cinco minutos y guarda solo la hora de fin de la reunión en curso. Outlook requiere una cuenta profesional o educativa. Esta opción está desactivada de forma predeterminada. Activa **Mostrar reuniones de mi calendario** en **Estado** para todas tus organizaciones. Solo los miembros de la organización en la que conectaste cada calendario pueden ver cuándo estás en una reunión según ese calendario.
 
 Los lectores conectados de Drive, SharePoint y Slack vuelven a obtener el token de la cuenta autorizada antes de cada petición al proveedor. Una sincronización larga puede renovar OAuth sin guardar secretos de renovación en la configuración del conector. Revocar el permiso de la cuenta de entrada también detiene el sondeo de triggers nativos antes de abrir el token. Los triggers de archivos Microsoft reconocen cambios propios de cuentas de aplicación por el usuario configurado y el ID de aplicación; el filtro predeterminado los omite.
 

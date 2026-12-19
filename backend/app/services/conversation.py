@@ -2862,6 +2862,7 @@ class ConversationService:
         organization_id: UUID,
         user_id: UUID | None = None,
         run_id: UUID | None = None,
+        agent_turn: bool = False,
     ) -> Message:
         """Append one message into a conversation in `organization_id`.
 
@@ -2904,6 +2905,17 @@ class ConversationService:
         if conversation.is_archived:
             raise BadRequestError(
                 message="Conversation is archived",
+                details={"conversation_id": str(conversation_id)},
+            )
+        if (
+            user_id is not None
+            and not agent_turn
+            and getattr(conversation, "kind", "chat") == "room"
+        ):
+            # Room messages need their own delivery, mention and reply checks.
+            # Only the agent runner persists its prompt through this path.
+            raise BadRequestError(
+                message="Post messages through the room",
                 details={"conversation_id": str(conversation_id)},
             )
         if user_id is not None and data.role != "user" and conversation.project_id is not None:

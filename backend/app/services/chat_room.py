@@ -41,6 +41,7 @@ TYPING = "typing"
 NEXT_STEPS = "next_steps"
 MESSAGE = "message"
 APPROVAL_DECIDED = "approval_decided"
+MEMBER_LEFT = "member_left"
 
 _redis: RedisClient | None = None
 
@@ -158,6 +159,11 @@ async def typing(conversation_id: str, user_id: UUID) -> None:
     await _announce(conversation_id, TYPING, by=str(user_id))
 
 
+async def member_left(conversation_id: str, user_id: UUID) -> None:
+    """Wake the departing person's open sockets, including ongoing followers."""
+    await _announce(conversation_id, MEMBER_LEFT, by=str(user_id))
+
+
 async def next_steps(conversation_id: str, message_id: str, steps: list[str]) -> None:
     """Announce persisted suggestions for one answer, independently of its turn."""
     await _announce(conversation_id, NEXT_STEPS, message_id=message_id, steps=steps)
@@ -241,6 +247,7 @@ async def events(conversation_id: str) -> AsyncGenerator[dict[str, Any]]:
                 NEXT_STEPS,
                 MESSAGE,
                 APPROVAL_DECIDED,
+                MEMBER_LEFT,
             ):
                 yield event
     finally:

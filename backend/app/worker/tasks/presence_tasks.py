@@ -37,21 +37,20 @@ async def read_calendar_presence() -> dict[str, int]:
     """
     await meeting_presence.connect_in_worker()
     await change_feed.connect_in_worker()
-    now = datetime.now(UTC)
     async with get_worker_db_context() as db:
         holders = await CalendarPresenceService(db).holders()
     secrets.SystemRandom().shuffle(holders)
     room = asyncio.Semaphore(READ_CONCURRENCY)
     async with asyncio.TaskGroup() as group:
-        readings = [group.create_task(_read(holder, now=now, room=room)) for holder in holders]
+        readings = [group.create_task(_read(holder, room=room)) for holder in holders]
     return dict(Counter(reading.result() for reading in readings))
 
 
-async def _read(holder: CalendarHolder, *, now: datetime, room: asyncio.Semaphore) -> Reading:
+async def _read(holder: CalendarHolder, *, room: asyncio.Semaphore) -> Reading:
     async with room:
         try:
             async with asyncio.timeout(PERSON_DEADLINE_SECONDS), get_worker_db_context() as db:
-                return await CalendarPresenceService(db).read(holder, now=now)
+                return await CalendarPresenceService(db).read(holder, now=datetime.now(UTC))
         except TimeoutError:
             logger.warning("calendar_presence_too_slow")
             return "unreadable"

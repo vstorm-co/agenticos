@@ -1,8 +1,8 @@
 """*In a meeting*, read from each person's own connected calendar (#3902).
 
 A sweep every few minutes (`presence_tasks.read_calendar_presence`) asks the
-calendar of every person who connected a Google or Microsoft account, and has not
-switched this off (`users.calendar_presence`), when they are busy over the next
+calendar of every person who connected a Google or Microsoft account and
+turned on sharing (`users.calendar_presence`), when they are busy over the next
 hours. The end of the block they are in now goes to `meeting_presence`, which
 `PresenceService` reads. Only the busy times are asked for and only an end time is
 kept: the free/busy operations return no title, place or attendees.
@@ -26,7 +26,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, ExternalServiceError
-from app.repositories import mcp_connection_repo
+from app.repositories import mcp_connection_repo, user_repo
 from app.services import change_feed, meeting_presence
 from app.services.integrations.service import (
     AccountSelection,
@@ -124,6 +124,9 @@ class CalendarPresenceService:
         answered = False
         complete = True
         for account in holder.accounts:
+            # The holder may have waited in the queue or for another provider.
+            if not await user_repo.calendar_presence_enabled(self.db, holder.user_id):
+                return "unreadable"
             try:
                 busy.extend(await self._busy(holder, account, now=now))
             except (ExternalServiceError, IntegrationTokenUnavailable, _Unreadable) as error:
@@ -146,6 +149,9 @@ class CalendarPresenceService:
         # A calendar that did not answer may hold the meeting, so the ones that did
         # can say the person is busy but not that they are free.
         if not answered or (until is None and not complete):
+            return "unreadable"
+        # An opt-out while the provider was answering discards the result.
+        if not await user_repo.calendar_presence_enabled(self.db, holder.user_id):
             return "unreadable"
         if until is not None:
             changed = await meeting_presence.mark(

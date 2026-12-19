@@ -3,6 +3,7 @@
 import asyncio
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -48,14 +49,19 @@ async def test_each_person_is_read_in_a_session_of_their_own_and_counted(
         return answers[holder]
 
     service = MagicMock(holders=AsyncMock(return_value=holders), read=AsyncMock(side_effect=read))
-    with patch.object(presence_tasks, "CalendarPresenceService", return_value=service) as built:
+    with (
+        patch.object(presence_tasks, "CalendarPresenceService", return_value=service) as built,
+        patch.object(presence_tasks, "datetime") as clock,
+    ):
+        start = datetime.now(UTC)
+        clock.now.side_effect = [start + timedelta(seconds=i) for i in range(len(holders))]
         assert await presence_tasks.read_calendar_presence() == {"meeting": 2, "free": 1}
 
     # One to list, then one per person.
     assert [call.args[0] for call in built.call_args_list] == sessions
     assert len(sessions) == 4
     assert {call.args[0] for call in service.read.await_args_list} == set(holders)
-    assert len({call.kwargs["now"] for call in service.read.await_args_list}) == 1
+    assert len({call.kwargs["now"] for call in service.read.await_args_list}) == len(holders)
 
 
 async def test_a_slow_calendar_holds_back_nobody_else(

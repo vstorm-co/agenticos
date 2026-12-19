@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { qk } from "@/lib/query-keys";
 
 import { apiClient } from "@/lib/api-client";
-import { useAuthStore } from "@/stores";
+import { useAuthStore, useOrgStore } from "@/stores";
 import type { User } from "@/types";
 import type { WorkingHours } from "@/types/auth";
 
@@ -69,14 +71,19 @@ export function useSaveProactiveOptOut(): (optOut: boolean) => Promise<User> {
  * (#3902), keeping the session's copy of the account in step.
  */
 export function useSaveCalendarPresence(): (on: boolean) => Promise<User> {
+  const queryClient = useQueryClient();
   const setUser = useAuthStore((state) => state.setUser);
   return useCallback(
     async (on: boolean) => {
       const updated = await apiClient.patch<User>("/users/me", { calendar_presence: on });
+      if (useAuthStore.getState().user?.id !== updated.id) return updated;
       setUser(updated);
+      await queryClient.invalidateQueries({
+        queryKey: qk.presence.of(useOrgStore.getState().activeOrgId, updated.id),
+      });
       return updated;
     },
-    [setUser],
+    [queryClient, setUser],
   );
 }
 

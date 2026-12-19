@@ -282,7 +282,7 @@ def _presence_channel(organization_id: UUID) -> str:
     return f"presence-events:{organization_id}"
 
 
-_OWN_CHANNEL: frozenset[ChangeResource] = frozenset({"presence", "table_viewers"})
+_OWN_CHANNEL: frozenset[ChangeResource] = frozenset({"presence", "table_viewers", "room"})
 """The resources that travel on the presence channel, for the reason it gives."""
 
 
@@ -397,6 +397,22 @@ def conversation_event(
         actor_user_id=actor_user_id,
         actor_name=None,
     )
+
+
+def announce_room(db: AsyncSession, *, organization_id: UUID, private_id: UUID | None) -> None:
+    """Refresh the public list anonymously or a private roster only for its members."""
+    if _redis is None:
+        return
+    event = ChangeEvent(
+        organization_id=organization_id,
+        resource="room",
+        id=private_id,
+        action="updated",
+        surface="system",
+        actor_user_id=None,
+        actor_name=None,
+    )
+    spawn_after_commit(db, publish(event), name="room-change")
 
 
 def announce_conversation(
@@ -717,6 +733,14 @@ async def visible(db: AsyncSession, ctx: AuthContext, event: ChangeEvent) -> boo
     """
     if event.organization_id != ctx.organization_id:
         return False
+    if event.resource == "room":
+        if ctx.user_id is None or ctx.api_key_id is not None or ctx.key_scopes is not None:
+            return False
+        if event.id is None:
+            return True
+        from app.services.room import RoomService
+
+        return await RoomService(db).has_member(ctx.organization_id, event.id, ctx.user_id)
     if event.resource == "conversation":
         if (
             event.id is None
@@ -915,7 +939,7 @@ async def _stream(
         if console_user is not None:
             tasks.start_soon(keep_present, organization_id, console_user)
         async for event in events:
-            if event.resource == "conversation" and not conversation_events:
+            if event.resource in ("conversation", "room") and not conversation_events:
                 continue
             # Shielded from the disconnect (#2241): cancelled mid-query, asyncpg's
             # connection was cancelled while it closed too, and the pool handed

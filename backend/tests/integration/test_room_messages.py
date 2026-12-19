@@ -84,7 +84,7 @@ async def test_a_members_message_is_theirs_and_starts_nothing(db: AsyncSession) 
         RoomCreate(name="Launch", visibility="private", member_ids=[org.id("grace")]),
     )
 
-    posted = await service.post_message(
+    posted, _ = await service.post_message(
         org.ctx("grace"),
         room.id,
         RoomMessagePost(content="  Ship it on Friday?  ", client_message_id="tab-1"),
@@ -98,6 +98,28 @@ async def test_a_members_message_is_theirs_and_starts_nothing(db: AsyncSession) 
     assert (stored.role, stored.author_user_id) == ("user", org.id("grace"))
     # A person's words, answered by nobody.
     assert (stored.agent_id, stored.run_id, stored.model_name) == (None, None, None)
+
+
+async def test_reconnect_returns_the_same_message_only_for_this_writer_in_this_room(
+    db: AsyncSession,
+) -> None:
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    ada, grace = org.ctx("ada"), org.ctx("grace")
+    room = await service.create(ada, RoomCreate(name="Open", member_ids=[org.id("grace")]))
+    other = await service.create(ada, RoomCreate(name="Other"))
+    text = RoomMessagePost(content="Ready", client_message_id="local-1")
+    first, inserted = await service.post_message(ada, room.id, text)
+    assert inserted
+    again, inserted = await service.post_message(ada, room.id, text)
+    assert not inserted and again.id == first.id
+    with pytest.raises(BadRequestError):
+        await service.post_message(
+            ada, room.id, RoomMessagePost(content="Changed", client_message_id="local-1")
+        )
+    assert (await service.post_message(grace, room.id, text))[1]
+    assert (await service.post_message(ada, other.id, text))[1]
+    assert len(await _stored(db, room.id)) == 2
 
 
 async def test_somebody_outside_the_room_cannot_post_in_it(db: AsyncSession) -> None:
@@ -143,14 +165,14 @@ async def test_a_reply_answers_a_message_in_the_same_room(db: AsyncSession) -> N
         org.ctx("ada"), RoomCreate(name="Launch", visibility="open", member_ids=[org.id("grace")])
     )
     board = await service.create(org.ctx("ada"), RoomCreate(name="Board", visibility="private"))
-    asked = await service.post_message(
+    asked, _ = await service.post_message(
         org.ctx("ada"), launch.id, RoomMessagePost(content="Friday?")
     )
-    elsewhere = await service.post_message(
+    elsewhere, _ = await service.post_message(
         org.ctx("ada"), board.id, RoomMessagePost(content="Budget")
     )
 
-    answer = await service.post_message(
+    answer, _ = await service.post_message(
         org.ctx("grace"),
         launch.id,
         RoomMessagePost(content="Friday works", reply_to_message_id=asked.id),
@@ -173,7 +195,7 @@ async def test_the_people_a_message_names_are_kept_on_it(db: AsyncSession) -> No
         org.ctx("ada"), RoomCreate(name="Launch", visibility="open", member_ids=[org.id("grace")])
     )
 
-    posted = await service.post_message(
+    posted, _ = await service.post_message(
         org.ctx("ada"),
         room.id,
         RoomMessagePost(content="@grace can you check?"),
@@ -261,7 +283,9 @@ async def test_a_member_sees_how_many_messages_they_have_not_read_and_if_one_nam
     await conversation_repo.mark_read(db, user_id=org.id("grace"), conversation_id=room.id)
     assert await state("grace") == (0, False)
 
-    later = await service.post_message(org.ctx("ada"), room.id, RoomMessagePost(content="Hello?"))
+    later, _ = await service.post_message(
+        org.ctx("ada"), room.id, RoomMessagePost(content="Hello?")
+    )
     # Every write here shares one transaction and so one `now()`; a message from
     # a later request is stamped later than the read.
     await db.execute(

@@ -1,5 +1,5 @@
 ---
-source_sha: "4d22100a7f93"
+source_sha: "f5a49d43b90e"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1365,7 +1365,9 @@ Ihren eigenen Status setzen Sie unter **Status** im Kontomenü unten in der Seit
 
 Fokus dauert höchstens 24 Stunden, Abwesend höchstens 30 Tage. Solange Ihr Fokus läuft, kommt eine Push-Benachrichtigung, dass Sie jemand erwähnt hat, weiterhin an, aber ohne Ton und Vibration; andere Push-Benachrichtigungen bleiben unverändert. **Status entfernen** beendet einen Status vorzeitig. Ein Status gilt für die Organisation, die Sie geöffnet haben, und der Menüeintrag zeigt den, den andere gerade sehen.
 
-Ein roter Punkt heißt **In einer Besprechung**: Der Google- oder Microsoft-Kalender, den Sie als eigenes Konto unter **Integrationen** ([Integrationen](integrations.md)) verbunden haben, sagt, dass Sie beschäftigt sind, und andere sehen, bis wann. Titel, Ort und Eingeladene der Besprechung sehen sie nie. Die Konsole fragt diesen Kalender etwa alle fünf Minuten, sodass eine Besprechung spätestens fünf Minuten nach Beginn erscheint. Ein selbst gesetzter Status geht einer Besprechung vor, und eine Besprechung geht Verfügbar vor. **Besprechungen aus meinem Kalender zeigen** unter **Status** schaltet das für alle Organisationen zugleich ab. Wer seinen Kalender verbunden hat, bevor AgenticOS Besprechungen zeigte, hat das ausgeschaltet, bis er es dort einschaltet.
+Die Freigabe ist standardmäßig aus. Aktivieren Sie unter **Status** die Option **Besprechungen aus meinem Kalender zeigen**. Die Einstellung gilt für alle Ihre Organisationen. Belegtzeiten sieht jeweils nur die Organisation, in der Sie den Kalender verbunden haben.
+
+Ein roter Punkt heißt **In einer Besprechung**: Der Google- oder Microsoft-Kalender, den Sie als eigenes Konto unter **Integrationen** ([Integrationen](integrations.md)) verbunden haben, sagt, dass Sie beschäftigt sind, und andere sehen, bis wann. Titel, Ort und Eingeladene der Besprechung sehen sie nie. Die Konsole fragt diesen Kalender etwa alle fünf Minuten, sodass eine Besprechung spätestens fünf Minuten nach Beginn erscheint. Ein selbst gesetzter Status geht einer Besprechung vor, und eine Besprechung geht Verfügbar vor.
 
 Ein Klick auf das Gesicht einer Person öffnet ihre Karte: Name, ob sie erreichbar ist, ihre Rolle in der Organisation, ihre Position, die Uhrzeit dort, wo sie ist, und bis zu fünf Projekte, an denen Sie beide arbeiten, mit der Zahl der übrigen. Ein Projekt steht nur dort, wenn Sie es selbst öffnen können.
 

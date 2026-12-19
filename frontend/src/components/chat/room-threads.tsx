@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import { Bot } from "lucide-react";
+import { Bot, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
@@ -61,9 +61,11 @@ function repliers(replies: ChatMessage[], me: string | undefined): ChatMessage[]
     const who =
       reply.role === "assistant"
         ? `agent:${reply.agentId}`
-        : reply.sender && reply.sender.user_id !== me
-          ? `person:${reply.sender.user_id}`
-          : "you";
+        : reply.senderGone
+          ? "former"
+          : reply.sender && reply.sender.user_id !== me
+            ? `person:${reply.sender.user_id}`
+            : "you";
     if (!seen.has(who)) seen.set(who, reply);
   }
   return [...seen.values()].slice(0, 3);
@@ -83,6 +85,7 @@ function ReplierFace({ reply, agent }: { reply: ChatMessage; agent: Agent | unde
     ) : (
       <Bot className="text-muted-foreground size-3" />
     );
+  if (reply.senderGone) return <UserRound className="text-muted-foreground size-3" aria-hidden />;
   return reply.sender ? (
     <PersonFace person={reply.sender} className="h-full w-full text-[9px]" />
   ) : (

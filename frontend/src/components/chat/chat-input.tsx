@@ -267,6 +267,7 @@ interface ChatInputProps {
   onTyping?: () => void;
   /** Whether the box holds words of the person's own, as it changes. */
   onDraftChange?: (drafting: boolean) => void;
+  onMentionOpenChange?: (open: boolean) => void;
   /**
    * Projects `@` offers beside what the agent reaches, before the first message;
    * picking one starts the chat in it rather than mentioning it.
@@ -357,6 +358,7 @@ export function ChatInput({
   placeholder,
   onTyping,
   onDraftChange,
+  onMentionOpenChange,
   composerDraft,
   projects,
   people,
@@ -558,21 +560,29 @@ export function ChatInput({
   // The highlight is held as what it is, not where it is: people are ordered by
   // who is reachable, so a presence update can reorder the list under the menu.
   const [mentionKey, setMentionKey] = useState<string | null>(null);
-  const mentionOpen = mentionQuery !== null && agentId !== null && !showPalette;
-  const offered = useMentionables(agentId, mentionsFromDraft);
+  // Only people and runnable agents can be addressed in a room. Connections
+  // and tools belonging to the private chat picker have no place here.
+  const roomMentions = textOnly && mentionButton;
+  const mentionOpen = mentionQuery !== null && (roomMentions || agentId !== null) && !showPalette;
+  useEffect(() => {
+    if (!mentionOpen || !onMentionOpenChange) return;
+    onMentionOpenChange(true);
+    return () => onMentionOpenChange(false);
+  }, [mentionOpen, onMentionOpenChange]);
+  const offered = useMentionables(roomMentions ? null : agentId, mentionsFromDraft);
   const mentionOffer = useMemo(() => {
     if (!mentionOpen || !mentionQuery) return { items: [], more: {} };
     // An agent the person can bring in is offered once, as somebody to answer:
     // naming it hands it the message rather than a task.
     const joining = new Set((participants ?? []).map((agent) => agent.id));
-    const reachable = offered.items.filter(
-      (item) => item.kind !== "agent" || !joining.has(item.id),
-    );
+    const reachable = roomMentions
+      ? []
+      : offered.items.filter((item) => item.kind !== "agent" || !joining.has(item.id));
     return shortlisted(
       [...reachable, ...(participants ?? []), ...(people ?? []), ...(projects ?? [])],
       mentionQuery.query,
     );
-  }, [mentionOpen, mentionQuery, offered.items, participants, people, projects]);
+  }, [mentionOpen, mentionQuery, offered.items, participants, people, projects, roomMentions]);
   const mentionMatches = mentionOffer.items;
   const mentionIndex = Math.max(
     mentionMatches.findIndex((item) => mentionKeyOf(item) === mentionKey),

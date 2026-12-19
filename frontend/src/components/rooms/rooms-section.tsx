@@ -36,7 +36,8 @@ export function RoomsSection({
 }) {
   const t = useTranslations("rooms");
   const { can } = usePermissions();
-  const { rooms } = useRooms();
+  const { rooms, error, refetch } = useRooms();
+  const common = useTranslations("common");
   const folded = useChatBandsStore((state) => state.folded.includes(ROOMS_BAND));
   const toggle = useChatBandsStore((state) => state.toggle);
   const [creating, setCreating] = useState(false);
@@ -45,11 +46,11 @@ export function RoomsSection({
   const mine = rooms.filter((room) => room.my_role !== null && !room.is_archived);
   const joinable = rooms.filter((room) => room.my_role === null);
   const mayCreate = can(Perm.roomsCreate);
-  if (mine.length === 0 && joinable.length === 0 && !mayCreate) return null;
+  if (mine.length === 0 && joinable.length === 0 && !mayCreate && !error) return null;
 
   return (
-    <section aria-labelledby="rooms-heading" className="pb-2" data-tour="chat-rooms">
-      <div className="flex items-center gap-0.5">
+    <section aria-labelledby="rooms-heading" className="pb-2">
+      <div className="flex items-center gap-0.5" data-tour="chat-rooms">
         <h3 id="rooms-heading" className="min-w-0 flex-1">
           <button
             type="button"
@@ -89,6 +90,15 @@ export function RoomsSection({
           </button>
         )}
       </div>
+      {error && (
+        <button
+          type="button"
+          className="text-muted-foreground hover:text-foreground px-2 py-1 text-xs"
+          onClick={() => void refetch()}
+        >
+          {common("error")} · {common("retry")}
+        </button>
+      )}
       <div
         className="sidebar-group-content"
         data-open={!folded || undefined}

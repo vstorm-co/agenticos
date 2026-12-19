@@ -45,7 +45,7 @@ async def get(db: AsyncSession, *, organization_id: UUID, room_id: UUID) -> Conv
     )
 
 
-async def lock(db: AsyncSession, room_id: UUID) -> None:
+async def lock(db: AsyncSession, room_id: UUID, *, organization_id: UUID) -> None:
     """Hold this room's row until the transaction ends, and read it again.
 
     Membership changes that decide who owns the room take this first, so they
@@ -56,7 +56,11 @@ async def lock(db: AsyncSession, room_id: UUID) -> None:
     await db.execute(
         select(Conversation)
         # A room's row only: an id that names a chat holds nothing.
-        .where(Conversation.id == room_id, Conversation.kind == "room")
+        .where(
+            Conversation.id == room_id,
+            Conversation.organization_id == organization_id,
+            Conversation.kind == "room",
+        )
         .with_for_update()
         .execution_options(populate_existing=True)
     )
@@ -69,6 +73,23 @@ async def update(db: AsyncSession, room: Conversation, *, values: dict[str, Any]
     await db.flush()
     await db.refresh(room)
     return room
+
+
+async def post_by_client_id(
+    db: AsyncSession, *, room_id: UUID, author_id: UUID, client_id: str
+) -> Message | None:
+    """Find a retry under the room lock, scoped to this writer's plain posts."""
+    return await db.scalar(
+        select(Message)
+        .where(
+            Message.conversation_id == room_id,
+            Message.author_user_id == author_id,
+            Message.role == "user",
+            Message.run_id.is_(None),
+            Message.client_message_id == client_id,
+        )
+        .limit(1)
+    )
 
 
 async def name_taken(

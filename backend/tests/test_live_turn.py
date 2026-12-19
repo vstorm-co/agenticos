@@ -1636,6 +1636,42 @@ class TestTheRoom:
         ) in _sent_events(session)
         follow.assert_not_awaited()
 
+    @pytest.mark.parametrize("kind", ["message", "approval_decided", "member_left"])
+    async def test_removed_members_do_not_receive_room_content_after_a_cached_typing_event(
+        self, kind: str
+    ) -> None:
+        session = _session()
+        room = self._room(
+            events=[
+                {"type": "typing", "by": str(uuid4())},
+                {"type": "member_left", "by": str(uuid4())},
+                {"type": kind, "by": str(session.user.id)},
+            ]
+        )
+        with (
+            patch.object(session, "_still_reads", AsyncMock(side_effect=[True, False])) as reads,
+            patch.object(session, "_stop_following", AsyncMock()) as stop,
+            patch.object(session, "_send_typing", AsyncMock()),
+            patch.multiple("app.services.agent_session.chat_room", **room),
+        ):
+            await session._hear_room(CONVERSATION)
+        assert reads.await_count == 2
+        stop.assert_awaited_once()
+        room["leave"].assert_awaited_once()
+        assert not any(
+            name in {"room_message", "approval_decided"} for name, _ in _sent_events(session)
+        )
+
+    async def test_a_rejoined_reader_ignores_a_delayed_departure(self) -> None:
+        session = _session()
+        room = self._room(events=[{"type": "member_left", "by": str(session.user.id)}])
+        with (
+            patch.object(session, "_still_reads", AsyncMock(return_value=True)),
+            patch.multiple("app.services.agent_session.chat_room", **room),
+        ):
+            await session._hear_room(CONVERSATION)
+        room["leave"].assert_not_awaited()
+
     async def test_a_busy_room_asks_about_its_reader_once_a_while(self) -> None:
         """Each keystroke announced asked again: a credential, membership and
         conversation query per reader per announcement."""

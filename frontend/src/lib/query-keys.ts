@@ -888,6 +888,7 @@ export const qk = {
     members: (roomId: string, orgId: string | null) => ["rooms", "members", roomId, orgId] as const,
   },
   conversationShares: {
+    accessAll: () => ["conversation-shares", "access"] as const,
     all: () => ["conversation-shares"] as const,
     list: (conversationId: string) => ["conversation-shares", conversationId] as const,
     sharedLists: () => ["conversation-shares", "shared-with-me"] as const,

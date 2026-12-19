@@ -1418,8 +1418,11 @@ class TestPrepare:
             patch("app.services.agent_runner.build_agent") as built,
             patch.object(service.workspaces, "open", new=AsyncMock(return_value=None)) as opened,
         ):
-            await service.prepare(ctx, agent.id, surface=RunSurface.WEB, conversation_id=room_id)
+            await service.prepare(
+                ctx, agent.id, surface=RunSurface.WEB, conversation_id=room_id, acts_for_sender=True
+            )
 
+        assert toolsets.await_args.kwargs["sender_user_id"] is None
         assert opened.await_args.kwargs["scope_override"] == "run"
         assert toolsets.await_args.kwargs["quotes_others"] is True
         audience = built.call_args.kwargs["audience"]

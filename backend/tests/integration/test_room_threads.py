@@ -128,14 +128,14 @@ async def test_a_reply_to_a_reply_stays_in_the_first_messages_thread(db: AsyncSe
     org = await _org(db, "ada", "grace")
     room_id = await _room(db, org, "grace")
     rooms = RoomService(db)
-    root = await rooms.post_message(org.ctx("ada"), room_id, RoomMessagePost(content="Friday?"))
-    reply = await rooms.post_message(
+    root, _ = await rooms.post_message(org.ctx("ada"), room_id, RoomMessagePost(content="Friday?"))
+    reply, _ = await rooms.post_message(
         org.ctx("grace"),
         room_id,
         RoomMessagePost(content="Works for me", reply_to_message_id=root.id),
     )
 
-    deeper = await rooms.post_message(
+    deeper, _ = await rooms.post_message(
         org.ctx("ada"),
         room_id,
         RoomMessagePost(content="Great", reply_to_message_id=reply.id),
@@ -146,7 +146,15 @@ async def test_a_reply_to_a_reply_stays_in_the_first_messages_thread(db: AsyncSe
         MessageCreate(role="user", content="@Scout book it", reply_to_message_id=reply.id),
         organization_id=org.organization.id,
         user_id=org.id("grace"),
+        agent_turn=True,
     )
+    with pytest.raises(BadRequestError, match="through the room"):
+        await ConversationService(db).add_message(
+            room_id,
+            MessageCreate(role="user", content="external append"),
+            organization_id=org.organization.id,
+            user_id=org.id("grace"),
+        )
 
     assert deeper.reply_to is not None
     assert deeper.reply_to.message_id == root.id
@@ -205,7 +213,7 @@ async def test_a_thread_under_an_agents_message_is_that_agents(db: AsyncSession)
     scout = await _agent(db, org, "ada", "Scout")
     rooms = RoomService(db)
     answer = await _answer(db, room_id, scout, "Booked for Friday.", None)
-    asked = await rooms.post_message(org.ctx("ada"), room_id, RoomMessagePost(content="Friday?"))
+    asked, _ = await rooms.post_message(org.ctx("ada"), room_id, RoomMessagePost(content="Friday?"))
     in_thread = await _answer(db, room_id, scout, "Friday is free.", asked.id)
 
     assert await rooms.thread_agent(org.organization.id, room_id, answer) == scout.id
@@ -222,8 +230,10 @@ async def test_an_agent_in_a_thread_reads_it_and_the_room_before_it(db: AsyncSes
     room_id = await _room(db, org, "grace")
     rooms = RoomService(db)
     await rooms.post_message(org.ctx("ada"), room_id, RoomMessagePost(content="Hello all"))
-    root = await rooms.post_message(org.ctx("ada"), room_id, RoomMessagePost(content="Friday?"))
-    other = await rooms.post_message(org.ctx("grace"), room_id, RoomMessagePost(content="Lunch?"))
+    root, _ = await rooms.post_message(org.ctx("ada"), room_id, RoomMessagePost(content="Friday?"))
+    other, _ = await rooms.post_message(
+        org.ctx("grace"), room_id, RoomMessagePost(content="Lunch?")
+    )
     await rooms.post_message(
         org.ctx("ada"), room_id, RoomMessagePost(content="Yes", reply_to_message_id=other.id)
     )

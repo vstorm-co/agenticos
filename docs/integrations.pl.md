@@ -1,5 +1,5 @@
 ---
-source_sha: "9512a4410cb0"
+source_sha: "c1f451db1dd9"
 ---
 
 # Wbudowane integracje { #built-in-integrations }
@@ -71,7 +71,7 @@ W długim wątku wywołaj `gmail_read_thread` z parametrami `format=metadata`, `
 
 Produkty Microsoft: Outlook mail, Calendar, pliki OneDrive/SharePoint, Excel, dokumenty Word oraz rozmowy i kanały Teams. Slack oferuje wyszukiwanie, wzmianki o mnie, historię i wątki, kanały i użytkowników, publikację, odpowiedzi, DM i reakcje. IMAP wyszukuje i czyta wiadomości bez oznaczania ich jako przeczytane.
 
-Kalendarz Google lub Outlook podłączony jako Twoje konto pokazuje Cię też innym jako **Na spotkaniu** ([Kto jest osiągalny](console.md#presence)). Mniej więcej co pięć minut AgenticOS pyta to konto o Twoje zajęte godziny w najbliższych ośmiu godzinach i zapisuje tylko, kiedy kończy się bieżące spotkanie; Outlook wymaga do tego konta służbowego lub szkolnego. **Pokazuj spotkania z mojego kalendarza** w menu **Status** w menu konta to wyłącza. Konto podłączone, zanim AgenticOS zaczął pokazywać spotkania, ma to wyłączone, dopóki nie włączysz tego tam.
+Kalendarz Google lub Outlook może pokazywać innym, że jesteś **Na spotkaniu** ([Kto jest osiągalny](console.md#presence)). Po włączeniu tej funkcji AgenticOS mniej więcej co pięć minut sprawdza zajętość na najbliższe osiem godzin i przechowuje tylko czas zakończenia trwającego spotkania. Outlook wymaga konta służbowego lub szkolnego. Udostępnianie jest domyślnie wyłączone. W menu **Status** włącz **Pokazuj spotkania z mojego kalendarza**. Ustawienie dotyczy wszystkich Twoich organizacji. Zajętość z danego kalendarza widzą tylko osoby w organizacji, w której go podłączono.
 
 Czytniki Drive, SharePoint i Slack pobierają token uprawnionego konta przed każdym żądaniem do dostawcy. Długi sync może dzięki temu odnowić OAuth bez przechowywania sekretów odświeżania w konfiguracji konektora. Cofnięcie grantu do konta wejściowego zatrzymuje też polling natywnych triggerów przed otwarciem tokenu. Triggery plików Microsoft rozpoznają własne edycje konta aplikacyjnego po skonfigurowanym użytkowniku i identyfikatorze aplikacji; domyślny filtr je pomija.
 

@@ -58,7 +58,8 @@ async def get_room(room_id: UUID, service: RoomSvc, ctx: Auth) -> Any:
 async def update_room(room_id: UUID, data: RoomUpdate, service: RoomSvc, ctx: Auth) -> Any:
     """Rename, describe, open, close or archive a room you own.
 
-    An administrator may archive or restore a room without being in it.
+    An administrator outside an open room may archive or restore it.
+    An empty room stays archived so nobody inherits its history by joining.
     """
     return await service.update(ctx, room_id, data)
 

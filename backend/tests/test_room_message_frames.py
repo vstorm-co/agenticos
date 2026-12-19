@@ -52,9 +52,9 @@ class _Room:
         self.announced = AsyncMock(side_effect=lambda *a, **k: self.steps.append("announced"))
         self.told = AsyncMock()
 
-    async def _post(self, *_args: Any, **_kwargs: Any) -> MessageRead:
+    async def _post(self, *_args: Any, **_kwargs: Any) -> tuple[MessageRead, bool]:
         self.steps.append("posted")
-        return self.posted
+        return self.posted, True
 
     async def send(self, frame: dict[str, Any]) -> None:
         db = MagicMock()
@@ -109,6 +109,16 @@ async def test_a_message_is_written_then_handed_to_the_room_and_shown_to_its_wri
     room.announced.assert_awaited_once_with(ROOM, payload, socket=session._socket)
     assert ("room_message", {"conversation_id": ROOM, "message": payload}) in _sent_events(session)
     room.told.assert_not_awaited()
+
+
+async def test_replay_confirms_to_the_sender_without_rebroadcast_or_mentions() -> None:
+    session = _session()
+    room = _Room(session)
+    room.post = AsyncMock(return_value=(room.posted, False))
+    await room.send(_frame(mentions=[{"kind": "member", "id": str(uuid4())}]))
+    assert any(kind == "room_message" for kind, _ in _sent_events(session))
+    room.told.assert_not_awaited()
+    room.announced.assert_not_awaited()
 
 
 async def test_writing_in_a_room_does_not_wait_for_an_agent_answering_elsewhere() -> None:
@@ -258,7 +268,7 @@ class TestHearingTheRoom:
                 yield event
 
         with (
-            patch.object(session, "_reads_lately", AsyncMock(return_value=True)),
+            patch.object(session, "_still_reads", AsyncMock(return_value=True)),
             patch.object(session, "_send_presence", AsyncMock()),
             patch("app.services.agent_session.chat_room.events", heard),
         ):

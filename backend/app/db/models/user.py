@@ -180,7 +180,7 @@ class User(Base, TimestampMixin):
     # Colleagues may see this person as in a meeting while their connected
     # calendar says they are busy (#3902); off, the calendar is never read for it.
     calendar_presence: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=True, server_default=text("true")
+        Boolean, nullable=False, default=False, server_default=text("false")
     )
 
     sessions: Mapped[list[Session]] = relationship(

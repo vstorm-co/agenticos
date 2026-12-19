@@ -5720,6 +5720,25 @@ class TestAskingAnAgentInARoom:
             {"message": "Name an agent with @ to ask it in a room"},
         )
 
+    async def test_files_are_refused_before_a_room_prompt_is_saved(
+        self, not_in_a_room: AsyncMock
+    ) -> None:
+        not_in_a_room.return_value = True
+        session = _session()
+        run = AsyncMock(return_value=_finished_turn())
+        frame = _message(
+            "read this",
+            conversation_id=_CONVERSATION,
+            file_ids=[str(uuid4())],
+            mentions=[{"kind": "participant", "id": str(uuid4())}],
+        )
+        with _chat(run) as chat:
+            await session.process_message(frame)
+
+        chat.prompt.assert_not_awaited()
+        run.assert_not_awaited()
+        assert "error" in _frame_types(session)
+
     async def test_the_test_panel_does_not_run_in_a_room(self, not_in_a_room: AsyncMock) -> None:
         not_in_a_room.return_value = True
         session = _session()

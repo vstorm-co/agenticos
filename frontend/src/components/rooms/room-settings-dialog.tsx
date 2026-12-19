@@ -43,11 +43,12 @@ export function RoomSettingsDialog({
   const common = useTranslations("common");
   const tErrors = useTranslations("errors");
   const { update } = useRoomActions();
-  const [draft, setDraft] = useState<RoomDraft>(() => draftOf(room));
+  // A refetch must not turn untouched fields into edits.
+  const [saved] = useState(() => draftOf(room));
+  const [draft, setDraft] = useState<RoomDraft>(saved);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
 
   function changes(): RoomUpdate {
-    const saved = draftOf(room);
     const name = draft.name.trim();
     const description = draft.description.trim();
     return {

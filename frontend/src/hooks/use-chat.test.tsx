@@ -9236,7 +9236,7 @@ describe("useChat - an agent's call waiting in a room (#3902)", () => {
 
     expect(result.current.roomWaiting).toEqual({});
     expect(result.current.roomDecisions).toEqual({
-      "run-1": { status: "approved", decidedBy: ada },
+      "run-1": { "ar-1": { status: "approved", decidedBy: ada } },
     });
     // Decided, so a later look at the transcript does not offer it again.
     act(() => useChatStore.getState().addMessage({ ...parkedTurn(), id: "m-9", runId: "run-1" }));
@@ -9265,7 +9265,18 @@ describe("useChat - an agent's call waiting in a room (#3902)", () => {
     expect(result.current.roomWaiting["run-1"]?.actionRequests.map((call) => call.id)).toEqual([
       "ar-2",
     ]);
-    expect(result.current.roomDecisions["run-1"]).toEqual({ status: "rejected", decidedBy: null });
+    receive("approval_decided", {
+      conversation_id: "r-1",
+      approval_id: "ar-2",
+      run_id: "run-1",
+      status: "approved",
+      decided_by: ada,
+    });
+    expect(result.current.roomWaiting).toEqual({});
+    expect(result.current.roomDecisions["run-1"]).toEqual({
+      "ar-1": { status: "rejected", decidedBy: null },
+      "ar-2": { status: "approved", decidedBy: ada },
+    });
   });
 
   it("leaves the call waiting when the decision is about another run", async () => {
@@ -9285,7 +9296,10 @@ describe("useChat - an agent's call waiting in a room (#3902)", () => {
     expect(result.current.roomWaiting["run-1"]?.actionRequests.map((call) => call.id)).toEqual([
       "ar-1",
     ]);
-    expect(result.current.roomDecisions["run-9"]).toEqual({ status: "approved", decidedBy: ada });
+    expect(result.current.roomDecisions["run-9"]?.["ar-9"]).toEqual({
+      status: "approved",
+      decidedBy: ada,
+    });
   });
 
   it("takes another's waiting call off the room once its run moves on", async () => {
@@ -9331,6 +9345,47 @@ describe("useChat - an agent's call waiting in a room (#3902)", () => {
 
     await waitFor(() => expect(result.current.pendingApproval?.runId).toBe("run-grace"));
     expect(result.current.roomWaiting["run-ada"]?.actionRequests[0]?.id).toBe("ar-1");
+  });
+
+  it("restores every parked room run and sends the decision for the selected one", async () => {
+    get.mockImplementation(async (url: string) => {
+      const match = url.match(/^\/runs\/(run-\d)\/parked$/);
+      if (!match) return false;
+      const run = match[1];
+      return [
+        {
+          ...waiting,
+          id: "ar-" + run,
+          tool_call_id: "tc-" + run,
+          may_decide: run !== "run-1",
+          may_approve: run !== "run-1",
+        },
+      ];
+    });
+    post.mockResolvedValue({ continues_in_chat: true });
+    act(() => {
+      for (const runId of ["run-1", "run-2", "run-3"]) {
+        useChatStore.getState().addMessage({
+          ...parkedTurn(),
+          runId,
+          id: "m-" + runId,
+          conversationId: "r-1",
+          toolCalls: [
+            { id: "tc-" + runId, name: "send_email", args: {}, status: "awaiting_approval" },
+          ],
+        });
+      }
+    });
+    const { result } = room();
+    await waitFor(() => expect(Object.keys(result.current.roomWaiting)).toHaveLength(3));
+    expect(result.current.pendingApproval?.runId).toBe("run-3");
+    await act(async () =>
+      result.current.sendResumeDecisions([{ type: "approve" }], undefined, "run-2"),
+    );
+    expect(post).toHaveBeenCalledWith("/approvals/ar-run-2", { approved: true });
+    expect(result.current.roomWaiting["run-2"]).toBeUndefined();
+    expect(result.current.roomWaiting["run-1"]?.actionRequests[0]?.may_decide).toBe(false);
+    expect(result.current.pendingApproval?.runId).toBe("run-3");
   });
 
   it("does not take another room's decision for this one's", () => {
@@ -9385,6 +9440,11 @@ describe("useChat - people writing in a room (#3902)", () => {
       user: { id: "u-1", email: "ada@acme.test", full_name: "Ada" } as never,
     });
     useConversationStore.getState().setCurrentConversationId("r-1");
+  });
+
+  it("attaches to a loaded room even before its first message", () => {
+    room();
+    expect(sent).toHaveBeenCalledWith({ type: "attach", conversation_id: "r-1" });
   });
 
   it("sends a person's words to the room, with no agent, and no turn to wait for", () => {
@@ -9709,7 +9769,10 @@ describe("useChat - people writing in a room (#3902)", () => {
       rerender();
       await act(async () => vi.advanceTimersByTimeAsync(200));
 
-      expect(roomFrames().at(-1)!).toMatchObject({ message: "Anyone?" });
+      expect(roomFrames().at(-1)!).toMatchObject({
+        message: "Anyone?",
+        client_message_id: roomFrames()[0]!.client_message_id,
+      });
       expect(result.current.queuedMessages).toEqual([]);
     } finally {
       vi.useRealTimers();
@@ -9720,7 +9783,9 @@ describe("useChat - people writing in a room (#3902)", () => {
     const { result } = room();
     act(() => result.current.sendMessage("Friday?"));
     const clientMessageId = roomFrames()[0]!.client_message_id;
-    transcript([saved({ id: "m-7", client_message_id: clientMessageId })]);
+    transcript([
+      saved({ id: "m-7", client_message_id: clientMessageId, sender: { ...anna, user_id: "u-1" } }),
+    ]);
 
     act(() => socket.onClose?.());
     await act(async () => socket.onOpen?.());
@@ -9760,7 +9825,13 @@ describe("useChat - people writing in a room (#3902)", () => {
       Promise.resolve(
         url.includes("before=")
           ? {
-              items: [saved({ id: "m-7", client_message_id: clientMessageId })],
+              items: [
+                saved({
+                  id: "m-7",
+                  client_message_id: clientMessageId,
+                  sender: { ...anna, user_id: "u-1" },
+                }),
+              ],
               total: 1,
               cost: null,
             }
@@ -9911,11 +9982,11 @@ describe("useChat - people writing in a room (#3902)", () => {
     expect(result.current.queuedMessages).toEqual([]);
   });
 
-  it("drops a refusal for a room no longer open rather than queue it in this one", () => {
+  it("keeps a late refusal for its original room and never sends it in the new one", async () => {
     const { result, rerender } = movable();
     act(() => result.current.sendMessage("Only for r-1"));
     const clientMessageId = roomFrames()[0]!.client_message_id;
-    void open(rerender, "r-2");
+    await open(rerender, "r-2");
 
     receive("error", {
       message: "This room is archived",
@@ -9924,6 +9995,10 @@ describe("useChat - people writing in a room (#3902)", () => {
     });
 
     expect(result.current.queuedMessages).toEqual([]);
+    await open(rerender, "r-1");
+    expect(result.current.queuedMessages).toEqual([
+      expect.objectContaining({ content: "Only for r-1", refused: "This room is archived" }),
+    ]);
   });
 
   it("asks nothing on a reconnect when every message was answered", async () => {

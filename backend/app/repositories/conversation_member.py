@@ -1,6 +1,6 @@
 """Room membership: who is in a room, and the predicate that says so in SQL (#3902)."""
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, func, select
@@ -56,21 +56,21 @@ def is_member(user_id: UUID) -> ColumnElement[bool]:
 
 
 async def add(
-    db: AsyncSession, *, organization_id: UUID, conversation_id: UUID, user_id: UUID, role: str
+    db: AsyncSession, *, organization_id: UUID, conversation_id: UUID, roles: Mapping[UUID, str]
 ) -> None:
-    """Put a person in a room; somebody already in it stays as they are.
-
-    `ON CONFLICT DO NOTHING` rather than a check before the insert: two joins
-    sent at once both pass any check, and the second would otherwise fail on
-    the primary key with a server error instead of finding the person in.
-    """
+    """Add the requested people in one write, retaining existing roles on a repeat invite."""
     await db.execute(
         pg_insert(ConversationMember)
         .values(
-            organization_id=organization_id,
-            conversation_id=conversation_id,
-            user_id=user_id,
-            role=role,
+            [
+                {
+                    "organization_id": organization_id,
+                    "conversation_id": conversation_id,
+                    "user_id": user_id,
+                    "role": role,
+                }
+                for user_id, role in roles.items()
+            ]
         )
         .on_conflict_do_nothing(
             index_elements=[ConversationMember.conversation_id, ConversationMember.user_id]

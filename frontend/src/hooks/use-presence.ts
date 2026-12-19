@@ -2,7 +2,7 @@
 
 import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
 
-import type { PersonPresence } from "@/lib/presence-api";
+import { fetchMyPresence, type PersonPresence } from "@/lib/presence-api";
 import { loadPresence } from "@/lib/presence-batch";
 import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores";
@@ -18,7 +18,7 @@ export const PRESENCE_REFRESH_MS = 60_000;
 function presenceQuery(organizationId: string | null, subjectId: string | null, userId: string) {
   return {
     queryKey: qk.presence.person(organizationId, userId, subjectId),
-    queryFn: () => loadPresence(userId),
+    queryFn: () => (userId === subjectId ? fetchMyPresence() : loadPresence(userId)),
     enabled: organizationId !== null,
     refetchInterval: PRESENCE_REFRESH_MS,
   };

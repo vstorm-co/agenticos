@@ -58,6 +58,14 @@ describe("usePresence", () => {
     expect(result.current).toBeNull();
   });
 
+  it("reads my status without directory access", async () => {
+    http.get.mockResolvedValueOnce({ items: [{ user_id: "me", state: "available" }] });
+    const { result } = renderHook(() => usePresence("me"), { wrapper });
+    await waitFor(() => expect(result.current?.state).toBe("available"));
+    expect(http.get).toHaveBeenCalledWith("/me/status");
+    expect(http.get).toHaveBeenCalledTimes(1);
+  });
+
   it("asks nothing before an organization is chosen", async () => {
     useOrgStore.setState({ activeOrgId: null });
 

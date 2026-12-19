@@ -123,8 +123,10 @@ async def test_clearing_says_whether_there_was_a_status_to_clear(db) -> None:
         text=None,
     )
 
-    assert await user_status_repo.delete(db, organization_id=org.id, user_id=person.id)
-    assert not await user_status_repo.delete(db, organization_id=org.id, user_id=person.id)
+    removed = await user_status_repo.delete(db, organization_id=org.id, user_id=person.id)
+    repeated = await user_status_repo.delete(db, organization_id=org.id, user_id=person.id)
+    assert removed
+    assert not repeated
 
 
 async def test_a_state_other_than_focus_or_away_is_refused_by_the_table(db) -> None:

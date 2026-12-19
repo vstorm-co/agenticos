@@ -16,6 +16,7 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.background import spawn_after_commit
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
@@ -46,6 +47,7 @@ from app.schemas.room import (
     RoomRead,
     RoomUpdate,
 )
+from app.services import chat_room
 from app.services.authz import PrincipalService
 
 OWNER = "owner"
@@ -64,6 +66,16 @@ class RoomService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
+    def _announce(self, room: Conversation, *, previously_open: bool = False) -> None:
+        from app.services.change_feed import announce_room
+
+        # Removing a formerly open listing must also refresh nonmembers.
+        announce_room(
+            self.db,
+            organization_id=room.organization_id,
+            private_id=None if previously_open or room.visibility == "open" else room.id,
+        )
+
     async def create(self, ctx: AuthContext, data: RoomCreate) -> RoomRead:
         """Open a room with its creator as its owner and the people named in it.
 
@@ -76,7 +88,7 @@ class RoomService:
         """
         creator = ctx.subject_id
         invited = [user_id for user_id in dict.fromkeys(data.member_ids) if user_id != creator]
-        await self._require_colleagues(ctx, invited, field="member_ids")
+        await self._require_colleagues(ctx, [creator, *invited], field="member_ids")
         await self._require_free_name(ctx.organization_id, data.name)
         try:
             async with self.db.begin_nested():
@@ -94,17 +106,9 @@ class RoomService:
             self.db,
             organization_id=ctx.organization_id,
             conversation_id=room.id,
-            user_id=creator,
-            role=OWNER,
+            roles={creator: OWNER, **dict.fromkeys(invited, MEMBER)},
         )
-        for user_id in invited:
-            await conversation_member_repo.add(
-                self.db,
-                organization_id=ctx.organization_id,
-                conversation_id=room.id,
-                user_id=user_id,
-                role=MEMBER,
-            )
+        self._announce(room)
         return await self._read(ctx, room)
 
     async def list_rooms(self, ctx: AuthContext, *, include_archived: bool = False) -> RoomList:
@@ -131,7 +135,7 @@ class RoomService:
         """Rename, describe, open, close or archive a room.
 
         Its owners change all of it. An administrator (`org:settings`) may
-        archive or restore a room they are not in, as the issue asks, and change
+        archive or restore an open room they are not in, and change
         nothing else about it.
 
         Raises:
@@ -150,11 +154,23 @@ class RoomService:
         administers = PrincipalService.holds(ctx, Perm.ORG_SETTINGS) and set(values) == {
             "is_archived"
         }
-        if administers:
-            room = await self._room(ctx, room_id)
-        else:
-            room, member = await self._visible(ctx, room_id)
+        await room_repo.lock(self.db, room_id, organization_id=ctx.organization_id)
+        room = await self._room(ctx, room_id)
+        member = await conversation_member_repo.current(
+            self.db, conversation_id=room_id, user_id=ctx.subject_id
+        )
+        if member is None and (room.visibility != "open" or (room.is_archived and not administers)):
+            raise _missing(room_id)
+        if not administers:
             _require_owner(member, room)
+        if (
+            values.get("is_archived") is False
+            and room.is_archived
+            and await conversation_member_repo.longest_present(self.db, conversation_id=room.id)
+            is None
+        ):
+            raise refused_field("is_archived", "An empty room must remain archived")
+        previously_open = room.visibility == "open"
         if "name" in values:
             await self._require_free_name(ctx.organization_id, values["name"], excluding=room.id)
             values["title"] = values.pop("name")
@@ -163,6 +179,7 @@ class RoomService:
                 room = await room_repo.update(self.db, room, values=values)
         except IntegrityError as exc:
             raise _name_taken(str(values.get("title"))) from exc
+        self._announce(room, previously_open=previously_open)
         return await self._read(ctx, room)
 
     async def members(self, ctx: AuthContext, room_id: UUID) -> RoomMemberList:
@@ -190,14 +207,18 @@ class RoomService:
         _require_owner(member, room)
         wanted = list(dict.fromkeys(data.user_ids))
         await self._require_colleagues(ctx, wanted, field="user_ids")
-        for user_id in wanted:
-            await conversation_member_repo.add(
-                self.db,
-                organization_id=ctx.organization_id,
-                conversation_id=room.id,
-                user_id=user_id,
-                role=MEMBER,
-            )
+        # Lock users and organization memberships before rooms, as departures do.
+        # The owner may have left since we checked before looking up invitees.
+        await room_repo.lock(self.db, room_id, organization_id=ctx.organization_id)
+        room, member = await self._visible(ctx, room_id)
+        _require_owner(member, room)
+        await conversation_member_repo.add(
+            self.db,
+            organization_id=ctx.organization_id,
+            conversation_id=room.id,
+            roles=dict.fromkeys(wanted, MEMBER),
+        )
+        self._announce(room)
         return await self._members(room)
 
     async def remove_member(self, ctx: AuthContext, room_id: UUID, user_id: UUID) -> None:
@@ -209,11 +230,11 @@ class RoomService:
             AuthorizationError: They are not one of its owners.
             BadRequestError: They named themselves.
         """
+        await room_repo.lock(self.db, room_id, organization_id=ctx.organization_id)
         room, member = await self._visible(ctx, room_id)
         _require_owner(member, room)
         if user_id == ctx.subject_id:
             raise refused_field("user_id", "Leave the room instead of removing yourself")
-        await room_repo.lock(self.db, room.id)
         target = await conversation_member_repo.current(
             self.db, conversation_id=room.id, user_id=user_id
         )
@@ -221,7 +242,8 @@ class RoomService:
             raise NotFoundError(
                 message="Not in this room", details={"room_id": room.id, "user_id": user_id}
             )
-        await conversation_member_repo.remove(self.db, target)
+        await self._remove(target)
+        self._announce(room)
 
     async def join(self, ctx: AuthContext, room_id: UUID) -> RoomRead:
         """Join an open room. Somebody already in it is answered with the room.
@@ -232,15 +254,16 @@ class RoomService:
         # Under the room's lock, so a last person leaving at the same moment
         # either archives the room first and this is refused, or comes second
         # and hands the room to whoever is in it.
-        await room_repo.lock(self.db, room_id)
+        await self._require_colleagues(ctx, [ctx.subject_id], field="user_id")
+        await room_repo.lock(self.db, room_id, organization_id=ctx.organization_id)
         room, _ = await self._visible(ctx, room_id)
         await conversation_member_repo.add(
             self.db,
             organization_id=ctx.organization_id,
             conversation_id=room.id,
-            user_id=ctx.subject_id,
-            role=MEMBER,
+            roles={ctx.subject_id: MEMBER},
         )
+        self._announce(room)
         return await self._read(ctx, room)
 
     async def leave(self, ctx: AuthContext, room_id: UUID) -> None:
@@ -266,8 +289,11 @@ class RoomService:
         data: RoomMessagePost,
         *,
         mentions: list[Mentionable] | None = None,
-    ) -> MessageRead:
-        """Write a member's message into their room, answered by nobody.
+    ) -> tuple[MessageRead, bool]:
+        """Return the saved message and whether this attempt inserted it.
+
+        The room lock serializes reconnects with a post still committing.
+        Only a new post is broadcast and sends mention notifications.
 
         A person's words with them as the author: no agent, run or model, so
         nothing is spent and nothing reads it but the room's members. Posting
@@ -282,8 +308,9 @@ class RoomService:
             BadRequestError: The room is archived, or the reply is to a message
                 in another conversation.
         """
+        await room_repo.lock(self.db, room_id, organization_id=ctx.organization_id)
         room = await self._room(ctx, room_id)
-        member = await conversation_member_repo.get(
+        member = await conversation_member_repo.current(
             self.db, conversation_id=room.id, user_id=ctx.subject_id
         )
         if member is None:
@@ -303,6 +330,14 @@ class RoomService:
                 raise refused_field(
                     "reply_to_message_id", "A reply under an agent's answer is a question to it"
                 )
+        if data.client_message_id is not None:
+            saved = await room_repo.post_by_client_id(
+                self.db, room_id=room.id, author_id=ctx.subject_id, client_id=data.client_message_id
+            )
+            if saved is not None:
+                if saved.content != data.content or saved.reply_to_message_id != thread:
+                    raise refused_field("client_message_id", "This message id is already in use")
+                return await self._posted(saved, ctx.subject_id), False
         message = await conversation_repo.create_message(
             self.db,
             conversation_id=room.id,
@@ -326,7 +361,6 @@ class RoomService:
         # Imported here: the conversation service reaches membership, which
         # reaches this module when a person leaves an organization.
         from app.services.change_feed import announce_conversation
-        from app.services.conversation import ConversationService
 
         announce_conversation(
             self.db,
@@ -334,7 +368,12 @@ class RoomService:
             conversation_id=room.id,
             actor_user_id=ctx.subject_id,
         )
-        author = await user_repo.get_by_id(self.db, ctx.subject_id)
+        return await self._posted(message, ctx.subject_id), True
+
+    async def _posted(self, message: Message, author_id: UUID) -> MessageRead:
+        from app.services.conversation import ConversationService
+
+        author = await user_repo.get_by_id(self.db, author_id)
         read = MessageRead.model_validate(message)
         read.sender = ChatPerson.of(author) if author is not None else None
         read.reply_to = await ConversationService(self.db).reply_quoted(message)
@@ -363,17 +402,26 @@ class RoomService:
         for member, room in await conversation_member_repo.of_user(self.db, user_id=user_id):
             await self._step_out(room, member)
 
+    async def _remove(self, member: ConversationMember) -> None:
+        await conversation_member_repo.remove(self.db, member)
+        spawn_after_commit(
+            self.db,
+            chat_room.member_left(str(member.conversation_id), member.user_id),
+            name="room-departure",
+        )
+
     async def _step_out(self, room: Conversation, member: ConversationMember) -> None:
         # Two departures at once each read their role before the other wrote: the
         # owner's would promote the person whose own departure then deletes them
         # as a plain member. Under the room's lock the role is read again.
-        await room_repo.lock(self.db, room.id)
+        await room_repo.lock(self.db, room.id, organization_id=room.organization_id)
         current = await conversation_member_repo.current(
             self.db, conversation_id=room.id, user_id=member.user_id
         )
         if current is None:
             return
-        await conversation_member_repo.remove(self.db, current)
+        await self._remove(current)
+        self._announce(room)
         if current.role != OWNER:
             return
         heir = await conversation_member_repo.longest_present(self.db, conversation_id=room.id)
@@ -448,7 +496,7 @@ class RoomService:
         while it is open and not archived, which is when they may join it.
         """
         room = await self._room(ctx, room_id)
-        member = await conversation_member_repo.get(
+        member = await conversation_member_repo.current(
             self.db, conversation_id=room.id, user_id=ctx.subject_id
         )
         if member is None and (room.visibility != "open" or room.is_archived):
@@ -458,10 +506,9 @@ class RoomService:
     async def _require_colleagues(
         self, ctx: AuthContext, user_ids: list[UUID], *, field: str
     ) -> None:
-        if not user_ids:
-            return
+        await user_repo.hold_key_share(self.db, user_ids)
         colleagues = await member_repo.list_member_ids_for(
-            self.db, organization_id=ctx.organization_id, user_ids=user_ids
+            self.db, organization_id=ctx.organization_id, user_ids=user_ids, hold_membership=True
         )
         strangers = [user_id for user_id in user_ids if user_id not in colleagues]
         if strangers:

@@ -384,6 +384,7 @@ async def persist_user_turn(
                 ),
                 organization_id=organization_id,
                 user_id=user.id,
+                agent_turn=True,
             )
             if participant_agent_ids:
                 await ChatParticipantService(db).reserve(

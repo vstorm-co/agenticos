@@ -183,7 +183,7 @@ describe("the conversation list", () => {
 
     await act(async () => result.current.markRead("r-launch"));
 
-    expect(invalidate).toHaveBeenCalledWith(expect.anything(), qk.rooms.all());
+    expect(invalidate).toHaveBeenCalledWith(expect.anything(), qk.rooms.list(null));
     invalidate.mockRestore();
   });
 

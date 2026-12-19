@@ -918,3 +918,36 @@ class TestPresence:
         assert await change_feed.visible(MagicMock(), member, event)
         assert not await change_feed.visible(MagicMock(), key, event)
         assert not await change_feed.visible(MagicMock(), elsewhere, event)
+
+
+async def test_room_changes_refresh_only_the_right_consoles(
+    redis: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.background import drain, start_deferred
+    from app.services.room import RoomService
+
+    org, person, room = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    member = AuthContext(user_id=person, organization_id=org, role=OrgRoleName.MEMBER)
+    key = AuthContext(
+        user_id=person, organization_id=org, role=OrgRoleName.OWNER, api_key_id=uuid.uuid4()
+    )
+    db = MagicMock(info={})
+    change_feed.announce_room(db, organization_id=org, private_id=room)
+    change_feed.announce_room(db, organization_id=org, private_id=None)
+    redis.raw.publish.assert_not_awaited()
+    start_deferred(db)
+    await drain()
+    published = [
+        ChangeEvent.model_validate_json(call.args[1]) for call in redis.raw.publish.await_args_list
+    ]
+    events = {event.id: event for event in published}
+    public, private = events[None], events[room]
+    assert public.resource == private.resource == "room"
+    assert public.actor_user_id is None and public.actor_name is None
+    assert await change_feed.visible(db, member, public)
+    assert not await change_feed.visible(db, key, public)
+    can_see = AsyncMock(side_effect=[False, True])
+    monkeypatch.setattr(RoomService, "has_member", can_see)
+    assert not await change_feed.visible(db, member, private)
+    assert await change_feed.visible(db, member, private)
+    can_see.assert_called_with(org, room, person)

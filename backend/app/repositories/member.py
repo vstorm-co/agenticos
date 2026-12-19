@@ -349,6 +349,7 @@ async def list_member_ids_for(
     *,
     organization_id: UUID,
     user_ids: list[UUID],
+    hold_membership: bool = False,
 ) -> set[UUID]:
     """Which of `user_ids` are active members of this organization.
 
@@ -367,7 +368,7 @@ async def list_member_ids_for(
     """
     if not user_ids:
         return set()
-    result = await db.execute(
+    query = (
         select(User.id)
         .join(OrganizationMember, OrganizationMember.user_id == User.id)
         .where(
@@ -376,6 +377,13 @@ async def list_member_ids_for(
             User.is_active.is_(True),
         )
     )
+    if hold_membership:
+        # Keep the membership until the admission commits. Departures take the
+        # corresponding write lock before enumerating this person's rooms.
+        query = query.order_by(OrganizationMember.user_id).with_for_update(
+            read=True, key_share=True, of=OrganizationMember
+        )
+    result = await db.execute(query)
     return {row[0] for row in result.all()}
 
 

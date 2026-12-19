@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 
+import { isRunnable } from "@/lib/explore";
 import { useAgents } from "@/hooks/use-agents";
 import { useAgentSelectionStore } from "@/stores";
 import type { Mentionable } from "@/types/mention";
@@ -25,7 +26,12 @@ export function useChatParticipants(enabled: boolean, inRoom = false): Mentionab
         ? agents
             // In a room nobody answers by default (#3902), so the picked agent is
             // one more to ask rather than the one already answering.
-            .filter((agent) => agent.status === "published" && (inRoom || agent.id !== answering))
+            .filter(
+              (agent) =>
+                agent.status === "published" &&
+                isRunnable(agent) &&
+                (inRoom || agent.id !== answering),
+            )
             .map((agent) => ({
               kind: "participant" as const,
               id: agent.id,

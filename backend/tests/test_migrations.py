@@ -5025,14 +5025,9 @@ def test_picture_warnings_and_cache_round_trip_keeps_documents_and_matches_model
 
 
 class TestCalendarPresenceStartsOffForExistingCalendars:
-    """Calendar presence asks nobody who connected a calendar before it existed (#3902).
+    """Consent to connect a calendar never enables sharing busy times."""
 
-    They gave their consent for their agents, not for colleagues, so a person whose
-    Google or Microsoft account already completed its consent starts with it off;
-    everybody else, and everybody created later, starts with it on.
-    """
-
-    def test_people_with_a_connected_calendar_start_off_and_everybody_else_on(self) -> None:
+    def test_calendar_presence_requires_opt_in_even_for_accounts_connected_later(self) -> None:
         # From head and back: upgrading to an older revision does nothing to a
         # database already past it, so the migration under test would never run.
         top = _alembic("upgrade", "head")
@@ -5096,15 +5091,8 @@ class TestCalendarPresenceStartsOffForExistingCalendars:
                         {"ids": [*people.values(), later]},
                     ).all()
                 )
-            assert {name: shown[person] for name, person in people.items()} == {
-                "google": False,
-                "microsoft": False,
-                "switched_off": False,
-                "pending": True,
-                "slack": True,
-                "none": True,
-            }
-            assert shown[later] is True
+            assert set(shown) == {*people.values(), later}
+            assert all(value is False for value in shown.values())
             again = _alembic("downgrade", "0498_user_statuses")
             assert again.returncode == 0, again.stderr
         finally:

@@ -91,7 +91,8 @@ const STALE: Record<ChangeResource, (orgId: string, id: string | null) => QueryK
     qk.triggers.readinessAll(),
   ],
   // Rooms too: a room's message moves its members' unread counts (#3902).
-  conversation: () => [qk.conversations.all(), qk.projects.all(), qk.rooms.all()],
+  conversation: (orgId) => [qk.conversations.all(), qk.projects.all(), qk.rooms.list(orgId)],
+  room: () => [qk.rooms.all(), qk.conversationShares.accessAll()],
   // A suite's result names the eval run behind it, so the runs move with it.
   eval_suite: () => [qk.evalSuites.all(), qk.evalRuns.all(), qk.stats.attentionAll()],
   eval_run: () => [qk.evalRuns.all(), qk.datasets.all(), qk.improvements.all()],

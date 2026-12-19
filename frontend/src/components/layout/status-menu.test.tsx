@@ -159,7 +159,8 @@ describe("StatusMenu", () => {
     );
   });
 
-  it("lets the person stop their calendar showing them in a meeting, and turn it back on", async () => {
+  it("lets the person stop sharing their meetings", async () => {
+    useAuthStore.setState({ user: { ...ME, calendar_presence: true } });
     http.patch.mockImplementation(async (_path: string, body: Partial<User>) => ({
       ...ME,
       ...body,
@@ -179,14 +180,22 @@ describe("StatusMenu", () => {
     await waitFor(() => expect(useAuthStore.getState().user?.calendar_presence).toBe(false));
   });
 
-  it("shows the switch off for somebody who turned it off", async () => {
-    useAuthStore.setState({ user: { ...ME, calendar_presence: false } });
+  it("starts with sharing off when the account omits the preference", async () => {
+    http.patch.mockResolvedValueOnce({ ...ME, calendar_presence: true });
     draw();
     await openStatus();
 
     expect(
       await screen.findByRole("menuitemcheckbox", { name: "Show meetings from my calendar" }),
     ).not.toBeChecked();
+    await userEvent.click(
+      screen.getByRole("menuitemcheckbox", { name: "Show meetings from my calendar" }),
+    );
+    await waitFor(() =>
+      expect(http.patch).toHaveBeenCalledWith("/users/me", { calendar_presence: true }),
+    );
+    await waitFor(() => expect(useAuthStore.getState().user?.calendar_presence).toBe(true));
+    expect(http.get.mock.calls.filter(([url]) => url === "/me/status").length).toBeGreaterThan(1);
   });
 
   it("says when the calendar switch could not be changed", async () => {

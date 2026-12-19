@@ -2342,7 +2342,12 @@ async def thread_of_run(db: AsyncSession, run_id: UUID) -> UUID | None:
     """
     result = await db.execute(
         select(Message.reply_to_message_id)
-        .where(Message.run_id == run_id, Message.reply_to_message_id.is_not(None))
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(
+            Conversation.kind == "room",
+            Message.run_id == run_id,
+            Message.reply_to_message_id.is_not(None),
+        )
         .limit(1)
     )
     return result.scalar_one_or_none()

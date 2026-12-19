@@ -16,6 +16,8 @@ import {
   DialogTitle,
   Label,
 } from "@/components/ui";
+import { usePermissions } from "@/hooks/use-permissions";
+import { Perm } from "@/types/permissions";
 import { useMembers } from "@/hooks/use-members";
 import { useRoomActions } from "@/hooks/use-rooms";
 import { submitFailure } from "@/lib/api-error";
@@ -38,12 +40,14 @@ export function CreateRoomDialog({
   onCreated: (room: Room) => void;
 }) {
   const t = useTranslations("rooms");
+  const { can } = usePermissions();
+  const mayInvite = can(Perm.membersView);
   const common = useTranslations("common");
   const tErrors = useTranslations("errors");
   const { create } = useRoomActions();
   const orgId = useOrgStore((state) => state.activeOrgId);
   const me = useAuthStore((state) => state.user?.id);
-  const { members } = useMembers(open ? (orgId ?? "") : "");
+  const { members } = useMembers(open && mayInvite ? (orgId ?? "") : "");
   const [draft, setDraft] = useState<RoomDraft>(EMPTY);
   const [people, setPeople] = useState<string[]>([]);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
@@ -65,7 +69,7 @@ export function CreateRoomDialog({
         name: draft.name.trim(),
         description: draft.description.trim() || null,
         visibility: draft.visibility,
-        member_ids: people,
+        member_ids: mayInvite ? people : [],
       });
       reset();
       onOpenChange(false);
@@ -102,27 +106,29 @@ export function CreateRoomDialog({
             }}
             errors={errors}
           />
-          <div className="space-y-1.5 [&>button]:w-full [&>button]:justify-start">
-            <Label>{t("people")}</Label>
-            <MemberPicker
-              members={candidates}
-              selected={people}
-              onToggle={(userId) =>
-                setPeople((chosen) =>
-                  chosen.includes(userId)
-                    ? chosen.filter((id) => id !== userId)
-                    : [...chosen, userId],
-                )
-              }
-              label={(count) => (count === 0 ? t("choosePeople") : t("chosen", { count }))}
-              scope={t("newRoom")}
-            />
-            {errors.member_ids && (
-              <p role="alert" className="text-destructive text-xs">
-                {errors.member_ids}
-              </p>
-            )}
-          </div>
+          {mayInvite && (
+            <div className="space-y-1.5 [&>button]:w-full [&>button]:justify-start">
+              <Label>{t("people")}</Label>
+              <MemberPicker
+                members={candidates}
+                selected={people}
+                onToggle={(userId) =>
+                  setPeople((chosen) =>
+                    chosen.includes(userId)
+                      ? chosen.filter((id) => id !== userId)
+                      : [...chosen, userId],
+                  )
+                }
+                label={(count) => (count === 0 ? t("choosePeople") : t("chosen", { count }))}
+                scope={t("newRoom")}
+              />
+              {errors.member_ids && (
+                <p role="alert" className="text-destructive text-xs">
+                  {errors.member_ids}
+                </p>
+              )}
+            </div>
+          )}
         </fieldset>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={create.isPending}>
