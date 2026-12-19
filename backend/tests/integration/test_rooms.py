@@ -619,3 +619,47 @@ async def test_leaving_as_the_owner_removes_you_answers_without_an_error(
             org.id("ada"): "owner",
             org.id("linus"): "member",
         }
+
+
+async def test_joining_as_the_last_person_leaves_is_refused_once_the_room_is_archived(
+    engine: AsyncEngine,
+) -> None:
+    """The last person's leaving archives the room while somebody joins it. The
+    join used to read the room open before the archive landed and put a plain
+    member in an archived room with no owner; under the room's lock it reads the
+    archive and is refused."""
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    async with factory() as setup:
+        org = await _org(setup, "boss", "ada", "grace")
+        room = await RoomService(setup).create(org.ctx("ada"), RoomCreate(name="Open"))
+        await setup.commit()
+
+    joining: asyncio.Task[None] | None = None
+    held = factory()
+    try:
+        await RoomService(held).leave(org.ctx("ada"), room.id)
+
+        async def join() -> None:
+            async with factory() as session:
+                await RoomService(session).join(org.ctx("grace"), room.id)
+                await session.commit()
+
+        joining = asyncio.create_task(join())
+        await asyncio.sleep(0.4)
+        assert not joining.done()  # waiting for the leaving to commit
+
+        await held.commit()
+        with pytest.raises(NotFoundError):
+            await joining
+        joining = None
+    finally:
+        if joining is not None:
+            joining.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await joining
+        await held.close()
+
+    async with factory() as session:
+        assert await _members(session, room.id) == {}
+        archived = await session.get(Conversation, room.id)
+        assert archived is not None and archived.is_archived

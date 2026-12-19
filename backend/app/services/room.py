@@ -226,6 +226,10 @@ class RoomService:
         Raises:
             NotFoundError: No such room, a private one, or one that is archived.
         """
+        # Under the room's lock, so a last person leaving at the same moment
+        # either archives the room first and this is refused, or comes second
+        # and hands the room to whoever is in it.
+        await room_repo.lock(self.db, room_id)
         room, _ = await self._visible(ctx, room_id)
         await conversation_member_repo.add(
             self.db,

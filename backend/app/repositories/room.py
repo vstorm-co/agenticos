@@ -46,12 +46,20 @@ async def get(db: AsyncSession, *, organization_id: UUID, room_id: UUID) -> Conv
 
 
 async def lock(db: AsyncSession, room_id: UUID) -> None:
-    """Hold this room's row until the transaction ends.
+    """Hold this room's row until the transaction ends, and read it again.
 
     Membership changes that decide who owns the room take this first, so they
     run one after another instead of each acting on roles the other is changing.
+    The row is re-read under the lock, so a room already in the session shows
+    what the change before this one committed - an archive included.
     """
-    await db.execute(select(Conversation.id).where(Conversation.id == room_id).with_for_update())
+    await db.execute(
+        select(Conversation)
+        # A room's row only: an id that names a chat holds nothing.
+        .where(Conversation.id == room_id, Conversation.kind == "room")
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
 
 
 async def update(db: AsyncSession, room: Conversation, *, values: dict[str, Any]) -> Conversation:
