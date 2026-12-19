@@ -84,6 +84,7 @@ from pydantic_ai.tools import RunContext
 from pydantic_ai.usage import RequestUsage
 
 from app import __version__
+from app.agents.tool_call_id_charset import STRICT_TOOL_CALL_ID_PROVIDERS, StrictToolCallIdModel
 from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import (
     ApiKeySecret,
@@ -189,6 +190,9 @@ class ProviderSpec:
     personal_gateway: bool = False
     # The path the SDK adds below the endpoint, which the endpoint must not carry.
     api_prefix: str = ""
+    # Its servers number tool calls per response, so Pydantic AI stores each id
+    # qualified by its response and sends the server its own id back.
+    response_scoped_tool_call_ids: bool = False
 
     @property
     def prefix(self) -> str:
@@ -429,6 +433,7 @@ def _api_key(
     model_prefix: str = "",
     native_api: ModelApi | None = None,
     api_prefix: str = "",
+    response_scoped_tool_call_ids: bool = False,
 ) -> ProviderSpec:
     """A provider whose whole credential is one token."""
     return ProviderSpec(
@@ -441,6 +446,7 @@ def _api_key(
         model_prefix=model_prefix,
         native_api=native_api,
         api_prefix=api_prefix,
+        response_scoped_tool_call_ids=response_scoped_tool_call_ids,
     )
 
 
@@ -628,6 +634,7 @@ PROVIDERS: dict[str, ProviderSpec] = {
             base_url_param="base_url",
             requires_base_url=True,
             model_prefix="openai-chat",
+            response_scoped_tool_call_ids=True,
         ),
         # The Anthropic one speaks the Messages API, whose SDK posts to
         # `<endpoint>/v1/messages` - so the endpoint carries no `/v1` of its own.
@@ -1064,6 +1071,10 @@ def build_model(credential: ResolvedCredential, model: str, session: str | None 
         BadRequestError: If the provider has no catalog entry.
     """
     model_client = _build_model(credential, model, session)
+    if credential.provider in STRICT_TOOL_CALL_ID_PROVIDERS and not is_decision_api(
+        credential.provider, credential.api
+    ):
+        model_client = StrictToolCallIdModel(model_client)
     if (
         credential.provider in {"llmtr", "martllm", "requesty", "atlara", "straitly", "bf16"}
         and credential.custom_pricing is None
@@ -1145,6 +1156,15 @@ def _build_model(credential: ResolvedCredential, model: str, session: str | None
         return _openrouter_model(spec, credential, model)
     if spec.id == "anthropic_compatible":
         return _anthropic_compatible_model(spec, credential, model, session)
+    if spec.response_scoped_tool_call_ids:
+        from pydantic_ai.models.openai import OpenAIChatModel
+        from pydantic_ai.profiles import ModelProfile
+
+        return OpenAIChatModel(
+            model,
+            provider=_build_provider(spec, credential, session),
+            profile=ModelProfile(tool_call_ids_are_response_scoped=True),
+        )
     return infer_model(
         f"{spec.prefix}:{model}",
         provider_factory=lambda _: _build_provider(spec, credential, session),

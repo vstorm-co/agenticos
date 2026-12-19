@@ -1,5 +1,5 @@
 ---
-source_sha: "8296b26b8501"
+source_sha: "7c13fe4f9050"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -673,6 +673,26 @@ Anbieters spricht über diesen Anbieter.
 dass die Auswahl genau das anbietet, was Ihr Server ausliefert. Die Modell-ID
 bleibt Freitext: Ein Server ohne veröffentlichte Liste ist trotzdem benutzbar,
 wenn Sie die ID eintippen.
+
+**Tool-Aufruf-IDs gelten pro Antwort.** Manche Server nummerieren die
+Tool-Aufrufe jeder Antwort ab `call_0`, sodass zwei verschiedene Aufrufe dieselbe
+ID tragen. Ein `openai_compatible`-Profil speichert jede ID mit einem kurzen
+Suffix aus der Antwort, in der sie kam, etwa `call_0_k3ZcR9aQ`, und schickt
+Ihrem Server die ID zurück, die er selbst vergeben hat. Freigaben, Zeichnungen
+und das Transkript verwenden die gespeicherte ID. Andere Provider behalten den
+Schutz der Plattform: Eine wiederverwendete ID wird in `call_0_r2` umbenannt, und
+dieser Name geht an den Provider zurück.
+
+**Anthropic und Bedrock bekommen IDs, die sie annehmen.** Ihre APIs lehnen eine
+Tool-Aufruf-ID mit anderen Zeichen als Buchstaben, Ziffern, `_` und `-` ab, Bedrock
+außerdem eine mit mehr als 64 Zeichen. Eine Historie, die von einem anderen
+Provider zu ihnen kommt, über einen Fallback oder einen pausierten Run, der auf
+einem anderen Profil fortgesetzt wird, kann eine solche ID enthalten, etwa
+`functions.lookup:0` oder das `call_0~2` früherer Umbenennungen. Jede Anfrage an
+sie trägt eine Kopie, in der diese IDs durch ein lesbares Präfix und einen kurzen
+Hash ersetzt sind, derselbe für einen Aufruf und seine Ergebnisse. Die
+gespeicherte Historie behält die ursprüngliche ID, und eine Historie, deren IDs
+schon passen, geht unverändert hinaus.
 
 **Embeddings über dasselbe Gateway.** Ein Gateway, das ein `openai_compatible`-Chatprofil erreicht, kann auch
 embedden: Registrieren Sie es unter Knowledge → Integrations als **Dienstverbindung** mit dem API-Stil

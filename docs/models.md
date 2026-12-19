@@ -622,6 +622,23 @@ profile with an endpoint: a key filed under a vendor names that vendor.
 the dropdown offers what your server actually serves. The model id stays free
 text: a server that publishes no list can still be used by typing the id.
 
+**Tool call ids are kept per response.** Some servers number the tool calls in
+every response from `call_0`, so two different calls carry the same id. A
+`openai_compatible` profile stores each id with a short suffix from the response
+it came in, such as `call_0_k3ZcR9aQ`, and sends your server the id it wrote.
+Approvals, drawings and the transcript use the stored id. Other providers keep
+the platform's own guard: a reused id is renamed `call_0_r2`, and that name is
+what the provider is sent back.
+
+**Anthropic and Bedrock get ids they accept.** Their APIs refuse a tool call id
+with any character but letters, digits, `_` and `-`, and Bedrock one longer
+than 64 characters. A history that reaches them from another provider, through a
+fallback or a parked run resumed on another profile, can hold such an id, such as
+`functions.lookup:0` or the `call_0~2` older renames produced. Each request to
+them carries a copy with those ids replaced by a readable prefix and a short
+digest, the same for a call and its results. The stored history keeps the
+original id, and a history whose ids already fit is sent unchanged.
+
 **Embeddings through the same gateway.** A gateway reached by a `openai_compatible` chat profile can
 embed too: register it under Knowledge → Integrations as a **service connection** with API style
 *OpenAI-compatible* and choose the same vault key (its purpose is `openai_compatible`). The collection

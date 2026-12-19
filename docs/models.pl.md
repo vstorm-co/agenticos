@@ -1,5 +1,5 @@
 ---
-source_sha: "8296b26b8501"
+source_sha: "7c13fe4f9050"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -636,6 +636,25 @@ zapisany pod nazwą dostawcy mówi o tym dostawcy.
 lista w polu oferuje to, co Twój serwer faktycznie udostępnia. Identyfikator
 modelu pozostaje wolnym tekstem: serwer, który nie publikuje listy, nadal da
 się użyć, wpisując identyfikator ręcznie.
+
+**Identyfikatory wywołań narzędzi są przypisane do odpowiedzi.** Niektóre
+serwery numerują wywołania narzędzi w każdej odpowiedzi od `call_0`, więc dwa
+różne wywołania mają ten sam identyfikator. Profil `openai_compatible` zapisuje
+każdy identyfikator z krótkim przyrostkiem z odpowiedzi, w której przyszedł, na
+przykład `call_0_k3ZcR9aQ`, a Twojemu serwerowi wysyła identyfikator, który sam
+nadał. Zatwierdzenia, rysunki i transkrypt używają zapisanego identyfikatora.
+Pozostali providerzy zachowują zabezpieczenie platformy: powtórzony
+identyfikator dostaje nazwę `call_0_r2` i pod tą nazwą wraca do providera.
+
+**Anthropic i Bedrock dostają identyfikatory, które przyjmują.** Ich API
+odrzucają identyfikator wywołania narzędzia z innymi znakami niż litery, cyfry,
+`_` i `-`, a Bedrock także dłuższy niż 64 znaki. Historia, która trafia do nich
+od innego providera, przez fallback albo wstrzymany run wznowiony na innym
+profilu, może mieć taki identyfikator, na przykład `functions.lookup:0` albo
+`call_0~2` z dawnych zmian nazw. Każde żądanie do nich niesie kopię, w której te
+identyfikatory zastępuje czytelny przedrostek i krótki skrót, ten sam dla
+wywołania i jego wyników. Zapisana historia zachowuje oryginalny identyfikator,
+a historia, której identyfikatory już pasują, idzie bez zmian.
 
 **Embeddingi przez ten sam gateway.** Gateway osiągany przez profil czatu `openai_compatible` może też
 embedować: zarejestruj go w Knowledge → Integrations jako **połączenie usługi** ze stylem API
