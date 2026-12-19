@@ -19,6 +19,7 @@ import { ThreadLink } from "./room-threads";
 import { RunFailedNotice } from "./run-failed-notice";
 
 interface MessageListProps {
+  threadRoots?: ReadonlySet<string>;
   messages: ChatMessage[];
   delegations?: Delegation[];
   onRegenerate?: (messageId: string) => void;
@@ -91,13 +92,17 @@ export function endsTurn(messages: ChatMessage[], index: number): boolean {
 /** One chronological timeline per adjacent run, without rewriting stored messages.
  * Progress text stays beside its tools, and the last segment supplies the answer.
  */
-export function coalesceActivity(messages: ChatMessage[]): ChatMessage[] {
+export function coalesceActivity(
+  messages: ChatMessage[],
+  threadRoots?: ReadonlySet<string>,
+): ChatMessage[] {
   const result: ChatMessage[] = [];
   let start = 0;
   for (const [index, message] of messages.entries()) {
     if (
       !message.files?.length &&
       !message.fileIds?.length &&
+      !threadRoots?.has(message.id) &&
       !message.replyTo &&
       message.agentId === messages[index + 1]?.agentId &&
       continuesTurn(messages, index + 1)
@@ -214,6 +219,7 @@ export function layoutMessages(messages: ChatMessage[]): MessageLayout[] {
 
 export function MessageList({
   messages: sourceMessages,
+  threadRoots,
   delegations,
   onRegenerate,
   onFork,
@@ -222,7 +228,10 @@ export function MessageList({
 }: MessageListProps) {
   const t = useTranslations("chat");
   const tTools = useTranslations("chat.tools");
-  const messages = useMemo(() => coalesceActivity(sourceMessages), [sourceMessages]);
+  const messages = useMemo(
+    () => coalesceActivity(sourceMessages, threadRoots),
+    [sourceMessages, threadRoots],
+  );
   // Agents are resolved here rather than stamped onto the message, so a renamed
   // agent is labelled by its current name and a new picture appears on old
   // turns. The query is the one the agent picker already made, so this costs a

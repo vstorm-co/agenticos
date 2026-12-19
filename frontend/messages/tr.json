@@ -10863,6 +10863,10 @@
         "title": "Henüz sohbet edebileceğiniz yayımlanmış agent yok",
         "body": "Sohbet için yayımlanmış agent gerekir; henüz bir agent’ınız yok. Önce bir tane oluşturalım mı? Adımlarda size rehberlik edip sonra sohbete döneriz. İsterseniz şimdilik bu adımı atlayıp sohbeti inceleyin."
       },
+      "flow-chat-room": {
+        "title": "Oda oluşturun",
+        "body": "Odaların yanındaki + düğmesini seçin. Odaya bir ad verin ve kimlerin katılabileceğini belirleyin. Özel odalarda konuşmayı yalnızca davet edilen üyeler okuyabilir."
+      },
       "flow-chat-start": {
         "title": "Konuşma başlatın",
         "body": "Yeni konuşma’yı seçerek yeni bir sohbet başlatın. Her konuşmanın kendi geçmişi ve ayarları vardır. Göz attıktan sonra İleri’yi seçin."

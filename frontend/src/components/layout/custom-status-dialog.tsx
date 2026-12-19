@@ -116,6 +116,7 @@ function CustomStatusForm({ userId, onDone }: { userId: string; onDone: () => vo
       >
         <Input
           id="status-until"
+          className="dark:scheme-dark"
           type="datetime-local"
           step="60"
           value={until}

@@ -6141,6 +6141,10 @@
         "title": "Nog geen gepubliceerde agent om mee te chatten",
         "body": "Chat praat met een gepubliceerde agent, en je hebt er nog geen. Wil je er eerst een bouwen? We begeleiden je erdoorheen en daarna kun je terugkomen om te chatten. Of sla het over om voorlopig rond te kijken in de chat."
       },
+      "flow-chat-room": {
+        "title": "Een ruimte maken",
+        "body": "Kies + bij de ruimtes, geef de ruimte een naam en kies wie mag deelnemen. Alleen uitgenodigde leden kunnen een privégesprek in deze ruimte lezen."
+      },
       "flow-chat-start": {
         "title": "Een gesprek starten",
         "body": "Kies Nieuw gesprek om een nieuwe thread te beginnen. Elk gesprek houdt zijn eigen geschiedenis en instellingen. Kies Volgende als je hebt rondgekeken."

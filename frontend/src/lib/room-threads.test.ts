@@ -56,6 +56,10 @@ describe("a room's threads (#3902)", () => {
     ]);
   });
 
+  it("counts earlier agents even when the last page has only people", () => {
+    expect(roomAgents(room, [scout], [{ id: scout.id }, { id: "hidden" }])).toEqual([scout]);
+  });
+
   it("names the agents answering now, and nobody once they finish", () => {
     const now = [said("1", "a-scout"), said("2", "a-ledger", true)];
     expect(answering(now, [scout, ledger])).toEqual(["Ledger"]);

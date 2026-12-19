@@ -350,6 +350,7 @@ describe("explore-chat", () => {
     expect(flow.steps.map((step) => step.id)).toEqual([
       "flow-chat-needs-agent",
       "flow-chat-start",
+      "flow-chat-room",
       "flow-chat-agent",
       "flow-chat-controls",
       "flow-chat-composer",

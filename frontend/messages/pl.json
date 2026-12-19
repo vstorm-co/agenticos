@@ -8574,6 +8574,10 @@
         "title": "Nie ma jeszcze opublikowanego agenta do rozmowy",
         "body": "Czat rozmawia z opublikowanym agentem, a jeszcze żadnego nie masz. Zbudować najpierw jednego? Poprowadzimy Cię przez to, a potem możesz wrócić na czat. Albo pomiń, żeby na razie rozejrzeć się po czacie."
       },
+      "flow-chat-room": {
+        "title": "Utwórz pokój",
+        "body": "Użyj przycisku + obok sekcji Pokoje. Nadaj nazwę i wybierz, kto może dołączyć. Rozmowę w prywatnym pokoju widzą tylko zaproszone osoby."
+      },
       "flow-chat-start": {
         "title": "Zacznij rozmowę",
         "body": "Wybierz Nowa konwersacja, żeby zacząć świeży wątek. Każdy trzyma własną historię i ustawienia. Wybierz Dalej, gdy się rozejrzysz."

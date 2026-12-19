@@ -2506,6 +2506,55 @@ describe("the chat container - a conversation shared with the reader", () => {
     },
   );
 
+  it("keeps a draft and keyboard focus with its own root while other replies arrive", async () => {
+    const user = userEvent.setup();
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    mount();
+    await screen.findByRole("textbox", undefined, SETTLE);
+    function postMessage(id: string, root?: string) {
+      receive("room_message", {
+        conversation_id: "c-theirs",
+        message: {
+          id,
+          conversation_id: "c-theirs",
+          role: "user",
+          content: "Topic " + id,
+          created_at: "2026-11-06T10:06:00Z",
+          sender: { user_id: "u-anna", name: "Anna", has_avatar: false, avatar_color: null },
+          ...(root
+            ? { reply_to: { message_id: root, role: "user", excerpt: "Topic " + root } }
+            : {}),
+        },
+      });
+    }
+    postMessage("a");
+    postMessage("a-1", "a");
+    postMessage("b");
+    postMessage("b-1", "b");
+    const links = await screen.findAllByRole("button", { name: "1 reply" });
+    await user.click(links[0]!);
+    const editor = () => screen.getByRole("textbox", { name: "Reply in the thread" });
+    await user.type(editor(), "For A");
+    postMessage("a-2", "a");
+    expect(editor()).toHaveFocus();
+    await user.click(links[1]!);
+    expect(editor()).not.toHaveTextContent("For A");
+    await user.type(editor(), "For B");
+    await user.click(screen.getByRole("button", { name: "2 replies" }));
+    expect(editor()).toHaveTextContent("For A");
+    await user.type(editor(), "{Enter}");
+    await waitFor(() =>
+      expect(socket.send).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "room_message", message: "For A", reply_to: "a" }),
+      ),
+    );
+    await user.click(links[1]!);
+    expect(editor()).toHaveTextContent("For B");
+    expect(socket.send).not.toHaveBeenCalledWith(
+      expect.objectContaining({ message: "For A", reply_to: "b" }),
+    );
+  });
+
   it("reads a room's replies in a thread beside it, and writes into that thread", async () => {
     const user = userEvent.setup();
     openShared({ user_id: null, kind: "room", is_archived: false });
@@ -2770,7 +2819,7 @@ describe("the chat container - a conversation shared with the reader", () => {
     }
   });
 
-  it("heads a room with its name, and starts naming an agent from Add an agent", async () => {
+  it.each([null, "a-1"])("opens Add an agent even with global selection %s", async (selection) => {
     const user = userEvent.setup();
     openShared({ user_id: null, kind: "room", is_archived: false });
     const read = get.getMockImplementation()!;
@@ -2787,7 +2836,7 @@ describe("the chat container - a conversation shared with the reader", () => {
             })
           : read(url),
     );
-    useAgentSelectionStore.setState({ selectedAgentId: "a-1" });
+    useAgentSelectionStore.setState({ selectedAgentId: selection });
     mount();
 
     expect(await screen.findByRole("heading", { name: "Launch" }, SETTLE)).toBeVisible();

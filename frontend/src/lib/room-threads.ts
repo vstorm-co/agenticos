@@ -23,13 +23,21 @@ export function threadsOf(messages: ChatMessage[]): Map<string, ChatMessage[]> {
 }
 
 /** The agents that answered in the room, threads included, once each, as the reader sees them. */
-export function roomAgents(messages: ChatMessage[], agents: readonly Agent[]): Agent[] {
+export function roomAgents(
+  messages: ChatMessage[],
+  agents: readonly Agent[],
+  participants?: readonly { id: string }[],
+): Agent[] {
   const ids = new Set(
     messages.flatMap((message) =>
       message.role === "assistant" && message.agentId ? [message.agentId] : [],
     ),
   );
-  return [...ids].flatMap((id) => agents.filter((agent) => agent.id === id));
+  // The transcript is paged. Include earlier turns without disclosing an
+  // agent the reader cannot see in the current catalog.
+  for (const agent of participants ?? []) ids.add(agent.id);
+  const known = new Map(agents.map((agent) => [agent.id, agent]));
+  return [...ids].flatMap((id) => known.get(id) ?? []);
 }
 
 /** The names of the agents answering in the room now. */

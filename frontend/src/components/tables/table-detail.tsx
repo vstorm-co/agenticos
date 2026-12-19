@@ -906,7 +906,7 @@ export function TableDetail({
         />
       )}
 
-      <TableViewersBar tableId={id} columns={liveColumns} className="mb-3" />
+      <TableViewersBar tableId={id} columns={columns} className="mb-3" />
       {creatingTask && taskBoard && canEdit && (
         <CreateTaskDialog open onOpenChange={setCreatingTask} board={taskBoard} />
       )}

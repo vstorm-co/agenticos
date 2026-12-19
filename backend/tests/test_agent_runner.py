@@ -6456,6 +6456,30 @@ class TestResume:
         assert toolsets.await_args.kwargs["sender_user_id"] is None
 
     @pytest.mark.anyio
+    async def test_a_web_room_resume_never_reaches_a_personal_mcp_account(self) -> None:
+        conversation_id = uuid.uuid4()
+        with (
+            patch.object(AgentRunnerService, "_in_room", new=AsyncMock(return_value=True)) as room,
+            patch(
+                "app.services.agent_runner.build_toolsets_for_agent",
+                new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
+            ) as toolsets,
+        ):
+            await self._resumed(
+                paused_state={
+                    "messages": [],
+                    "tool_call_ids": {},
+                    "admitted_as": {"approval_mode": "follow_agent", "acts_for_sender": True},
+                },
+                surface=RunSurface.WEB,
+                conversation_id=conversation_id,
+            )
+
+        assert room.await_args.args[1] == conversation_id
+        assert toolsets.await_args.kwargs["sender_user_id"] is None
+        assert toolsets.await_args.kwargs["quotes_others"] is True
+
+    @pytest.mark.anyio
     async def test_a_parked_room_run_resumes_still_in_its_room(self):
         """The room is unrecoverable from the row - `agent_runs` records no chat
         type - so without it on the parked state a resumed channel run would read

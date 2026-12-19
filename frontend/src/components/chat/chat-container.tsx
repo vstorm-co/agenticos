@@ -51,6 +51,7 @@ import {
   type ComposerDraft,
   type IncomingFiles,
   type StopBrowserDictation,
+  type ThreadDraft,
 } from "./chat-input";
 import { ComposerStatus } from "./composer-status";
 import { OutcomeCards } from "./outcome-cards";
@@ -1091,6 +1092,7 @@ export function ChatContainer({
         }
         isArchived={isArchived}
         ownConversation={ownsOpenConversation ? openConversation : null}
+        roomParticipants={openConversation?.agents}
         readOnly={readOnly}
         viewOnly={viewOnly}
         accessState={
@@ -1257,6 +1259,7 @@ interface ChatUIProps {
   isArchived?: boolean;
   /** The open conversation when it is the reader's own: its actions are offered beside the chat. */
   ownConversation?: Conversation | null;
+  roomParticipants?: Conversation["agents"];
   viewOnly?: boolean;
   readOnly: boolean;
   accessState?: "checking" | "error" | "routine";
@@ -1386,6 +1389,7 @@ function ChatUIContent({
   isLoadingConversation,
   isArchived,
   ownConversation = null,
+  roomParticipants,
   viewOnly = false,
   readOnly,
   accessState,
@@ -1540,10 +1544,20 @@ function ChatUIContent({
   // Other agents `@` can bring into the chat: each answers as itself when named.
   const participants = useChatParticipants(!agentFixed && !testingDraft, inRoom);
   // A room's replies are read in their thread, opened beside the room (#3902).
+  const { user: authUser } = useAuthStore();
+  const draftScope = [authUser?.id, activeOrgId, conversationId].join(":");
+  const [threadDrafts, setThreadDrafts] = useState<{
+    scope: string;
+    byRoot: Record<string, ThreadDraft>;
+  }>({ scope: draftScope, byRoot: {} });
   const [openThread, setOpenThread] = useState<{
     conversationId: string | null;
     rootId: string;
   } | null>(null);
+  if (threadDrafts.scope !== draftScope) {
+    setThreadDrafts({ scope: draftScope, byRoot: {} });
+    setOpenThread(null);
+  }
   const presentIds = useMemo(() => new Set(present.map((person) => person.user_id)), [present]);
   // In a room a decision is read under the agent's message that asked for it, by
   // everybody there, rather than over the composer of whoever happens to look.
@@ -1587,16 +1601,17 @@ function ChatUIContent({
           onAnswer: onAnswerQuestions,
         }
       : null;
+  const threads = useMemo(() => (inRoom ? threadsOf(messages) : null), [inRoom, messages]);
+  const threadRoots = useMemo(() => (threads ? new Set(threads.keys()) : undefined), [threads]);
   const roomThreads = useMemo<RoomThreads | null>(() => {
-    if (!inRoom) return null;
-    const threads = threadsOf(messages);
+    if (!threads) return null;
     return {
       open: (rootId) => setOpenThread({ conversationId, rootId }),
       replies: (messageId) => threads.get(messageId) ?? [],
       present: presentIds,
       approval: roomApproval,
     };
-  }, [inRoom, messages, conversationId, presentIds, roomApproval]);
+  }, [threads, conversationId, presentIds, roomApproval]);
   const shownMessages = useMemo(() => (inRoom ? roomLine(messages) : messages), [inRoom, messages]);
   // A link to a reply - a mention's notice - names a message read in its
   // thread, which has to be open before the link can go to it.
@@ -1728,7 +1743,7 @@ function ChatUIContent({
   const { agents: knownAgents } = useAgents({ includeArchived: true });
   // The agent this thread is addressed to, which is the one handing work out.
   const delegatingAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
-  const { user: authUser } = useAuthStore();
+  const threadKey = draftScope + ":" + threadRoot?.id;
   const callAgent = knownAgents.find((agent) => agent.id === selectedAgentId);
   const router = useConsoleRouter();
   // A spoken turn's time until its saved message brings its own. Captions
@@ -1758,7 +1773,7 @@ function ChatUIContent({
   );
   const railEntries = useMemo(
     () =>
-      coalesceActivity(shownMessages).map((message) => ({
+      coalesceActivity(shownMessages, threadRoots).map((message) => ({
         id: message.id,
         author:
           message.role === "user"
@@ -1782,7 +1797,7 @@ function ChatUIContent({
             ? (message.sender?.user_id ?? authUser?.id ?? message.id)
             : (message.agentId ?? message.id),
       })),
-    [shownMessages, agentNames, authUser, t],
+    [shownMessages, threadRoots, agentNames, authUser, t],
   );
   // The usage meter and closed Files button share the default listing. Only
   // the open panel needs to resolve and read a specific file location.
@@ -1941,7 +1956,7 @@ function ChatUIContent({
             <RoomHeader
               room={room}
               present={present}
-              agents={roomAgents(messages, knownAgents)}
+              agents={roomAgents(messages, knownAgents, roomParticipants)}
               onAddAgent={readOnly ? undefined : () => setMentionRequest((n) => n + 1)}
             />
           )}
@@ -2032,6 +2047,7 @@ function ChatUIContent({
                       <RoomThreadsContext value={roomThreads}>
                         <MessageList
                           messages={shownMessages}
+                          threadRoots={threadRoots}
                           delegations={delegations}
                           onRegenerate={onRegenerate}
                           onFork={onFork}
@@ -2679,7 +2695,7 @@ function ChatUIContent({
       {roomThreads && threadRoot && (
         <QuestionInteractionContext value={questionInteraction}>
           <RoomThreadPanel
-            key={threadRoot.id}
+            key={threadKey}
             root={threadRoot}
             replies={roomThreads.replies(threadRoot.id)}
             contained={compact}
@@ -2693,7 +2709,19 @@ function ChatUIContent({
                 }
                 textOnly
                 mentionButton
-                undoScope={[activeOrgId, conversationId, threadRoot.id].join(":")}
+                undoScope={threadKey}
+                threadDraft={threadDrafts.byRoot[threadRoot.id]}
+                onThreadClose={(draft) =>
+                  setThreadDrafts((saved) => {
+                    if (saved.scope !== draftScope || (!draft.text && !saved.byRoot[threadRoot.id]))
+                      return saved;
+                    const { [threadRoot.id]: _previous, ...rest } = saved.byRoot;
+                    return {
+                      scope: draftScope,
+                      byRoot: draft.text ? { ...rest, [threadRoot.id]: draft } : rest,
+                    };
+                  })
+                }
                 placeholder={t("thread.placeholder")}
                 disabled={isLoadingConversation || (!isConnected && !keepsOutbox) || readOnly}
                 onTyping={onTyping}

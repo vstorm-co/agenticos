@@ -6065,6 +6065,10 @@
         "title": "Noch kein veröffentlichter Agent zum Chatten",
         "body": "Der Chat spricht mit einem veröffentlichten Agent, und Sie haben noch keinen. Wollen Sie zuerst einen bauen? Wir führen Sie hindurch, und danach können Sie zum Chat zurückkommen. Oder überspringen Sie es und sehen Sie sich den Chat vorerst an."
       },
+      "flow-chat-room": {
+        "title": "Einen Raum erstellen",
+        "body": "Wählen Sie das Pluszeichen neben Räume. Geben Sie dem Raum einen Namen und legen Sie fest, wer beitreten darf. In privaten Räumen lesen nur eingeladene Mitglieder mit."
+      },
       "flow-chat-start": {
         "title": "Eine Unterhaltung beginnen",
         "body": "Wählen Sie Neue Unterhaltung, um einen frischen Strang zu beginnen. Jeder behält seine eigene Historie und seine eigenen Einstellungen. Wählen Sie Weiter, wenn Sie sich umgesehen haben."

@@ -6257,6 +6257,10 @@
         "title": "No published agent to chat with yet",
         "body": "Chat talks to a published agent, and you don't have one yet. Want to build one first? We'll guide you through it and you can come back to chat after. Or skip to look around chat for now."
       },
+      "flow-chat-room": {
+        "title": "Create a room",
+        "body": "Choose + beside Rooms to name a room and choose who can join. In a private room, only invited members can read the conversation."
+      },
       "flow-chat-start": {
         "title": "Start a conversation",
         "body": "Choose New conversation to begin a fresh thread. Each one keeps its own history and settings. Choose Next when you've had a look."

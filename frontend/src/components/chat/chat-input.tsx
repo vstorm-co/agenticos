@@ -144,6 +144,12 @@ export interface ComposerDraft {
   consume: () => void;
 }
 
+/** Text and explicit picks are restored together, so a draft cannot change its recipient. */
+export interface ThreadDraft {
+  text: string;
+  picked: Mentionable[];
+}
+
 export type StopBrowserDictation = (mode?: "abort") => void;
 
 interface ChatInputProps {
@@ -268,6 +274,8 @@ interface ChatInputProps {
   /** Whether the box holds words of the person's own, as it changes. */
   onDraftChange?: (drafting: boolean) => void;
   onMentionOpenChange?: (open: boolean) => void;
+  threadDraft?: ThreadDraft;
+  onThreadClose?: (draft: ThreadDraft) => void;
   /**
    * Projects `@` offers beside what the agent reaches, before the first message;
    * picking one starts the chat in it rather than mentioning it.
@@ -359,6 +367,8 @@ export function ChatInput({
   onTyping,
   onDraftChange,
   onMentionOpenChange,
+  threadDraft,
+  onThreadClose,
   composerDraft,
   projects,
   people,
@@ -376,7 +386,7 @@ export function ChatInput({
   const tCommands = useTranslations("chat.commands");
   const tDictation = useTranslations("chat.dictation");
   const { chatMaxUploadSizeMb } = usePublicConfig();
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(threadDraft?.text ?? "");
   // Clearing through React bypasses contentEditable's undo history. Keep one
   // text snapshot, never references to files already bound to another message.
   const cleared = useRef("");
@@ -554,7 +564,16 @@ export function ChatInput({
   // `@`-mentions (#2189): what was picked, and the one being typed at the caret.
   // A pick stays in the text as `@Name`; deleting that text unpicks it, so what
   // is sent is always what the message still says.
-  const [picked, setPicked] = useState<Mentionable[]>([]);
+  const [picked, setPicked] = useState<Mentionable[]>(threadDraft?.picked ?? []);
+  // Keying by root keeps undo and selection local. Save the last edit only
+  // on close, without redrawing the transcript on every keystroke.
+  const keepDraft = useEffectEvent(() => onThreadClose?.({ text: message, picked }));
+  useEffect(
+    () => () => {
+      keepDraft();
+    },
+    [],
+  );
   const mentions = useMemo(() => stillMentioned(message, picked), [message, picked]);
   const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null);
   // The highlight is held as what it is, not where it is: people are ordered by

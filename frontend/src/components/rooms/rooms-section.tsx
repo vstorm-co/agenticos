@@ -81,6 +81,7 @@ export function RoomsSection({
         {mayCreate && (
           <button
             type="button"
+            data-tour="chat-room-create"
             onClick={() => setCreating(true)}
             aria-label={t("newRoom")}
             title={t("newRoom")}

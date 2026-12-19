@@ -6214,6 +6214,10 @@
         "title": "Chưa có agent đã xuất bản để trò chuyện",
         "body": "Trò chuyện cần một agent đã xuất bản, mà bạn chưa có agent nào. Bạn muốn tạo một agent trước không? Chúng tôi sẽ hướng dẫn và bạn có thể quay lại trò chuyện sau. Hoặc bỏ qua để xem qua phần trò chuyện trước."
       },
+      "flow-chat-room": {
+        "title": "Tạo phòng",
+        "body": "Chọn dấu + bên cạnh danh sách phòng để đặt tên và chọn người có thể tham gia. Chỉ thành viên được mời mới có thể đọc cuộc trò chuyện trong phòng riêng tư."
+      },
       "flow-chat-start": {
         "title": "Bắt đầu một hội thoại",
         "body": "Chọn Hội thoại mới để bắt đầu một chuỗi mới. Mỗi chuỗi có lịch sử và cài đặt riêng. Chọn Tiếp theo khi bạn đã xem xong."

@@ -23,6 +23,7 @@ import { RoomSettingsDialog } from "./room-settings-dialog";
 
 /** Faces of the room's people before the rest of them are left to the count. */
 const PEOPLE_SHOWN = 4;
+const AGENTS_SHOWN = 3;
 
 /**
  * The top of an open room (#3902): its name, what it is for, who is in it -
@@ -59,7 +60,14 @@ export function RoomHeader({
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-sm font-semibold">{room.name}</h1>
         <p className="text-muted-foreground flex min-w-0 gap-1.5 text-xs">
-          {room.description && <span className="truncate">{room.description}</span>}
+          {room.description && (
+            <>
+              <span className="truncate" title={room.description}>
+                {room.description}
+              </span>
+              <span aria-hidden>·</span>
+            </>
+          )}
           <span className="shrink-0">
             {t("header.counts", { people: room.member_count, agents: agents.length })}
           </span>
@@ -84,7 +92,7 @@ export function RoomHeader({
           </Face>
         ))}
         {agents.length > 0 && <span className="bg-border mx-1 h-4 w-px" aria-hidden />}
-        {agents.map((agent) => (
+        {agents.slice(0, AGENTS_SHOWN).map((agent) => (
           <Face key={agent.id}>
             <AgentAvatar
               agentId={agent.id}

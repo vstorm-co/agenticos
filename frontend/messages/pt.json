@@ -6141,6 +6141,10 @@
         "title": "Ainda não há agente publicado para conversar",
         "body": "O chat conversa com um agente publicado, e você ainda não tem nenhum. Quer criar um primeiro? Vamos guiá-lo na criação e depois você pode voltar ao chat. Ou pule para explorar o chat por enquanto."
       },
+      "flow-chat-room": {
+        "title": "Criar uma sala",
+        "body": "Selecione + junto a Salas, dê um nome à sala e escolha quem pode entrar. Em uma sala privada, só os membros convidados podem ler a conversa."
+      },
       "flow-chat-start": {
         "title": "Inicie uma conversa",
         "body": "Escolha Nova conversa para começar uma thread nova. Cada uma mantém seu próprio histórico e suas configurações. Escolha Próximo quando já tiver dado uma olhada."

@@ -5949,6 +5949,10 @@
         "title": "Pas encore d’agent publié avec qui discuter",
         "body": "Le chat parle à un agent publié, et vous n’en avez pas encore. Voulez-vous en construire un d’abord ? Nous vous guiderons et vous pourrez revenir au chat ensuite. Ou passez pour explorer le chat en attendant."
       },
+      "flow-chat-room": {
+        "title": "Créer un salon",
+        "body": "Cliquez sur + à côté des salons pour nommer le salon et choisir qui peut le rejoindre. Dans un salon privé, seuls les membres invités peuvent lire la conversation."
+      },
       "flow-chat-start": {
         "title": "Démarrez une conversation",
         "body": "Choisissez Nouvelle conversation pour commencer un nouveau fil. Chacun garde son propre historique et ses paramètres. Choisissez Suivant quand vous avez regardé."
