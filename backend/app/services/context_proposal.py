@@ -44,7 +44,7 @@ from app.schemas.context_proposal import ContextProposalList, ContextProposalRea
 from app.schemas.resource_usage import AgentUsage, ProposalDecision, ReachedAgent
 from app.services import proposal_reach, skill_library
 from app.services.access import CONTEXT, accessible_ids, resolve_access
-from app.services.artifact_scan import ScannedPart, scan_off_loop
+from app.services.artifact_scan import ScannedPart, is_markdown, scan_off_loop
 from app.services.authz import PrincipalService
 from app.services.context import ContextService
 from app.services.dataset import redact_credentials
@@ -281,7 +281,10 @@ class ContextProposalService:
             reaches=reached[0],
             reaches_hidden=reached[1],
             scan=await scan_off_loop(
-                [ScannedPart("description", description or ""), ScannedPart("content", content)]
+                [
+                    ScannedPart("description", description or ""),
+                    ScannedPart("content", content, markdown=is_markdown(file.format)),
+                ]
             )
             if warned
             else None,

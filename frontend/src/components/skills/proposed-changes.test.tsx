@@ -8,6 +8,8 @@ import type { SkillChangeRecord } from "@/lib/skill-changes-api";
 const state = vi.hoisted(() => ({
   runsView: true,
   changes: [] as SkillChangeRecord[],
+  scan: undefined as SkillChangeRecord["scan"],
+  scanOpened: [] as boolean[],
   baselineResources: [] as { name: string }[],
   error: null as string | null,
   apply: vi.fn(),
@@ -50,6 +52,10 @@ vi.mock("@/hooks", () => ({
     discard: state.discard,
     isDeciding: false,
   }),
+  useSkillChangeScan: (_id: string, _revision: number, opened: boolean) => {
+    state.scanOpened.push(opened);
+    return opened ? state.scan : undefined;
+  },
 }));
 
 function change(overrides: Partial<SkillChangeRecord> = {}): SkillChangeRecord {
@@ -81,6 +87,8 @@ beforeEach(() => {
   state.changes = [change()];
   state.error = null;
   state.baselineResources = [];
+  state.scan = undefined;
+  state.scanOpened = [];
 });
 
 describe("ProposedChanges", () => {
@@ -283,24 +291,20 @@ describe("ProposedChanges", () => {
     ).toBeDisabled();
   });
 
-  it("warns the reviewer of flagged text beside the change and still lets it apply", async () => {
-    state.changes = [
-      change({
-        skill_id: "s-1",
-        scan: {
-          findings: [
-            {
-              location: "SKILL.md",
-              threat: "role_override",
-              pattern: "new_identity",
-              excerpt: "you are now the greeter",
-            },
-          ],
-          complete: false,
+  it("warns the reviewer of flagged text once the change is opened and still lets it apply", async () => {
+    state.scan = {
+      findings: [
+        {
+          location: "SKILL.md",
+          threat: "role_override",
+          pattern: "new_identity",
+          excerpt: "you are now the greeter",
         },
-      }),
-    ];
+      ],
+      complete: false,
+    };
     render(<ProposedChanges />);
+    expect(state.scanOpened).not.toContain(true);
     await userEvent.click(screen.getByRole("button", { name: /Show what changed/ }));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("Gives the model a new role")).toBeVisible();

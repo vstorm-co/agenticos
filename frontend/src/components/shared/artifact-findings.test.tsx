@@ -33,6 +33,12 @@ describe("ArtifactFindings", () => {
     expect(screen.queryByText(/Only part of the text was checked/)).not.toBeInTheDocument();
   });
 
+  it("says a scan stopped early even when it found nothing", () => {
+    render(<ArtifactFindings scan={{ findings: [], complete: false }} />);
+    expect(screen.getByText(/Only part of the text was checked/)).toBeVisible();
+    expect(screen.queryByText(/attack pattern/)).not.toBeInTheDocument();
+  });
+
   it("says when the scan did not read or list everything", () => {
     render(<ArtifactFindings scan={{ findings: [comment], complete: false }} />);
     expect(screen.getByText(/Only part of the text was checked/)).toBeVisible();

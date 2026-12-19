@@ -10,6 +10,7 @@ import { SaveConfirmDialog } from "@/components/skills/save-confirm-dialog";
 import { SkillCheckDialog } from "@/components/skills/skill-check-dialog";
 import { SkillWorkbench } from "@/components/skills/skill-workbench";
 import { EditorLoading } from "@/components/files/editor-loading";
+import { ArtifactFindings } from "@/components/shared/artifact-findings";
 import { ErrorState } from "@/components/states";
 import { SkillEditorFrame, leaveSkillEditor } from "./skill-editor-frame";
 import { useSkill, useSkills } from "@/hooks";
@@ -184,6 +185,7 @@ export function EditSkillDialogBody({
   const closeEditor = () => leaveEditor(onClose);
   return (
     <>
+      {fork === null && <ArtifactFindings scan={skill.scan} className="shrink-0" />}
       {refusal !== null && (
         <p role="alert" className="text-destructive text-sm">
           {refusal}
