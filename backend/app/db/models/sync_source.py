@@ -105,3 +105,14 @@ class SyncSource(TimestampMixin, Base):
     # skipped as current (#987). `None` for a connector that cannot answer
     # `remote_version`, and for a source that has not finished a run yet.
     sync_state: Mapped[dict[str, str] | None] = mapped_column(JSONB, nullable=True)
+    # Who bound this source to its organization connected account (F-971). The
+    # worker rebuilds their context for every grant. Losing the creator through
+    # SET NULL must never turn a checked source into a pre-migration binding.
+    legacy_account_binding: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )

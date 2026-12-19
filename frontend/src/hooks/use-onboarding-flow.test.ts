@@ -49,6 +49,7 @@ const rig = vi.hoisted(() => ({
   ceiling: null as AgentCeiling | null,
   ceilingKnown: true,
   pendingCreates: 0,
+  boardEdit: true,
   ceilingEnabled: true,
   can: (_permission: Permission): boolean => true,
 }));
@@ -56,6 +57,7 @@ const rig = vi.hoisted(() => ({
 vi.mock("@tanstack/react-query", async () => ({
   ...(await vi.importActual<typeof import("@tanstack/react-query")>("@tanstack/react-query")),
   useIsMutating: () => rig.pendingCreates,
+  useQuery: () => ({ data: { can_use: true, can_edit_task_board: rig.boardEdit } }),
 }));
 
 vi.mock("@/hooks/use-agents", () => ({
@@ -164,6 +166,7 @@ beforeEach(() => {
   rig.datasetsFetching = false;
   rig.ceiling = null;
   rig.pendingCreates = 0;
+  rig.boardEdit = true;
   rig.ceilingKnown = true;
   rig.agentTotal = 0;
   rig.agentsLoading = false;
@@ -203,6 +206,16 @@ beforeEach(() => {
 });
 
 describe("useOnboardingFlow", () => {
+  it("retires the tracker step when a board edit grant is revoked", () => {
+    nav.pathname = "/pl/projects/launch";
+    rig.can = (p) => p !== Perm.tablesEdit;
+    const { result, rerender } = renderHook(() => useOnboardingFlow());
+    act(() => useOnboardingStore.getState().openFlow("create-project-tracker"));
+    expect(result.current.step?.id).toBe("flow-project-tracker-create");
+    rig.boardEdit = false;
+    rerender();
+    expect(result.current.step).toBeUndefined();
+  });
   it("is idle when no flow is running", () => {
     const { result } = renderHook(() => useOnboardingFlow());
     expect(result.current.isActive).toBe(false);
@@ -326,7 +339,7 @@ describe("useOnboardingFlow", () => {
 
   it("asks for the agent limit only of a caller who may create agents", () => {
     // The route refuses a caller without `agents:edit`; they have no create to gate.
-    rig.can = (permission) => permission !== Perm.agentsEdit;
+    rig.can = (permission) => permission !== Perm.agentsEdit && permission !== Perm.agentsCreate;
     renderHook(() => useOnboardingFlow());
     expect(rig.ceilingEnabled).toBe(false);
 
@@ -597,7 +610,7 @@ describe("useOnboardingFlow", () => {
 
   it("tells a builder who cannot add a model that the org has none", () => {
     rig.profiles = []; // no runnable model
-    rig.can = (permission) => permission !== "connections:manage";
+    rig.can = (permission) => permission !== "models:manage";
     const { result } = renderHook(() => useOnboardingFlow());
     act(() => useOnboardingStore.getState().openFlow("create-agent"));
     const ids = result.current.steps.map((step) => step.id);
@@ -750,7 +763,10 @@ describe("useOnboardingFlow", () => {
     // ends on the knowledge fork. Skipping there stepped one past the end, the
     // clamp put the reader back on the question they had just answered, and Skip
     // offered it again — forever, the close button the only way out.
-    rig.can = (permission) => permission === Perm.agentsEdit || permission === Perm.collectionsEdit;
+    rig.can = (permission) =>
+      permission === Perm.agentsEdit ||
+      permission === Perm.agentsCreate ||
+      permission === Perm.collectionsCreate;
     rig.kbs = [];
     nav.pathname = "/rag";
     const { result } = renderHook(() => useOnboardingFlow());

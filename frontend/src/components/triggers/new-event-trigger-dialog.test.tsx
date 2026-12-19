@@ -10,7 +10,11 @@ let canCreate = true;
 let agents: Pick<Agent, "status" | "can_run" | "can_edit">[] = [];
 
 vi.mock("@/hooks", () => ({
-  usePermissions: () => ({ can, isLoading: false }),
+  usePermissions: () => ({
+    can,
+    scopeOf: (permission: string) => (can(permission) ? "shared" : "none"),
+    isLoading: false,
+  }),
   useCanCreateTrigger: () => canCreate,
   useAgents: () => ({ agents }),
 }));

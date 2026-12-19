@@ -46,7 +46,11 @@ def _requested(deferred: BindingDeferred) -> JSONResponse:  # routes-helper: the
 
 @router.get("/{agent_id}/exposures", response_model=ExposureList)
 async def list_exposures(agent_id: UUID, ctx: Auth, service: AgentExposureSvc) -> Any:
-    """Every place this agent answers."""
+    """Every place this agent answers.
+
+    Discovery returns only the surface and active status of each publication.
+    Full details require access to the agent's configuration.
+    """
     items = await service.list_for_agent(ctx, agent_id)
     return ExposureList(items=items, total=len(items))
 
@@ -88,13 +92,7 @@ async def create_exposure(
     created = await service.create(ctx, agent_id, data)
     if isinstance(created, BindingDeferred):
         return _requested(created)
-    # Re-read through the listing so the response carries the bot's name, the
-    # same shape the section renders. Returning the bare row would make the
-    # client hold two representations of one thing.
-    exposures = await service.list_for_agent(ctx, agent_id)
-    return next(
-        exposure for exposure in exposures if exposure.channel_bot_id == data.channel_bot_id
-    )
+    return await service.read_binding(ctx, created)
 
 
 @router.patch(
@@ -113,8 +111,7 @@ async def update_exposure(
     updated = await service.update(ctx, agent_id, exposure_id, data)
     if isinstance(updated, BindingDeferred):
         return _requested(updated)
-    exposures = await service.list_for_agent(ctx, agent_id)
-    return next(exposure for exposure in exposures if exposure.id == updated.id)
+    return await service.read_binding(ctx, updated)
 
 
 @router.delete("/{agent_id}/exposures/{exposure_id}", status_code=status.HTTP_204_NO_CONTENT)

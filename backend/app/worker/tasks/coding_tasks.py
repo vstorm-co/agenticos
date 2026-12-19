@@ -13,7 +13,7 @@ from app.repositories import background_job as job_repo
 from app.repositories import coding_task_change as change_repo
 from app.schemas.coding_task_change import ChangedFile
 from app.services import _coding_task_revert
-from app.services.api_key import job_context
+from app.services.authz import PrincipalService
 from app.services.coding_task_changes import CodingTaskChangeService
 from app.services.conversation import ConversationService
 from app.services.sandbox_workspace import SandboxWorkspaceService
@@ -53,8 +53,7 @@ async def revert_coding_task(payload: RevertCodingTask) -> None:
         change = await _owned(db, payload, fence=fence)
         if change is None:
             return
-        ctx = await job_context(
-            db,
+        ctx = await PrincipalService(db).for_job(
             organization_id=payload.organization_id,
             user_id=payload.user_id,
             api_key_id=payload.api_key_id,

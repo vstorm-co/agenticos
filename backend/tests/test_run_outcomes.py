@@ -13,11 +13,13 @@ from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 
 from app.api import deps
-from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.main import app
 from app.schemas.run_outcome import RunOutcomeCreate
 from app.services import run_outcome as module
+from app.services.authz import PrincipalService
+from app.services.outcome import OutcomeService
 from app.services.run_outcome import RunOutcomeService
 
 pytestmark = pytest.mark.anyio
@@ -208,7 +210,7 @@ class TestTheRoutes:
     async def test_reporting_needs_runs_view(self) -> None:
         service = MagicMock(report=AsyncMock())
         ctx = _ctx(OrgRoleName.MEMBER)
-        assert not ctx.has(Perm.RUNS_VIEW)
+        assert not PrincipalService.holds(ctx, Perm.RUNS_VIEW)
 
         async with _client(service, ctx) as client:
             response = await client.post(
@@ -238,3 +240,20 @@ class TestTheRoutes:
 
         assert response.status_code == 403
         service.report.assert_not_awaited()
+
+
+@pytest.mark.security
+async def test_inbox_still_counts_tool_approvals_when_the_workflow_queue_is_denied() -> None:
+    with (
+        patch("app.services.outcome.suggestion_repo.list_open", new=AsyncMock(return_value=[])),
+        patch(
+            "app.services.approvals.ApprovalService.list_approvals",
+            new=AsyncMock(return_value=([], 2)),
+        ),
+        patch(
+            "app.services.workflow_execution.approvals.WorkflowApprovalService.queue",
+            new=AsyncMock(side_effect=AuthorizationError(message="No queue")),
+        ),
+    ):
+        result = await OutcomeService(MagicMock()).inbox_items(_ctx())
+    assert result.pending_approvals == 2

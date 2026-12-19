@@ -186,7 +186,10 @@ export const qk = {
     detail: (orgId: string) => ["organizations", orgId, "detail"] as const,
     members: (orgId: string) => ["organizations", orgId, "members"] as const,
     permissions: (orgId: string) => ["organizations", orgId, "permissions"] as const,
-    roleCatalog: () => ["organizations", "role-catalog"] as const,
+    roleCatalog: (orgId?: string) =>
+      orgId === undefined
+        ? (["organizations", "role-catalog"] as const)
+        : (["organizations", "role-catalog", orgId] as const),
     audit: (orgId: string) => ["organizations", orgId, "audit"] as const,
     retention: (orgId: string) => ["organizations", orgId, "retention"] as const,
     // One group's members sit beneath the list, so invalidating the list after a
@@ -346,7 +349,10 @@ export const qk = {
       ["channel-bots", "teams-conversations", agentId] as const,
     // Outside the list's prefix on purpose: the servers are read from Discord on
     // every fetch, and renaming a bot is no reason to ask Discord again (#2569).
-    discordRoleMappings: (botId: string) => ["discord-role-mappings", botId] as const,
+    discordRoleMappings: (botId?: string) =>
+      botId === undefined
+        ? (["discord-role-mappings"] as const)
+        : (["discord-role-mappings", botId] as const),
     discordServers: (botId: string) => ["discord-servers", botId] as const,
     /** The templates Meta lists for one WhatsApp bot's account (#2076). */
     whatsappTemplates: (botId: string) => ["channel-bots", botId, "whatsapp-templates"] as const,

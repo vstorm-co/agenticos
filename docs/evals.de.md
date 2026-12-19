@@ -1,5 +1,5 @@
 ---
-source_sha: "f87eb55e7ad9"
+source_sha: "1379d88b4376"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -734,6 +734,10 @@ jeder Suite, wann sie läuft, ihre Schwelle und wie sie zuletzt abschnitt.
 Geöffnet listet eine Suite jedes Ergebnis, warum es nicht bestand, die
 verschlechterten Fälle und einen Link zum Eval-Run dahinter; die Seite dieses Runs
 nennt die Suite, die ihn gestartet hat.
+
+In der Liste und der Detailansicht einer Suite sehen nur Personen mit
+`members:view` die E-Mail-Adresse des Eigentümers. Für alle anderen bleiben
+die zugänglichen Suites sichtbar. Das Feld `owner_email` hat den Wert `null`.
 
 ### Wann eine Suite läuft { #when-a-suite-runs }
 

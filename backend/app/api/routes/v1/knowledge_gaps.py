@@ -11,7 +11,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.api.deps import Auth, KnowledgeGapSvc, VectorStoreSvc, require
+from app.api.deps import (
+    Auth,
+    ClassificationRequestPrincipal,
+    KnowledgeGapSvc,
+    VectorStoreSvc,
+    require,
+)
 from app.api.public_api import ASSISTANT
 from app.core.permissions import Perm
 from app.schemas.knowledge_gap import (
@@ -74,7 +80,7 @@ async def regroup_collection_gaps(
     response_model=None,
 )
 async def classify_collection_answers(
-    knowledge_base_id: UUID, service: KnowledgeGapSvc, ctx: Auth
+    knowledge_base_id: UUID, service: KnowledgeGapSvc, principal: ClassificationRequestPrincipal
 ) -> None:
     """Have a model read the knowledge base's recent answers for questions it could not answer.
 
@@ -82,7 +88,7 @@ async def classify_collection_answers(
     and budget checks, as the caller, in metered runs of the knowledge
     gap classifier that Activity lists; what it finds joins the topics.
     """
-    await service.classify(ctx, knowledge_base_id)
+    await service.classify(principal, knowledge_base_id)
 
 
 @router.get("/agents/{agent_id}", response_model=KnowledgeGapTopicList, dependencies=[ASSISTANT])

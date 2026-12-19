@@ -1,5 +1,5 @@
 ---
-source_sha: "0e92c3868fc0"
+source_sha: "27f47ac36a44"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1612,7 +1612,8 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | --- | --- |
 | `whoami` | — |
 | `list_agents`, `get_agent`, `list_capabilities`, `get_capability`, `list_models`, `search_mcp_servers` | `agents:view` |
-| `create_agent_draft`, `update_agent_draft`, `test_agent_draft` | `agents:edit` |
+| `create_agent_draft` | `agents:create` |
+| `update_agent_draft`, `test_agent_draft` | `agents:edit` |
 | `list_sandbox_connections`, `list_sandbox_runtimes`, `get_sandbox_policy` | `connections:view` |
 | `list_org_connections` | `mcp:manage` |
 | `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (organización); conexiones personales propias (clave: `agents:run`) |
@@ -1628,11 +1629,12 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `update_proactivity_settings` | `org:settings`, `budgets:manage` |
 | `list_knowledge_bases`, `search_knowledge` | `collections:view` |
 | `list_embedding_models` | — |
-| `create_knowledge_base`, `add_document` | `collections:edit` Para crear una base de conocimiento o un agente privados, pasa `visibility="private"` a `create_knowledge_base` o `create_agent_draft`. Por defecto, ambos recursos son visibles para la organización. |
+| `create_knowledge_base` | `collections:create` Para crear una base de conocimiento o un agente privados, pasa `visibility="private"` a `create_knowledge_base` o `create_agent_draft`. Por defecto, ambos recursos son visibles para la organización. |
 | `import_project_files_into_knowledge_base` | Lectura del proyecto y edición de la base. Hasta 25 rutas por llamada para copiar originales. Revisa `get_knowledge_ingestion` y el estado de cada documento para detectar fallos. |
 | `inspect_project_csv`, `import_project_csv_batch` | Usa `inspect_project_csv` en un chat privado y la herramienta de Projects `inspect_current_project_csv` en un chat del proyecto. Comprueba cabecera y huella, asigna columnas y crea hasta 200 registros por llamada con permiso de edición de la tabla. El modelo recibe recuentos y números de registros rechazados. Continúa hasta que `next_offset` sea null. La inspección detecta el punto y coma como separador. Para usar una columna obligatoria también como clave del registro, asigna su ID y pasa el mismo ID en `external_id_from`. |
+| `add_document` | `collections:edit` |
 | `list_skills` | `skills:view` |
-| `create_skill` | `skills:edit` |
+| `create_skill` | `skills:create` |
 | `get_skill`, `list_skill_versions`, `get_skill_version` | `skills:view`; los agents que quien llama no puede ver solo se cuentan |
 | `update_skill`, `add_skill_resource` | `skills:edit` |
 | `list_skill_improvements`, `get_skill_improvement` | `skills:view` y `runs:view` |
@@ -1642,10 +1644,11 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `estimate_skill_update_check`, `start_skill_update_check`, `estimate_skill_catch_up`, `start_skill_catch_up` | acceso de edición al skill y `runs:view`; una comprobación de actualización también acceso al agent |
 | `return_skill_fork_to_main` | acceso de edición a cada agent; publicar en vivo también `agents:publish` |
 | `list_context_files`, `get_context_file` | `context:view` |
-| `create_context_file`, `update_context_file` | `context:edit` |
+| `create_context_file` | `context:create` |
+| `update_context_file` | `context:edit` |
 | `list_projects` | `projects:view` |
 | `get_project` | acceso al proyecto |
-| `create_project` | `projects:edit` |
+| `create_project` | `projects:create` |
 | `list_members` | `members:view` |
 | `invite_member` | `members:manage` y `roles:manage` |
 | `list_pending_approvals` | — (las llamadas propias a la plataforma); la cola de la organización con `approvals:decide`. No se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |

@@ -112,7 +112,13 @@ export function useSkills({
   // the dialog still on screen, so the dialog decides where to say it. See
   // `CreateSkillDialog`.
   const create = useMutation({
-    mutationFn: (skill: NewSkill) => apiClient.post<Skill>("/skills", skill),
+    mutationFn: ({ files, ...skill }: NewSkill & { files?: readonly File[] }) => {
+      if (!files?.length) return apiClient.post<Skill>("/skills", skill);
+      const form = new FormData();
+      form.append("skill", JSON.stringify(skill));
+      for (const file of files) form.append("files", file, file.webkitRelativePath || file.name);
+      return apiClient.post<Skill>("/skills/with-files", form);
+    },
     onSuccess: async (skill) => {
       await invalidate();
       created(t("created", { name: skill.name }), { kind: "skill", id: skill.id }, skill.name);

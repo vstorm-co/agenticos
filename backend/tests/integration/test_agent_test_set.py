@@ -22,6 +22,7 @@ The claims:
 
 import uuid
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from unittest.mock import AsyncMock
@@ -36,7 +37,7 @@ from app.core.exceptions import (
     NotFoundError,
     SystemAgentUnavailableError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.background_job import BackgroundJob
@@ -255,6 +256,38 @@ async def _rated_at(db, conversation_id, at: datetime) -> None:
     ).scalar_one()
     rating.created_at = at
     await db.flush()
+
+
+@pytest.mark.security
+async def test_estimate_and_build_reuse_an_editable_set_without_create_permission(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, owner, _, agent, _ = await _world(db)
+    _generator(monkeypatch)
+    service = _service(db)
+    editor = replace(
+        owner,
+        role="custom",
+        role_perms=(
+            (Perm.AGENTS_VIEW, Scope.ALL),
+            (Perm.AGENTS_CONFIGURATION, Scope.ALL),
+            (Perm.DATASETS_EDIT, Scope.OWN),
+        ),
+    )
+    creator = replace(
+        editor, role_perms=((Perm.DATASETS_VIEW, Scope.OWN), (Perm.DATASETS_CREATE, Scope.ALL))
+    )
+    for attempt in (service.estimate_bootstrap, service.bootstrap_for_agent):
+        for caller in (editor, creator):
+            with pytest.raises(AuthorizationError, match="create and edit"):
+                await attempt(caller, agent.id)
+    first = await service.bootstrap_for_agent(owner, agent.id, more=1)
+    estimate = await service.estimate_bootstrap(editor, agent.id, more=2)
+    again = await service.bootstrap_for_agent(editor, agent.id, more=2)
+    assert estimate.generate == 2
+    assert again.dataset_id == first.dataset_id
+    assert not again.created
+    assert again.counts.generated_requested == 2
 
 
 async def test_an_agent_with_a_test_set_gets_a_new_version_keeping_its_cases(

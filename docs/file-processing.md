@@ -1556,7 +1556,7 @@ Three scopes on the row, and no fourth:
 
 | Scope | May read | May write |
 |---|---|---|
-| `personal` | its owner | its owner |
+| `personal` | its owner | its owner, while a member of the organization it was made in |
 | `org` | `collections:view` reaching the row | `collections:edit` reaching the row |
 | `app` | anybody in the deployment | the deployment superadmin (`is_app_admin`) |
 
@@ -1578,7 +1578,8 @@ What that buys, per operation:
 |---|---|
 | Search — `POST /rag/search`, and the agent's retrieval tool | `collections:view`. Every collection named is resolved before the first vector is read, and one the caller cannot reach refuses the **whole** search rather than being quietly dropped from it |
 | Read — listing collections and documents, collection stats, a document's parsed text or original file, sync and ingestion logs | `collections:view`, and each answer holds only the collections that caller can reach |
-| Write — creating and dropping a collection, uploading, ingesting, retrying, deleting a document, configuring or cancelling a sync source | `collections:edit` |
+| Create — a new collection or knowledge base | `collections:create` |
+| Write — dropping a collection, uploading, ingesting, retrying, deleting a document, configuring or cancelling a sync source | `collections:edit` |
 | `POST /rag/sync/local` | The one exception, and it keeps `is_app_admin`: its `path` names a directory on the **server** rather than anything a tenant owns, so opening it to `collections:edit` would hand every member a read of arbitrary server files, ingested into a collection they can then search |
 
 A refusal is reported as **"Collection not found"**, with the same message and details
@@ -1752,6 +1753,11 @@ still shows the owner those, because the owner may read them. The agent's
 collection picker and a specialist's do not offer them. One an agent already
 lists stays ticked and marked so it can be removed. A workflow's Knowledge
 search step reads every base the caller may read and still offers them all.
+
+A personal base keeps the organization it was made in, and embeds on that
+organization's key. Once its owner leaves that organization they can still read
+it, but they cannot upload to it or delete from it, and nothing embeds on it any
+more: a queued upload or a sync into it stops without a key.
 
 **`GET /rag/collections/{name}/filter-values`** answers with the `organizational_unit`
 values actually present in the collection, under that same scope. It exists because

@@ -8,6 +8,8 @@ import { InviteMemberDialog } from "./invite-member-dialog";
 import { BrandingProvider } from "@/components/branding/branding-provider";
 import { BUILT_IN_BRANDING } from "@/lib/branding";
 import { apiClient } from "@/lib/api-client";
+import { qk } from "@/lib/query-keys";
+import { useOrgStore } from "@/stores";
 import { permissionsOf, ROLE_CATALOG } from "@/test-utils/role-catalog";
 
 vi.mock("@/lib/api-client", async () => {
@@ -83,6 +85,36 @@ describe("InviteMemberDialog", () => {
     await userEvent.type(screen.getByLabelText("Email address"), "colleague@acme.test");
     await userEvent.click(screen.getByRole("button", { name: "Send invite" }));
   }
+
+  it("preserves the input but requires a fresh role after catalog removal", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    const catalogKey = qk.organizations.roleCatalog(
+      useOrgStore.getState().activeOrgId ?? "current",
+    );
+    client.setQueryData(catalogKey, {
+      ...ROLE_CATALOG,
+      roles: [...ROLE_CATALOG.roles, { name: "Auditor", custom_role_id: "qa", permissions: [] }],
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <InviteMemberDialog open onOpenChange={vi.fn()} orgId="org-1" />
+      </QueryClientProvider>,
+    );
+    const input = screen.getByLabelText("Email address");
+    await userEvent.type(input, "me@acme.test");
+    const role = screen.getByLabelText("Role");
+    await userEvent.click(role);
+    await userEvent.click(await screen.findByRole("option", { name: "Auditor" }));
+    const submit = screen.getByRole("button", { name: "Send invite" });
+    expect(submit).toBeEnabled();
+    client.setQueryData(catalogKey, ROLE_CATALOG);
+    await waitFor(() => expect(submit).toBeDisabled());
+    expect(input).toHaveValue("me@acme.test");
+    await userEvent.click(role);
+    await userEvent.click(screen.getByRole("option", { name: "member" }));
+    expect(submit).toBeEnabled();
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
 
   it("offers every role the deployment has, not just admin and member", async () => {
     // The regression: this platform seeds six roles and the picker offered two,

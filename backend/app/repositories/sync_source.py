@@ -141,6 +141,7 @@ async def create(
     organizational_unit: str | None = None,
     sync_mode: str = "new_only",
     schedule_minutes: int | None = None,
+    created_by_user_id: UUID | None = None,
 ) -> SyncSource:
     """Create a new sync source configuration."""
     source = SyncSource(
@@ -154,6 +155,7 @@ async def create(
         organizational_unit=organizational_unit,
         sync_mode=sync_mode,
         schedule_minutes=schedule_minutes,
+        created_by_user_id=created_by_user_id,
     )
     db.add(source)
     await db.flush()

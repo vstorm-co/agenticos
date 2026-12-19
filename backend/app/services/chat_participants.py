@@ -20,8 +20,9 @@ from app.agents.system_agents import refuse_system_agent
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
-from app.repositories import agent_repo, conversation_repo, member_repo, organization_repo
+from app.repositories import agent_repo, conversation_repo, organization_repo
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 
 
 class ChatParticipantService:
@@ -29,13 +30,18 @@ class ChatParticipantService:
         self.db = db
 
     async def _context(self, user_id: UUID, organization_id: UUID) -> AuthContext:
-        """The person's current standing in the organization they chat in."""
-        membership = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=user_id
+        """The person's current standing in the organization they chat in.
+
+        Active membership via :meth:`PrincipalService.for_member`: a deactivated
+        account keeps its row, and `others` runs mid-run, after the socket
+        authenticated the person.
+        """
+        ctx = await PrincipalService(self.db).for_member(
+            organization_id=organization_id, user_id=user_id
         )
-        if membership is None:
+        if ctx is None:
             raise AuthorizationError(message="You are no longer a member of this organization")
-        return AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)
+        return ctx
 
     async def admit(
         self,

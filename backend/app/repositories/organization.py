@@ -475,6 +475,22 @@ async def set_speech_settings(
 
 
 async def delete(db: AsyncSession, org: Organization) -> None:
+    from app.db.models.deployment_settings import DeploymentSettings
+
+    # Clear both sides of the custom default before the organization's
+    # cascade reaches the restricted role reference.
+    await db.execute(
+        sql_update(DeploymentSettings)
+        .where(
+            DeploymentSettings.default_organization_id == org.id,
+            DeploymentSettings.default_organization_custom_role_id.is_not(None),
+        )
+        .values(
+            default_organization_id=None,
+            default_organization_role="member",
+            default_organization_custom_role_id=None,
+        )
+    )
     await db.delete(org)
     await db.flush()
 

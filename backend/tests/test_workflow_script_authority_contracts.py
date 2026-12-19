@@ -13,9 +13,8 @@ from app.db.models.user import User
 from app.db.models.virtual_table import VirtualTable
 from app.db.models.workflow import WorkflowVersion
 from app.db.models.workflow_run import NodeRun, WorkflowRun
+from app.repositories import member_repo, user_repo, virtual_table_repo
 from app.repositories import task as task_repo
-from app.repositories import virtual_table_repo
-from app.services import access
 from app.services.virtual_tables.facade import VirtualTableService
 from app.services.workflow_execution import dispatcher, resume, script_calls
 from app.services.workflow_execution.exceptions import (
@@ -157,9 +156,9 @@ async def test_direct_table_calls_keep_the_publishers_resource_authority(
             user_id=publisher_id, organization_id=organization_id, role="owner"
         )
     )
-    monkeypatch.setattr(access.member_repo, "get_active", membership)
+    monkeypatch.setattr(member_repo, "get_active", membership)
     monkeypatch.setattr(
-        access.user_repo,
+        user_repo,
         "get_by_id",
         AsyncMock(return_value=User(id=publisher_id, is_active=True, is_app_admin=False)),
     )

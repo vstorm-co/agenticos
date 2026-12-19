@@ -2,8 +2,8 @@
 
 from alembic import op
 
-revision: str = "0492_interactions_model_api"
-down_revision: str = "0491_tool_call_ui_visibility"
+revision: str = "0497_interactions_model_api"
+down_revision: str = "0496_models_manage"
 branch_labels: None = None
 depends_on: None = None
 
