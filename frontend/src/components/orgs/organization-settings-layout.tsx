@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useId, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -31,6 +31,7 @@ import {
   DialogTitle,
   EntityAvatar,
 } from "@/components/ui";
+import { useConsoleRouter } from "@/hooks/use-console-router";
 import { useAssistant } from "@/hooks/use-assistant";
 import { useOrganizationList, useTenantId } from "@/hooks/use-organizations";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -75,11 +76,13 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
   const pathname = stripLocale(usePathname());
   const { data: orgs } = useOrganizationList();
   const org = orgs?.find((item) => item.id === id);
-  const { can } = usePermissions();
+  const { can, isLoaded } = usePermissions();
+  const router = useConsoleRouter();
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const tenantId = useTenantId();
   const memberHref = ROUTES.ORG_MEMBERS(id);
   const memberPage = pathname === memberHref;
+  const directoryUnavailable = tenantId === id && isLoaded && !can(Perm.membersView);
   const canManage = tenantId === id && can(Perm.membersManage);
   const canSettings = tenantId === id && can(Perm.orgSettings);
   const canSeeAllAccountActivity = tenantId === id && can(Perm.orgDelete);
@@ -120,11 +123,10 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
       : []),
   ];
   // What an owner sets up first leads - members, then the assistant and its
-  // services - and reference views close the row: Roles only explains the
-  // permission catalog, nothing on it is decided there.
-  const tabs: PageTab[] = [
-    { href: memberHref, labelKey: "members", icon: Users, tour: "org-tab-members" },
-  ];
+  // services. Roles closes the row with the catalog and custom role controls.
+  const tabs: PageTab[] = [];
+  if (!directoryUnavailable)
+    tabs.push({ href: memberHref, labelKey: "members", icon: Users, tour: "org-tab-members" });
   if (canShowServices)
     tabs.push({
       href: routes.assistant,
@@ -134,12 +136,13 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
       descriptionId: hints.length ? setupId : undefined,
       indicator: <SetupIndicator hints={hints} className="-me-1.5" focusable={false} />,
     });
-  tabs.push({
-    href: ROUTES.ORG_GROUPS(id),
-    labelKey: "groups",
-    icon: UsersRound,
-    tour: "org-tab-groups",
-  });
+  if (!directoryUnavailable)
+    tabs.push({
+      href: ROUTES.ORG_GROUPS(id),
+      labelKey: "groups",
+      icon: UsersRound,
+      tour: "org-tab-groups",
+    });
   if (canManage)
     tabs.push({
       href: ROUTES.ORG_DIRECTORY(id),
@@ -180,6 +183,13 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
   });
 
   const workspaceOpen = memberPage && tabParam === "profile";
+  const needsRoles =
+    directoryUnavailable &&
+    !workspaceOpen &&
+    ((memberPage && tab === "members") || pathname === ROUTES.ORG_GROUPS(id));
+  useEffect(() => {
+    if (needsRoles) router.replace(ROUTES.ORG_ROLES(id));
+  }, [needsRoles, router, id]);
   const closeWorkspace = () =>
     useUnsavedChangesStore.getState().leave(() => setTabParam(null), [`org-profile:${id}`]);
   // Query-backed views share the same route so form and table filters can stay mounted.
@@ -259,7 +269,7 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
             </span>
           )}
         </div>
-        <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">{children}</div>
+        <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">{!needsRoles && children}</div>
       </div>
       <Dialog
         open={workspaceOpen}

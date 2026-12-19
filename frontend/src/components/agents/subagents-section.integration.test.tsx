@@ -110,14 +110,14 @@ beforeEach(() => {
  */
 describe("delegating is gated on being able to run an agent", () => {
   it("offers the picker to somebody who may run agents", async () => {
-    serve(["agents:edit", "agents:run"]);
+    serve(["agents:edit", "agents:create", "agents:run"]);
     mount();
 
     expect(await screen.findByRole("button", { name: "Add a delegate" })).toBeVisible();
   });
 
   it("does not render the picker for somebody who may not, and says why", async () => {
-    serve(["agents:edit"]);
+    serve(["agents:edit", "agents:create"]);
     mount();
 
     expect(await screen.findByText(/needs permission to run agents/)).toBeVisible();
@@ -127,7 +127,7 @@ describe("delegating is gated on being able to run an agent", () => {
   it("renders no picker while the permission set is still unknown", async () => {
     // `can()` answers false until the request lands, which reveals the control
     // rather than briefly offering one that would be refused.
-    serve(["agents:edit", "agents:run"]);
+    serve(["agents:edit", "agents:create", "agents:run"]);
     mount();
 
     expect(screen.queryByRole("button", { name: "Add a delegate" })).toBeNull();

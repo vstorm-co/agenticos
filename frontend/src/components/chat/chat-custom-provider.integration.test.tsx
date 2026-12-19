@@ -77,9 +77,10 @@ function serve(profiles: ModelProfile[] = []) {
         is_app_admin: false,
         permissions: [
           Perm.agentsView,
-          Perm.connectionsManage,
+          Perm.modelsManage,
           Perm.secretsView,
           Perm.secretsEdit,
+          Perm.secretsCreate,
         ].map((permission) => ({ permission, scope: "all" })),
       };
     if (path === "/providers/catalog") return { items: providers, total: providers.length };

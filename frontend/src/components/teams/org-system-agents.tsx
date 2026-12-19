@@ -256,7 +256,7 @@ function Profile({ agent, org }: { agent: SystemAgent; org: Organization }) {
               onCreationPendingChange={(creating) =>
                 setPending((count) => count + (creating ? 1 : -1))
               }
-              allowAdd={can(Perm.connectionsManage)}
+              allowAdd={can(Perm.modelsManage)}
               disabled={busy}
             />
           </SettingsRow>

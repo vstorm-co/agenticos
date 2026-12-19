@@ -68,6 +68,7 @@ from app.services.access import (
     resolve_access,
     visible_resource_ids,
 )
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.event_source_auth import standard_key, verify_source
 from app.services.organization_secret import OrganizationSecretService
@@ -259,7 +260,7 @@ class EventSourceService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.user_id,
-            scope=ctx.scope_for(Perm.EVENT_SOURCES_VIEW),
+            scope=PrincipalService.scope_for(ctx, Perm.EVENT_SOURCES_VIEW),
             shared_ids=shared,
             skip=skip,
             limit=limit,

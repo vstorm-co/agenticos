@@ -1505,7 +1505,8 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | --- | --- |
 | `whoami` | — |
 | `list_agents`, `get_agent`, `list_capabilities`, `get_capability`, `list_models`, `search_mcp_servers` | `agents:view` |
-| `create_agent_draft`, `update_agent_draft`, `test_agent_draft` | `agents:edit` |
+| `create_agent_draft` | `agents:create` |
+| `update_agent_draft`, `test_agent_draft` | `agents:edit` |
 | `list_sandbox_connections`, `list_sandbox_runtimes`, `get_sandbox_policy` | `connections:view` |
 | `list_org_connections` | `mcp:manage` |
 | `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (organization); own personal connections (key: `agents:run`) |
@@ -1521,11 +1522,12 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `update_proactivity_settings` | `org:settings`, `budgets:manage` |
 | `list_knowledge_bases`, `search_knowledge` | `collections:view` |
 | `list_embedding_models` | — |
-| `create_knowledge_base`, `add_document` | `collections:edit` For a private knowledge base or agent, pass `visibility="private"` to `create_knowledge_base` or `create_agent_draft`. Both default to organization visibility. |
+| `create_knowledge_base` | `collections:create` For a private knowledge base or agent, pass `visibility="private"` to `create_knowledge_base` or `create_agent_draft`. Both default to organization visibility. |
 | `import_project_files_into_knowledge_base` | Read the project and edit the base. Pass up to 25 paths to copy the originals. Check `get_knowledge_ingestion` and individual document states for failures. |
 | `inspect_project_csv`, `import_project_csv_batch` | Use `inspect_project_csv` in a private chat or the Projects tool `inspect_current_project_csv` in a project chat. Inspect the header and digest, then map columns and create up to 200 rows per call with table edit access. The model receives counts and rejected row numbers. Follow `next_offset` until null. The inspector detects a semicolon delimiter. To also use a required column as the record key, map its ID and pass the same ID as `external_id_from`. |
+| `add_document` | `collections:edit` |
 | `list_skills` | `skills:view` |
-| `create_skill` | `skills:edit` |
+| `create_skill` | `skills:create` |
 | `get_skill`, `list_skill_versions`, `get_skill_version` | `skills:view`; agents the caller cannot see are only counted |
 | `update_skill`, `add_skill_resource` | `skills:edit` |
 | `list_skill_improvements`, `get_skill_improvement` | `skills:view` and `runs:view` |
@@ -1535,10 +1537,11 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `estimate_skill_update_check`, `start_skill_update_check`, `estimate_skill_catch_up`, `start_skill_catch_up` | edit access to the skill and `runs:view`; an update check also access to the agent |
 | `return_skill_fork_to_main` | edit access to each agent; going live also `agents:publish` |
 | `list_context_files`, `get_context_file` | `context:view` |
-| `create_context_file`, `update_context_file` | `context:edit` |
+| `create_context_file` | `context:create` |
+| `update_context_file` | `context:edit` |
 | `list_projects` | `projects:view` |
 | `get_project` | access to that project |
-| `create_project` | `projects:edit` |
+| `create_project` | `projects:create` |
 | `list_members` | `members:view` |
 | `invite_member` | `members:manage` and `roles:manage` |
 | `list_pending_approvals` | — (the caller's own platform calls); the organization's queue with `approvals:decide`. Not offered in a group chat, a project chat, a shared chat or a record thread. |

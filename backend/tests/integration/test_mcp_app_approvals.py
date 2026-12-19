@@ -25,6 +25,7 @@ from app.db.models.user import User
 from app.repositories import agent_run_repo
 from app.services import mcp_app_approval as module
 from app.services.approvals import ApprovalService
+from app.services.authz import PrincipalService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -111,7 +112,7 @@ async def test_two_requests_can_claim_an_approved_action_only_once(
             yield session
 
     monkeypatch.setattr(module, "get_db_context", transaction)
-    monkeypatch.setattr(module, "decider_context", AsyncMock(return_value=ctx))
+    monkeypatch.setattr(PrincipalService, "for_continuation", AsyncMock(return_value=ctx))
 
     async def claim() -> str:
         try:

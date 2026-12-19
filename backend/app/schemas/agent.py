@@ -689,11 +689,7 @@ class AgentVersionRead(BaseSchema):
     published_by_user_id: UUID | None = None
     published_by_email: str | None = Field(
         default=None,
-        description=(
-            "Who published it. A uuid answers 'who changed this' with another "
-            "question; null means that account has since left the organization, "
-            "which is itself the answer somebody is looking for."
-        ),
+        description="Publisher email, or null without members:view or a current membership.",
     )
     created_at: datetime | None = None
     overrides: list[PromotionOverrideRead] = Field(

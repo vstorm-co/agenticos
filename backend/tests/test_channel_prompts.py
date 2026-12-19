@@ -47,6 +47,15 @@ from app.worker.jobs import PROCESS_CHANNEL_PRESS, ChannelPress
 
 pytestmark = pytest.mark.anyio
 
+
+@pytest.fixture(autouse=True)
+def _linked_account(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "app.services.authz.principals.user_repo.get_by_id",
+        AsyncMock(return_value=MagicMock(is_app_admin=False)),
+    )
+
+
 _MODULE = "app.services.channels.prompts"
 ORG = uuid.uuid4()
 USER = uuid.uuid4()
@@ -155,7 +164,10 @@ class _Patched:
                 f"{_MODULE}.channel_identity_repo.get_by_platform_user",
                 new=AsyncMock(return_value=identity),
             ),
-            patch(f"{_MODULE}.member_repo.get_active", new=AsyncMock(return_value=membership)),
+            patch(
+                "app.services.authz.principals.member_repo.get_active",
+                new=AsyncMock(return_value=membership),
+            ),
             # The run asked the person pressing, unless a test says otherwise, and
             # is parked on the one call these prompts belong to.
             patch(
@@ -1596,7 +1608,10 @@ class TestPressesThatNameNothing:
         # Entered in order, so this patch is the one in force over `_Patched`'s.
         with (
             _Patched(bot=bot, prompt=prompt, role="member") as env,
-            patch(f"{_MODULE}.member_repo.get_active", new=AsyncMock(return_value=None)),
+            patch(
+                "app.services.authz.principals.member_repo.get_active",
+                new=AsyncMock(return_value=None),
+            ),
         ):
             await _pressed(ChannelPrompts(_session()), _press(prompt, 0, bot))
 

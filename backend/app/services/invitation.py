@@ -14,14 +14,23 @@ from app.core.exceptions import (
     NotFoundError,
     PaymentRequiredError,
 )
-from app.core.permissions import Perm, assignable_roles, role_has
-from app.db.models.organization import Invitation, InvitationStatus, Organization
+from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, role_has
+from app.db.models.organization import (
+    Invitation,
+    InvitationStatus,
+    Organization,
+)
 from app.repositories import invitation_repo, member_repo, organization_repo, user_repo
 from app.schemas.organization import ReceivedInvitation, StagedInvitationPreview
+from app.services.authz import Action, AuthorizationService, MembershipTarget
+from app.services.authz.principals import PrincipalService
+from app.services.authz.types import Reason
+from app.services.custom_role import RoleChoice, label_of, resolve_choice, role_snapshot
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.email.service import get_email_service
 from app.services.invitation_admission import admits_anyone
 from app.services.mfa import require_organization_session
+from app.services.personal_policy import as_themselves
 from app.services.proactive import ProactiveService
 from app.services.session import SessionService
 
@@ -29,6 +38,7 @@ logger = logging.getLogger(__name__)
 
 WRONG_ACCOUNT = "INVITATION_WRONG_ACCOUNT"
 """The signed-in account is not the one the invitation admits; signing in as another may be."""
+
 
 # Why an invitation no longer admits anybody, by the status it was left in. A
 # declined invitation reads to its holder the way a withdrawn one does.
@@ -60,6 +70,7 @@ class InvitationService:
                 organization_has_avatar=bool(organization.avatar_url),
                 organization_avatar_color=organization.avatar_color,
                 role=invite.role,
+                custom_role_name=label_of(invite) if invite.role == CUSTOM_ROLE else None,
                 expires_at=invite.expires_at,
             )
             for invite, organization in rows
@@ -123,12 +134,49 @@ class InvitationService:
         # account's current address before creating membership atomically.
         return await self.accept(invite.token, accepting_user_id=user_id)
 
+    async def _offerable(
+        self,
+        ctx: AuthContext,
+        organization_id: UUID,
+        role: str,
+        custom_role_id: UUID | None,
+    ) -> RoleChoice:
+        """The role an invitation may offer: one the requester strictly outranks,
+        and a custom role only from Owner or Admin acting in their own name."""
+        choice = await resolve_choice(
+            self.db, organization_id=organization_id, role=role, custom_role_id=custom_role_id
+        )
+        if choice.custom_role_id is not None and not as_themselves(ctx):
+            raise AuthorizationError(
+                message="Custom roles are given by a signed-in person in their own name",
+                details={"authentication": "session_required"},
+            )
+        decision = AuthorizationService(self.db).decide(
+            PrincipalService.context_facts(ctx),
+            Action.MEMBER_INVITE,
+            MembershipTarget(
+                organization_id=organization_id,
+                offered_role=choice.role,
+                offered_perms=tuple(choice.perms.items()),
+            ),
+        )
+        if not decision.allowed:
+            if decision.reason is Reason.MISSING_PERMISSION:
+                raise AuthorizationError(message="Only Owner or Admin can invite members")
+            raise AuthorizationError(
+                message="You cannot invite as a role your own does not outrank",
+                details={"role": role},
+            )
+        return choice
+
     async def invite(
         self,
         organization_id: UUID,
         email: str,
         role: str,
-        requester_id: UUID,
+        ctx: AuthContext,
+        *,
+        custom_role_id: UUID | None = None,
     ) -> tuple[Invitation, bool]:
         """Create the invitation, and say whether the email carrying it went out.
 
@@ -143,20 +191,7 @@ class InvitationService:
         to whoever reads the log line beside it, and not at all to the person
         looking at the dialog, who needs the link either way.
         """
-        requester = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=requester_id
-        )
-        if not requester or not role_has(requester.role, Perm.MEMBERS_MANAGE):
-            raise AuthorizationError(message="Only Owner or Admin can invite members")
-
-        # A role may be offered only when the requester's own strictly outranks
-        # it, off the catalog rather than the literal "admin": a custom role
-        # (Phase 2) holding `members:manage` would otherwise invite a new Admin (#696).
-        if role not in assignable_roles(requester.role):
-            raise AuthorizationError(
-                message="You cannot invite as a role your own does not outrank",
-                details={"role": role},
-            )
+        choice = await self._offerable(ctx, organization_id, role, custom_role_id)
 
         normalized_email = email.lower()
 
@@ -184,22 +219,23 @@ class InvitationService:
             self.db,
             organization_id=organization_id,
             email=normalized_email,
-            role=role,
-            invited_by_user_id=requester_id,
+            role=choice.role,
+            custom_role_id=choice.custom_role_id,
+            invited_by_user_id=ctx.subject_id,
         )
         await record_audit(
             self.db,
-            actor_user_id=requester_id,
+            actor_user_id=ctx.subject_id,
             organization_id=organization_id,
             action="invitation.created",
             target_type="invitation",
             target_id=str(invite.id),
-            details={"email": normalized_email, "role": role},
+            details={"email": normalized_email, **role_snapshot(invite)},
         )
         delivered = False
         try:
             org = await organization_repo.get_by_id(self.db, organization_id)
-            requester_user = await user_repo.get_by_id(self.db, requester_id)
+            requester_user = await user_repo.get_by_id(self.db, ctx.subject_id)
             frontend = settings.FRONTEND_URL.rstrip("/")
             accept_url = f"{frontend}/invitations/{invite.token}"
             email_service = get_email_service()
@@ -210,6 +246,7 @@ class InvitationService:
                 else "A team member",
                 org_name=org.name if org else "the organization",
                 role=invite.role,
+                custom_role_name=label_of(invite) if invite.role == CUSTOM_ROLE else None,
                 expires_at=invite.expires_at,
                 accept_url=accept_url,
                 app_name=await DeploymentSettingsService(self.db).effective_app_name(),
@@ -230,8 +267,9 @@ class InvitationService:
         self,
         organization_id: UUID,
         role: str,
-        requester_id: UUID,
+        ctx: AuthContext,
         *,
+        custom_role_id: UUID | None = None,
         max_uses: int | None = None,
         email_domain: str | None = None,
     ) -> Invitation:
@@ -247,38 +285,27 @@ class InvitationService:
                 link with no domain is defensible only when the URL itself is
                 treated as a secret, which a link pasted into a channel is not.
         """
-        requester = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=requester_id
-        )
-        if not requester or not role_has(requester.role, Perm.MEMBERS_MANAGE):
-            raise AuthorizationError(message="Only Owner or Admin can invite members")
-        # A role may be offered only when the requester's own strictly outranks
-        # it, off the catalog rather than the literal "admin": a custom role
-        # (Phase 2) holding `members:manage` would otherwise invite a new Admin (#696).
-        if role not in assignable_roles(requester.role):
-            raise AuthorizationError(
-                message="You cannot invite as a role your own does not outrank",
-                details={"role": role},
-            )
+        choice = await self._offerable(ctx, organization_id, role, custom_role_id)
 
         invite = await invitation_repo.create(
             self.db,
             organization_id=organization_id,
             email=None,
-            role=role,
-            invited_by_user_id=requester_id,
+            role=choice.role,
+            custom_role_id=choice.custom_role_id,
+            invited_by_user_id=ctx.subject_id,
             max_uses=max_uses,
             email_domain=(email_domain or "").lstrip("@").lower() or None,
         )
         await record_audit(
             self.db,
-            actor_user_id=requester_id,
+            actor_user_id=ctx.subject_id,
             organization_id=organization_id,
             action="invitation.link_created",
             target_type="invitation",
             target_id=str(invite.id),
             details={
-                "role": role,
+                **role_snapshot(invite),
                 "max_uses": max_uses,
                 "email_domain": invite.email_domain,
             },
@@ -288,16 +315,13 @@ class InvitationService:
     async def list_for_org(
         self,
         organization_id: UUID,
-        requester_id: UUID,
+        ctx: AuthContext,
         *,
         status: str | None = None,
         skip: int = 0,
         limit: int = 100,
     ):
-        requester = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=requester_id
-        )
-        if not requester or not role_has(requester.role, Perm.MEMBERS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(message="Only Owner or Admin can view invitations")
 
         return await invitation_repo.list_for_org(
@@ -340,6 +364,7 @@ class InvitationService:
             organization_name=organization.name,
             organization_avatar_color=organization.avatar_color,
             role=invite.role,
+            custom_role_name=label_of(invite) if invite.role == CUSTOM_ROLE else None,
             email=invite.email,
         )
 
@@ -442,6 +467,7 @@ class InvitationService:
             organization_id=invite.organization_id,
             user_id=accepting_user_id,
             role=invite.role,
+            custom_role_id=invite.custom_role_id,
         )
         await ProactiveService(self.db).queue_welcome(invite.organization_id, accepting_user_id)
         if invite.email is None:
@@ -462,7 +488,7 @@ class InvitationService:
             action="invitation.accepted",
             target_type="invitation",
             target_id=str(invite.id),
-            details={"role": invite.role, "link": invite.email is None},
+            details={**role_snapshot(invite), "link": invite.email is None},
         )
         await record_audit(
             self.db,
@@ -471,7 +497,7 @@ class InvitationService:
             action="member.added",
             target_type="member",
             target_id=str(accepting_user_id),
-            details={"role": invite.role, "invitation_id": str(invite.id)},
+            details={**role_snapshot(invite), "invitation_id": str(invite.id)},
         )
         return invite
 
@@ -508,7 +534,7 @@ class InvitationService:
         return await invitation_repo.expire_stale(self.db)
 
     async def revoke_by_id(
-        self, organization_id: UUID, invitation_id: UUID, requester_id: UUID
+        self, organization_id: UUID, invitation_id: UUID, ctx: AuthContext
     ) -> Invitation:
         """Revoke from the members list, addressing the invitation by its id.
 
@@ -526,10 +552,7 @@ class InvitationService:
         if not invite or invite.organization_id != organization_id:
             raise NotFoundError(message="Invitation not found")
 
-        requester = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=requester_id
-        )
-        if not requester or not role_has(requester.role, Perm.MEMBERS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(message="Only Owner or Admin can revoke invitations")
 
         if invite.status != InvitationStatus.PENDING.value:
@@ -539,7 +562,7 @@ class InvitationService:
             )
 
         await invitation_repo.revoke(self.db, invite)
-        await self._record_revoked(invite, requester_id)
+        await self._record_revoked(invite, ctx.subject_id)
         return invite
 
     async def revoke(
@@ -568,7 +591,7 @@ class InvitationService:
         is_own_invite = accepting_user and accepting_user.email.lower() == invite.email
 
         if not is_own_invite and (
-            not requester or not role_has(requester.role, Perm.MEMBERS_MANAGE)
+            not requester or not role_has(requester.role, Perm.MEMBERS_MANAGE, requester.role_perms)
         ):
             raise AuthorizationError(message="Only Owner or Admin can revoke invitations")
 
@@ -589,5 +612,5 @@ class InvitationService:
             action="invitation.revoked",
             target_type="invitation",
             target_id=str(invite.id),
-            details={"email": invite.email, "role": invite.role},
+            details={"email": invite.email, **role_snapshot(invite)},
         )

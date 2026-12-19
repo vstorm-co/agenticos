@@ -604,7 +604,7 @@ Older runs cannot recover exchanges that were never recorded; oversized records
 explicitly say they were trimmed.
 
 The model field uses the same provider, model and vault-key picker as the Agent
-Builder. With `connections:manage`, a member can create a model profile there;
+Builder. With `models:manage`, a member can create a model profile there;
 without it, they choose an existing profile. Creating a profile stores it
 immediately. **Save** applies the selection to the organization's nightly
 suggestions. The briefing lists existing findings without a model call. Selected-agent watches share the per-person limit.
@@ -1742,9 +1742,12 @@ Five properties worth knowing:
   ahead only if the run still waits on that decision. A web chat run still waiting
   `STRANDED_WEB_AFTER` (15 minutes) after its last decision, once that job has
   finished and left it parked, is ended, and the conversation gets "A decision was recorded, but the run could not continue." as
-  the run's answer. When a continued run ends, the person who asked is told in
-  their inbox and on the channels they turned on for finished and failed runs,
-  because the tab they decided in is often closed by then.
+  the run's answer. A run a person started whose last call a key decided has no
+  job and no key that may resume it, so it is ended the same way 15 minutes after
+  that decision, unless the person resumes it first. When a continued run ends,
+  the person who asked is told in their inbox and on the channels they turned on
+  for finished and failed runs, because the tab they decided in is often closed
+  by then.
 - **A decided approval cannot be decided twice.** The second decision is refused —
   including a decision arriving a second after the expiry sweep took the call.
 - **A parked call is denied by timeout once it passes `APPROVAL_EXPIRY_HOURS`**, and

@@ -57,7 +57,7 @@ async def list_context_files(
     "",
     response_model=ContextFileRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.CONTEXT_EDIT))],
+    dependencies=[Depends(require(Perm.CONTEXT_CREATE))],
 )
 async def create_context_file(data: ContextFileCreate, service: ContextSvc, ctx: Auth) -> Any:
     return await service.create(

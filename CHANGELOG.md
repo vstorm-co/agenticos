@@ -27,6 +27,45 @@ Two things are versioned separately from this file and worth knowing about:
   once. A changed file is named until the agent reads it again. The setting is
   off by default. (#3578)
 
+## [1.128.0] - 2026-12-19
+
+### Added
+
+- Each shareable resource type has its own create permission: `agents:create`, `collections:create`, `skills:create`, `context:create`, `secrets:create`, `artifacts:create`, `datasets:create`, `event_sources:create` and `projects:create`, beside the existing `tables:create` and `workflows:create`. Creating, importing, cloning, installing a solution or promoting a specialist now checks it instead of `<resource>:edit`. Every built-in role holds it exactly where it holds the matching `edit`, so nobody's access changes. The console hides create controls by the new permissions, and the role matrix lists them.
+- Custom roles: Owner and Admin define an organization's own roles on the Roles page, from any permission in the catalog at any scope, and give them to members, invitations, directory and Discord mappings and the deployment's default role. A custom role stays strictly below the person defining it and can never hold `roles:manage`, `members:manage` or `org:delete`. Roles are defined and custom roles are given only by a signed-in person in their own name, never through an API key, an MCP client or impersonation. A change reaches everyone holding the role from their next request and is audited with the permissions before and after. A role somebody holds, a pending invitation offers or a mapping or the default hands out cannot be deleted. `GET`, `POST /roles/custom` and `PATCH`, `DELETE /roles/custom/{role_id}` manage them, and `GET /roles/catalog` lists them beside the built-in ones.
+- Directory and Discord role mappings take a `priority`: Admin takes precedence. Among the remaining mappings the highest priority wins and the built-in precedence breaks ties, with a custom role after the built-in ones.
+- `api_keys:view` lists everybody's API keys and connected applications, and `api_keys:revoke` revokes them, so a role can review every key without being able to revoke one. Everybody still sees and revokes their own.
+
+### Changed
+
+- **Model profiles take `models:manage`.** Owners, Admins and Builders keep creating, editing and deleting profiles and listing models from custom endpoints. A custom role can manage models separately from sandbox hosts and sync integrations.
+- **`api_keys:manage` is replaced by `api_keys:view` and `api_keys:revoke`.** Owner and Admin hold both, so nothing changes for them. A client reading `api_keys:manage` from `GET /me/permissions` should read the two new permissions.
+- Who decides workflow approvals, who decides a page's requests, which roles a page's data disclosure names and who receives approval emails are now found by the permission a role holds rather than by a list of role names, so a custom role holding `approvals:decide` or `artifacts:edit` at scope `all` is included.
+
+### Fixed
+
+- A member deactivated during a run no longer keeps acting through it: exporting a vault key to a coding agent, handing over Codex or ChatGPT plan credentials, a personal coding session's project access, searching project chats, and bringing agents into a chat or passing the turn now all check that the account is still active (#3863, #3866).
+- A run started with an API key no longer acts as a deployment administrator in project tools unless the key has the deployment-admin scope (#3864).
+- A published page's owner who left the organization or was deactivated no longer edits the page, or reads its data, through their runs (#3865).
+- A telephone call loses an administrator's revoked app-admin flag at its next heartbeat, as a call from the console already did (#3867).
+- Removing a member deletes the direct grants they received in that organization, so a widget, hosted page or channel binding they published no longer lends that access, and inviting them back restores none of it (#3868).
+- An administrator impersonating a member can no longer make that member leave the organization (#3869).
+- A member who leaves an organization can no longer add to or delete from the personal knowledge base they made in it, and its queued uploads and syncs stop instead of embedding on the organization's key. They can still read it (#3870).
+- A Viewer with an edit grant on a knowledge base can delete it, delete its documents and ingest into it from the `/rag` routes, as the console already allowed (#3871).
+- A routine whose creator can no longer run its agent is disabled with that reason, instead of being blocked at every run as a source problem (#3872).
+- A web chat run whose last pending call was approved or rejected with an API key is ended by the stranded-run sweep, with the chat told, instead of waiting for approval indefinitely (#3941).
+- Workflow dispatch, recurring runs and delegated tools use the member's current authority. A deployment administrator's interactive access no longer silently carries over to background work.
+- Knowledge syncs recheck the account access of the person who bound the source. Personal App tasks are filtered by the key's scopes.
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0492_drop_departed_member_grants.py` deletes every grant made directly to a person who is no longer a member of the grant's organization. Removing a member used to leave those grants in place, so a widget, hosted page or channel binding the person had published kept lending the grant's access, and inviting them back restored every old share. Group grants, the grants of deactivated accounts, which keep their membership, and those of anyone removed who has since rejoined are untouched; review the shares of people who rejoined if they should not have kept them. A downgrade does not restore the deleted grants.
+- Migration `0493_sync_source_created_by.py` records who binds a sync source. Rebind existing sources to enable the membership check for them. The migration cannot infer who originally bound them.
+
+- Migration `0494_create_permissions` adds `<resource>:create` to every stored API key, OAuth grant, OAuth refresh token and run key scope that holds `<resource>:edit`, so existing keys keep creating what they created before. Narrow a key afterwards if it should edit but no longer create. A client that decided whether to show a create control from `<resource>:edit` in `GET /me/permissions` should read `<resource>:create` instead.
+- Migration `0495_custom_roles` adds the `custom_roles` table, a `custom_role_id` beside the role on memberships, invitations, directory and Discord mappings and the deployment default, and a `priority` on directory and Discord mappings. No data moves. Downgrading refuses while custom roles exist: move everyone to a built-in role and delete them first.
+- Migration `0496_models_manage` adds `models:manage` to every stored API key, OAuth grant, OAuth refresh token and run key scope that holds `connections:manage`. Existing keys keep working for Owners, Admins and Builders while their roles allow model management.
+
 ## [1.127.0] - 2026-12-18
 
 ### Security
@@ -25345,7 +25384,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.127.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.128.0...HEAD
+[1.128.0]: https://github.com/vstorm-co/agenticos/compare/v1.127.0...v1.128.0
 [1.127.0]: https://github.com/vstorm-co/agenticos/compare/v1.126.0...v1.127.0
 [1.126.0]: https://github.com/vstorm-co/agenticos/compare/v1.125.0...v1.126.0
 [1.125.0]: https://github.com/vstorm-co/agenticos/compare/v1.124.0...v1.125.0

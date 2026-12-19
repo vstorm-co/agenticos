@@ -14,6 +14,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
+from app.core.permissions import AuthContext
 from app.repositories import (
     authoring_repo,
     conversation_repo,
@@ -299,7 +300,7 @@ def _row(
 
 
 def _message(role: str, content: str, calls=()) -> SimpleNamespace:
-    return SimpleNamespace(role=role, content=content, tool_calls=list(calls))
+    return SimpleNamespace(role=role, content=content, tool_calls=list(calls), role_perms=None)
 
 
 class TestService:
@@ -392,7 +393,9 @@ class TestTrainingFeedback:
         self, monkeypatch, mock_db_session, evaluated
     ):
         case_id = uuid.uuid4()
-        arm = SimpleNamespace(id=uuid.uuid4(), eval_run_id=uuid.uuid4(), role="candidate")
+        arm = SimpleNamespace(
+            id=uuid.uuid4(), eval_run_id=uuid.uuid4(), role="candidate", role_perms=None
+        )
         newest = _train_row(case_id=case_id, arm=arm, answer="90 days")
         older = _train_row(case_id=case_id, arm=arm, answer="60 days")
         monkeypatch.setattr(
@@ -426,7 +429,9 @@ class TestTrainingFeedback:
         self, monkeypatch, mock_db_session, evaluated
     ):
         case_id = uuid.uuid4()
-        arm = SimpleNamespace(id=uuid.uuid4(), eval_run_id=uuid.uuid4(), role="candidate")
+        arm = SimpleNamespace(
+            id=uuid.uuid4(), eval_run_id=uuid.uuid4(), role="candidate", role_perms=None
+        )
         row = _train_row(case_id=case_id, arm=arm, answer="90 days")
         row.score = SimpleNamespace(
             results=[
@@ -490,7 +495,9 @@ class TestTrainingFeedback:
         self, monkeypatch, mock_db_session, evaluated, uncovered, judged_too, knowledge_only
     ):
         case_id = uuid.uuid4()
-        arm = SimpleNamespace(id=uuid.uuid4(), eval_run_id=uuid.uuid4(), role="baseline")
+        arm = SimpleNamespace(
+            id=uuid.uuid4(), eval_run_id=uuid.uuid4(), role="baseline", role_perms=None
+        )
         row = _train_row(case_id=case_id, arm=arm, answer="Invoice INV-7")
         row.case.dataset_id = evaluated
         row.case.checks = [
@@ -549,8 +556,10 @@ class TestTrainingFeedback:
         self, monkeypatch, mock_db_session, evaluated
     ):
         case_id, run_id = uuid.uuid4(), uuid.uuid4()
-        arm = SimpleNamespace(id=uuid.uuid4(), eval_run_id=run_id, role="candidate")
-        baseline = SimpleNamespace(id=uuid.uuid4(), role="baseline")
+        arm = SimpleNamespace(
+            id=uuid.uuid4(), eval_run_id=run_id, role="candidate", role_perms=None
+        )
+        baseline = SimpleNamespace(id=uuid.uuid4(), role="baseline", role_perms=None)
         row = _train_row(case_id=case_id, arm=arm, answer="90 days")
         monkeypatch.setattr(
             authoring_evidence, "accessible_ids", AsyncMock(return_value={evaluated})
@@ -598,7 +607,9 @@ class TestTrainingFeedback:
     ):
         """A check's baseline arm is the draft itself: its flips belong to the candidate."""
         case_id = uuid.uuid4()
-        arm = SimpleNamespace(id=uuid.uuid4(), eval_run_id=uuid.uuid4(), role="baseline")
+        arm = SimpleNamespace(
+            id=uuid.uuid4(), eval_run_id=uuid.uuid4(), role="baseline", role_perms=None
+        )
         row = _train_row(case_id=case_id, arm=arm, answer="90 days")
         monkeypatch.setattr(
             authoring_evidence, "accessible_ids", AsyncMock(return_value={evaluated})
@@ -644,7 +655,7 @@ class TestTrainingFeedback:
 @pytest.mark.security
 class TestImprovementEvidenceRefusals:
     async def test_reading_a_sessions_evidence_without_runs_view_is_refused(self, mock_db_session):
-        ctx = SimpleNamespace(organization_id=uuid.uuid4(), has=lambda _perm: False)
+        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="viewer")
 
         with pytest.raises(AuthorizationError, match="runs:view"):
             await EvidenceService(mock_db_session).for_improvement(ctx, uuid.uuid4())
@@ -654,7 +665,7 @@ class TestImprovementEvidenceRefusals:
     ):
         lookup = AsyncMock(return_value=None)
         monkeypatch.setattr(improvement_repo, "get_run", lookup)
-        ctx = SimpleNamespace(organization_id=uuid.uuid4(), has=lambda _perm: True)
+        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
 
         with pytest.raises(NotFoundError, match="Improvement session not found"):
             await EvidenceService(mock_db_session).for_improvement(ctx, uuid.uuid4())
@@ -682,7 +693,7 @@ class TestASessionsEvidenceAsAnalyzed:
         monkeypatch.setattr(DatasetService, "get", AsyncMock())
         read = AsyncMock(return_value=EvidencePack(runs=[]))
         monkeypatch.setattr(EvidenceService, "for_agent", read)
-        ctx = SimpleNamespace(organization_id=uuid.uuid4(), has=lambda _perm: True)
+        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
         service = EvidenceService(mock_db_session)
 
         await service.for_improvement(ctx, uuid.uuid4(), as_analyzed=True)

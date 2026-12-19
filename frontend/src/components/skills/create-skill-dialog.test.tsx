@@ -14,7 +14,6 @@ vi.mock("@/lib/api-client", () => ({
     post: vi.fn(),
     patch: vi.fn(),
     delete: vi.fn(),
-    uploadMany: vi.fn(),
   },
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -276,7 +275,6 @@ describe("CreateSkillDialog files", () => {
       suggested_categories: ["devops"],
     });
     vi.mocked(apiClient.post).mockResolvedValue({ id: "s-1", name: "refund-policy" });
-    vi.mocked(apiClient.uploadMany).mockResolvedValue({ items: [] });
     render(<CreateSkillDialog open onOpenChange={onOpenChange} onCreated={onCreated} />, {
       wrapper,
     });
@@ -336,7 +334,10 @@ describe("CreateSkillDialog files", () => {
     await userEvent.click(create());
 
     await waitFor(() => expect(apiClient.post).toHaveBeenCalled());
-    expect(apiClient.uploadMany).not.toHaveBeenCalled();
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/skills",
+      expect.not.objectContaining({ files: expect.anything() }),
+    );
   });
 
   it("adds a typed file to the tree and opens it", async () => {
@@ -353,10 +354,10 @@ describe("CreateSkillDialog files", () => {
 
   it("keeps creation busy until the files finish uploading", async () => {
     let finish: (() => void) | undefined;
-    vi.mocked(apiClient.uploadMany).mockImplementationOnce(
+    vi.mocked(apiClient.post).mockImplementationOnce(
       () =>
         new Promise((resolve) => {
-          finish = () => resolve({ items: [] });
+          finish = () => resolve({ id: "s-1", name: "refund-policy" });
         }),
     );
     await userEvent.click(screen.getByRole("button", { name: "New" }));
@@ -375,19 +376,24 @@ describe("CreateSkillDialog files", () => {
     expect(onCreated).toHaveBeenCalledWith({ id: "s-1", name: "refund-policy" });
   });
 
-  it("uploads the pending files once the skill exists", async () => {
-    // Second write, after the id exists - there is nothing to attach them to
-    // before this point.
+  it("saves the instructions and initial files in a single create request", async () => {
     await userEvent.click(screen.getByRole("button", { name: "New" }));
     await userEvent.type(screen.getByLabelText("Path"), "a.md");
     await userEvent.click(screen.getByRole("button", { name: "Add file" }));
     await fillWithBody();
     await userEvent.click(create());
 
-    await waitFor(() => expect(apiClient.uploadMany).toHaveBeenCalled());
-    const [path, files] = vi.mocked(apiClient.uploadMany).mock.calls.at(-1)!;
-    expect(path).toBe("/skills/s-1/resources/upload");
-    expect((files as File[])[0]!.name).toBe("a.md");
+    await waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+    const [path, form] = vi.mocked(apiClient.post).mock.calls[0]!;
+    expect(path).toBe("/skills/with-files");
+    if (!(form instanceof FormData)) throw new Error("Missing multipart form");
+    expect(JSON.parse(String(form.get("skill")))).toMatchObject({
+      name: "refund-policy",
+      content: "## Refunds",
+    });
+    const first = form.get("files");
+    expect(first instanceof File && first.name).toBe("a.md");
   });
 
   it("re-picking a path replaces it rather than adding a duplicate", async () => {
@@ -424,12 +430,18 @@ describe("CreateSkillDialog files", () => {
   it("keeps a dropped folder's layout, because that is the path a resource takes", async () => {
     // A directory picker sends every file with its relative path; flattening it
     // would make `references/a.md` and `examples/a.md` the same resource.
-    const nested = textFile("references/a.md", "one");
+    const nested = textFile("a.md", "one");
     Object.defineProperty(nested, "webkitRelativePath", { value: "references/a.md" });
 
     await userEvent.upload(screen.getByLabelText("Folder"), nested);
-
     expect(screen.getByText("a.md")).toBeInTheDocument();
+    await fillWithBody();
+    await userEvent.click(create());
+    await waitFor(() => expect(onCreated).toHaveBeenCalled());
+    const form = vi.mocked(apiClient.post).mock.calls[0]![1];
+    if (!(form instanceof FormData)) throw new Error("Missing multipart form");
+    const file = form.get("files");
+    expect(file instanceof File && file.name).toBe("references/a.md");
   });
 
   it("shows a file whose read failed the same way as one it cannot show", async () => {
@@ -506,10 +518,8 @@ describe("CreateSkillDialog files", () => {
     expect(screen.queryByLabelText("Path")).toBeNull();
   });
 
-  it("says so when the skill was created but its files were not", async () => {
-    // The skill exists. Pretending nothing happened would leave a half-made one
-    // behind with no way to tell.
-    vi.mocked(apiClient.uploadMany).mockRejectedValue(new Error("disk full"));
+  it("keeps the form open to retry when the initial upload fails", async () => {
+    vi.mocked(apiClient.post).mockRejectedValueOnce(new Error("disk full"));
     await userEvent.click(screen.getByRole("button", { name: "New" }));
     await userEvent.type(screen.getByLabelText("Path"), "a.md");
     await userEvent.click(screen.getByRole("button", { name: "Add file" }));
@@ -520,6 +530,10 @@ describe("CreateSkillDialog files", () => {
     // The dialog stays open, so the failure is not dismissed along with it.
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
     expect(onCreated).not.toHaveBeenCalled();
+    await userEvent.click(create());
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(apiClient.post).toHaveBeenCalledTimes(2);
+    expect(apiClient.post).toHaveBeenLastCalledWith("/skills/with-files", expect.any(FormData));
   });
 
   it("clears a field's refusal as soon as that field changes", async () => {

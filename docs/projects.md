@@ -23,6 +23,11 @@ chat begins.
 
 **Task table** creates or opens the project's shared task table directly. The adjacent **Task table options** menu offers **Automatic project tracking**: review a source agent and its resources, then explicitly publish a private tracker and start its scheduled routine. The tracker uses the same project task table; opening the menu or the table does not publish an agent or start a routine.
 
+Creating a task board requires `tables:create` and `tables:edit`. To set up
+automatic tracking, you need to use the project, create and publish agents,
+create tables and edit the project board. An edit grant on that board can
+supply the last permission. AgenticOS checks it again when you publish.
+
 ## Planning ongoing work with Architect
 
 Ask Architect to plan continuing research, writing, coding or analysis in a
@@ -461,6 +466,10 @@ Links do not grant access: each resource keeps its own permissions, versions and
 A project opens on **Chats** by default; an explicit tab link still opens that tab. Use the plus beside a recent project in the chat sidebar to start a new chat there. Read-only projects do not offer this action.
 
 ## Copy a project { #copy-a-project }
+
+Previewing and importing a project bundle requires `projects:create`. The importer checks permissions separately for each linked resource you choose to create or reuse.
+
+You can include links to resources you can view and select a linked workflow as the starting point. Changing those links or the starting point after import requires `projects:edit`. Restoring files and folders from a ZIP requires `projects:use` on the new project.
 
 Open a project and select **Export**. Choose the linked definitions to include. For ZIP, select up to 500 files and folders. Select a folder such as `reports/` to preserve it even when empty. Select its files separately. The API accepts the same paths in `project_paths`. Review the content first. A file can contain private information.
 

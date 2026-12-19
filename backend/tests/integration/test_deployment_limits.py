@@ -266,7 +266,7 @@ class TestATransitionIntoOwnership:
         await _limits(db, max_organizations_per_user=1)
 
         with pytest.raises(BadRequestError) as refusal:
-            await MemberService(db).transfer_ownership(org.id, colleague.id, owner.id)
+            await MemberService(db).transfer_ownership(org.id, colleague.id, ctx=_ctx(org, owner))
 
         assert refusal.value.details == {"limit": 1, "owned": 1}
 
@@ -285,7 +285,7 @@ class TestATransitionIntoOwnership:
         await db.flush()
         await _limits(db, max_organizations_per_user=3)
 
-        await MemberService(db).transfer_ownership(org.id, colleague.id, owner.id)
+        await MemberService(db).transfer_ownership(org.id, colleague.id, ctx=_ctx(org, owner))
 
         rows = await member_repo.get(db, organization_id=org.id, user_id=colleague.id)
         assert rows is not None and rows.role == OrgRoleName.OWNER.value

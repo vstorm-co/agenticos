@@ -45,9 +45,11 @@ export function DirectoryMappingList({
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
   const visible = mappings.filter((mapping) =>
-    [mapping.external_group, mapping.role, mapping.group_name ?? mapping.group_id].some((field) =>
-      field?.toLowerCase().includes(needle),
-    ),
+    [
+      mapping.external_group,
+      mapping.custom_role_name ?? mapping.role,
+      mapping.group_name ?? mapping.group_id,
+    ].some((field) => field?.toLowerCase().includes(needle)),
   );
 
   const columns: Column<DirectoryMapping>[] = [
@@ -66,9 +68,17 @@ export function DirectoryMappingList({
       header: t("role"),
       className: "@max-md/table:w-2/5 @max-md/table:ps-5 @max-md/table:pt-1",
       cell: (mapping) => (
-        <Badge variant="secondary" className="capitalize">
-          {mapping.role}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <Badge
+            variant="secondary"
+            className={mapping.custom_role_name ? undefined : "capitalize"}
+          >
+            {mapping.custom_role_name ?? mapping.role}
+          </Badge>
+          <span className="text-muted-foreground text-xs tabular-nums">
+            {t("priority")} {mapping.priority ?? 0}
+          </span>
+        </div>
       ),
     },
     {
@@ -140,6 +150,7 @@ export function DirectoryMappingList({
             <ContextHelp>
               <div className="space-y-2">
                 <p>{t("howItWorks")}</p>
+                <p>{t("priorityHint")}</p>
                 <p>{t("precedence")}</p>
                 <p>{t("removal")}</p>
               </div>

@@ -33,7 +33,7 @@ async def start_export(data: BundleExportStart, service: PortableTransferSvc, ct
     response_model=PortabilityOperationRead,
     status_code=status.HTTP_201_CREATED,
     dependencies=[
-        Depends(require_any(Perm.AGENTS_EDIT, Perm.WORKFLOWS_CREATE, Perm.PROJECTS_EDIT))
+        Depends(require_any(Perm.AGENTS_CREATE, Perm.WORKFLOWS_CREATE, Perm.PROJECTS_CREATE))
     ],
 )
 async def start_upload(data: BundleUploadStart, service: PortableTransferSvc, ctx: Auth) -> Any:

@@ -13,6 +13,7 @@ from app.db.models.project_resource import ProjectResourceKind
 from app.schemas.resource_bundle import BundleResource, BundleResourceKind
 from app.services.agent_registry import AgentRegistryService
 from app.services.artifact import ArtifactService
+from app.services.authz import PrincipalService
 from app.services.context import ContextService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.mcp_connection import McpConnectionService
@@ -109,7 +110,7 @@ class BundleSources:
 
             visible = await ProjectService(self.db).read(ctx, project)
             # A sandbox mapping is only a suggestion for a separate, post-import move.
-            may_map = ctx.has(Perm.CONNECTIONS_VIEW)
+            may_map = PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW)
             return SourceDefinition(
                 project.id,
                 project.name,
@@ -338,7 +339,7 @@ class BundleSources:
 
     @staticmethod
     def _require(ctx: AuthContext, permission: Perm) -> None:
-        if not ctx.has(permission):
+        if not PrincipalService.holds(ctx, permission):
             raise AuthorizationError(
                 message="You may not read this resource configuration",
                 details={"permission": permission.value},

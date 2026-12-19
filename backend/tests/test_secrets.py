@@ -9,6 +9,7 @@ worth testing here is that constraint holding.
 import json
 import traceback
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -16,7 +17,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.core.secret_kinds import (
     MIN_CREDENTIAL_LENGTH,
     STORABLE_KINDS,
@@ -368,31 +369,46 @@ class TestStoringASecret:
     @pytest.mark.anyio
     @pytest.mark.parametrize("managed", [False, True])
     @pytest.mark.parametrize("endpoints", [[], ["https://gateway.example.test/v1/account"]])
+    @pytest.mark.parametrize("caller", ["owner", "custom", "key", "directory_key"])
     async def test_the_listing_preserves_author_identity_and_endpoint_allowlist(
-        self, managed: bool, endpoints: list[str]
+        self, managed: bool, endpoints: list[str], caller: str
     ) -> None:
         """The "Added by" column draws a fallback avatar, and its colour is seeded
         on the author's id - so it must be on the row, not just their email. Seeding
         on the email instead gave the same person a different hue here than in
         member lists, which all seed on the id (#799)."""
         ctx = _ctx()
+        if caller == "custom":
+            ctx = replace(
+                ctx,
+                role=CUSTOM_ROLE,
+                custom_role_id=uuid.uuid4(),
+                role_perms=((Perm.SECRETS_VIEW, Scope.SHARED),),
+            )
+        elif caller in {"key", "directory_key"}:
+            scopes = {Perm.SECRETS_VIEW}
+            if caller == "directory_key":
+                scopes.add(Perm.MEMBERS_VIEW)
+            ctx = replace(ctx, api_key_id=uuid.uuid4(), key_scopes=frozenset(scopes))
         author_id = uuid.uuid4()
+        owner_id = uuid.uuid4()
         secret = _row(ctx, ApiKeySecret(api_key="wx-live-4242"))
         secret.name = LOCAL_SANDBOX_TOKEN_NAME if managed else "Weather API"
         secret.description = None
         secret.purpose = "custom"
-        secret.visibility = "org"
-        secret.owner_user_id = None
+        secret.visibility = "org" if managed else "private"
+        secret.owner_user_id = None if managed else owner_id
         secret.created_by_user_id = author_id
         secret.created_at = datetime.now(UTC)
         secret.updated_at = None
         secret.endpoints = endpoints
 
-        identity = member_repo.MemberIdentity(email="ada@acme.test", avatar_url=None)
+        identity = member_repo.MemberIdentity(email="ada@acme.test", avatar_url="/ada.png")
+        owner = member_repo.MemberIdentity(email="lin@acme.test", avatar_url=None)
         with (
             patch(
                 "app.services.organization_secret.visible_resource_ids",
-                new=AsyncMock(return_value=None),
+                new=AsyncMock(return_value=[secret.id]),
             ),
             patch(
                 "app.services.organization_secret.organization_secret_repo.list_secrets",
@@ -400,8 +416,8 @@ class TestStoringASecret:
             ),
             patch(
                 "app.services.organization_secret.member_repo.get_identities_for_users",
-                new=AsyncMock(return_value={author_id: identity}),
-            ),
+                new=AsyncMock(return_value={author_id: identity, owner_id: owner}),
+            ) as identities,
             patch(
                 "app.services.organization_secret.resource_grant_repo.count_for_resources",
                 new=AsyncMock(return_value={}),
@@ -413,11 +429,25 @@ class TestStoringASecret:
         ):
             rows = await OrganizationSecretService(_db()).list_secrets(ctx)
 
-        assert rows[0].created_by_user_id == author_id
-        assert rows[0].created_by_email == "ada@acme.test"
-        assert rows[0].endpoints == endpoints
-        assert rows[0].can_edit is (not managed)
-        assert rows[0].can_rotate is (not managed)
+        [row] = rows
+        assert row.id == secret.id
+        assert row.endpoints == endpoints
+        assert row.can_edit is (caller == "owner" and not managed)
+        assert row.can_rotate is (caller == "owner" and not managed)
+        if caller in {"owner", "directory_key"}:
+            identities.assert_awaited_once()
+            assert row.owner_user_id == secret.owner_user_id
+            assert row.owner_email == (None if managed else owner.email)
+            assert row.created_by_user_id == author_id
+            assert row.created_by_email == identity.email
+            assert row.created_by_avatar_url == identity.avatar_url
+        else:
+            identities.assert_not_awaited()
+            assert row.owner_user_id is None
+            assert row.owner_email is None
+            assert row.created_by_user_id is None
+            assert row.created_by_email is None
+            assert row.created_by_avatar_url is None
 
 
 class TestRotatingASecret:

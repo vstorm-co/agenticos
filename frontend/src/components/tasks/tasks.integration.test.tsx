@@ -45,8 +45,8 @@ beforeEach(() => {
   vi.mocked(apiClient.post).mockResolvedValue({ id: "task", table_id: "board" });
 });
 describe("durable tasks", () => {
-  it("hides creation controls without the create permission", async () => {
-    state.permissions.delete(Perm.tablesCreate);
+  it.each([Perm.tablesCreate, Perm.tablesEdit])("hides board creation without %s", (permission) => {
+    state.permissions.delete(permission);
     render(<TaskBoardButton scope="project" scopeId="project" />, { wrapper });
     expect(screen.queryByRole("button", { name: "Task table" })).not.toBeInTheDocument();
   });

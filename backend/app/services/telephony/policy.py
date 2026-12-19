@@ -26,8 +26,8 @@ from app.schemas.telephony import (
     PhoneEndpointRead,
     PhoneSettingsRead,
 )
-from app.services.access import acting_member
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.monetary import MonetaryService
 from app.services.telephony.provider import NUMBER, PhoneCredentials, credentials, url
 
@@ -89,7 +89,12 @@ class PhonePolicyService:
         return identity
 
     async def contact_number(self, contact: PhoneContact) -> str:
-        if await acting_member(self.db, contact.organization_id, str(contact.user_id)) is None:
+        if (
+            await PrincipalService(self.db).for_agent_tool(
+                contact.organization_id, str(contact.user_id)
+            )
+            is None
+        ):
             raise AuthorizationError(message="The phone contact is no longer an active member")
         identity = await self.identity(contact.identity_id, contact.user_id)
         if identity.authorization_generation != contact.identity_generation:
@@ -204,7 +209,7 @@ class PhonePolicyService:
         self, ctx: AuthContext, bot_id: UUID, data: PhoneEndpointConfig
     ) -> PhoneEndpointRead:
         _human(ctx)
-        if not ctx.has(Perm.CHANNELS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE):
             raise AuthorizationError(message="Managing telephone routing requires channels:manage")
         await hold_subject(self.db, LockScope.PHONE_CALLS_PER_ORG, ctx.organization_id)
         bot = await channel_bot_repo.get_for_org(
@@ -356,7 +361,7 @@ class PhonePolicyService:
         bots = []
         embeds = []
         targets = []
-        if ctx.has(Perm.CHANNELS_MANAGE):
+        if PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE):
             for bot in await channel_bot_repo.list_for_org(
                 self.db, organization_id=ctx.organization_id, limit=100
             ):
@@ -379,7 +384,9 @@ class PhonePolicyService:
                     continue
                 embeds.append(PhoneChoice(id=embed.id, label=embed.name))
             for target in await repo.transfer_contacts(self.db, ctx.organization_id):
-                member = await acting_member(self.db, ctx.organization_id, str(target.user_id))
+                member = await PrincipalService(self.db).for_agent_tool(
+                    ctx.organization_id, str(target.user_id)
+                )
                 person = await user_repo.get_by_id(self.db, target.user_id)
                 if member is not None and person is not None:
                     targets.append(

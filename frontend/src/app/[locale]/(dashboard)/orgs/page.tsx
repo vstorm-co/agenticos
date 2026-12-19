@@ -19,7 +19,8 @@ import {
   ResourceCard,
   ResourceCardHeader,
 } from "@/components/ui";
-import { useOrganizations, useOrganizationList } from "@/hooks";
+import { useOrganizations, useOrganizationList, usePermissions } from "@/hooks";
+import { Perm } from "@/types/permissions";
 import { ErrorState } from "@/components/states";
 import { ROUTES } from "@/lib/constants";
 import { useChanged } from "@/hooks/use-changed";
@@ -58,6 +59,7 @@ export default function OrgsPage() {
   const [query, setQuery] = useState("");
   const { orgs, activeOrgId, switchOrg } = useOrganizations();
   const organizations = useOrganizationList();
+  const { can, isLoaded } = usePermissions();
   const isLoading = organizations.isPending;
   const [createOpen, setCreateOpen] = useState(false);
   const router = useRouter();
@@ -155,7 +157,11 @@ export default function OrgsPage() {
                         it and handles its own click. Changing the avatar lives
                         on the detail page, not here. */}
                     <Link
-                      href={ROUTES.ORG_MEMBERS(org.id)}
+                      href={
+                        isActive && isLoaded && !can(Perm.membersView)
+                          ? ROUTES.ORG_ROLES(org.id)
+                          : ROUTES.ORG_MEMBERS(org.id)
+                      }
                       className="focus-visible:ring-ring absolute inset-0 rounded-[inherit] outline-none focus-visible:ring-2"
                       aria-label={tc("openNamed", { name: org.name })}
                     />

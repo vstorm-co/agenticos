@@ -9,6 +9,7 @@ from sqlalchemy import ColumnElement, String, Text, cast, func, literal, select,
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import Scope
 from app.db.models.workflow import Workflow
 from app.db.models.workflow_log_entry import WorkflowLogEntry
 from app.db.models.workflow_run import WorkflowRun
@@ -233,6 +234,7 @@ async def count_by_day(
 def _recent_scope(
     organization_id: UUID,
     visible_to_user_id: UUID | None,
+    view_scope: Scope,
     shared_workflow_ids: list[UUID] | None,
     public_only: bool,
 ) -> list[ColumnElement[bool]]:
@@ -248,7 +250,9 @@ def _recent_scope(
         visible = select(Workflow.id).where(
             Workflow.organization_id == organization_id,
             workflow_repo.visible_to(
-                user_id=visible_to_user_id, shared_ids=shared_workflow_ids or []
+                user_id=visible_to_user_id,
+                view_scope=view_scope,
+                shared_ids=shared_workflow_ids or [],
             ),
         )
         where.append(WorkflowLogEntry.workflow_id.in_(visible))
@@ -260,6 +264,7 @@ async def list_recent(
     *,
     organization_id: UUID,
     visible_to_user_id: UUID | None,
+    view_scope: Scope,
     shared_workflow_ids: list[UUID] | None,
     task_reader: TaskWorkReader,
     public_only: bool = False,
@@ -271,7 +276,9 @@ async def list_recent(
 
     No total: counting every entry of a busy organization is the cost a card of the newest
     few never needs."""
-    where = _recent_scope(organization_id, visible_to_user_id, shared_workflow_ids, public_only)
+    where = _recent_scope(
+        organization_id, visible_to_user_id, view_scope, shared_workflow_ids, public_only
+    )
     if not task_reader.every:
         where.append(_readable_runs_only(task_reader))
     result = await db.execute(
@@ -290,6 +297,7 @@ async def count_recent_by_outcome(
     *,
     organization_id: UUID,
     visible_to_user_id: UUID | None,
+    view_scope: Scope,
     shared_workflow_ids: list[UUID] | None,
     since: datetime,
     public_only: bool = False,
@@ -298,7 +306,9 @@ async def count_recent_by_outcome(
     result = await db.execute(
         select(WorkflowLogEntry.outcome, func.count())
         .where(
-            *_recent_scope(organization_id, visible_to_user_id, shared_workflow_ids, public_only),
+            *_recent_scope(
+                organization_id, visible_to_user_id, view_scope, shared_workflow_ids, public_only
+            ),
             WorkflowLogEntry.created_at >= since,
         )
         .group_by(WorkflowLogEntry.outcome)

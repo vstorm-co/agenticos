@@ -10,6 +10,7 @@ import pytest
 from app.core.exceptions import AuthorizationError, BadRequestError, RateLimitError
 from app.db.models.agent_embed import AgentEmbed
 from app.db.models.channel_identity import ChannelIdentity
+from app.services.authz import PrincipalService
 from app.services.telephony import policy
 from tests.test_phone_authority import contact_and_call
 
@@ -48,7 +49,9 @@ async def test_contact_checks_current_membership_number_generation_hours_and_dai
         created_at=datetime.now(UTC),
     )
     monkeypatch.setattr(
-        policy, "acting_member", AsyncMock(return_value=None if change == "left" else ctx)
+        PrincipalService,
+        "for_agent_tool",
+        AsyncMock(return_value=None if change == "left" else ctx),
     )
     monkeypatch.setattr(policy.channel_identity_repo, "get_by_id", AsyncMock(return_value=identity))
     monkeypatch.setattr(policy, "quiet_now", lambda *args: change == "quiet")
@@ -101,7 +104,7 @@ async def test_settings_omit_non_voice_and_inaccessible_exposures_but_preserve_f
 
     monkeypatch.setattr(policy.AgentRegistryService, "get", agent)
     monkeypatch.setattr(policy.repo, "transfer_contacts", AsyncMock(return_value=[contact]))
-    monkeypatch.setattr(policy, "acting_member", AsyncMock(return_value=ctx))
+    monkeypatch.setattr(PrincipalService, "for_agent_tool", AsyncMock(return_value=ctx))
     monkeypatch.setattr(
         policy.user_repo, "get_by_id", AsyncMock(return_value=MagicMock(full_name=""))
     )
@@ -245,7 +248,7 @@ async def test_settings_hide_retired_endpoints_non_sms_identities_and_removed_pe
     )
     monkeypatch.setattr(policy.repo, "public_embeds", AsyncMock(return_value=[]))
     monkeypatch.setattr(policy.repo, "transfer_contacts", AsyncMock(return_value=[contact]))
-    monkeypatch.setattr(policy, "acting_member", AsyncMock(return_value=None))
+    monkeypatch.setattr(PrincipalService, "for_agent_tool", AsyncMock(return_value=None))
     monkeypatch.setattr(policy.user_repo, "get_by_id", AsyncMock(return_value=None))
     result = await policy.PhonePolicyService(AsyncMock()).settings(ctx)
     assert (

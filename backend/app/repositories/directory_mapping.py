@@ -18,11 +18,15 @@ async def create(
     role: str,
     group_id: UUID | None,
     created_by_user_id: UUID | None,
+    custom_role_id: UUID | None = None,
+    priority: int = 0,
 ) -> DirectoryGroupMapping:
     mapping = DirectoryGroupMapping(
         organization_id=organization_id,
         external_group=external_group,
         role=role,
+        custom_role_id=custom_role_id,
+        priority=priority,
         group_id=group_id,
         created_by_user_id=created_by_user_id,
     )

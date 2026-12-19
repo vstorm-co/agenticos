@@ -295,6 +295,27 @@ test.describe("Agents", () => {
     await expect(capabilitySwitch(page, "Date and time")).toHaveAttribute("aria-checked", "true");
   });
 
+  test("keeps the published version and its controls inside the timeline on a phone", async ({
+    page,
+  }) => {
+    await openAgent(page, SEEDED_AGENT_NAME);
+    await openBuilderTab(page, "History");
+
+    const timeline = page.locator('[data-tour="agent-history"]');
+    const live = timeline
+      .getByRole("listitem")
+      .filter({ has: page.getByText("live", { exact: true }) });
+    const compare = live.getByRole("button", { name: /^Compare v\d+$/ });
+    await expect(compare).toBeVisible();
+
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect.poll(() => live.evaluate((row) => row.scrollWidth - row.clientWidth)).toBe(0);
+      await compare.scrollIntoViewIfNeeded();
+      await expect(compare).toBeInViewport({ ratio: 1 });
+    }
+  });
+
   test("an unpublished agent cannot be opened in chat", async ({ page }) => {
     // A draft is the only thing that proves anything here; opening whichever
     // agent happens to be first would pass or fail on the seed rather than on

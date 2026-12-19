@@ -48,6 +48,7 @@ from app.core.config import Settings
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext
 from app.services import run_project_workspace as module
+from app.services.authz import PrincipalService
 from app.services.run_project_workspace import RunProjectWorkspace, _shown, _stale_state
 from tests.workspaces import document_workspace
 
@@ -85,9 +86,9 @@ def setup(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(module, "get_db_context", session)
     monkeypatch.setattr(module.workspace_repo, "get_for_project", AsyncMock(return_value=None))
     monkeypatch.setattr(
-        module,
-        "member_context",
-        AsyncMock(return_value=SimpleNamespace(role="member", is_app_admin=False)),
+        PrincipalService,
+        "for_member",
+        AsyncMock(return_value=SimpleNamespace(role="member", is_app_admin=False, role_perms=None)),
     )
     guard = AsyncMock(
         return_value=SimpleNamespace(

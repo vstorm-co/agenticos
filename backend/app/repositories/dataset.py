@@ -35,7 +35,7 @@ from app.db.models.dataset import Dataset, DatasetCase, DatasetVersion
 from app.db.models.eval_run import EvalRun, EvalRunStatus
 from app.db.models.eval_suite import EvalSuite
 from app.repositories._search import contains_ci
-from app.repositories._visibility import reached_by_scope, shared_with_caller, visible_to_caller
+from app.repositories._visibility import reached_by_scope, visible_to_caller
 from app.schemas.dataset import (
     CaseSourceLiteral,
     DatasetSort,
@@ -108,7 +108,7 @@ async def list_visible(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     shared_with_me: bool = False,
     edit_scope: Scope | None = None,
@@ -127,7 +127,7 @@ async def list_visible(
     """The datasets one member may see, filtered and paged, with the total.
 
     Args:
-        see_all: True when the caller's role reaches the whole organization.
+        view_scope: How far the caller may see before explicit grants.
         shared_ids: Dataset ids explicitly shared with this member.
         shared_with_me: Narrow to rows shared with the caller and not their own.
         edit_scope: Narrow to the rows the caller may also edit: their role's
@@ -145,26 +145,17 @@ async def list_visible(
             this question, compared as `list_cases`' `same_input` compares.
     """
     where = [Dataset.organization_id == organization_id]
-    if shared_with_me:
-        where.append(
-            shared_with_caller(
-                Dataset.owner_user_id,
-                Dataset.visibility,
-                Dataset.id,
-                user_id=user_id,
-                shared_ids=shared_ids,
-            )
+    where.append(
+        visible_to_caller(
+            Dataset.owner_user_id,
+            Dataset.visibility,
+            Dataset.id,
+            user_id=user_id,
+            scope=view_scope,
+            shared_ids=shared_ids,
+            shared_with_me=shared_with_me,
         )
-    elif not see_all:
-        where.append(
-            visible_to_caller(
-                Dataset.owner_user_id,
-                Dataset.visibility,
-                Dataset.id,
-                user_id=user_id,
-                shared_ids=shared_ids,
-            )
-        )
+    )
     if edit_scope is not None:
         where.append(
             reached_by_scope(

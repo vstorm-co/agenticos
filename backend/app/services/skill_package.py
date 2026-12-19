@@ -26,6 +26,7 @@ from app.core.skill_files import (
 from app.db.models.skill_version import SkillVersionSource
 from app.schemas.skill import SkillCreate
 from app.schemas.skill_package import SkillPackageApplied, SkillPackageFile, SkillPackagePreview
+from app.services.authz import PrincipalService
 from app.services.skill_library import split_frontmatter
 
 
@@ -204,8 +205,8 @@ class SkillPackageService:
     async def _parse(
         ctx: AuthContext, files: Sequence[tuple[str, bytes]], *, archive: bool
     ) -> SkillPackage:
-        if not ctx.has(Perm.SKILLS_EDIT):
-            raise AuthorizationError(message="Creating a skill requires skills:edit")
+        if not PrincipalService.holds(ctx, Perm.SKILLS_CREATE):
+            raise AuthorizationError(message="Creating a skill requires skills:create")
         if archive:
             if len(files) != 1:
                 raise _refuse("Choose exactly one ZIP archive")
@@ -226,7 +227,7 @@ class SkillPackageService:
         archive: bool,
         expected_fingerprint: str,
     ) -> SkillPackageApplied:
-        from app.services.skills import SkillService
+        from app.services.skills import SkillService, SkillUpload
 
         package = await self._parse(ctx, files, archive=archive)
         if not secrets.compare_digest(expected_fingerprint, package.fingerprint):
@@ -240,15 +241,9 @@ class SkillPackageService:
             content=metadata.content,
             category=metadata.category,
             manifest_metadata=metadata.manifest_metadata,
-            source=None if package.resources else SkillVersionSource.CREATED,
+            initial_files=[SkillUpload(file.name, file.raw) for file in package.resources],
+            source=SkillVersionSource.CREATED,
         )
-        if package.resources:
-            await skills.put_resources(
-                ctx,
-                skill.id,
-                [(file.name, file.raw) for file in package.resources],
-                source=SkillVersionSource.CREATED,
-            )
         if skill.latest_version_id is None:
             raise RuntimeError("An imported skill must have its complete first version")
         return SkillPackageApplied(
