@@ -45,6 +45,7 @@ from app.db.models.context import ContextFile
 from app.db.models.conversation import Conversation
 from app.db.models.conversation_share import ConversationShare
 from app.db.models.credential import ModelProfile
+from app.db.models.custom_role import CustomRole
 from app.db.models.dashboard_layout import DashboardLayout
 from app.db.models.dataset import Dataset, DatasetCase
 from app.db.models.deployment_settings import DeploymentSettings
@@ -100,6 +101,7 @@ from app.schemas.console_presentation import RoleConsoleUpdate
 from app.schemas.context import ContextFileUpdate
 from app.schemas.conversation import ConversationUpdate
 from app.schemas.conversation_share import ConversationShareUpdate
+from app.schemas.custom_role import CustomRoleUpdate
 from app.schemas.dashboard_layout import DashboardLayoutUpdate
 from app.schemas.dataset import DatasetCaseUpdate, DatasetUpdate
 from app.schemas.deployment_settings import DeploymentSettingsUpdate
@@ -236,6 +238,7 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     # A scoped command maps completion to timestamps on deployment, organization,
     # or member rows; it has no single column-patch target.
     OnboardingScopeUpdate: None,
+    CustomRoleUpdate: CustomRole,
     OrganizationUpdate: Organization,
     PortalPollIntervalUpdate: McpConnection,
     ProjectUpdate: Project,

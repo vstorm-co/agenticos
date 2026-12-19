@@ -1,5 +1,5 @@
 ---
-source_sha: "0e92c3868fc0"
+source_sha: "27f47ac36a44"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -1561,7 +1561,8 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | --- | --- |
 | `whoami` | — |
 | `list_agents`, `get_agent`, `list_capabilities`, `get_capability`, `list_models`, `search_mcp_servers` | `agents:view` |
-| `create_agent_draft`, `update_agent_draft`, `test_agent_draft` | `agents:edit` |
+| `create_agent_draft` | `agents:create` |
+| `update_agent_draft`, `test_agent_draft` | `agents:edit` |
 | `list_sandbox_connections`, `list_sandbox_runtimes`, `get_sandbox_policy` | `connections:view` |
 | `list_org_connections` | `mcp:manage` |
 | `list_mcp_connection_tools`, `get_mcp_connection_tool` | `mcp:manage` (organizacja); własne połączenia osobiste (klucz: `agents:run`) |
@@ -1577,11 +1578,12 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `update_proactivity_settings` | `org:settings`, `budgets:manage` |
 | `list_knowledge_bases`, `search_knowledge` | `collections:view` |
 | `list_embedding_models` | — |
-| `create_knowledge_base`, `add_document` | `collections:edit` Aby utworzyć prywatną bazę wiedzy lub agenta, przekaż `visibility="private"` do `create_knowledge_base` lub `create_agent_draft`. Domyślnie oba zasoby widzi organizacja. |
+| `create_knowledge_base` | `collections:create` Aby utworzyć prywatną bazę wiedzy lub agenta, przekaż `visibility="private"` do `create_knowledge_base` lub `create_agent_draft`. Domyślnie oba zasoby widzi organizacja. |
 | `import_project_files_into_knowledge_base` | Odczyt projektu i edycja bazy. Przekaż do 25 ścieżek do oryginałów. Sprawdź `get_knowledge_ingestion` i status każdego dokumentu pod kątem błędów. |
 | `inspect_project_csv`, `import_project_csv_batch` | Na prywatnym czacie użyj `inspect_project_csv`, a na czacie projektu narzędzia `inspect_current_project_csv` z Projects. Sprawdź nagłówki i skrót, przypisz kolumny i z prawem edycji tabeli dodaj do 200 rekordów na wywołanie. Model dostaje liczniki i numery odrzuconych rekordów. Kontynuuj, aż `next_offset` zwróci null. Inspektor wykrywa średnik jako separator. Aby użyć wymaganej kolumny również jako klucza rekordu, zmapuj jej identyfikator i przekaż ten sam identyfikator w `external_id_from`. |
+| `add_document` | `collections:edit` |
 | `list_skills` | `skills:view` |
-| `create_skill` | `skills:edit` |
+| `create_skill` | `skills:create` |
 | `get_skill`, `list_skill_versions`, `get_skill_version` | `skills:view`; agenci, których wywołujący nie widzi, są tylko policzeni |
 | `update_skill`, `add_skill_resource` | `skills:edit` |
 | `list_skill_improvements`, `get_skill_improvement` | `skills:view` i `runs:view` |
@@ -1591,10 +1593,11 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `estimate_skill_update_check`, `start_skill_update_check`, `estimate_skill_catch_up`, `start_skill_catch_up` | prawo edycji skilla i `runs:view`; sprawdzenie aktualizacji także dostęp do agenta |
 | `return_skill_fork_to_main` | prawo edycji każdego agenta; wejście na żywo także `agents:publish` |
 | `list_context_files`, `get_context_file` | `context:view` |
-| `create_context_file`, `update_context_file` | `context:edit` |
+| `create_context_file` | `context:create` |
+| `update_context_file` | `context:edit` |
 | `list_projects` | `projects:view` |
 | `get_project` | dostęp do projektu |
-| `create_project` | `projects:edit` |
+| `create_project` | `projects:create` |
 | `list_members` | `members:view` |
 | `invite_member` | `members:manage` i `roles:manage` |
 | `list_pending_approvals` | — (własne wywołania platformy); kolejka organizacji z `approvals:decide`. Niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i wątku rekordu. |

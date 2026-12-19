@@ -145,6 +145,18 @@ class TestWhatIsAChange:
         assert changed is not None
         assert (changed.resource, changed.action) == ("organization", "updated")
 
+    @pytest.mark.parametrize("method", ["POST", "PATCH", "DELETE"])
+    def test_role_changes_refresh_the_organization_without_naming_a_role(self, method: str) -> None:
+        role_id = uuid.uuid4()
+        path = "/roles/custom"
+        params = {}
+        if method != "POST":
+            path += f"/{role_id}"
+            params["role_id"] = str(role_id)
+        changed = _change(method, path, params, body=f'{{"id":"{role_id}"}}'.encode())
+        assert changed is not None
+        assert (changed.resource, changed.action, changed.id) == ("organization", "updated", None)
+
     def test_a_member_and_the_organization_are_told_apart(self) -> None:
         org_id, user_id = str(uuid.uuid4()), str(uuid.uuid4())
 

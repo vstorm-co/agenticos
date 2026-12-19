@@ -263,6 +263,7 @@ class EmailService:
         inviter_name: str,
         org_name: str,
         role: str,
+        custom_role_name: str | None = None,
         expires_at: datetime,
         accept_url: str,
         app_name: str,
@@ -274,7 +275,7 @@ class EmailService:
             context={
                 "inviter_name": inviter_name,
                 "org_name": org_name,
-                "role": _role_label(role),
+                "role": custom_role_name or _role_label(role),
                 "expires_on": _expiry_label(expires_at),
                 "accept_url": accept_url,
                 "app_name": app_name,

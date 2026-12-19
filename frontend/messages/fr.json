@@ -1876,7 +1876,7 @@
       "agentModel": "Modèle de l’agent",
       "chooseProvider": "Choisir un provider",
       "model": "Modèle",
-      "needsConnectionsManage": "Choisir un autre modèle nécessite une permission que vous n’avez pas. Une personne qui peut gérer les connexions de cette organisation peut le changer.",
+      "needsModelsManage": "Seules les personnes qui peuvent gérer les modèles de cette organisation peuvent choisir un autre modèle.",
       "noProviderKey": "Aucune clé {provider} dans le vault pour l’instant.",
       "notAChatModel": "{model} n’est pas un modèle de chat ; cette conversation ne peut donc pas s’exécuter dessus. Choisissez un autre modèle.",
       "modelHasNoKey": "{model} est enregistré sans clé ; cette conversation ne peut donc pas s’exécuter dessus. Donnez-lui d’abord une clé dans le panneau de modèle d’un agent.",
@@ -7044,6 +7044,14 @@
         "title": "Ouvrir le formulaire",
         "body": "Décrivez le fait et, si nécessaire, ajoutez une valeur typée ou une date d’effet.",
         "absent": "Ouvrez la liste des faits personnels ou accédez à une bibliothèque d’organisation que vous pouvez modifier."
+      },
+      "org-custom-roles": {
+        "title": "Vos rôles",
+        "body": "Les rôles de votre organisation utilisent les permissions ci-dessus. Owner et Admin les créent ici. Toute modification s’applique immédiatement à chaque titulaire."
+      },
+      "org-custom-roles-new": {
+        "title": "Définir un rôle",
+        "body": "Nommez le rôle et choisissez des permissions dans les limites des vôtres. Avant l’enregistrement, vérifiez le nombre de personnes concernées et les droits ajoutés ou retirés."
       }
     },
     "chooseLanguage": "Langue",
@@ -8155,7 +8163,8 @@
       "limitsDefault": "Défaut du serveur",
       "limitsSingleHint": "Indiquez 1 à 100 Mio ou laissez vide. Le serveur limite chaque fichier à {upload} Mio pour les projets et les bases de connaissances et à {chat} Mio pour les chats. Les fichiers de plus de 100 Mio vont directement dans le conteneur sandboxd connecté et comptent dans le quota du projet ou de la discussion.",
       "limitsStorage": "Le mode Fichiers accepte {size} Mio de données encodées par espace. Choisissez un conteneur pour les gros dossiers. Le shell dépend des quotas disque de l’hôte.",
-      "limitsLinked": "Utiliser la limite du projet"
+      "limitsLinked": "Utiliser la limite du projet",
+      "defaultOrganizationCustomRole": "Un rôle personnalisé"
     },
     "agentDetail": {
       "perMonth": "${amount} par mois"
@@ -8767,7 +8776,88 @@
       "backgroundServices": "Services en arrière-plan",
       "deploymentAdminHint": "Dispose de toutes les autorisations dans cette organisation, quel que soit le rôle attribué.",
       "removeFromOrganization": "Retirer de l'organisation",
-      "removeMemberHint": "{name} perd immédiatement l'accès à cette organisation. Son compte et ses autres organisations restent."
+      "removeMemberHint": "{name} perd immédiatement l'accès à cette organisation. Son compte et ses autres organisations restent.",
+      "customRoles": "Rôles personnalisés",
+      "customRolesBody": "Les rôles Owner et Admin peuvent créer des rôles pour cette organisation.",
+      "newCustomRole": "Nouveau rôle",
+      "editCustomRole": "Modifier le rôle",
+      "customRoleEditorBody": "Choisissez les autorisations et leur portée. Vous pouvez accorder uniquement les accès dont vous disposez.",
+      "customRoleName": "Nom",
+      "customRoleDescription": "Description",
+      "customRolePermissions": "Permissions",
+      "grantedOnly": "Accordées uniquement",
+      "permissionArea": {
+        "agents": "Agents",
+        "api_keys": "Clés API",
+        "approvals": "Approbations",
+        "artifacts": "Pages",
+        "audit": "Journal d’audit",
+        "budgets": "Budgets",
+        "channels": "Canaux",
+        "collections": "Bases de connaissances",
+        "connections": "Connexions",
+        "context": "Fichiers de contexte",
+        "datasets": "Jeux de données",
+        "event_sources": "Sources d’événements",
+        "mcp": "MCP",
+        "members": "Membres",
+        "ml": "Services ML",
+        "models": "Modèles",
+        "org": "Organisation",
+        "personal": "Données personnelles",
+        "projects": "Projets",
+        "promotions": "Promotions",
+        "roles": "Rôles",
+        "runs": "Exécutions",
+        "secrets": "Secrets",
+        "skills": "Compétences",
+        "tables": "Tables",
+        "workflows": "Workflows"
+      },
+      "permissionAction": {
+        "configuration": "Voir la configuration",
+        "create": "Créer",
+        "edit": "Modifier",
+        "publish": "Publier",
+        "run": "Exécuter",
+        "view": "Consulter",
+        "revoke": "Révoquer",
+        "decide": "Décider",
+        "read": "Lire",
+        "manage": "Gérer",
+        "use": "Utiliser",
+        "personal_use": "Utiliser les connexions personnelles",
+        "invoke": "Appeler",
+        "delete": "Supprimer",
+        "settings": "Paramètres",
+        "consent": "Autoriser l’accès",
+        "override": "Ignorer les contrôles"
+      },
+      "scopeFor": "Portée de {permission}",
+      "scopeNone": "Interdit",
+      "scope": {
+        "own": "Personnel",
+        "shared": "Partagé",
+        "team": "Équipe",
+        "all": "Tous"
+      },
+      "scopeOn": "Autorisé",
+      "customRoleReaches": "{count, plural, =0 {Personne ne possède encore ce rôle.} =1 {Une personne sera immédiatement concernée.} other {# personnes seront immédiatement concernées.}}",
+      "customRoleGains": "Droits ajoutés aux titulaires de ce rôle {permissions}",
+      "customRoleLoses": "Droits retirés aux titulaires de ce rôle {permissions}",
+      "customRoleKeysToo": "Leurs clés API changent aussi, dans la limite des permissions propres à chaque clé.",
+      "cancelCustomRole": "Annuler",
+      "saveCustomRole": "Enregistrer le rôle",
+      "createCustomRole": "Créer le rôle",
+      "noCustomRoles": "Aucun rôle personnalisé.",
+      "customRoleHolders": "{count, plural, =0 {Aucun titulaire} =1 {Une personne} other {# personnes}}",
+      "editCustomRoleNamed": "Modifier {name}",
+      "deleteCustomRoleNamed": "Supprimer {name}",
+      "deleteCustomRoleBody": "Retirez d’abord le rôle des adhésions, des invitations en attente, des correspondances d’annuaire et Discord et de la configuration par défaut.",
+      "deleteCustomRole": "Supprimer le rôle",
+      "customRoleCreated": "Rôle créé",
+      "customRoleSaved": "Rôle enregistré",
+      "customRoleDeleted": "Rôle supprimé"
     },
     "rag": {
       "active": "Actif",
@@ -15195,7 +15285,7 @@
     "badge": "Annuaire",
     "memberHint": "Maintenue à jour par la synchronisation de l’annuaire, qui modifie et supprime cette appartenance comme le fait l’annuaire. Modifier le rôle ici la reprend en main, et la synchronisation ne la touche plus ensuite.",
     "howItWorks": "Quand quelqu’un se connecte via l’annuaire (LDAP ou Kerberos), ou via un provider OIDC qui envoie un claim groups, chaque mappage ci-dessous qui correspond à l’un de ses groupes d’annuaire le place dans cette organisation avec le rôle associé, et dans le groupe associé s’il y en a un.",
-    "precedence": "Quand plusieurs mappages correspondent, le rôle est choisi dans cet ordre : administrateur, builder, opérateur, membre, lecteur. Les appartenances créées par la synchronisation sont marquées Annuaire, et elle ne met à jour et ne supprime que celles-ci. Modifier à la main le rôle d’un tel membre reprend l’appartenance en main.",
+    "precedence": "Les appartenances créées par la synchronisation sont marquées Annuaire, et elle ne met à jour et ne supprime que celles-ci. Modifier à la main le rôle d’un tel membre reprend l’appartenance en main.",
     "removal": "Supprimer un mappage retire les personnes qu’il a placées à leur prochaine connexion, sauf si leur appartenance a été reprise en main.",
     "notYours": "Les mappages d’annuaire sont réservés aux gestionnaires de membres",
     "askAnAdmin": "Les consulter requiert la permission de gérer les membres. Demandez à un administrateur de cette organisation.",
@@ -15218,7 +15308,9 @@
     "cancel": "Annuler",
     "add": "Ajouter",
     "mappingAdded": "Mappage ajouté",
-    "mappingDeleted": "Mappage supprimé"
+    "mappingDeleted": "Mappage supprimé",
+    "priority": "Priorité",
+    "priorityHint": "Admin passe toujours en premier. Sinon, la priorité la plus élevée l’emporte. En cas d’égalité, l’ordre est Builder, Operator, Member, Viewer, puis les rôles personnalisés par identifiant croissant."
   },
   "apiKeys": {
     "personalMcpWhy": "La délégation MCP personnelle est exclue de chaque préréglage. Sélectionnez mcp:personal:use et agents:run sous Personnalisé pour permettre à cette clé ou à cette app d’utiliser vos propres connexions MCP dans des runs d’agents externes. Toute personne détenant l’identifiant peut utiliser ces connexions comme vous. Cela n’ouvre ni la mémoire personnelle, ni l’historique de chat, ni les sessions de navigateur connectées.",

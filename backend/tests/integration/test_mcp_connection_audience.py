@@ -1,7 +1,7 @@
 """A department's MCP server stays the department's (#2072).
 
-Everyone who manages MCP servers sees and binds an organization connection, unless
-it is narrowed to groups or people: then they, and whoever created it, alone do.
+Management follows the role scope and explicit grants. An organization-wide
+server can be bound by workflow editors with no management permission.
 The run itself is not refused - an agent bound to it answers whoever may run the
 agent - so the Builder says so instead.
 """
@@ -9,6 +9,7 @@ agent - so the Builder says so instead.
 import uuid
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from unittest.mock import AsyncMock
 
 import pytest
@@ -17,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec, OrgMcpServerRef
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.group import Group, GroupMember
 from app.db.models.mcp_connection import McpConnection
@@ -146,6 +147,33 @@ async def test_a_server_is_the_whole_organization_s_unless_limited(db: AsyncSess
 
     assert server.visibility == Visibility.ORG.value
     assert await _listed(db, builder) == ["wiki"]
+
+
+@pytest.mark.security
+async def test_managing_own_servers_keeps_grants_and_workflow_bindings_separate(
+    db: AsyncSession,
+) -> None:
+    organization, owner = await _setup(db)
+    manager = replace(
+        await _member(db, organization, "member"),
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid.uuid4(),
+        role_perms=((Perm.MCP_MANAGE, Scope.OWN),),
+    )
+    shared = await _server(db, owner, "shared")
+    own = await _server(db, manager, "mine")
+    granted = await _server(db, owner, "granted", user_ids=[manager.subject_id])
+    await _server(db, owner, "private", group_ids=[(await _department(db, organization)).id])
+    service = McpConnectionService(db)
+
+    assert set(await _listed(db, manager)) == {"mine", "granted"}
+    for server in (own, granted):
+        assert (await service.get_org_connection(manager, server.id)).id == server.id
+    with pytest.raises(NotFoundError):
+        await service.delete_for_org(manager, connection_id=shared.id)
+    assert {row.name for row in await service.list_usable(manager)} == {"mine", "granted", "shared"}
+    config = workflow_mcp.McpCallConfig(connection_id=shared.id, tool="find", approval="none")
+    assert await workflow_mcp.check_resources(db, manager, config) == []
 
 
 async def test_finance_s_server_is_seen_by_finance_its_creator_and_the_owner(

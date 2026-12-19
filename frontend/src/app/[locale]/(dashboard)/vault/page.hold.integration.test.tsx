@@ -83,7 +83,7 @@ vi.mock("@/hooks", async () => {
   return {
     ...actual,
     usePermissions: () => ({
-      can: (permission: string) => permission === Perm.secretsEdit,
+      can: (permission: string) => permission === Perm.secretsCreate,
     }),
     useMcpOAuthOutcome: () => {},
     useSecretPurposes: function useLatePurposes() {

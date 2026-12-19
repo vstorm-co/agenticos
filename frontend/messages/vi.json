@@ -1886,7 +1886,7 @@
       "agentModel": "Mô hình của agent",
       "chooseProvider": "Chọn provider",
       "model": "Mô hình",
-      "needsConnectionsManage": "Chọn mô hình khác cần một quyền mà bạn chưa có. Người có quyền quản lý các kết nối của tổ chức này có thể thay đổi.",
+      "needsModelsManage": "Chỉ người có quyền quản lý các mô hình của tổ chức này mới có thể chọn mô hình khác.",
       "noProviderKey": "Chưa có key {provider} trong vault.",
       "notAChatModel": "{model} không phải mô hình trò chuyện nên hội thoại này không thể chạy trên đó. Hãy chọn mô hình khác.",
       "modelHasNoKey": "{model} được lưu mà không có key nên hội thoại này không thể chạy trên đó. Trước tiên hãy gán key cho nó trong bảng mô hình của một agent.",
@@ -7349,6 +7349,14 @@
         "title": "Mở biểu mẫu ghi nhớ",
         "body": "Mô tả dữ kiện và thêm giá trị có kiểu hoặc ngày hiệu lực nếu cần.",
         "absent": "Mở danh sách dữ kiện cá nhân hoặc chuyển sang thư viện tổ chức mà bạn có quyền chỉnh sửa."
+      },
+      "org-custom-roles": {
+        "title": "Vai trò của bạn",
+        "body": "Tổ chức định nghĩa vai trò từ các quyền ở trên. Owner và Admin tạo vai trò tại đây. Thay đổi có hiệu lực ngay với mọi người giữ vai trò đó."
+      },
+      "org-custom-roles-new": {
+        "title": "Định nghĩa vai trò",
+        "body": "Đặt tên và chọn các quyền trong phạm vi của bạn. Trước khi lưu, hãy xem số người chịu ảnh hưởng cùng những quyền họ sẽ được thêm hoặc mất."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -8460,7 +8468,8 @@
       "limitsDefault": "Mặc định máy chủ",
       "limitsSingleHint": "Nhập 1–100 MiB hoặc để trống. Máy chủ cho phép {upload} MiB mỗi tệp dự án và kho kiến thức, {chat} MiB mỗi tệp trò chuyện. Tệp trên 100 MiB được lưu trực tiếp vào vùng chứa sandboxd đã kết nối và được tính vào hạn mức của dự án hoặc cuộc trò chuyện.",
       "limitsStorage": "Chế độ Tệp lưu tối đa {size} MiB dữ liệu mã hóa mỗi không gian. Chọn vùng chứa cho thư mục lớn. Lệnh shell chịu hạn mức đĩa của máy chủ.",
-      "limitsLinked": "Dùng hạn mức của dự án"
+      "limitsLinked": "Dùng hạn mức của dự án",
+      "defaultOrganizationCustomRole": "Một vai trò tùy chỉnh"
     },
     "agentDetail": {
       "perMonth": "${amount} mỗi tháng"
@@ -9182,7 +9191,88 @@
       "backgroundServices": "Dịch vụ nền",
       "deploymentAdminHint": "Có mọi quyền trong tổ chức này, bất kể vai trò được gán.",
       "removeFromOrganization": "Xóa khỏi tổ chức",
-      "removeMemberHint": "{name} mất quyền truy cập tổ chức này ngay lập tức. Tài khoản và các tổ chức khác vẫn giữ nguyên."
+      "removeMemberHint": "{name} mất quyền truy cập tổ chức này ngay lập tức. Tài khoản và các tổ chức khác vẫn giữ nguyên.",
+      "customRoles": "Vai trò tùy chỉnh",
+      "customRolesBody": "Owner và Admin có thể tạo vai trò cho tổ chức này.",
+      "newCustomRole": "Vai trò mới",
+      "editCustomRole": "Sửa vai trò",
+      "customRoleEditorBody": "Chọn quyền và phạm vi. Bạn chỉ có thể cấp những quyền mình có.",
+      "customRoleName": "Tên",
+      "customRoleDescription": "Mô tả",
+      "customRolePermissions": "Quyền",
+      "grantedOnly": "Chỉ quyền đã cấp",
+      "permissionArea": {
+        "agents": "Tác nhân",
+        "api_keys": "Khóa API",
+        "approvals": "Phê duyệt",
+        "artifacts": "Trang",
+        "audit": "Nhật ký kiểm toán",
+        "budgets": "Ngân sách",
+        "channels": "Kênh",
+        "collections": "Cơ sở kiến thức",
+        "connections": "Kết nối",
+        "context": "Tệp ngữ cảnh",
+        "datasets": "Tập dữ liệu",
+        "event_sources": "Nguồn sự kiện",
+        "mcp": "MCP",
+        "members": "Thành viên",
+        "ml": "Dịch vụ ML",
+        "models": "Mô hình",
+        "org": "Tổ chức",
+        "personal": "Dữ liệu cá nhân",
+        "projects": "Dự án",
+        "promotions": "Chuyển môi trường",
+        "roles": "Vai trò",
+        "runs": "Lượt chạy",
+        "secrets": "Bí mật",
+        "skills": "Kỹ năng",
+        "tables": "Bảng",
+        "workflows": "Quy trình"
+      },
+      "permissionAction": {
+        "configuration": "Xem cấu hình",
+        "create": "Tạo",
+        "edit": "Chỉnh sửa",
+        "publish": "Xuất bản",
+        "run": "Chạy",
+        "view": "Xem",
+        "revoke": "Thu hồi",
+        "decide": "Quyết định",
+        "read": "Đọc",
+        "manage": "Quản lý",
+        "use": "Sử dụng",
+        "personal_use": "Sử dụng kết nối cá nhân",
+        "invoke": "Gọi",
+        "delete": "Xóa",
+        "settings": "Cài đặt",
+        "consent": "Cho phép truy cập",
+        "override": "Bỏ qua kiểm tra"
+      },
+      "scopeFor": "Phạm vi của {permission}",
+      "scopeNone": "Không cho phép",
+      "scope": {
+        "own": "Của mình",
+        "shared": "Được chia sẻ",
+        "team": "Nhóm",
+        "all": "Tất cả"
+      },
+      "scopeOn": "Cho phép",
+      "customRoleReaches": "{count, plural, =0 {Chưa có ai giữ vai trò này.} =1 {Thay đổi có hiệu lực ngay với một người.} other {Thay đổi có hiệu lực ngay với # người.}}",
+      "customRoleGains": "Họ được cấp thêm {permissions}",
+      "customRoleLoses": "Họ mất quyền {permissions}",
+      "customRoleKeysToo": "Khóa API của họ cũng thay đổi trong phạm vi quyền của từng khóa.",
+      "cancelCustomRole": "Hủy",
+      "saveCustomRole": "Lưu vai trò",
+      "createCustomRole": "Tạo vai trò",
+      "noCustomRoles": "Chưa có vai trò tùy chỉnh.",
+      "customRoleHolders": "{count, plural, =0 {Chưa có ai} =1 {Một người} other {# người}}",
+      "editCustomRoleNamed": "Sửa {name}",
+      "deleteCustomRoleNamed": "Xóa {name}",
+      "deleteCustomRoleBody": "Trước tiên, hãy thay vai trò này ở các thành viên, lời mời đang chờ, ánh xạ thư mục hoặc Discord và thiết lập mặc định.",
+      "deleteCustomRole": "Xóa vai trò",
+      "customRoleCreated": "Đã tạo vai trò",
+      "customRoleSaved": "Đã lưu vai trò",
+      "customRoleDeleted": "Đã xóa vai trò"
     },
     "rag": {
       "active": "Đang hoạt động",
@@ -15867,7 +15957,7 @@
     "badge": "Danh bạ",
     "memberHint": "Được đồng bộ danh bạ giữ cho khớp, việc đồng bộ sẽ thay đổi và gỡ tư cách thành viên này theo danh bạ. Đổi vai trò tại đây là tiếp quản nó, và từ đó việc đồng bộ sẽ không động đến nữa.",
     "howItWorks": "Khi ai đó đăng nhập qua danh bạ (LDAP hoặc Kerberos), hoặc qua provider OIDC có gửi groups claim, mọi ánh xạ bên dưới khớp với một nhóm danh bạ của họ sẽ đưa họ vào tổ chức này với vai trò đã ánh xạ, và vào nhóm đã ánh xạ nếu có.",
-    "precedence": "Khi nhiều ánh xạ cùng khớp, vai trò được chọn theo thứ tự: admin, builder, operator, member, viewer. Các tư cách thành viên do việc đồng bộ tạo ra được đánh dấu Danh bạ, và việc đồng bộ chỉ cập nhật và gỡ những mục đó. Đổi vai trò của thành viên như vậy bằng tay là tiếp quản tư cách thành viên.",
+    "precedence": "Các tư cách thành viên do việc đồng bộ tạo ra được đánh dấu Danh bạ, và việc đồng bộ chỉ cập nhật và gỡ những mục đó. Đổi vai trò của thành viên như vậy bằng tay là tiếp quản tư cách thành viên.",
     "removal": "Xoá một ánh xạ sẽ gỡ những người nó đã đưa vào ở lần đăng nhập kế tiếp của họ, trừ khi tư cách thành viên của họ đã được tiếp quản.",
     "notYours": "Ánh xạ danh bạ dành cho người quản lý thành viên",
     "askAnAdmin": "Để xem chúng cần quyền quản lý thành viên. Hãy hỏi quản trị viên của tổ chức này.",
@@ -15890,7 +15980,9 @@
     "cancel": "Huỷ",
     "add": "Thêm",
     "mappingAdded": "Đã thêm ánh xạ",
-    "mappingDeleted": "Đã xoá ánh xạ"
+    "mappingDeleted": "Đã xoá ánh xạ",
+    "priority": "Độ ưu tiên",
+    "priorityHint": "Admin luôn được ưu tiên. Nếu không có Admin, độ ưu tiên cao nhất sẽ thắng. Khi bằng nhau, thứ tự là Builder, Operator, Member, Viewer rồi đến các vai trò tùy chỉnh theo ID tăng dần."
   },
   "apiKeys": {
     "personalMcpWhy": "Uỷ quyền MCP cá nhân không nằm trong bất kỳ preset nào. Hãy chọn mcp:personal:use và agents:run trong Tuỳ chỉnh để cho phép key hoặc ứng dụng này dùng các kết nối MCP của chính bạn trong các run agent bên ngoài. Bất kỳ ai giữ thông tin xác thực này đều có thể dùng các kết nối đó như bạn. Nó không mở quyền vào bộ nhớ cá nhân, lịch sử hội thoại hay phiên trình duyệt đã đăng nhập.",

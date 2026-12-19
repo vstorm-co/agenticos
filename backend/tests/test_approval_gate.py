@@ -916,7 +916,7 @@ class TestWhoMayWaive:
     @pytest.mark.anyio
     async def test_full_consent_requires_personal_session(self) -> None:
         with (
-            patch("app.services.approvals.current_impersonator", return_value=uuid.uuid4()),
+            patch("app.services.approval_policy.current_impersonator", return_value=uuid.uuid4()),
             pytest.raises(AuthorizationError, match="signed-in"),
         ):
             await self._service()._allowed_approval_mode(

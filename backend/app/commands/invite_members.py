@@ -27,6 +27,7 @@ from app.core.config import settings
 from app.core.exceptions import AppException
 from app.db.session import get_db_context
 from app.repositories import member_repo, organization_repo, user_repo
+from app.services.authz.principals import PrincipalService
 from app.services.invitation import InvitationService
 
 
@@ -63,9 +64,13 @@ async def _run(
             error(f"No organization with id {org_id}")
             return
 
-        requester_id = await _requester(db, org_id, acting_as)
-        if requester_id is None:
+        acting = await _acting_context(db, org_id, acting_as)
+        if acting is None:
             return
+        user, membership = acting
+        ctx = PrincipalService(db).from_request(
+            user=user, membership=membership, organization_id=org_id
+        )
 
         info(f"Inviting {len(emails)} address(es) to {org.name} as {role}\n")
 
@@ -76,7 +81,7 @@ async def _run(
 
         for email in emails:
             try:
-                invite, delivered = await service.invite(org_id, email, role, requester_id)
+                invite, delivered = await service.invite(org_id, email, role, ctx)
             except AppException as exc:
                 # Reported and skipped, not raised: one address already holding a
                 # pending invitation must not cost the other nineteen. Nothing was
@@ -112,13 +117,19 @@ async def _run(
             warning("Some of these were emailed and some were not; pass on the rest yourself.")
 
 
-async def _requester(db: AsyncSession, organization_id: UUID, acting_as: str | None) -> UUID | None:
-    """Whose authority the invitations are created under."""
+async def _acting_context(db: AsyncSession, organization_id: UUID, acting_as: str | None):
+    """The user and membership whose authority the invitations are created under."""
     if acting_as is None:
         owner_id = await member_repo.first_owner_id(db, organization_id=organization_id)
         if owner_id is None:
             error("This organization has no owner to invite as - pass --as <email>.")
-        return owner_id
+            return None
+        user = await user_repo.get_by_id(db, owner_id)
+        if user is None:
+            error("This organization has no owner to invite as - pass --as <email>.")
+            return None
+        member = await member_repo.get(db, organization_id=organization_id, user_id=user.id)
+        return user, member
 
     user = await user_repo.get_by_email(db, acting_as.lower())
     if not user:
@@ -128,4 +139,4 @@ async def _requester(db: AsyncSession, organization_id: UUID, acting_as: str | N
     if not member:
         error(f"{acting_as} is not a member of this organization")
         return None
-    return user.id
+    return user, member

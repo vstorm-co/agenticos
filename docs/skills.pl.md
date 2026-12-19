@@ -1,5 +1,5 @@
 ---
-source_sha: "b27601aabd87"
+source_sha: "4a66414289df"
 ---
 
 # Skille { #skills }
@@ -52,7 +52,9 @@ południu. Bez deployu, bez pull requesta, bez inżyniera.
     [Kolekcja wiedzy](file-processing.md) to korpus zbyt duży, żeby go przeczytać,
     dostępny przez wyszukiwanie.
 
-W kreatorze agenta wybierz **Skills → New skill**, aby napisać skill bez opuszczania panelu zdolności. Zapis tworzy wpis w bibliotece, dołącza go do bieżącego szkicu i włącza zdolność Skills. Publikacja pozostaje osobnym krokiem. Akcja wymaga uprawnień do edycji agenta i skilli.
+W kreatorze agenta wybierz **Skills → New skill**, aby napisać skill bez opuszczania panelu zdolności. Zapis tworzy wpis w bibliotece, dołącza go do bieżącego szkicu i włącza zdolność Skills. Publikacja pozostaje osobnym krokiem. Potrzebujesz prawa do edycji agenta i uprawnienia `skills:create` do utworzenia skilla.
+
+Gdy dodajesz pliki w oknie **New skill**, konsola wysyła instrukcje razem z plikami do `POST /skills/with-files`. Wszystkie trafiają do pierwszej wersji. Jeśli serwer odrzuci plik, skill nie powstanie. Późniejsze zmiany plików wymagają prawa do edycji tego skilla.
 
 ## Import kompletnego pakietu skilla { #importing-a-package }
 
@@ -247,7 +249,7 @@ miałby jak odróżnić przemyślanego ulepszenia od zahalucynowanego.
 
 Dlatego zapis staje się **propozycją** i pojawia się nad listą na stronie Skills
 każdemu, kto może edytować ten skill. Propozycja nowego skilla pojawia się każdemu,
-kto ma `skills:edit`. Nikt inny nie może jej zobaczyć na liście ani otworzyć:
+kto ma `skills:create`. Nikt inny nie może jej zobaczyć na liście ani otworzyć:
 
 - **Przejrzyj** otwiera instrukcje, porównanie z obecnym skillem i pliki referencyjne.
   **Zastosuj aktualizację** zapisuje nową wersję od razu. Agenci śledzący tę linię
@@ -1150,7 +1152,7 @@ aby usunąć przypisanie, albo przypisz inną wersję.
 
 Asystent może zaproponować **Warto utworzyć skill**, gdy procedura występuje w co najmniej trzech różnych odpowiedziach stanowiących materiał źródłowy. Każdy cytat musi występować w samej odpowiedzi; komentarze czytelników nie dowodzą powtarzającej się procedury. Karta pokazuje nazwę, opis, pełną treść, uzasadnienie i zweryfikowane cytaty. Ewaluacja przypina tymczasowy skill tylko do kandydata: nie tworzy rekordu skilla ani opublikowanej wersji.
 
-**Accept** tworzy prywatny skill i przypina go do draftu agenta w jednej transakcji. Wymaga `skills:edit` oraz edycji agenta. Bez uprawnienia tworzenia można czytać i sprawdzać propozycję, ale wyłączone Accept wyjaśnia powód. **Dismiss** niczego nie tworzy. **Undo** usuwa przypięcie i zachowuje niezależny skill; kolejna akceptacja wykorzystuje go ponownie tylko wtedy, gdy nazwa i treść nadal pasują. Skill zawiera instrukcje i nie nadaje dostępu do narzędzi. Dodatkowy dostęp wymaga osobnych propozycji sprawdzanych przez politykę, z zatwierdzaniem narzędzi zapisujących.
+**Accept** tworzy prywatny skill i przypina go do draftu agenta w jednej transakcji. Wymaga `skills:create` oraz edycji agenta. Bez uprawnienia tworzenia można czytać i sprawdzać propozycję, ale wyłączone Accept wyjaśnia powód. **Dismiss** niczego nie tworzy. **Undo** usuwa przypięcie i zachowuje niezależny skill; kolejna akceptacja wykorzystuje go ponownie tylko wtedy, gdy nazwa i treść nadal pasują. Skill zawiera instrukcje i nie nadaje dostępu do narzędzi. Dodatkowy dostęp wymaga osobnych propozycji sprawdzanych przez politykę, z zatwierdzaniem narzędzi zapisujących.
 
 Procedura z mniej niż trzech różnych odpowiedzi nie trafia do sugestii. Pojawia się z pełną treścią na liście **pomysły czekają na Twoją decyzję**. **Create skill** otwiera podgląd: nazwę, opis i treść można edytować, a ostrzeżenie mówi, na ilu odpowiedziach się opiera. **Create skill** w podglądzie tworzy skill w bibliotece i przypina go do wersji roboczej agenta, nigdy do opublikowanej wersji. Wymaga tych samych uprawnień co Accept i nie wywołuje modelu. Drugie kliknięcie zwraca już utworzony skill.
 

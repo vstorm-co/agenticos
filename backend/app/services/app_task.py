@@ -80,8 +80,9 @@ from app.schemas.app_task import (
 from app.schemas.artifact import ArtifactActionRunStarted
 from app.schemas.presented_file import PresentedFile, PresentedFileOrigin
 from app.services import artifact_actions
-from app.services.access import PROJECT, member_context, resolve_access
+from app.services.access import PROJECT, resolve_access
 from app.services.artifact_consent import as_themselves
+from app.services.authz import PrincipalService
 from app.services.file_storage import delete_files_best_effort, get_file_storage
 from app.services.project import ProjectService, project_path
 from app.services.workflow_execution.staged_files import StagedFile, checked_input, input_name
@@ -195,6 +196,10 @@ class AppTaskService:
             await self._acting_member(ctx)
         if task.project_id is None:
             if ctx.user_id is None or task.created_by_user_id != ctx.user_id:
+                raise missing
+            # A key needs a named scope for personal App data (F-961), same idea
+            # as personal_key_needs for settings - creator alone is not enough.
+            if not PrincipalService.key_allows(ctx, Perm.ARTIFACTS_VIEW):
                 raise missing
             return task, None
         try:
@@ -401,6 +406,7 @@ class AppTaskService:
             organization_id=ctx.organization_id,
             user_id=ctx.user_id,
             project_ids=project_ids,
+            include_personal=PrincipalService.key_allows(ctx, Perm.ARTIFACTS_VIEW),
             **filters,
         )
         counts = await task_repo.counts(self.db, [row.id for row in rows])
@@ -1021,8 +1027,8 @@ class AppTaskService:
             )
             return 0
         principal = (
-            await member_context(
-                self.db, organization_id=organization_id, user_id=run.execution_principal_user_id
+            await PrincipalService(self.db).for_member(
+                organization_id=organization_id, user_id=run.execution_principal_user_id
             )
             if run.execution_principal_user_id is not None
             else None

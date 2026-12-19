@@ -32,6 +32,7 @@ from app.schemas.context import (
 )
 from app.services.access import CONTEXT, accessible_ids, resolve_access, visible_resource_ids
 from app.services.artifact_scan import ScannedPart, scan_off_loop
+from app.services.authz import PrincipalService
 from app.services.resource_usage import agents_using, groups_sharing, shared_with_group
 from app.services.sharing import SharingService
 
@@ -123,7 +124,7 @@ class ContextService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.CONTEXT_VIEW),
             shared_ids=grant_ids,
             shared_with_me=shared_with_me,
             search=search,

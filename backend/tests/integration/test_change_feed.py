@@ -169,7 +169,10 @@ async def _key(
     ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
     created = await ApiKeyService(db).create(
         ctx,
-        ApiKeyCreate(name="script", scopes=list(scopes) or [Perm.AGENTS_VIEW, Perm.AGENTS_EDIT]),
+        ApiKeyCreate(
+            name="script",
+            scopes=list(scopes) or [Perm.AGENTS_VIEW, Perm.AGENTS_EDIT, Perm.AGENTS_CREATE],
+        ),
     )
     return created.key
 
@@ -215,7 +218,13 @@ class TestPublishing:
         owner = await _person(db, "Ada Lovelace")
         organization = await _organization(db, owner)
         key = await _key(
-            db, organization, owner, Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION, Perm.AGENTS_EDIT
+            db,
+            organization,
+            owner,
+            Perm.AGENTS_VIEW,
+            Perm.AGENTS_CONFIGURATION,
+            Perm.AGENTS_EDIT,
+            Perm.AGENTS_CREATE,
         )
         headers = {"Authorization": f"Bearer {key}"}
         base = f"{settings.API_V1_STR}/agents"

@@ -145,6 +145,19 @@ beforeEach(() => {
 });
 
 describe("the groups page", () => {
+  it("does not fetch groups for a role without directory access", async () => {
+    serve("custom");
+    await mount();
+    await waitFor(() =>
+      expect(
+        vi.mocked(apiClient.get).mock.calls.some(([url]) => url.startsWith("/me/permissions")),
+      ).toBe(true),
+    );
+    expect(vi.mocked(apiClient.get).mock.calls.some(([url]) => url === "/orgs/org-1/groups")).toBe(
+      false,
+    );
+  });
+
   it("lists the organization's groups from the server", async () => {
     serve("viewer");
     await mount();

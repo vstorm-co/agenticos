@@ -1,5 +1,5 @@
 ---
-source_sha: "b27601aabd87"
+source_sha: "4a66414289df"
 ---
 
 # Skills { #skills }
@@ -53,7 +53,9 @@ request, sin ingeniero.
     [colección de conocimiento](file-processing.md) es un corpus demasiado
     grande para leerlo, al que se llega por búsqueda.
 
-En Agent Builder, **Skills → New skill** permite escribir un skill sin salir del panel de capacidades. Al guardar se crea la entrada de biblioteca, se vincula al borrador actual y se activa la capacidad Skills. La publicación sigue siendo un paso separado. La acción requiere permisos para editar tanto el agente como los skills.
+En Agent Builder, **Skills → New skill** permite escribir un skill sin salir del panel de capacidades. Al guardar se crea la entrada de biblioteca, se vincula al borrador actual y se activa la capacidad Skills. La publicación sigue siendo un paso separado. Necesitas permiso para editar el agente y `skills:create` para crear el skill.
+
+Al adjuntar archivos en **New skill**, la consola envía las instrucciones y los archivos juntos a `POST /skills/with-files`. La primera versión incluye todos los archivos. Si el servidor rechaza uno, el skill no se crea. Los cambios posteriores en los archivos requieren permiso para editar ese skill.
 
 ## Importar un paquete de habilidad completo { #importing-a-package }
 
@@ -255,7 +257,7 @@ lector no tendría forma de distinguir una mejora meditada de una alucinada.
 
 Así que una escritura se convierte en una **propuesta**, y aparece encima de la
 lista en la página Skills para cualquiera que pueda editar esa skill. Una propuesta
-de una skill nueva aparece para cualquiera que tenga `skills:edit`. Nadie más puede
+de una skill nueva aparece para cualquiera que tenga `skills:create`. Nadie más puede
 verla en la lista ni abrirla:
 
 - **Review** abre las instrucciones propuestas, la comparación con el skill actual
@@ -1180,7 +1182,7 @@ nuevo para quitar el vínculo, o vincula otra versión.
 
 El asistente puede proponer **Worth creating a skill** cuando un procedimiento reutilizable aparece en al menos tres respuestas distintas de las evidencias. Cada cita debe figurar en la respuesta misma; los comentarios no demuestran por sí solos un procedimiento repetido. La tarjeta muestra nombre, descripción, contenido completo, motivo y citas verificadas. Una evaluación vincula un skill temporal solo al candidato: no crea ningún registro ni versión publicada.
 
-**Accept** crea el skill privado y lo vincula al borrador del agente en la misma transacción. Requiere `skills:edit` y acceso de edición al agente. Sin permiso de creación se puede leer y comprobar la propuesta, pero Accept queda deshabilitado y explica el motivo. **Dismiss** no crea nada. **Undo** elimina el vínculo y conserva el skill independiente; una nueva aceptación lo reutiliza solo si conserva su nombre y contenido. Los skills contienen instrucciones y no conceden herramientas. El acceso adicional necesita propuestas independientes verificadas por la política; las herramientas de escritura requieren aprobación.
+**Accept** crea el skill privado y lo vincula al borrador del agente en la misma transacción. Requiere `skills:create` y acceso de edición al agente. Sin permiso de creación se puede leer y comprobar la propuesta, pero Accept queda deshabilitado y explica el motivo. **Dismiss** no crea nada. **Undo** elimina el vínculo y conserva el skill independiente; una nueva aceptación lo reutiliza solo si conserva su nombre y contenido. Los skills contienen instrucciones y no conceden herramientas. El acceso adicional necesita propuestas independientes verificadas por la política; las herramientas de escritura requieren aprobación.
 
 Un procedimiento que procede de menos de tres respuestas distintas no se propone como sugerencia. Aparece con su texto completo bajo **more ideas need your decision**. **Create skill** abre una vista previa: el nombre, la descripción y el contenido se pueden editar, y un aviso indica en cuántas respuestas se basa. **Create skill** en la vista previa crea el skill en la biblioteca y lo vincula al borrador del agente, nunca a una versión publicada. Requiere los mismos permisos que Accept y no llama a ningún modelo. Un segundo clic devuelve el skill ya creado.
 

@@ -20,7 +20,7 @@ from app.schemas.agent_trigger import TriggerCreate
 from app.schemas.conversation import ConversationCreate
 from app.schemas.task import TaskFields, TaskStatus
 from app.schemas.virtual_table import RecordUpdate
-from app.services.access import member_context
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.task_columns import from_cells
 from app.worker.jobs import FIRE_TRIGGER, WAKE_TASK, WakeTask
@@ -327,8 +327,8 @@ class TaskExecution:
             return
         ctx = (
             (
-                await member_context(
-                    self.db, organization_id=payload.organization_id, user_id=link.creator_user_id
+                await PrincipalService(self.db).for_member(
+                    organization_id=payload.organization_id, user_id=link.creator_user_id
                 )
             )
             if link.creator_user_id is not None
@@ -339,8 +339,8 @@ class TaskExecution:
             await self._project(board, record, "blocked", actor=None)
             recipient = fields.assignee_user_id
             if recipient is not None:
-                reviewer = await member_context(
-                    self.db, organization_id=payload.organization_id, user_id=recipient
+                reviewer = await PrincipalService(self.db).for_member(
+                    organization_id=payload.organization_id, user_id=recipient
                 )
                 if reviewer is not None and await board_allows(
                     self.db, reviewer, board, Perm.TABLES_EDIT
@@ -359,8 +359,8 @@ class TaskExecution:
         if not table:
             return
         recipient = fields.assignee_user_id or ctx.subject_id
-        recipient_ctx = await member_context(
-            self.db, organization_id=payload.organization_id, user_id=recipient
+        recipient_ctx = await PrincipalService(self.db).for_member(
+            organization_id=payload.organization_id, user_id=recipient
         )
         if recipient_ctx is None or not await board_allows(
             self.db, recipient_ctx, board, Perm.TABLES_EDIT
@@ -445,8 +445,8 @@ class TaskExecution:
         if record is None:
             return
         board = await task_repo.for_table(self.db, record.table_id, trigger.organization_id)
-        ctx = await member_context(
-            self.db, organization_id=trigger.organization_id, user_id=link.creator_user_id
+        ctx = await PrincipalService(self.db).for_member(
+            organization_id=trigger.organization_id, user_id=link.creator_user_id
         )
         from app.core.permissions import Perm
         from app.services.task_access import board_allows
@@ -464,8 +464,8 @@ class TaskExecution:
             return
         status = "waiting_for_user" if run.status == RunStatus.COMPLETED.value else "blocked"
         recipient = fields.assignee_user_id or link.creator_user_id
-        reviewer = await member_context(
-            self.db, organization_id=trigger.organization_id, user_id=recipient
+        reviewer = await PrincipalService(self.db).for_member(
+            organization_id=trigger.organization_id, user_id=recipient
         )
         if reviewer is None or not await board_allows(self.db, reviewer, board, Perm.TABLES_EDIT):
             await self._stop(link, trigger.organization_id)
@@ -517,8 +517,8 @@ class TaskExecution:
         if board is None:
             return
         fields = from_cells(board, record.values)
-        actor = await member_context(
-            self.db, organization_id=outcome.organization_id, user_id=outcome.user_id
+        actor = await PrincipalService(self.db).for_member(
+            organization_id=outcome.organization_id, user_id=outcome.user_id
         )
         from app.core.permissions import Perm
         from app.services.task_access import board_allows
@@ -535,8 +535,8 @@ class TaskExecution:
             await self._stop(link, outcome.organization_id)
             await self._project(board, record, "blocked", actor=None)
             owner = (
-                await member_context(
-                    self.db, organization_id=outcome.organization_id, user_id=link.creator_user_id
+                await PrincipalService(self.db).for_member(
+                    organization_id=outcome.organization_id, user_id=link.creator_user_id
                 )
                 if link.creator_user_id is not None
                 else None

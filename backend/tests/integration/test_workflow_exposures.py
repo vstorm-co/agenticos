@@ -76,6 +76,7 @@ from app.schemas.workflow_exposure import (
 )
 from app.schemas.workflow_run import WorkflowStepTest
 from app.services.api_key import ApiKeyService
+from app.services.authz import PrincipalService
 from app.services.channels.base import IncomingMessage
 from app.services.event_source_samples import EventSourceSampleService
 from app.services.event_sources import EventSourceService
@@ -3246,7 +3247,7 @@ class TestOutlook:
         mine = await _workflow(db, org=org, owner=member)
         await _outlook_mailbox(db, org)
         ctx = _ctx(member, org, "member")
-        assert not ctx.has(Perm.MCP_MANAGE)
+        assert not PrincipalService.holds(ctx, Perm.MCP_MANAGE)
 
         with pytest.raises(AuthorizationError, match="shared mailbox") as refused:
             await _publish(db, ctx, mine, _graph("trigger.outlook", {"mailbox": "hr@acme.com"}))
@@ -3821,7 +3822,7 @@ class TestOutlook:
 
 
 @pytest.mark.security
-async def test_background_exposure_rechecks_current_app_admin_authority(db, tenant):
+async def test_background_exposure_never_uses_deployment_admin_bypass(db, tenant):
     owner, org, workflow = tenant
     owner.is_app_admin = True
     member = (
@@ -3837,11 +3838,13 @@ async def test_background_exposure_rechecks_current_app_admin_authority(db, tena
     exposure = await db.get(WorkflowExposure, exposure_id)
     assert exposure is not None
     service = WorkflowExposureService(db)
-    allowed = await service._fire_context(exposure)
-    assert allowed is not None and allowed[0].is_app_admin
+    assert await service._fire_context(exposure) is None
     owner.is_app_admin = False
     await db.flush()
     assert await service._fire_context(exposure) is None
+    member.role = "owner"
+    await db.flush()
+    assert await service._fire_context(exposure) is not None
 
 
 async def _workflow_key(db: AsyncSession, owner: User, org: Organization) -> AuthContext:

@@ -24,6 +24,7 @@ from app.repositories.agent import BoundResourceField
 from app.schemas.eval_suite import DependencyKind
 from app.schemas.resource_usage import AgentUsage
 from app.services.access import AGENT, ResourceType, accessible_ids
+from app.services.authz import PrincipalService
 
 
 async def agents_using(
@@ -111,7 +112,7 @@ async def groups_sharing(
     when issued `members:view` - so a caller without it is told of no group.
     Every requested id is a key, an unshared one with an empty list.
     """
-    if not ctx.has(Perm.MEMBERS_VIEW):
+    if not PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):
         return {resource_id: [] for resource_id in resource_ids}
     pairs = await resource_grant_repo.group_grants_for_resources(
         db,

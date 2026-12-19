@@ -7,8 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.exceptions import AuthorizationError, NotFoundError
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact
 from app.db.models.project_resource import ProjectResource
@@ -20,10 +20,51 @@ from app.repositories import agent_repo
 from app.repositories import project_resource as repo
 from app.repositories import workflow as workflow_repo
 from app.schemas.project_resource import ProjectResourceRef
+from app.services.portability.content import ProjectContent
+from app.services.portability.projects import create_project
 from app.services.project_resources import ProjectResourceService
 from tests.integration.test_project_repo import _org, _project, _user
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
+
+
+async def test_initial_workflow_is_linked_without_editing_existing_projects(
+    db: AsyncSession,
+) -> None:
+    owner = await _user(db)
+    org = await _org(db, owner=owner)
+    ctx = AuthContext(
+        user_id=owner.id,
+        organization_id=org.id,
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid4(),
+        role_perms=(
+            (Perm.PROJECTS_CREATE, Scope.ALL),
+            (Perm.PROJECTS_VIEW, Scope.OWN),
+            (Perm.WORKFLOWS_VIEW, Scope.OWN),
+        ),
+    )
+    workflow = Workflow(
+        id=uuid4(), organization_id=org.id, owner_user_id=owner.id, name="Main", slug="main"
+    )
+    db.add(workflow)
+    await db.flush()
+    project_id = await create_project(
+        db,
+        ctx,
+        ProjectContent(name="Copy", workflows=(workflow.id,), main_workflow_id=workflow.id),
+        new_default=False,
+    )
+    resources = ProjectResourceService(db)
+    [link] = (await resources.list_resources(ctx, project_id)).items
+    assert (link.resource_id, link.is_entrypoint) == (workflow.id, True)
+    with pytest.raises(AuthorizationError):
+        await resources.set_entrypoint(ctx, project_id, None)
+    with pytest.raises(AuthorizationError):
+        await resources.remove(
+            ctx, project_id, ProjectResourceRef(kind=Kind.WORKFLOW, resource_id=workflow.id)
+        )
+    assert (await resources.list_resources(ctx, project_id)).items == [link]
 
 
 async def test_links_are_idempotent_multihome_and_cascade_only_the_link(db: AsyncSession):
@@ -162,7 +203,7 @@ async def test_registry_filters_count_before_paging_and_preserve_visibility(db: 
     args = {
         "organization_id": org.id,
         "user_id": reader.id,
-        "see_all": False,
+        "view_scope": Scope.SHARED,
         "shared_ids": [],
         "skip": 0,
         "limit": 1,

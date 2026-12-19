@@ -22,10 +22,10 @@ from sqlalchemy.exc import IntegrityError
 
 from app.commands import command, info, success, warning
 from app.core.exceptions import AlreadyExistsError
-from app.core.permissions import AuthContext, OrgRoleName
 from app.db.session import get_db_context
 from app.repositories import member_repo, organization_repo
 from app.services import skill_library
+from app.services.authz import PrincipalService
 from app.services.skills import LibraryRefresh, SkillService
 
 
@@ -116,10 +116,8 @@ async def _run(
                 continue
 
             service = SkillService(db)
-            ctx = AuthContext(
-                user_id=owner,
-                organization_id=organization.id,
-                role=OrgRoleName.OWNER,
+            ctx = PrincipalService(db).for_provisioning_owner(
+                organization_id=organization.id, owner_id=owner
             )
             if dry_run:
                 for skill in bundled:

@@ -67,7 +67,7 @@ function useComposerModel() {
   const { profiles, catalog } = useModelProviders();
   const { can, isLoading: permissionsLoading } = usePermissions();
   const saved = useSavedChatControls();
-  const canChangeModel = can(Perm.connectionsManage);
+  const canChangeModel = can(Perm.modelsManage);
   const modelProfileId = useChatModelOverride(
     agent,
     canChangeModel,

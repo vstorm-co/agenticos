@@ -36,9 +36,10 @@ from app.schemas.artifact import (
     VisitorReceipt,
 )
 from app.services import artifact_actions, rate_limit
-from app.services.access import WORKFLOW, member_context, resolve_access
+from app.services.access import WORKFLOW, resolve_access
 from app.services.artifact_consent import as_themselves, owner_membership_id
 from app.services.artifact_public_data import public_version
+from app.services.authz import PrincipalService
 from app.services.file_storage import get_file_storage
 from app.services.workflow_execution import WorkflowExecutionService
 from app.services.workflow_execution.staged_files import ALLOWED_SUFFIXES, Upload
@@ -174,8 +175,8 @@ async def resolve(
         db, artifact
     ):
         return None
-    actor = await member_context(
-        db, organization_id=artifact.organization_id, user_id=artifact.owner_user_id
+    actor = await PrincipalService(db).for_deferred_member(
+        organization_id=artifact.organization_id, user_id=artifact.owner_user_id
     )
     if actor is not None:
         for action in await available(db, actor, version):

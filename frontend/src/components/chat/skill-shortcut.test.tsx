@@ -39,7 +39,7 @@ const REQUEST = "Compare these three vendors";
 const ANSWER = "I read each pricing page, then built a table.";
 
 beforeEach(() => {
-  state.held = [Perm.skillsEdit, Perm.agentsRun];
+  state.held = [Perm.skillsEdit, Perm.skillsCreate, Perm.agentsRun];
   useAgenticOSAskStore.setState({ request: null });
 });
 

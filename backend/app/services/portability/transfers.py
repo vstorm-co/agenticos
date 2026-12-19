@@ -23,7 +23,6 @@ from app.core.exceptions import (
 from app.core.permissions import AuthContext, Perm
 from app.db.models.portability_operation import PortabilityOperation
 from app.repositories import background_job as jobs
-from app.repositories import member_repo, user_repo
 from app.repositories import portability_operation as operations
 from app.schemas.portability_operation import (
     BundleApplyCreate,
@@ -41,6 +40,7 @@ from app.schemas.resource_bundle import (
     ResourceBundle,
 )
 from app.services.api_key import ApiKeyService
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.file_storage import BaseFileStorage, get_file_storage
 from app.services.portability.archive import BundleLimits, open_bundle, write_bundle
@@ -124,17 +124,17 @@ class PortableTransferService:
             raise AuthorizationError(message="Resource transfers require a signed-in member")
 
     @classmethod
-    def _require(cls, ctx: AuthContext, *, project_export: bool = False) -> None:
+    def _require(cls, ctx: AuthContext, *, exporting: bool) -> None:
         cls._member(ctx)
-        # Project export checks the actual root via resolve_access at preflight,
-        # archive creation and download, including explicit resource grants.
-        if not project_export and not (
-            ctx.has(Perm.AGENTS_EDIT)
-            or ctx.has(Perm.WORKFLOWS_CREATE)
-            or ctx.has(Perm.PROJECTS_EDIT)
+        # Exports recheck resource access at preflight, archive creation and
+        # download. Only an import needs permission to create a destination.
+        if not exporting and not (
+            PrincipalService.holds(ctx, Perm.AGENTS_CREATE)
+            or PrincipalService.holds(ctx, Perm.WORKFLOWS_CREATE)
+            or PrincipalService.holds(ctx, Perm.PROJECTS_CREATE)
         ):
             raise AuthorizationError(
-                message="Resource transfers require a signed-in agent, workflow or project creator"
+                message="Importing requires permission to create agents, workflows or projects"
             )
 
     async def _owned(
@@ -153,10 +153,7 @@ class PortableTransferService:
         if row.expires_at <= datetime.now(UTC):
             raise ConflictError(message="This transfer expired; start a new transfer")
         # A narrower API key cannot inherit a browser session's transfer.
-        self._require(
-            ctx,
-            project_export=row.direction == "export" and row.request.get("root_kind") == "project",
-        )
+        self._require(ctx, exporting=row.direction == "export")
         if row.api_key_id != ctx.api_key_id:
             raise AuthorizationError(
                 message="Use the same sign-in method that started this transfer"
@@ -171,9 +168,7 @@ class PortableTransferService:
         direction: TransferDirection,
         request: dict[str, JsonValue],
     ) -> tuple[PortabilityOperation, bool]:
-        self._require(
-            ctx, project_export=direction == "export" and request.get("root_kind") == "project"
-        )
+        self._require(ctx, exporting=direction == "export")
         await operations.lock_owner(
             self.db, organization_id=ctx.organization_id, user_id=ctx.subject_id
         )
@@ -219,7 +214,7 @@ class PortableTransferService:
     async def start_export(
         self, ctx: AuthContext, request: BundleExportStart
     ) -> PortabilityOperationRead:
-        self._require(ctx, project_export=request.root_kind == "project")
+        self._member(ctx)
         # Check root authority before persisting work; it is checked again by
         # the worker and before download, against current resource grants.
         await self.portability.export_resource(
@@ -307,10 +302,7 @@ class PortableTransferService:
         )
         if row is None:
             return
-        self._require(
-            ctx,
-            project_export=row.direction == "export" and row.request.get("root_kind") == "project",
-        )
+        self._require(ctx, exporting=row.direction == "export")
         if row.api_key_id != ctx.api_key_id:
             raise AuthorizationError(
                 message="Use the same sign-in method that started this transfer"
@@ -388,22 +380,12 @@ class PortableTransferService:
             if ctx.subject_id != row.user_id:
                 raise AuthenticationError(message="The transfer key no longer identifies its owner")
         else:
-            membership = await member_repo.get_active(
-                self.db, organization_id=row.organization_id, user_id=row.user_id
+            ctx = await PrincipalService(self.db).for_deferred_member(
+                organization_id=row.organization_id, user_id=row.user_id
             )
-            user = await user_repo.get_by_id(self.db, row.user_id)
-            if membership is None or user is None or not user.is_active:
+            if ctx is None:
                 raise AuthenticationError(message="The transfer owner no longer has access")
-            ctx = AuthContext(
-                user_id=row.user_id,
-                organization_id=row.organization_id,
-                role=membership.role,
-                is_app_admin=user.is_app_admin,
-            )
-        self._require(
-            ctx,
-            project_export=row.direction == "export" and row.request.get("root_kind") == "project",
-        )
+        self._require(ctx, exporting=row.direction == "export")
         return ctx
 
     async def claim(self, payload: PortableTransferPayload, *, attempt: int) -> bool:

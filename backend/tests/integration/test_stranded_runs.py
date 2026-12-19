@@ -310,6 +310,25 @@ async def test_a_job_that_continued_an_earlier_park_does_not_strand_the_current_
     assert run.status == RunStatus.AWAITING_APPROVAL.value
 
 
+@pytest.mark.parametrize("this_park", [True, False])
+async def test_a_web_run_a_key_decided_last_is_ended_and_only_for_that_park(
+    db: AsyncSession, this_park: bool
+) -> None:
+    """A key cannot resume a run a person started, and its decision queued nothing (F-981)."""
+    run, _ = await _stranded(db, surface="web", decided_ago=timedelta(minutes=20))
+    assert run.paused_state is not None
+    marked = next(iter(run.paused_state["tool_call_ids"])) if this_park else str(uuid.uuid4())
+    await agent_run_repo.keep_paused_state(
+        db, run=run, paused_state={**run.paused_state, "key_decided_approval_id": marked}
+    )
+
+    assert await ApprovalService(db).end_stranded() == (1 if this_park else 0)
+
+    await db.refresh(run)
+    expected = RunStatus.CANCELLED if this_park else RunStatus.AWAITING_APPROVAL
+    assert run.status == expected.value
+
+
 async def test_web_parks_the_sweep_leaves_cannot_fill_its_page(db: AsyncSession) -> None:
     """An older web park with no continuation job would otherwise take the only slot."""
     await _stranded(db, surface="web", decided_ago=timedelta(minutes=50))

@@ -44,6 +44,7 @@ from app.schemas.oauth_server import (
     OAuthGrantRead,
 )
 from app.services.api_key import ApiKeyService
+from app.services.authz import PrincipalService
 from app.services.security_notice import queue_security_notice
 
 ACCESS_TOKEN_LIFETIME = timedelta(hours=1)
@@ -406,8 +407,8 @@ class OAuthServerService:
 
     async def list_grants(self, ctx: AuthContext) -> OAuthGrantList:
         """Applications connected in this organization: everybody's with
-        `api_keys:manage`, otherwise the caller's own."""
-        mine_only = None if ctx.has(Perm.API_KEYS_MANAGE) else ctx.subject_id
+        `api_keys:view`, otherwise the caller's own."""
+        mine_only = None if PrincipalService.holds(ctx, Perm.API_KEYS_VIEW) else ctx.subject_id
         rows = await oauth_repo.list_grants(
             self.db, organization_id=ctx.organization_id, user_id=mine_only
         )
@@ -426,7 +427,7 @@ class OAuthServerService:
         return OAuthGrantList(items=items, total=len(items))
 
     async def disconnect(self, ctx: AuthContext, grant_id: UUID) -> None:
-        """Revoke an application's access - one's own, or anybody's with `api_keys:manage`.
+        """Revoke an application's access - one's own, or anybody's with `api_keys:revoke`.
 
         Raises:
             NotFoundError: Not this organization's, or somebody else's without the
@@ -438,7 +439,10 @@ class OAuthServerService:
         if (
             grant is None
             or grant.revoked_at is not None
-            or (grant.user_id != ctx.subject_id and not ctx.has(Perm.API_KEYS_MANAGE))
+            or (
+                grant.user_id != ctx.subject_id
+                and not PrincipalService.holds(ctx, Perm.API_KEYS_REVOKE)
+            )
         ):
             raise NotFoundError(
                 message="Connected application not found", details={"grant_id": grant_id}

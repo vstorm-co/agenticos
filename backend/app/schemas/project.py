@@ -120,6 +120,10 @@ class ProjectRead(BaseSchema):
     )
     shared_groups: list[str] = Field(default_factory=list)
     can_use: bool = Field(default=False, description="Whether the caller may chat and add files")
+    can_edit_task_board: bool | None = Field(
+        default=None,
+        description="Whether the caller has task board edit access through the role or a grant. Null in project lists.",
+    )
     can_edit: bool = Field(
         default=False, description="Whether the caller may change, share or delete it"
     )
