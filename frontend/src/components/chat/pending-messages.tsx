@@ -232,14 +232,17 @@ export function PendingMessages({
                       <button
                         type="button"
                         onClick={() => onSendNow(message.id)}
-                        // Neither a file nor a mention can ride along into a running task.
-                        disabled={fileCount > 0 || pointsAt > 0}
+                        // Neither a file nor a mention can ride along into a running task,
+                        // and a thread's reply is for that thread's agent.
+                        disabled={fileCount > 0 || pointsAt > 0 || message.thread !== undefined}
                         title={
                           fileCount > 0
                             ? t("sendNowNotWithFiles")
                             : pointsAt > 0
                               ? t("sendNowNotWithMentions")
-                              : t("sendNowHint")
+                              : message.thread !== undefined
+                                ? t("sendNowNotInThread")
+                                : t("sendNowHint")
                         }
                         className={cn(ROW_ACTION, "w-auto gap-1 px-1.5 text-xs")}
                       >

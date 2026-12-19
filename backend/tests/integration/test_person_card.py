@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, Perm, Scope
+from app.db.models.custom_role import CustomRole
 from app.db.models.group import Group, GroupMember
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.project import Project
@@ -135,6 +136,25 @@ async def test_a_card_names_who_the_person_is_and_the_projects_both_can_open(
         alices_shared.name,
     }
     assert card.shared_projects_total == 3
+
+
+async def test_custom_role_names_are_shown_without_changing_the_role_key(db: AsyncSession) -> None:
+    reader, colleague = await _user(db), await _user(db)
+    org = await _org(db, (reader, "owner"))
+    role = CustomRole(organization_id=org.id, name="UX lead", permissions={})
+    db.add(role)
+    await db.flush()
+    db.add(
+        OrganizationMember(
+            organization_id=org.id, user_id=colleague.id, role="custom", custom_role=role
+        )
+    )
+    await db.flush()
+
+    card = await PersonCardService(db).read(_reader(org, reader, "owner"), colleague.id)
+
+    assert card.role == "custom"
+    assert card.custom_role_name == role.name
 
 
 async def test_custom_reader_sees_only_granted_projects_without_project_scope(

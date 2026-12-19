@@ -29,9 +29,11 @@ function Harness({
   mounted = true,
   onChoose,
   pending,
+  anchorSent,
 }: {
   messages?: ChatMessage[];
   sentTurnId?: string;
+  anchorSent?: boolean;
   conversationId?: string | null;
   mounted?: boolean;
   onChoose?: () => void;
@@ -45,6 +47,7 @@ function Harness({
     conversationId,
     messages,
     sentTurnId,
+    anchorSent,
     empty: messages.length === 0,
     scroller,
     content,
@@ -245,6 +248,33 @@ it("starts an empty chat at its welcome and follows after the first message", ()
   view.rerender(<Harness messages={[old]} />);
   act(() => resized?.());
   expect(view.getByTestId("scroll").scrollTop).toBe(744);
+});
+it("brings a room's sent message to the newest, with no space left under it (#3902)", () => {
+  const view = render(<Harness anchorSent={false} />);
+  const scrolling = view.getByTestId("scroll");
+  const space = view.getByTestId("space");
+  // Reading back up when the message goes.
+  fireEvent.wheel(scrolling, { deltaY: -200 });
+  scrolling.scrollTop = 300;
+  fireEvent.scroll(scrolling);
+
+  bodyHeight = 1300;
+  view.rerender(<Harness messages={[old, sent]} sentTurnId="sent" anchorSent={false} />);
+  expect(space.style.height).toBe("0px");
+  expect(scrolling.scrollTop).toBe(scrolling.scrollHeight - scrolling.clientHeight);
+
+  // An agent's answer under it is followed at the bottom, as a person's is.
+  bodyHeight = 1500;
+  act(() => resized?.());
+  expect(space.style.height).toBe("0px");
+  expect(scrolling.scrollTop).toBe(scrolling.scrollHeight - scrolling.clientHeight);
+});
+it("opens a room at its newest message, not at a sent one it remembers", () => {
+  bodyHeight = 1300;
+  const view = render(<Harness messages={[old, sent]} sentTurnId="sent" anchorSent={false} />);
+  expect(view.getByTestId("space").style.height).toBe("0px");
+  const scrolling = view.getByTestId("scroll");
+  expect(scrolling.scrollTop).toBe(scrolling.scrollHeight - scrolling.clientHeight);
 });
 it("keeps the sent turn reachable while reading history through save and resize", () => {
   bodyHeight = 1300;
@@ -699,4 +729,29 @@ it("says when the newest message is out of view, and goes back to it and follows
   bodyHeight = 1500;
   act(() => resized?.());
   expect(scrolling.scrollTop).toBe(1044);
+});
+it("keeps a reader's spacer when it would shrink by one rounded pixel, and shrinks it past that", () => {
+  // At 150% scaling the browser snaps scrollTop to device pixels and rounds
+  // scrollHeight, so one anchor asked for 204px, then 205px, then 204px - each
+  // change resized the transcript and asked again, and the room shook (#3902).
+  const view = render(<Harness />);
+  const scrolling = view.getByTestId("scroll");
+  const space = view.getByTestId("space");
+  scrolling.scrollTop = 200;
+  fireEvent.pointerDown(view.getByText("History control"));
+  fireEvent.click(view.getByText("History control"));
+
+  bodyHeight = 500;
+  act(() => resized?.());
+  expect(space.style.height).toBe("156px");
+
+  bodyHeight = 501;
+  act(() => resized?.());
+  expect(space.style.height).toBe("156px");
+  expect(scrolling.scrollTop).toBe(200);
+
+  bodyHeight = 502;
+  act(() => resized?.());
+  expect(space.style.height).toBe("154px");
+  expect(scrolling.scrollTop).toBe(200);
 });

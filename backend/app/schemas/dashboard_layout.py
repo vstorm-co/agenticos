@@ -129,6 +129,7 @@ WIDGET_IDS: frozenset[str] = frozenset(
         "department-quality",
         "my-agents",
         "conversations",
+        "rooms",
         "my-activity",
         "my-summary",
         "my-top-agents",

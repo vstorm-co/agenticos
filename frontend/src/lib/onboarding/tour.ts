@@ -445,6 +445,9 @@ export const TOUR_STEPS: readonly TourStep[] = [
   { id: "workspace-background", page: ROUTES.WORK, target: "workspace-background" },
   { id: "chat-start", page: ROUTES.CHAT, target: "chat-start", inTour: true },
   { id: "chat-agent-picker", page: ROUTES.CHAT, target: "chat-agent-picker", inTour: true },
+  // "?"-only and optional: the section is drawn only for somebody in a room, with
+  // one to join, or allowed to open one (#3902).
+  { id: "chat-rooms", page: ROUTES.CHAT, target: "chat-rooms", optional: true },
   { id: "chat-composer", page: ROUTES.CHAT, target: "chat-composer" },
   {
     id: "chat-local-skills",

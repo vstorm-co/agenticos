@@ -30,6 +30,7 @@ from app.services.custom_role import label_of, resolve_choice, role_snapshot
 from app.services.membership_policy import outranks_role
 from app.services.organization import OrganizationService
 from app.services.personal_policy import as_themselves
+from app.services.room import RoomService
 
 
 def _requester_principal(
@@ -61,6 +62,7 @@ async def end_membership(db: AsyncSession, membership: OrganizationMember) -> No
     Grants made to the person directly go too, as their group memberships do: a
     widget, page or channel a departed publisher left behind lends only what a
     Viewer has, and a grant still naming them would lend more.
+    Rooms go the same way: inviting them back must not reopen a private room.
     """
     at = datetime.now(UTC)
     organization_id, user_id = membership.organization_id, membership.user_id
@@ -68,6 +70,7 @@ async def end_membership(db: AsyncSession, membership: OrganizationMember) -> No
     await resource_grant_repo.revoke_for_member(
         db, organization_id=organization_id, user_id=user_id
     )
+    await RoomService(db).leave_organization(organization_id, user_id)
     await oauth_repo.revoke_grants_for_member(
         db, organization_id=organization_id, user_id=user_id, at=at
     )

@@ -1,5 +1,5 @@
 ---
-source_sha: "6f06927e0dde"
+source_sha: "7308167c277e"
 ---
 
 # Governance { #governance }
@@ -1086,7 +1086,7 @@ nacisnął start.
 Dlatego decyzja mieszka w serwisie, a nie w bramce na route: najpierw rozstrzyga
 run względem organizacji wołającego, a potem sprawdza `runs:view`.
 
-Trzy konsekwencje:
+Cztery konsekwencje:
 
 - Run w **innym tenancie czyta się jako nieobecny** — to samo 404, którym
   odpowiada id, które nigdy nie istniało, co do treści ciała włącznie — więc
@@ -1099,6 +1099,10 @@ Trzy konsekwencje:
   **zawężone do właściciela**. To, że transkrypt runa jest czytelny dla
   współpracownika, nie może uczynić czytelnym również prywatnego wątku, w którym
   ten run siedzi.
+- Run w **pokoju, do którego czytający nie należy**, pokazuje tylko własne tury i
+  pliki, nawet gdy prosi się o całą rozmowę. `runs:view` pozwala ocenić pracę
+  agenta; to, co ludzie powiedzieli i udostępnili w pokoju, zostaje dla jego
+  członków.
 
 **Każda tura, którą podaje transkrypt, niesie oceny, jakie ludzie na niej
 zostawili** — własny kciuk czytającego wołającego, polubienia i niepolubienia

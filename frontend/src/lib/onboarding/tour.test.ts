@@ -329,6 +329,7 @@ describe("stepsForPage", () => {
     expect(stepsForPage(ROUTES.CHAT, () => true).map((step) => step.id)).toEqual([
       "chat-start",
       "chat-agent-picker",
+      "chat-rooms",
       "chat-composer",
       "chat-local-skills",
       "chat-coding-accounts",

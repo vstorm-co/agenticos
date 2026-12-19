@@ -1889,7 +1889,8 @@
       "attachmentReadFailed": "Konnte nicht gelesen werden",
       "waitingForAttachments": "Warten, bis die Anhänge gelesen sind",
       "shareLarge": "Große Dateien in {project} speichern? Alle mit Projektzugriff können sie lesen.",
-      "containerDrop": "Dateien über 100 MiB kommen in den sandboxd-Container."
+      "containerDrop": "Dateien über 100 MiB kommen in den sandboxd-Container.",
+      "mention": "Jemanden erwähnen"
     },
     "knowledgeBase": "Wissensdatenbank",
     "link": "Link",
@@ -2493,7 +2494,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} ist auch hier} other {# Personen sind mit dir hier}}",
-      "typing": "{count, plural, =1 {{name} schreibt} other {{name} schreiben}}"
+      "typing": "{count, plural, =1 {{name} schreibt} other {{name} schreiben}}",
+      "agent": "Agent",
+      "answering": "{count, plural, =1 {{name} antwortet} other {{name} antworten}}",
+      "placeholder": "{name, select, none {Nachricht an den Raum} other {Nachricht an #{name}}}",
+      "waitsFor": "Wartet auf die Antwort von {name}.",
+      "approved": "{named, select, no {Genehmigt} other {Genehmigt von {name}}}",
+      "rejected": "{named, select, no {Abgelehnt} other {Abgelehnt von {name}}}"
     },
     "rail": {
       "label": "Zu einer Nachricht springen",
@@ -3264,6 +3271,15 @@
       "rate": "Diese Antwort bewerten",
       "wasHelpful": "War das hilfreich?",
       "title": "Nachrichtenaktionen"
+    },
+    "sendNowNotInThread": "Eine Antwort in einem Thread wartet auf die Antwort",
+    "roomEmpty": "Hier steht noch nichts. Schreib die erste Nachricht in den Raum.",
+    "thread": {
+      "title": "Thread",
+      "replies": "{count, plural, =1 {1 Antwort} other {# Antworten}}",
+      "lastReply": "zuletzt um {time}",
+      "close": "Thread schließen",
+      "placeholder": "Im Thread antworten"
     }
   },
   "approvalFeedback": {
@@ -4224,6 +4240,14 @@
       "background-tasks": {
         "title": "Hintergrundthemen",
         "description": "Deine delegierten Aufgaben und Ergebnisse"
+      },
+      "rooms": {
+        "title": "Räume",
+        "description": "Ihre Räume, oben die, in denen Sie erwähnt werden, und die mit den meisten ungelesenen Nachrichten.",
+        "empty": {
+          "title": "Noch keine Räume",
+          "description": "Erstellen Sie im Chat einen Raum oder treten Sie dort einem offenen bei."
+        }
       }
     },
     "edit": {
@@ -7226,6 +7250,10 @@
       "org-custom-roles-new": {
         "title": "Rolle festlegen",
         "body": "Geben Sie einen Namen ein und wählen Sie Berechtigungen bis zu Ihrem eigenen Umfang. Vor dem Speichern sehen Sie, wie viele Personen betroffen sind und welche Rechte hinzukommen oder wegfallen."
+      },
+      "chat-rooms": {
+        "title": "Räume",
+        "body": "Gespräche, die Sie mit Kolleginnen und Kollegen teilen. Öffnen Sie einen Raum oder durchsuchen Sie die offenen und treten Sie bei. Nur wer in einem Raum ist, kann ihn lesen."
       }
     },
     "chooseLanguage": "Sprache",
@@ -31924,5 +31952,56 @@
       "awayTooLong": "Abwesend dauert höchstens 30 Tage."
     },
     "calendarMeetings": "Besprechungen aus meinem Kalender zeigen"
+  },
+  "rooms": {
+    "created": "Raum erstellt",
+    "saved": "Raum gespeichert",
+    "membersAdded": "Personen hinzugefügt",
+    "memberRemoved": "Aus dem Raum entfernt",
+    "left": "Sie haben den Raum verlassen",
+    "heading": "Räume",
+    "browse": "Räume durchsuchen",
+    "browseHint": "Offene Räume in Ihrer Organisation. Treten Sie einem bei, um darin zu lesen und zu schreiben.",
+    "noneToJoin": "Keine offenen Räume zum Beitreten",
+    "memberCount": "{count, plural, =1 {1 Person} other {# Personen}}",
+    "join": "Beitreten",
+    "joinRoom": "{name} beitreten",
+    "unread": "{count, plural, =1 {1 ungelesene Nachricht} other {# ungelesene Nachrichten}}",
+    "unreadMentioned": "{count, plural, =1 {1 ungelesene Nachricht, sie erwähnt Sie} other {# ungelesene Nachrichten, eine erwähnt Sie}}",
+    "newRoom": "Neuer Raum",
+    "newRoomHint": "Ein Raum ist ein Gespräch, das Personen teilen. Nur wer darin ist, kann ihn lesen.",
+    "create": "Raum erstellen",
+    "name": "Name",
+    "namePlaceholder": "z. B. Launch",
+    "description": "Beschreibung",
+    "descriptionPlaceholder": "Wofür der Raum da ist",
+    "whoFindsIt": "Wer ihn finden kann",
+    "open": "Offen",
+    "private": "Privat",
+    "openHint": "Alle in der Organisation können diesen Raum finden und ihm beitreten. Lesen können ihn nur Mitglieder.",
+    "privateHint": "Nur die Personen, die Sie hinzufügen, sind in diesem Raum. Niemand sonst kann ihn finden.",
+    "people": "Personen",
+    "choosePeople": "Personen auswählen",
+    "chosen": "{count, plural, =1 {1 ausgewählt} other {# ausgewählt}}",
+    "options": "Optionen für {name}",
+    "members": "Mitglieder",
+    "membersOf": "Personen in {name}",
+    "membersHint": "Alle hier lesen den Raum. Sein Eigentümer fügt Personen hinzu und entfernt sie.",
+    "owner": "Eigentümer",
+    "add": "Hinzufügen",
+    "remove": "Entfernen",
+    "removePerson": "{name} aus dem Raum entfernen",
+    "leave": "Raum verlassen",
+    "leaveTitle": "{name} verlassen?",
+    "leaveHint": "Sie lesen diesen Raum dann nicht mehr. Ein Eigentümer kann Sie wieder hinzufügen, und einem offenen Raum können Sie erneut beitreten.",
+    "leaveOwnerHint": "Sie lesen diesen Raum dann nicht mehr. Wer nach Ihnen als Erstes beigetreten ist, wird sein Eigentümer. Ist sonst niemand darin, wird der Raum archiviert.",
+    "settings": "Einstellungen",
+    "settingsOf": "Einstellungen von {name}",
+    "settingsHint": "Ändern Sie den Namen und die Beschreibung des Raums und wer ihn finden kann.",
+    "archive": "Raum archivieren",
+    "header": {
+      "counts": "{people, plural, =1 {1 Person} other {# Personen}}{agents, plural, =0 {} =1 {, 1 Agent} other {, # Agenten}}",
+      "addAgent": "Agent hinzufügen"
+    }
   }
 }

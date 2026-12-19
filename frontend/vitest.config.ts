@@ -61,6 +61,7 @@ export default defineConfig({
         "src/components/portability/**/*.{ts,tsx}",
         "src/components/presence/**/*.{ts,tsx}",
         "src/components/people/**/*.{ts,tsx}",
+        "src/components/rooms/**/*.tsx",
         "src/components/workflows/bundle-import-dialog.tsx",
         "src/components/authoring/**/*.tsx",
         "src/components/improvement/**/*.tsx",
@@ -106,6 +107,8 @@ export default defineConfig({
         "src/components/dashboard/widgets/authoring-suggestions.tsx",
         "src/components/dashboard/widgets/recent-visuals.tsx",
         "src/components/dashboard/widgets/recent-failures.tsx",
+        // The rooms card (#3902).
+        "src/components/dashboard/widgets/rooms.tsx",
         // The notifications card (#1598).
         "src/components/dashboard/widgets/notifications.tsx",
         // The tables card (#1783).
@@ -326,6 +329,8 @@ export default defineConfig({
         "src/components/chat/you-face.tsx",
         "src/components/chat/message-item.tsx",
         "src/components/chat/message-list.tsx",
+        "src/components/chat/room-threads.tsx",
+        "src/components/chat/room-thread-panel.tsx",
         "src/components/chat/pending-messages.tsx",
         "src/components/chat/plan-checklist.tsx",
         "src/components/chat/plan-strip.tsx",

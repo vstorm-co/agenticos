@@ -14,7 +14,7 @@ import { isRenderSafeImage } from "@/lib/file-kinds";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { Button, Spinner } from "@/components/ui";
-import { ArrowUp, Mic, MicOff } from "lucide-react";
+import { ArrowUp, AtSign, Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 
 import { uploadFile, type FileUploadResponse } from "@/lib/file-api";
@@ -154,6 +154,10 @@ interface ChatInputProps {
   autoFocus?: boolean;
   /** Re-arm entry focus for an explicit New chat without remounting the editor. */
   focusRequest?: number;
+  /** Each change starts an `@` at the caret, as typing one does: a room's Add an agent. */
+  mentionRequest?: number;
+  /** A button beside `+` that starts an `@`, for a composer whose mentions are the point. */
+  mentionButton?: boolean;
   /** A draft can be written while the picker has no runnable recipient. */
   missingRecipient?: boolean;
   undoScope?: string;
@@ -172,6 +176,8 @@ interface ChatInputProps {
   mentionsFromDraft?: boolean;
   /** Who answers, named in the empty box: "Message AgenticOS". */
   agentName?: string;
+  /** What the empty box says instead of naming who answers: "Reply in the thread". */
+  placeholder?: string;
   disabled?: boolean;
   isProcessing?: boolean;
   /** A live or parked run can be stopped even while the composer is disabled. */
@@ -283,6 +289,11 @@ interface ChatInputProps {
    * keep the message in the box unsent.
    */
   confirmMentions?: (mentions: Mentionable[]) => Promise<Mentionable[] | null>;
+  /**
+   * A message here is words alone, as in a room (#3902): nothing to attach,
+   * a pasted or handed-in file is not taken, and a long paste stays text.
+   */
+  textOnly?: boolean;
 }
 
 /** Files to attach from outside the composer, once per `id`, and words to go with them. */
@@ -310,6 +321,8 @@ export function ChatInput({
   containerConversationId,
   autoFocus = false,
   focusRequest = 0,
+  mentionRequest = 0,
+  mentionButton = false,
   missingRecipient = false,
   undoScope,
   onSend,
@@ -337,9 +350,11 @@ export function ChatInput({
   onDictateStarted,
   onListeningChange,
   incoming = null,
+  textOnly = false,
   agentId = null,
   mentionsFromDraft = false,
   agentName,
+  placeholder,
   onTyping,
   onDraftChange,
   composerDraft,
@@ -580,6 +595,23 @@ export function ChatInput({
     editorRef.current?.setCaret(caretAfterPick.current);
     caretAfterPick.current = null;
   }, [message]);
+
+  // An `@` put at the caret, the menu open on it, as if it had been typed there.
+  const startMention = () => {
+    const at = editorRef.current?.selection()?.to ?? message.length;
+    const lead = at > 0 && !/\s/.test(message[at - 1] ?? "") ? " " : "";
+    const start = at + lead.length;
+    caretAfterPick.current = start + 1;
+    setMessage(message.slice(0, at) + lead + "@" + message.slice(at));
+    setMentionQuery({ start, query: "" });
+    editorRef.current?.focus();
+  };
+  const previousMentionRequest = useRef(mentionRequest);
+  useEffect(() => {
+    if (previousMentionRequest.current === mentionRequest) return;
+    previousMentionRequest.current = mentionRequest;
+    startMention();
+  });
 
   const stopBrowserDictationForDraft = () => {
     if (!minimal || !isListening) return;
@@ -1033,11 +1065,17 @@ export function ChatInput({
 
   const attachedIncoming = useRef<number | null>(null);
   useEffect(() => {
-    if (confirmingMentions || incoming === null || attachedIncoming.current === incoming.id) return;
+    if (
+      textOnly ||
+      confirmingMentions ||
+      incoming === null ||
+      attachedIncoming.current === incoming.id
+    )
+      return;
     attachedIncoming.current = incoming.id;
     void uploadFiles(incoming.files);
     if (incoming.text) editorRef.current?.focus({ preventScroll: true });
-  }, [confirmingMentions, incoming, uploadFiles]);
+  }, [textOnly, confirmingMentions, incoming, uploadFiles]);
 
   // The phone app (#2097): a tile in "+" opens the app's own picker for it,
   // and opening the chat offers a photo taken a moment ago - both drawn by the
@@ -1102,6 +1140,7 @@ export function ChatInput({
         e.preventDefault();
         return;
       }
+      if (textOnly) return;
       const pastedFiles = Array.from(e.clipboardData.files);
       if (pastedFiles.length > 0) {
         e.preventDefault();
@@ -1116,7 +1155,7 @@ export function ChatInput({
         pasted: true,
       });
     },
-    [uploadFiles],
+    [textOnly, uploadFiles],
   );
 
   const handleFileSelect = useCallback(
@@ -1141,11 +1180,12 @@ export function ChatInput({
   // Anywhere on the page, not onto the composer. The strip somebody had to hit
   // was a few centimetres tall, and missing it was not a no-op - the browser's
   // default for a dropped file is to open it, so the tab left the conversation.
-  // Nothing is accepted while the composer is disabled, and the overlay not
-  // appearing is what says so.
+  // Nothing is accepted while the composer is disabled or takes words alone,
+  // and the overlay not appearing is what says so.
   const { isDragging } = useFileDrop({
     onFiles: (files) => void uploadFiles(files),
-    disabled: disabled || confirmingMentions,
+    // Words alone go from here: a file taken would be dropped again at Send.
+    disabled: disabled || confirmingMentions || textOnly,
   });
 
   const removeFile = (fileId: string) => {
@@ -1317,7 +1357,9 @@ export function ChatInput({
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           placeholder={
-            offline ? t("reconnecting") : t("placeholder", { agent: agentName ?? "none" })
+            offline
+              ? t("reconnecting")
+              : (placeholder ?? t("placeholder", { agent: agentName ?? "none" }))
           }
           disabled={disabled}
           readOnly={dictating || confirmingMentions}
@@ -1342,7 +1384,7 @@ export function ChatInput({
           className="hidden"
         />
         <ComposerSheet
-          onAttach={attach}
+          onAttach={textOnly ? undefined : attach}
           // Offer dictation in the menu only while its button is absent.
           onVoice={primary === "mic" || showDictate ? undefined : toggleDictation}
           onProject={onProject}
@@ -1351,6 +1393,20 @@ export function ChatInput({
           phoneRows={phoneRows}
           disabled={disabled || isUploading || confirmingMentions}
         />
+        {mentionButton && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={t("mention")}
+            title={t("mention")}
+            disabled={disabled || confirmingMentions}
+            onClick={startMention}
+            className="text-muted-foreground size-9 shrink-0 rounded-full"
+          >
+            <AtSign className="size-4" aria-hidden />
+          </Button>
+        )}
         {controlsSlot ? (
           <div className="chat-input-selection flex min-w-0 items-center gap-1">{controlsSlot}</div>
         ) : null}

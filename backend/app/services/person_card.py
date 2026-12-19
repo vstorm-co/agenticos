@@ -11,12 +11,13 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm
 from app.repositories import member_repo, project_repo, resource_grant_repo
 from app.schemas.conversation import ChatPerson
 from app.schemas.person import PersonCardProject, PersonCardRead
 from app.services.access import PROJECT, visible_resource_ids
 from app.services.authz import PrincipalService
+from app.services.custom_role import label_of
 
 SHARED_PROJECTS_SHOWN = 5
 
@@ -60,6 +61,7 @@ class PersonCardService:
         return PersonCardRead(
             **ChatPerson.of(user).model_dump(),
             role=member.role,
+            custom_role_name=label_of(member) if member.role == CUSTOM_ROLE else None,
             job_title=user.job_title,
             time_zone=user.time_zone,
             shared_projects=[PersonCardProject(id=p.id, name=p.name) for p in projects],

@@ -1,5 +1,5 @@
 ---
-source_sha: "9f8f465807f0"
+source_sha: "4d22100a7f93"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1348,6 +1348,30 @@ Una marca de estado aparece delante del título del chat en la lista. Los chats 
 La lista plana no tiene grupos, así que allí un chat terminado se queda en su lugar. Para ver un solo estado, elígelo en **Status** dentro de **Filter and sort**; **No status** muestra los chats a los que nadie asignó uno. El grupo **Shared with you** se oculta mientras hay un filtro de estado activo.
 
 El botón del tablero, en la parte superior de la lista, abre el **Chat board**: una columna por estado y otra para los chats sin estado, cada una con tus chats y los compartidos contigo, primero los más recientes. Arrastra una tarjeta a otra columna para cambiar su estado, o usa **Move to** en el menú de la tarjeta desde el teclado. Un chat compartido contigo solo para leer se puede abrir desde el tablero, pero no mover. Cada columna muestra sus 100 chats más recientes e indica cuántos tiene en total; los chats archivados quedan fuera.
+
+### Salas { #rooms }
+
+Una sala es una conversación que las personas comparten por pertenencia. **Salas** aparece en la lista de chats bajo tus agentes y muestra las salas en las que estás. Un candado marca una sala privada.
+
+- **Nueva sala** abre una. Dale un nombre, una descripción opcional y elige quién puede encontrarla: las salas **Abiertas** aparecen para toda la organización, que puede unirse; en las **Privadas** solo están las personas que añadas. Tú eres su propietario. Todos los roles integrados salvo Viewer pueden abrir una sala. Los roles personalizados necesitan el permiso `rooms:create`.
+- **Explorar salas** muestra las salas abiertas en las que no estás, con su propósito y cuántas personas tiene. **Unirse** te añade a la sala y la abre.
+- El menú de una sala en la lista tiene **Miembros**: todos los que están en ella, y **Salir de la sala**. Su propietario también añade y quita personas ahí, y en **Ajustes** cambia el nombre, la descripción y la visibilidad, o la archiva.
+
+Solo las personas de una sala la leen, sea cual sea su rol, así que un administrador que no está en una sala privada no la ve. Cuando el propietario sale, pasa a serlo quien se unió primero después de él; cuando sale la última persona, la sala se archiva. Quien deja la organización, o borra su cuenta, deja también sus salas.
+
+Una sala abierta tiene una cabecera con su nombre, su propósito y cuántas personas y agentes hay en ella; los agentes son los que han respondido allí. Las caras abren **Miembros**, y **Añadir un agente** pone una `@` en el cuadro de mensaje, para que puedas nombrar al agente al que quieres preguntar.
+
+Cada mensaje aparece a la izquierda bajo el nombre de su autor y la hora, también los tuyos, y el nombre de un agente lleva la marca **agente**. Un punto en una cara, en la cabecera y junto a los mensajes, marca a alguien que tiene la sala abierta ahora. Sobre el cuadro de mensaje, una línea dice quién está escribiendo y qué agente está respondiendo.
+
+Las personas de una sala se escriben entre sí en ella. Un mensaje llega a la vez a todos los miembros, y un agente solo responde si alguien lo nombra. Nombrar a un miembro con `@` le avisa en [la campana](#the-bell). Alguien nombrado que no está en la sala solo queda nombrado: no recibe aviso y la sala no se comparte con esa persona.
+
+Nombrar a un agente con `@` le hace una pregunta. Puedes nombrar a cualquier agente que puedas usar, y todos en la sala leen su respuesta mientras se escribe. El agente se ejecuta como tú y cuenta para tus presupuestos. Recuerda la sala y no a ti: no usa tu memoria, tus cuentas personales ni tu navegador con sesión iniciada. Todo lo que cambiaría en la plataforma espera a que lo apruebes, y su workspace dura solo esa respuesta.
+
+Cuando un agente al que se preguntó en una sala espera una [aprobación](governance.md#approvals), la llamada que quiere hacer aparece bajo su mensaje para todos en la sala. Quién puede responderla no cambia: un cambio en la plataforma espera a la persona que preguntó al agente, y cualquier otra llamada a alguien que pueda decidir aprobaciones. Los demás ven la llamada y a quién espera, sin botones. Cuando alguien responde, todos en la sala ven a la vez que se aprobó o se rechazó, y quién lo hizo, y el agente sigue respondiendo donde se le preguntó: en la sala o en su hilo.
+
+**Responder** en un mensaje de una sala abre su hilo junto a la sala, y puedes seguir escribiendo en la sala mientras el hilo está abierto. El mensaje muestra cuántas respuestas tiene debajo, quién las escribió y cuándo llegó la última. Una respuesta a una respuesta se queda en el mismo hilo. En el hilo bajo la respuesta de un agente, cada respuesta vuelve a preguntar a ese agente, sin necesidad de nombrarlo. En un hilo que empezó una persona, las personas se escriben entre sí y nombran a un agente con `@` para preguntarle. Un agente que responde en un hilo lee ese hilo y la sala hasta el mensaje con el que empezó, nunca otro hilo.
+
+La fila de una sala en la lista cuenta los mensajes que no has leído desde la última vez que la abriste, con una `@` cuando alguno te nombra; abrir la sala los marca como leídos. Un mensaje de sala es solo texto, sin adjuntos. La tarjeta **Salas** del panel muestra las salas en las que estás, primero las que te nombran y las que tienen más mensajes sin leer.
 
 ## Activity { #activity }
 

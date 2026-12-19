@@ -1,5 +1,5 @@
 ---
-source_sha: "6f06927e0dde"
+source_sha: "7308167c277e"
 ---
 
 # Governance { #governance }
@@ -1103,7 +1103,7 @@ responde la organización — no propiedad privada de quien pulsó el botón.
 Así que la decisión vive en el servicio y no en una puerta de ruta: resuelve primero
 el run contra la organización de quien llama, y luego comprueba `runs:view`.
 
-Tres consecuencias:
+Cuatro consecuencias:
 
 - Un run en **otro tenant se lee como ausente** — el mismo 404 con que responde un
   id que nunca existió, cuerpo incluido — así que la respuesta no sirve para
@@ -1114,6 +1114,10 @@ Tres consecuencias:
 - Nada de esto ensancha `GET /conversations/{id}/messages`, que sigue **acotado al
   propietario**. Que un colega pueda leer la transcripción de un run no debe hacer
   legible también el hilo privado en el que está.
+- Un run en una **sala de la que quien lee no es miembro** muestra solo sus propios
+  turnos y archivos, aunque se pida la conversación entera. `runs:view` revisa el
+  trabajo del agente; lo que la gente dijo y compartió en la sala queda para sus
+  miembros.
 
 **Cada turno que sirve la transcripción lleva las valoraciones que la gente dejó en
 él** — el pulgar de quien lee, los me gusta y no me gusta de la organización, y el

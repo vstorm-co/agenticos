@@ -21,6 +21,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Start an open or private room, invite colleagues and reply in threads.
+  Mention an agent to run it with your own access. Room members see its
+  response. Only members can read the conversation. (#4076)
 - See who is available, in a meeting, focused or away. Open a colleague's
   card for their local time and shared projects, or add **Who can be reached**
   to your dashboard. A Focus status silences push notifications for mentions.
@@ -43,6 +46,9 @@ Two things are versioned separately from this file and worth knowing about:
   connections and on for everyone else. The worker checks free/busy times
   every five minutes for enabled personal calendars. It only stores the end
   time of the current meeting.
+- Then apply `0500_rooms.py`. Existing conversations stay as chats.
+  Back up before rolling back this migration. Its downgrade deletes all
+  rooms, their messages and membership records.
 
 ## [1.129.0] - 2026-12-19
 

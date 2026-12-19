@@ -8,6 +8,7 @@ const personCardSchema = z.object({
   has_avatar: z.boolean(),
   avatar_color: z.number().nullable(),
   role: z.string(),
+  custom_role_name: z.string().nullish(),
   job_title: z.string().nullable(),
   // An IANA zone such as Europe/Warsaw; the card shows the time there, not the name.
   time_zone: z.string().nullable(),

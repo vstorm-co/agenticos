@@ -1,5 +1,5 @@
 ---
-source_sha: "9f8f465807f0"
+source_sha: "4d22100a7f93"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1380,6 +1380,30 @@ Ein Chat kann einen Status tragen: **Zu erledigen**, **In Arbeit** oder **Erledi
 Ein Statuszeichen steht vor dem Titel des Chats in der Liste. Erledigte Chats verlassen ihre Datumsgruppen und landen in einer eingeklappten Gruppe **Erledigt** am Ende der Liste, sodass abgeschlossene Arbeit auffindbar bleibt, ohne das Offene zu verdrängen. Ungelesene, favorisierte und Projekt-Chats behalten ihre eigenen Gruppen. Die flache Liste hat keine Gruppen, dort bleibt ein erledigter Chat an seinem Platz. Um nur einen Status zu sehen, wählen Sie ihn unter **Status** in **Filtern und sortieren**; **Kein Status** listet die Chats, denen niemand einen gegeben hat. Die Gruppe **Mit Ihnen geteilt** ist ausgeblendet, solange ein Statusfilter aktiv ist.
 
 Die Board-Schaltfläche oben in der Liste öffnet das **Chat-Board**: eine Spalte je Status und eine für Chats ohne Status, jeweils mit Ihren eigenen und den mit Ihnen geteilten Chats, die neuesten zuerst. Ziehen Sie eine Karte in eine andere Spalte, um den Status zu ändern, oder nutzen Sie per Tastatur **Verschieben nach** im Menü der Karte. Ein nur zum Ansehen geteilter Chat lässt sich vom Board aus öffnen, aber nicht verschieben. Jede Spalte zeigt ihre 100 neuesten Chats und nennt, wie viele sie insgesamt enthält; archivierte Chats sind ausgenommen.
+
+### Räume { #rooms }
+
+Ein Raum ist ein Gespräch, das Personen über ihre Mitgliedschaft teilen. **Räume** steht in der Chatliste unter Ihren Agents und listet die Räume, in denen Sie sind. Ein Schloss kennzeichnet einen privaten Raum.
+
+- **Neuer Raum** eröffnet einen. Geben Sie ihm einen Namen, optional eine Beschreibung, und wählen Sie, wer ihn finden kann: **Offene** Räume werden allen in der Organisation angezeigt, die ihnen beitreten können; in **privaten** Räumen sind nur die Personen, die Sie hinzufügen. Sie sind sein Eigentümer. Alle integrierten Rollen außer Viewer können Räume eröffnen. Eigene Rollen benötigen die Berechtigung `rooms:create`.
+- **Räume durchsuchen** listet die offenen Räume, in denen Sie nicht sind, mit ihrem Zweck und der Zahl ihrer Mitglieder. **Beitreten** nimmt Sie in den Raum auf und öffnet ihn.
+- Das Menü eines Raums in der Liste hat **Mitglieder**: alle darin, und **Raum verlassen**. Sein Eigentümer fügt dort auch Personen hinzu und entfernt sie und ändert unter **Einstellungen** Namen, Beschreibung und Sichtbarkeit oder archiviert ihn.
+
+Einen Raum lesen nur die Personen darin, unabhängig von ihrer Rolle; ein Administrator, der nicht in einem privaten Raum ist, sieht ihn also nicht. Verlässt der Eigentümer den Raum, wird die Person Eigentümer, die nach ihm als Erste beigetreten ist; verlässt ihn die letzte Person, wird er archiviert. Wer die Organisation verlässt oder sein Konto löscht, verlässt auch ihre Räume.
+
+Ein geöffneter Raum hat eine Kopfzeile mit seinem Namen, seinem Zweck und der Zahl der Personen und Agenten darin; Agenten sind die, die dort geantwortet haben. Die Gesichter öffnen **Mitglieder**, und **Agent hinzufügen** setzt ein `@` in das Nachrichtenfeld, damit Sie den Agenten nennen können, den Sie fragen möchten.
+
+Jede Nachricht steht links unter dem Namen ihres Verfassers und der Uhrzeit, auch Ihre, und der Name eines Agenten ist mit **Agent** markiert. Ein Punkt an einem Gesicht, in der Kopfzeile und neben den Nachrichten, zeigt jemanden, der den Raum gerade geöffnet hat. Über dem Nachrichtenfeld sagt eine Zeile, wer gerade schreibt und welcher Agent antwortet.
+
+Die Personen in einem Raum schreiben sich darin gegenseitig. Eine Nachricht erreicht alle Mitglieder sofort, und ein Agent antwortet nur, wenn jemand ihn nennt. Wer ein Mitglied mit `@` nennt, benachrichtigt es über [die Glocke](#the-bell). Eine genannte Person außerhalb des Raums wird nur genannt: Sie wird nicht benachrichtigt, und der Raum wird nicht mit ihr geteilt.
+
+Wer einen Agenten mit `@` nennt, stellt ihm eine Frage. Sie können jeden Agenten nennen, den Sie verwenden dürfen, und alle im Raum lesen seine Antwort, während sie entsteht. Der Agent läuft als Sie und zählt zu Ihren Budgets. Er merkt sich den Raum statt Ihrer Person: Ihr eigenes Gedächtnis, Ihre persönlichen Konten und Ihr angemeldeter Browser werden nicht verwendet. Alles, was er auf der Plattform ändern würde, wartet auf Ihre Freigabe, und sein Workspace besteht nur für diese eine Antwort.
+
+Wartet ein in einem Raum gefragter Agent auf eine [Freigabe](governance.md#approvals), erscheint der Aufruf, den er ausführen will, für alle im Raum unter seiner Nachricht. Wer darauf antworten darf, ändert sich nicht: Eine Änderung an der Plattform wartet auf die Person, die den Agenten gefragt hat, jeder andere Aufruf auf jemanden, der über Freigaben entscheiden darf. Alle anderen sehen den Aufruf und auf wen er wartet, ohne Schaltflächen. Sobald jemand antwortet, sehen alle im Raum sofort, ob er freigegeben oder abgelehnt wurde und von wem, und der Agent antwortet dort weiter, wo er gefragt wurde: im Raum oder in seinem Thread.
+
+**Antworten** an einer Nachricht im Raum öffnet ihren Thread neben dem Raum, und Sie können im Raum weiterschreiben, während der Thread offen ist. Die Nachricht zeigt, wie viele Antworten darunter stehen, wer sie geschrieben hat und wann die letzte kam. Eine Antwort auf eine Antwort bleibt im selben Thread. Im Thread unter der Antwort eines Agenten fragt jede Antwort diesen Agenten erneut, ohne dass Sie ihn nennen müssen. In einem Thread, den eine Person begonnen hat, schreiben die Menschen einander und nennen einen Agenten mit `@`, um ihn zu fragen. Ein Agent, der in einem Thread antwortet, liest diesen Thread und den Raum bis zu der Nachricht, mit der der Thread begann, nie einen anderen Thread.
+
+Die Zeile eines Raums in der Liste zählt die Nachrichten, die Sie seit dem letzten Öffnen nicht gelesen haben, mit einem `@`, wenn eine davon Sie nennt; das Öffnen des Raums liest sie. Eine Nachricht im Raum ist nur Text, ohne Anhänge. Die Karte **Räume** auf dem Dashboard zeigt die Räume, in denen Sie sind, oben die, in denen Sie erwähnt werden, und die mit den meisten ungelesenen Nachrichten.
 
 ## Aktivität { #activity }
 

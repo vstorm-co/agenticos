@@ -68,6 +68,7 @@ async def test_a_card_is_read_for_the_callers_organization(
         "has_avatar": False,
         "avatar_color": 3,
         "role": "builder",
+        "custom_role_name": None,
         "job_title": "Data engineer",
         "time_zone": "Europe/Warsaw",
         "shared_projects": [{"id": str(project), "name": "Pipeline"}],

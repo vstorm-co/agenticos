@@ -17,6 +17,7 @@ import { BudgetHeadroomWidget } from "./budget-headroom";
 import { DepartmentQualityWidget } from "./department-quality";
 import { DepartmentSpendWidget } from "./department-spend";
 import { ConversationsWidget } from "./conversations";
+import { RoomsWidget } from "./rooms";
 import { BackgroundTasksWidget } from "./background-tasks";
 import { BackgroundJobsWidget } from "./background-jobs";
 import { HealthWidget } from "./health";
@@ -112,6 +113,7 @@ export const WIDGET_COMPONENTS: Record<WidgetId, ComponentType<DashboardWidgetPr
   "org-ratings": OrgRatingsWidget,
   "my-agents": MyAgentsWidget,
   conversations: ConversationsWidget,
+  rooms: RoomsWidget,
   "my-activity": MyActivityWidget,
   "my-summary": MySummaryWidget,
   "my-top-agents": MyTopAgentsWidget,

@@ -65,8 +65,8 @@ function CardBody({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <Badge variant="outline" className="capitalize">
-          {person.role}
+        <Badge variant="outline" className={person.custom_role_name ? "max-w-full" : "capitalize"}>
+          <span className="truncate">{person.custom_role_name ?? person.role}</span>
         </Badge>
         {person.job_title && <span className="truncate">{person.job_title}</span>}
       </div>

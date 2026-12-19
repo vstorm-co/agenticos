@@ -230,3 +230,24 @@ describe("the call row", () => {
     expect(run).toHaveBeenCalledOnce();
   });
 });
+
+describe("a composer that takes no files (#3902)", () => {
+  it("offers no attach row at a desk, and no file tiles on a phone", async () => {
+    render(<ComposerSheet onVoice={vi.fn()} />);
+
+    fireEvent.click(phonePlus());
+    expect(screen.queryByRole("button", { name: "Files" })).toBeNull();
+    expect(screen.getByRole("button", { name: /Voice input/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    await userEvent.click(deskPlus());
+    expect(await screen.findByRole("menuitem", { name: /Voice input/ })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /Attach file/ })).toBeNull();
+  });
+
+  it("draws no `+` when it has nothing to offer", () => {
+    render(<ComposerSheet />);
+
+    expect(screen.queryByRole("button", { name: "Add to message" })).toBeNull();
+  });
+});

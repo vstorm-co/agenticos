@@ -72,13 +72,26 @@ def _historical_conversation(db: DatabaseSession, **values: object) -> SimpleNam
     """A conversation row holding only `values` and the model's Python defaults.
 
     The ORM writes NULL into every nullable column the model has at head, and a
-    column added after the revision under test does not exist yet; a Core insert
-    names only what it is given.
+    column added after the revision under test does not exist yet. Inserting
+    through the model's table names those too when they carry a Python default -
+    `kind` does since `0500_rooms` - so the insert goes through a table of the
+    columns the revision has, with the defaults of those alone.
     """
+    from sqlalchemy import column, table
+
     from app.db.models.conversation import Conversation
 
+    present = {found["name"] for found in inspect(db.connection()).get_columns("conversations")}
+    model = [mapped for mapped in Conversation.__table__.columns if mapped.name in present]
+    row: dict[str, object] = {
+        mapped.name: mapped.default.arg
+        for mapped in model
+        if mapped.default is not None and mapped.default.is_scalar
+    }
     conversation_id = uuid4()
-    db.execute(insert(Conversation.__table__).values(id=conversation_id, **values))
+    row.update(values, id=conversation_id)
+    historical = table("conversations", *(column(mapped.name, mapped.type) for mapped in model))
+    db.execute(insert(historical).values(row))
     return SimpleNamespace(id=conversation_id)
 
 

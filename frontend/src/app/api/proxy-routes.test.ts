@@ -111,6 +111,7 @@ import * as contextChanges from "./context-changes/[[...path]]/route";
 import * as skills from "./skills/[[...path]]/route";
 import * as spend from "./spend/[[...path]]/route";
 import * as stats from "./stats/[[...path]]/route";
+import * as rooms from "./rooms/[[...path]]/route";
 import * as tables from "./tables/[[...path]]/route";
 import * as tasks from "./tasks/[[...path]]/route";
 import * as triggerPortals from "./trigger-portals/[[...path]]/route";
@@ -234,6 +235,7 @@ const MOUNTED: [string, Record<string, unknown>][] = [
   ["skills", skills],
   ["spend", spend],
   ["stats", stats],
+  ["rooms", rooms],
   ["tables", tables],
   ["tasks", tasks],
   ["trigger-portals", triggerPortals],

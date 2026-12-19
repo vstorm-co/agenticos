@@ -41,6 +41,7 @@ import { RoundedCost } from "./message-cost";
 import { ReactionPicker, ReactionStrip } from "./reaction-strip";
 import { useReportAction } from "./report-message";
 import { replyExcerpt } from "./reply-quote";
+import { useRoomThreads } from "./room-threads";
 import { useSkillShortcut } from "./skill-shortcut";
 import { TURN_ACTION } from "./turn-action";
 import { useTurnShortcuts } from "./turn-shortcuts";
@@ -179,19 +180,24 @@ export function useMessageActions({
   if (report.action) actions.push({ ...report.action, destructive: true });
 
   // Stored messages only: a reply names the row it answers, and a message still
-  // on this tab's own id has none yet.
-  const reply =
-    saved && !message.isStreaming && message.content
-      ? () =>
-          setReplyTo({
-            messageId: message.id,
-            role: message.role,
-            excerpt: replyExcerpt(message.content),
-            sender: isUser ? message.sender : undefined,
-            agentId: isUser ? undefined : agent?.id,
-            agentName: isUser ? undefined : agent?.name,
-          })
-      : null;
+  // on this tab's own id has none yet. In a room a reply is written in the
+  // message's thread rather than quoted (#3902); inside the thread its own
+  // composer is the reply.
+  const threads = useRoomThreads();
+  const openThread = threads?.open;
+  const replyable = saved && !message.isStreaming && !!message.content;
+  let reply: (() => void) | null = null;
+  if (replyable && openThread) reply = () => openThread(message.replyTo?.messageId ?? message.id);
+  else if (replyable && threads === null)
+    reply = () =>
+      setReplyTo({
+        messageId: message.id,
+        role: message.role,
+        excerpt: replyExcerpt(message.content),
+        sender: isUser ? message.sender : undefined,
+        agentId: isUser ? undefined : agent?.id,
+        agentName: isUser ? undefined : agent?.name,
+      });
 
   return {
     actions,

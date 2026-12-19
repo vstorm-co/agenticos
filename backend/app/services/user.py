@@ -86,6 +86,7 @@ from app.services.generated_media import GeneratedMediaService
 from app.services.invitation_admission import admits
 from app.services.organization import OrganizationService
 from app.services.personal_data import PersonalDataService
+from app.services.room import RoomService
 from app.services.security_notice import queue_security_notice
 from app.services.session import SessionService
 from app.services.signup_policy import check_may_register
@@ -1150,7 +1151,9 @@ class UserService:
         await conversation_repo.invalidate_author_checkpoints(self.db, user_id=user_id)
         await GeneratedMediaService(self.db).forget_user(user_id)
         await PersonalDataService(self.db).purge(user_id)
-        # Memberships go by cascade, which `end_membership` never sees.
+        # Memberships go by cascade, which `end_membership` never sees, so a room
+        # the person owned is handed on or archived here instead (#3902).
+        await RoomService(self.db).leave_everywhere(user_id)
         from app.services.subscription_accounts import queue_wipe_person
 
         await queue_wipe_person(self.db, user_id)

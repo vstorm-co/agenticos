@@ -1,5 +1,5 @@
 ---
-source_sha: "6f06927e0dde"
+source_sha: "7308167c277e"
 ---
 
 # Governance { #governance }
@@ -1151,7 +1151,7 @@ wird — und nicht Privateigentum dessen, der auf Los gedrückt hat.
 Die Entscheidung liegt also im Service statt in einem Route-Gate: Er löst den Run
 zuerst gegen die Organisation des Aufrufers auf und prüft dann `runs:view`.
 
-Drei Konsequenzen:
+Vier Konsequenzen:
 
 - Ein Run in **einem anderen Tenant liest sich als abwesend** — derselbe 404, mit
   dem eine Id antwortet, die es nie gab, bis in den Body hinein —, sodass sich
@@ -1163,6 +1163,10 @@ Drei Konsequenzen:
 - Nichts davon weitet `GET /conversations/{id}/messages`, was **auf den Besitzer
   beschränkt** bleibt. Dass das Transkript eines Runs für einen Kollegen lesbar
   ist, darf den privaten Faden, in dem es steckt, nicht ebenfalls lesbar machen.
+- Ein Run in einem **Raum, in dem der Lesende nicht ist**, zeigt nur seine eigenen
+  Turns und Dateien, auch wenn die ganze Unterhaltung angefragt wird. `runs:view`
+  prüft die Arbeit des Agents; was Menschen im Raum gesagt und geteilt haben,
+  bleibt bei seinen Mitgliedern.
 
 **Jeder Turn, den das Transkript ausliefert, trägt die Bewertungen, die Menschen
 dazu hinterlassen haben** — den eigenen Daumen des lesenden Aufrufers, die Likes

@@ -23,6 +23,7 @@ class PersonCardRead(ChatPerson):
     """
 
     role: str = Field(description="The person's role in the reader's organization.")
+    custom_role_name: str | None = None
     job_title: str | None = None
     time_zone: str | None = Field(
         default=None, description="An IANA time zone, e.g. Europe/Warsaw."

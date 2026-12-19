@@ -1893,7 +1893,8 @@
       "attachmentReadFailed": "Kon niet worden gelezen",
       "waitingForAttachments": "Wachten tot de bijlagen gelezen zijn",
       "shareLarge": "Grote bestanden opslaan in {project}? Iedereen met toegang tot dit project kan ze lezen.",
-      "containerDrop": "Bestanden boven 100 MiB gaan naar de sandboxd-container."
+      "containerDrop": "Bestanden boven 100 MiB gaan naar de sandboxd-container.",
+      "mention": "Iemand vermelden"
     },
     "knowledgeBase": "Kennisbank",
     "link": "Link",
@@ -2497,7 +2498,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} is hier ook} other {# personen zijn hier met jou}}",
-      "typing": "{count, plural, =1 {{name} typt} other {{name} typen}}"
+      "typing": "{count, plural, =1 {{name} typt} other {{name} typen}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} antwoordt} other {{name} antwoorden}}",
+      "placeholder": "{name, select, none {Bericht aan de ruimte} other {Bericht aan #{name}}}",
+      "waitsFor": "Wacht op het antwoord van {name}.",
+      "approved": "{named, select, no {Goedgekeurd} other {Goedgekeurd door {name}}}",
+      "rejected": "{named, select, no {Afgewezen} other {Afgewezen door {name}}}"
     },
     "rail": {
       "label": "Naar een bericht springen",
@@ -3284,6 +3291,15 @@
       "rate": "Beoordeel dit antwoord",
       "wasHelpful": "Was dit nuttig?",
       "title": "Berichtacties"
+    },
+    "sendNowNotInThread": "Een antwoord in een thread wacht op het antwoord",
+    "roomEmpty": "Hier staat nog niets. Schrijf het eerste bericht in de ruimte.",
+    "thread": {
+      "title": "Thread",
+      "replies": "{count, plural, =1 {1 antwoord} other {# antwoorden}}",
+      "lastReply": "laatste om {time}",
+      "close": "Thread sluiten",
+      "placeholder": "Reageer in de thread"
     }
   },
   "approvalFeedback": {
@@ -4244,6 +4260,14 @@
         "empty": "Nog geen gebeurtenisbronnen",
         "active": "Actief",
         "paused": "Gepauzeerd"
+      },
+      "rooms": {
+        "title": "Ruimtes",
+        "description": "Je ruimtes, met bovenaan die waarin je genoemd wordt en die met de meeste ongelezen berichten.",
+        "empty": {
+          "title": "Nog geen ruimtes",
+          "description": "Maak een ruimte aan in de chat, of word daar lid van een open ruimte."
+        }
       }
     },
     "edit": {
@@ -7302,6 +7326,10 @@
       "org-custom-roles-new": {
         "title": "Een rol definiëren",
         "body": "Geef hem een naam en kies zijn rechten, nooit ruimer dan je eigen. Voor het opslaan toont de editor hoeveel mensen de rol hebben en wat ze winnen of verliezen."
+      },
+      "chat-rooms": {
+        "title": "Ruimtes",
+        "body": "Gesprekken die je deelt met collega's. Open een ruimte, of bekijk de open ruimtes en word lid. Alleen wie in een ruimte zit, kan hem lezen."
       }
     },
     "chooseLanguage": "Taal",
@@ -32494,5 +32522,56 @@
       "awayTooLong": "Afwezig duurt hoogstens 30 dagen."
     },
     "calendarMeetings": "Vergaderingen uit mijn agenda tonen"
+  },
+  "rooms": {
+    "created": "Ruimte aangemaakt",
+    "saved": "Ruimte opgeslagen",
+    "membersAdded": "Personen toegevoegd",
+    "memberRemoved": "Uit de ruimte verwijderd",
+    "left": "Je hebt de ruimte verlaten",
+    "heading": "Ruimtes",
+    "browse": "Ruimtes bekijken",
+    "browseHint": "Open ruimtes in je organisatie. Word lid van een ruimte om erin te lezen en te schrijven.",
+    "noneToJoin": "Geen open ruimtes om lid van te worden",
+    "memberCount": "{count, plural, =1 {1 persoon} other {# personen}}",
+    "join": "Lid worden",
+    "joinRoom": "Lid worden van {name}",
+    "unread": "{count, plural, =1 {1 ongelezen bericht} other {# ongelezen berichten}}",
+    "unreadMentioned": "{count, plural, =1 {1 ongelezen bericht, het noemt jou} other {# ongelezen berichten, één noemt jou}}",
+    "newRoom": "Nieuwe ruimte",
+    "newRoomHint": "Een ruimte is een gesprek dat mensen delen. Alleen wie erin zit, kan het lezen.",
+    "create": "Ruimte aanmaken",
+    "name": "Naam",
+    "namePlaceholder": "bijv. Lancering",
+    "description": "Beschrijving",
+    "descriptionPlaceholder": "Waar de ruimte voor is",
+    "whoFindsIt": "Wie kan hem vinden",
+    "open": "Open",
+    "private": "Privé",
+    "openHint": "Iedereen in de organisatie kan deze ruimte vinden en lid worden. Alleen leden lezen hem.",
+    "privateHint": "Alleen de mensen die je toevoegt zitten in deze ruimte. Niemand anders kan hem vinden.",
+    "people": "Personen",
+    "choosePeople": "Personen kiezen",
+    "chosen": "{count, plural, =1 {1 gekozen} other {# gekozen}}",
+    "options": "Opties voor {name}",
+    "members": "Leden",
+    "membersOf": "Personen in {name}",
+    "membersHint": "Iedereen hier leest de ruimte. De eigenaar voegt mensen toe en verwijdert ze.",
+    "owner": "Eigenaar",
+    "add": "Toevoegen",
+    "remove": "Verwijderen",
+    "removePerson": "{name} uit de ruimte verwijderen",
+    "leave": "Ruimte verlaten",
+    "leaveTitle": "{name} verlaten?",
+    "leaveHint": "Je leest deze ruimte dan niet meer. Een eigenaar kan je opnieuw toevoegen, en van een open ruimte kun je opnieuw lid worden.",
+    "leaveOwnerHint": "Je leest deze ruimte dan niet meer. Wie na jou als eerste lid werd, wordt eigenaar. Zit er verder niemand in, dan wordt de ruimte gearchiveerd.",
+    "settings": "Instellingen",
+    "settingsOf": "Instellingen van {name}",
+    "settingsHint": "Wijzig de naam en beschrijving van de ruimte en wie hem kan vinden.",
+    "archive": "Ruimte archiveren",
+    "header": {
+      "counts": "{people, plural, =1 {1 persoon} other {# personen}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
+      "addAgent": "Agent toevoegen"
+    }
   }
 }

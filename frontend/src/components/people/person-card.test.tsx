@@ -68,6 +68,14 @@ describe("PersonCard", () => {
     expect(screen.getByText(/^9:00\sPM local time$/)).toBeInTheDocument();
   });
 
+  it("uses the organization's name for a custom role", async () => {
+    answer({ ...ANNA, role: "custom", custom_role_name: "UX lead" });
+    draw();
+
+    expect(await screen.findByText("UX lead")).toBeInTheDocument();
+    expect(screen.queryByText("custom")).not.toBeInTheDocument();
+  });
+
   it("says whether they can be reached, with the end and the line of a status", async () => {
     answer(ANNA, { state: "focus", until: "2026-12-09T14:00:00Z", text: "Writing" });
     draw();

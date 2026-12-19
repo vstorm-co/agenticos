@@ -1,5 +1,5 @@
 ---
-source_sha: "8730923b2e33"
+source_sha: "b93b5cda60cd"
 ---
 
 # Glosario { #glossary }
@@ -49,6 +49,8 @@ tal como se ven en pantalla.
 |---|---|---|
 | Chat | La conversación web con un agent | `conversation` |
 | Channel | Slack, Telegram, Mattermost, Teams, Discord, Matrix o WhatsApp, donde las personas hablan con un agent | `channel_bot` |
+| Sala | Una conversación que las personas comparten por pertenencia, abierta o privada; un agent responde en ella cuando alguien lo nombra con `@`. No es un channel: un channel es otro producto donde las personas hablan con un agent | `conversation` con `kind: room`, `/rooms` |
+| Hilo | Las respuestas a un mensaje de una sala, leídas en una columna junto a ella | `reply_to_message_id` |
 | Routine | Un agent que se ejecuta solo, con un horario o un evento | `trigger` |
 | Suite de evals | Un dataset con el que se mide un agent, ejecutado con un horario, al publicar o promocionar, o tras un cambio | `eval_suite` |
 | Run | Una vez que un agent respondió, con su coste y sus pasos | `agent_run` |

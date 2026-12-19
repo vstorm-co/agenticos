@@ -1893,7 +1893,8 @@
       "attachmentReadFailed": "Could not be read",
       "waitingForAttachments": "Waiting for attachments to be read",
       "shareLarge": "Save large files in {project}? Everyone with access to the project can read them.",
-      "containerDrop": "Files above 100 MiB go to the sandboxd container."
+      "containerDrop": "Files above 100 MiB go to the sandboxd container.",
+      "mention": "Mention someone"
     },
     "knowledgeBase": "Knowledge base",
     "link": "Link",
@@ -2497,7 +2498,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} is here too} other {# people are here with you}}",
-      "typing": "{count, plural, =1 {{name} is typing} other {{name} are typing}}"
+      "typing": "{count, plural, =1 {{name} is typing} other {{name} are typing}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} is answering} other {{name} are answering}}",
+      "placeholder": "{name, select, none {Message the room} other {Message #{name}}}",
+      "waitsFor": "Waiting for {name} to answer this.",
+      "approved": "{named, select, no {Approved} other {Approved by {name}}}",
+      "rejected": "{named, select, no {Rejected} other {Rejected by {name}}}"
     },
     "rail": {
       "label": "Jump to a message",
@@ -3284,6 +3291,15 @@
       "rate": "Rate this answer",
       "wasHelpful": "Was this helpful?",
       "title": "Message actions"
+    },
+    "sendNowNotInThread": "A reply in a thread waits for the answer",
+    "roomEmpty": "Nothing here yet. Write the first message to the room.",
+    "thread": {
+      "title": "Thread",
+      "replies": "{count, plural, =1 {1 reply} other {# replies}}",
+      "lastReply": "last at {time}",
+      "close": "Close thread",
+      "placeholder": "Reply in the thread"
     }
   },
   "approvalFeedback": {
@@ -4244,6 +4260,14 @@
       "background-tasks": {
         "title": "Background topics",
         "description": "Your delegated work and its results"
+      },
+      "rooms": {
+        "title": "Rooms",
+        "description": "Your rooms, with the ones that mention you and the most unread on top.",
+        "empty": {
+          "title": "No rooms yet",
+          "description": "Create a room in Chat, or join an open one there."
+        }
       }
     },
     "edit": {
@@ -7418,6 +7442,10 @@
       "org-custom-roles-new": {
         "title": "Define a role",
         "body": "Name it and choose its permissions, never wider than your own. Before saving, the editor says how many people hold the role and what they gain or lose."
+      },
+      "chat-rooms": {
+        "title": "Rooms",
+        "body": "Conversations you share with colleagues. Open a room, or browse the open ones and join. Only the people in a room read it."
       }
     },
     "chooseLanguage": "Language",
@@ -32610,5 +32638,56 @@
       "awayTooLong": "Away lasts at most 30 days."
     },
     "calendarMeetings": "Show meetings from my calendar"
+  },
+  "rooms": {
+    "created": "Room created",
+    "saved": "Room saved",
+    "membersAdded": "People added",
+    "memberRemoved": "Removed from the room",
+    "left": "You left the room",
+    "heading": "Rooms",
+    "browse": "Browse rooms",
+    "browseHint": "Open rooms in your organization. Join one to read and write in it.",
+    "noneToJoin": "No open rooms to join",
+    "memberCount": "{count, plural, =1 {1 person} other {# people}}",
+    "join": "Join",
+    "joinRoom": "Join {name}",
+    "unread": "{count, plural, =1 {1 unread message} other {# unread messages}}",
+    "unreadMentioned": "{count, plural, =1 {1 unread message, it mentions you} other {# unread messages, one mentions you}}",
+    "newRoom": "New room",
+    "newRoomHint": "A room is a conversation people share. Only the people in it read it.",
+    "create": "Create room",
+    "name": "Name",
+    "namePlaceholder": "e.g. Launch",
+    "description": "Description",
+    "descriptionPlaceholder": "What the room is for",
+    "whoFindsIt": "Who can find it",
+    "open": "Open",
+    "private": "Private",
+    "openHint": "Anyone in the organization can find this room and join it. Only members read it.",
+    "privateHint": "Only the people you add are in this room. Nobody else can find it.",
+    "people": "People",
+    "choosePeople": "Choose people",
+    "chosen": "{count, plural, =1 {1 chosen} other {# chosen}}",
+    "options": "Options for {name}",
+    "members": "Members",
+    "membersOf": "People in {name}",
+    "membersHint": "Everyone here reads the room. Its owner adds and removes people.",
+    "owner": "Owner",
+    "add": "Add",
+    "remove": "Remove",
+    "removePerson": "Remove {name} from the room",
+    "leave": "Leave room",
+    "leaveTitle": "Leave {name}?",
+    "leaveHint": "You stop reading this room. An owner can add you again, or you can join it again if it is open.",
+    "leaveOwnerHint": "You stop reading this room. The person who joined first after you becomes its owner. If nobody else is in it, the room is archived.",
+    "settings": "Settings",
+    "settingsOf": "{name} settings",
+    "settingsHint": "Change the room's name, description and who can find it.",
+    "archive": "Archive room",
+    "header": {
+      "counts": "{people, plural, =1 {1 person} other {# people}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
+      "addAgent": "Add an agent"
+    }
   }
 }

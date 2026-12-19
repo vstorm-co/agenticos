@@ -1855,7 +1855,8 @@
       "attachmentReadFailed": "Lecture impossible",
       "waitingForAttachments": "En attente de la lecture des pièces jointes",
       "shareLarge": "Enregistrer les gros fichiers dans {project} ? Toute personne ayant accès au projet pourra les lire.",
-      "containerDrop": "Les fichiers de plus de 100 Mio vont dans le conteneur sandboxd."
+      "containerDrop": "Les fichiers de plus de 100 Mio vont dans le conteneur sandboxd.",
+      "mention": "Mentionner quelqu’un"
     },
     "knowledgeBase": "Base de connaissances",
     "link": "Lien",
@@ -2445,7 +2446,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} est là aussi} other {# personnes sont là avec vous}}",
-      "typing": "{count, plural, =1 {{name} écrit} other {{name} écrivent}}"
+      "typing": "{count, plural, =1 {{name} écrit} other {{name} écrivent}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} répond} other {{name} répondent}}",
+      "placeholder": "{name, select, none {Écrire dans le salon} other {Écrire dans #{name}}}",
+      "waitsFor": "En attente de la réponse de {name}.",
+      "approved": "{named, select, no {Approuvé} other {Approuvé par {name}}}",
+      "rejected": "{named, select, no {Refusé} other {Refusé par {name}}}"
     },
     "rail": {
       "label": "Aller à un message",
@@ -3212,6 +3219,15 @@
       "rate": "Évaluer cette réponse",
       "wasHelpful": "Cela vous a-t-il aidé ?",
       "title": "Actions du message"
+    },
+    "sendNowNotInThread": "Une réponse dans un fil attend la réponse",
+    "roomEmpty": "Rien ici pour l'instant. Écrivez le premier message du salon.",
+    "thread": {
+      "title": "Fil",
+      "replies": "{count, plural, =1 {1 réponse} other {# réponses}}",
+      "lastReply": "dernière à {time}",
+      "close": "Fermer le fil",
+      "placeholder": "Répondre dans le fil"
     }
   },
   "common": {
@@ -4135,6 +4151,14 @@
         "empty": "Aucune source d’événements pour le moment",
         "active": "Active",
         "paused": "En pause"
+      },
+      "rooms": {
+        "title": "Salons",
+        "description": "Vos salons, avec en tête ceux où l'on vous mentionne et ceux qui ont le plus de messages non lus.",
+        "empty": {
+          "title": "Aucun salon pour l'instant",
+          "description": "Créez un salon dans le chat, ou rejoignez-y un salon ouvert."
+        }
       }
     },
     "edit": {
@@ -7074,6 +7098,10 @@
       "org-custom-roles-new": {
         "title": "Définir un rôle",
         "body": "Nommez le rôle et choisissez des permissions dans les limites des vôtres. Avant l’enregistrement, vérifiez le nombre de personnes concernées et les droits ajoutés ou retirés."
+      },
+      "chat-rooms": {
+        "title": "Salons",
+        "body": "Des conversations que vous partagez avec vos collègues. Ouvrez un salon, ou parcourez les salons ouverts et rejoignez-en un. Seules les personnes d'un salon le lisent."
       }
     },
     "chooseLanguage": "Langue",
@@ -30649,5 +30677,56 @@
       "awayTooLong": "L’absence dure 30 jours au plus."
     },
     "calendarMeetings": "Afficher les réunions de mon agenda"
+  },
+  "rooms": {
+    "created": "Salon créé",
+    "saved": "Salon enregistré",
+    "membersAdded": "Personnes ajoutées",
+    "memberRemoved": "Retiré du salon",
+    "left": "Vous avez quitté le salon",
+    "heading": "Salons",
+    "browse": "Parcourir les salons",
+    "browseHint": "Les salons ouverts de votre organisation. Rejoignez-en un pour y lire et y écrire.",
+    "noneToJoin": "Aucun salon ouvert à rejoindre",
+    "memberCount": "{count, plural, =1 {1 personne} other {# personnes}}",
+    "join": "Rejoindre",
+    "joinRoom": "Rejoindre {name}",
+    "unread": "{count, plural, =1 {1 message non lu} other {# messages non lus}}",
+    "unreadMentioned": "{count, plural, =1 {1 message non lu, il vous mentionne} other {# messages non lus, l'un d'eux vous mentionne}}",
+    "newRoom": "Nouveau salon",
+    "newRoomHint": "Un salon est une conversation que des personnes partagent. Seules les personnes qui en font partie le lisent.",
+    "create": "Créer le salon",
+    "name": "Nom",
+    "namePlaceholder": "p. ex. Lancement",
+    "description": "Description",
+    "descriptionPlaceholder": "À quoi sert ce salon",
+    "whoFindsIt": "Qui peut le trouver",
+    "open": "Ouvert",
+    "private": "Privé",
+    "openHint": "Tout le monde dans l'organisation peut trouver ce salon et le rejoindre. Seuls ses membres le lisent.",
+    "privateHint": "Seules les personnes que vous ajoutez sont dans ce salon. Personne d'autre ne peut le trouver.",
+    "people": "Personnes",
+    "choosePeople": "Choisir des personnes",
+    "chosen": "{count, plural, =1 {1 choisie} other {# choisies}}",
+    "options": "Options de {name}",
+    "members": "Membres",
+    "membersOf": "Personnes dans {name}",
+    "membersHint": "Tout le monde ici lit le salon. Son propriétaire ajoute et retire des personnes.",
+    "owner": "Propriétaire",
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "removePerson": "Retirer {name} du salon",
+    "leave": "Quitter le salon",
+    "leaveTitle": "Quitter {name} ?",
+    "leaveHint": "Vous ne lirez plus ce salon. Un propriétaire peut vous rajouter, et vous pouvez rejoindre de nouveau un salon ouvert.",
+    "leaveOwnerHint": "Vous ne lirez plus ce salon. La personne arrivée la première après vous en devient propriétaire. S'il n'y a personne d'autre, le salon est archivé.",
+    "settings": "Paramètres",
+    "settingsOf": "Paramètres de {name}",
+    "settingsHint": "Modifiez le nom du salon, sa description et qui peut le trouver.",
+    "archive": "Archiver le salon",
+    "header": {
+      "counts": "{people, plural, =1 {1 personne} other {# personnes}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
+      "addAgent": "Ajouter un agent"
+    }
   }
 }

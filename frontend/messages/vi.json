@@ -1866,7 +1866,8 @@
       "attachmentReadFailed": "Không đọc được",
       "waitingForAttachments": "Đang chờ đọc xong tệp đính kèm",
       "shareLarge": "Lưu tệp lớn vào {project}? Tất cả những người có quyền truy cập dự án đều có thể đọc chúng.",
-      "containerDrop": "Tệp trên 100 MiB sẽ được lưu vào vùng chứa sandboxd."
+      "containerDrop": "Tệp trên 100 MiB sẽ được lưu vào vùng chứa sandboxd.",
+      "mention": "Nhắc đến ai đó"
     },
     "knowledgeBase": "Kho tri thức",
     "link": "Liên kết",
@@ -2470,7 +2471,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} cũng đang ở đây} other {# người đang ở đây cùng bạn}}",
-      "typing": "{count, plural, =1 {{name} đang nhập} other {{name} đang nhập}}"
+      "typing": "{count, plural, =1 {{name} đang nhập} other {{name} đang nhập}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} đang trả lời} other {{name} đang trả lời}}",
+      "placeholder": "{name, select, none {Nhắn trong phòng} other {Nhắn trong #{name}}}",
+      "waitsFor": "Đang chờ {name} trả lời.",
+      "approved": "{named, select, no {Đã duyệt} other {{name} đã duyệt}}",
+      "rejected": "{named, select, no {Đã từ chối} other {{name} đã từ chối}}"
     },
     "rail": {
       "label": "Chuyển đến một tin nhắn",
@@ -3257,6 +3264,15 @@
       "rate": "Đánh giá câu trả lời này",
       "wasHelpful": "Câu trả lời có hữu ích không?",
       "title": "Thao tác với tin nhắn"
+    },
+    "sendNowNotInThread": "Câu trả lời trong chuỗi sẽ chờ câu trả lời",
+    "roomEmpty": "Chưa có gì ở đây. Hãy viết tin nhắn đầu tiên trong phòng.",
+    "thread": {
+      "title": "Chuỗi trả lời",
+      "replies": "{count, plural, =1 {1 câu trả lời} other {# câu trả lời}}",
+      "lastReply": "lần cuối lúc {time}",
+      "close": "Đóng chuỗi trả lời",
+      "placeholder": "Trả lời trong chuỗi"
     }
   },
   "common": {
@@ -4205,6 +4221,14 @@
         "empty": "Chưa có nguồn sự kiện",
         "active": "Đang hoạt động",
         "paused": "Đã tạm dừng"
+      },
+      "rooms": {
+        "title": "Phòng",
+        "description": "Các phòng của bạn, phòng nhắc đến bạn và phòng có nhiều tin chưa đọc nhất ở trên cùng.",
+        "empty": {
+          "title": "Chưa có phòng nào",
+          "description": "Tạo một phòng trong Chat, hoặc tham gia một phòng mở ở đó."
+        }
       }
     },
     "edit": {
@@ -7379,6 +7403,10 @@
       "org-custom-roles-new": {
         "title": "Định nghĩa vai trò",
         "body": "Đặt tên và chọn các quyền trong phạm vi của bạn. Trước khi lưu, hãy xem số người chịu ảnh hưởng cùng những quyền họ sẽ được thêm hoặc mất."
+      },
+      "chat-rooms": {
+        "title": "Phòng",
+        "body": "Những cuộc trò chuyện bạn chia sẻ với đồng nghiệp. Mở một phòng, hoặc duyệt các phòng mở và tham gia. Chỉ những người trong phòng mới đọc được."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -32610,5 +32638,56 @@
       "awayTooLong": "Vắng mặt kéo dài tối đa 30 ngày."
     },
     "calendarMeetings": "Hiển thị cuộc họp từ lịch của tôi"
+  },
+  "rooms": {
+    "created": "Đã tạo phòng",
+    "saved": "Đã lưu phòng",
+    "membersAdded": "Đã thêm người",
+    "memberRemoved": "Đã bị xóa khỏi phòng",
+    "left": "Bạn đã rời phòng",
+    "heading": "Phòng",
+    "browse": "Duyệt phòng",
+    "browseHint": "Các phòng mở trong tổ chức của bạn. Tham gia một phòng để đọc và viết trong đó.",
+    "noneToJoin": "Không có phòng mở nào để tham gia",
+    "memberCount": "{count, plural, =1 {1 người} other {# người}}",
+    "join": "Tham gia",
+    "joinRoom": "Tham gia {name}",
+    "unread": "{count, plural, =1 {1 tin nhắn chưa đọc} other {# tin nhắn chưa đọc}}",
+    "unreadMentioned": "{count, plural, =1 {1 tin nhắn chưa đọc, có nhắc đến bạn} other {# tin nhắn chưa đọc, một tin nhắc đến bạn}}",
+    "newRoom": "Phòng mới",
+    "newRoomHint": "Phòng là cuộc trò chuyện mà mọi người cùng chia sẻ. Chỉ những người trong phòng mới đọc được.",
+    "create": "Tạo phòng",
+    "name": "Tên",
+    "namePlaceholder": "vd. Ra mắt",
+    "description": "Mô tả",
+    "descriptionPlaceholder": "Phòng dùng để làm gì",
+    "whoFindsIt": "Ai có thể tìm thấy",
+    "open": "Mở",
+    "private": "Riêng tư",
+    "openHint": "Bất kỳ ai trong tổ chức đều có thể tìm và tham gia phòng này. Chỉ thành viên mới đọc được.",
+    "privateHint": "Chỉ những người bạn thêm mới ở trong phòng này. Không ai khác tìm thấy được.",
+    "people": "Mọi người",
+    "choosePeople": "Chọn người",
+    "chosen": "{count, plural, =1 {Đã chọn 1} other {Đã chọn #}}",
+    "options": "Tùy chọn cho {name}",
+    "members": "Thành viên",
+    "membersOf": "Người trong {name}",
+    "membersHint": "Mọi người ở đây đều đọc phòng. Chủ phòng thêm và xóa người.",
+    "owner": "Chủ phòng",
+    "add": "Thêm",
+    "remove": "Xóa",
+    "removePerson": "Xóa {name} khỏi phòng",
+    "leave": "Rời phòng",
+    "leaveTitle": "Rời {name}?",
+    "leaveHint": "Bạn sẽ không đọc phòng này nữa. Chủ phòng có thể thêm bạn lại, và bạn có thể tham gia lại một phòng mở.",
+    "leaveOwnerHint": "Bạn sẽ không đọc phòng này nữa. Người tham gia sớm nhất sau bạn sẽ trở thành chủ phòng. Nếu không còn ai, phòng sẽ được lưu trữ.",
+    "settings": "Cài đặt",
+    "settingsOf": "Cài đặt {name}",
+    "settingsHint": "Đổi tên phòng, mô tả và ai có thể tìm thấy phòng.",
+    "archive": "Lưu trữ phòng",
+    "header": {
+      "counts": "{people, plural, =1 {1 người} other {# người}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agent}}",
+      "addAgent": "Thêm agent"
+    }
   }
 }

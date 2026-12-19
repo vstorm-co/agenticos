@@ -623,8 +623,10 @@ async def get_parked_calls(run_id: UUID, service: AgentRunnerSvc, ctx: Auth) -> 
 
     Needs `approvals:decide`, like the resume and the queue, because the rows are
     offered here to be decided - or to be the run's own person, signed in as
-    themselves. Each row says whether the caller may decide it (`may_decide`) and
-    approve it (`may_approve`).
+    themselves, or a member of the room the run answers in, who reads what the
+    agent waits on without deciding it. Each row says whether the caller may
+    decide it (`may_decide`) and approve it (`may_approve`), and names the one
+    person it waits for when only their answer will do (`waits_for`).
     """
     run = await service.get_run(ctx, run_id)
     return await service.parked_calls(ctx, run, for_decision=True)

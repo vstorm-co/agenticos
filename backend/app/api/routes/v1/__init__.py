@@ -65,6 +65,7 @@ from app.api.routes.v1 import agent_test_sets, eval_runs, eval_suites
 from app.api.routes.v1 import knowledge_gaps
 from app.api.routes.v1 import authoring, improvements, skill_improvements
 from app.api.routes.v1 import virtual_tables, tasks
+from app.api.routes.v1 import rooms
 from app.api.routes.v1 import (
     workflow_approvals,
     workflow_evals,
@@ -177,6 +178,7 @@ v1_router.include_router(skill_improvements.sessions, tags=["skill-improvements"
 v1_router.include_router(skill_improvements.merges, tags=["skill-improvements"])
 v1_router.include_router(virtual_tables.router, prefix="/tables", tags=["tables"])
 v1_router.include_router(tasks.router, prefix="/tasks", tags=["tasks"])
+v1_router.include_router(rooms.router, prefix="/rooms", tags=["rooms"])
 v1_router.include_router(workflows.router, prefix="/workflows", tags=["workflows"])
 v1_router.include_router(workflow_runs.router, prefix="/workflow-runs", tags=["workflow-runs"])
 v1_router.include_router(workflow_runs.logs_router, prefix="/workflows", tags=["workflows:logs"])

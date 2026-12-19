@@ -7,6 +7,12 @@ interface ViewportOptions {
   conversationId: string | null;
   messages: readonly ChatMessage[];
   sentTurnId: string | null | undefined;
+  /**
+   * Whether a sent message moves to the top with room under it for the answer.
+   * A room says false (#3902): most of what is sent there is answered by nobody,
+   * and the room is read at its newest message, as a messenger is.
+   */
+  anchorSent?: boolean;
   empty: boolean;
   scroller: RefObject<HTMLDivElement | null>;
   content: RefObject<HTMLDivElement | null>;
@@ -52,6 +58,7 @@ export function useChatViewport(options: ViewportOptions) {
     const preserveSent =
       oldConversation === conversation || (oldConversation === null && conversation !== null);
     const ownsSent =
+      current.current.anchorSent !== false &&
       preserveSent &&
       initialSent &&
       current.current.messages.some(
@@ -170,7 +177,13 @@ export function useChatViewport(options: ViewportOptions) {
           anchor.offset;
         // Collapsing a card must not clamp away the reader's existing position.
         const withoutReserve = scrolling.scrollHeight - space.offsetHeight - scrolling.clientHeight;
-        space.style.height = `${Math.max(reserve, Math.ceil(desired - withoutReserve))}px`;
+        const needed = Math.max(reserve, Math.ceil(desired - withoutReserve));
+        // At a fractional device pixel ratio the browser snaps scrollTop and rounds
+        // scrollHeight, so one anchor can ask for a pixel less, then a pixel more:
+        // each change resizes the transcript and asks again, shaking the page until
+        // the reader scrolls. A spacer one pixel too tall shows nothing.
+        const kept = space.offsetHeight;
+        space.style.height = `${needed === kept - 1 ? kept : needed}px`;
         write(desired);
       } else {
         space.style.height = `${reserve}px`;
@@ -375,9 +388,10 @@ export function useChatViewport(options: ViewportOptions) {
     );
     if (exists) {
       previousSent.current = options.sentTurnId;
-      controller.current?.sent(options.sentTurnId);
+      if (options.anchorSent === false) controller.current?.latest();
+      else controller.current?.sent(options.sentTurnId);
     }
-  }, [options.messages, options.sentTurnId]);
+  }, [options.messages, options.sentTurnId, options.anchorSent]);
 
   const jumpToLatest = useCallback(() => controller.current?.latest(), []);
   return { dockHeight, bindScroller, behind, jumpToLatest };

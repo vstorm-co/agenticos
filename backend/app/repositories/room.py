@@ -1,0 +1,145 @@
+"""Rooms as conversations: creating, finding and listing them (#3902)."""
+
+from collections.abc import Collection
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation_last_read import ConversationLastRead
+from app.repositories.conversation_member import is_member
+
+
+async def create(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    name: str,
+    description: str | None,
+    visibility: str,
+) -> Conversation:
+    """A new room, with nobody in it yet."""
+    room = Conversation(
+        organization_id=organization_id,
+        kind="room",
+        title=name,
+        description=description,
+        visibility=visibility,
+    )
+    db.add(room)
+    await db.flush()
+    await db.refresh(room)
+    return room
+
+
+async def get(db: AsyncSession, *, organization_id: UUID, room_id: UUID) -> Conversation | None:
+    """One of this organization's rooms; `None` for anything else, a chat included."""
+    return await db.scalar(
+        select(Conversation).where(
+            Conversation.id == room_id,
+            Conversation.organization_id == organization_id,
+            Conversation.kind == "room",
+        )
+    )
+
+
+async def lock(db: AsyncSession, room_id: UUID) -> None:
+    """Hold this room's row until the transaction ends, and read it again.
+
+    Membership changes that decide who owns the room take this first, so they
+    run one after another instead of each acting on roles the other is changing.
+    The row is re-read under the lock, so a room already in the session shows
+    what the change before this one committed - an archive included.
+    """
+    await db.execute(
+        select(Conversation)
+        # A room's row only: an id that names a chat holds nothing.
+        .where(Conversation.id == room_id, Conversation.kind == "room")
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+
+
+async def update(db: AsyncSession, room: Conversation, *, values: dict[str, Any]) -> Conversation:
+    """Change a room's columns."""
+    for field, value in values.items():
+        setattr(room, field, value)
+    await db.flush()
+    await db.refresh(room)
+    return room
+
+
+async def name_taken(
+    db: AsyncSession, *, organization_id: UUID, name: str, excluding: UUID | None = None
+) -> bool:
+    """Whether another room in this organization already has this name, in any case."""
+    query = select(Conversation.id).where(
+        Conversation.organization_id == organization_id,
+        Conversation.kind == "room",
+        func.lower(Conversation.title) == name.lower(),
+    )
+    if excluding is not None:
+        query = query.where(Conversation.id != excluding)
+    return await db.scalar(query.limit(1)) is not None
+
+
+async def listing(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, include_archived: bool
+) -> list[Conversation]:
+    """The rooms this person is in, and the open ones they may join, by name.
+
+    An archived room is listed only to its members and only when asked for:
+    nobody joins a room that is closed.
+    """
+    joinable = (Conversation.visibility == "open") & Conversation.is_archived.is_(False)
+    query = select(Conversation).where(
+        Conversation.organization_id == organization_id,
+        Conversation.kind == "room",
+        or_(is_member(user_id), joinable),
+    )
+    if not include_archived:
+        query = query.where(Conversation.is_archived.is_(False))
+    query = query.order_by(func.lower(Conversation.title), Conversation.id)
+    return list(await db.scalars(query))
+
+
+async def news(
+    db: AsyncSession, *, user_id: UUID, room_ids: Collection[UUID]
+) -> dict[UUID, tuple[int, bool]]:
+    """Per room: how many messages this reader has not read, and whether one names them.
+
+    Unread is anything written after their last read that they did not write
+    themselves - a teammate's message as much as an agent's answer. One query
+    for the page; a room with nothing new is absent. Asked only for the rooms
+    the reader is in: anybody else reads none of it.
+    """
+    if not room_ids:
+        return {}
+    names_them = Message.parts.contains(
+        [{"type": "mention", "mention_kind": "member", "mention_id": str(user_id)}]
+    )
+    rows = await db.execute(
+        select(
+            Message.conversation_id,
+            func.count(),
+            func.coalesce(func.bool_or(names_them), False),
+        )
+        .outerjoin(
+            ConversationLastRead,
+            (ConversationLastRead.conversation_id == Message.conversation_id)
+            & (ConversationLastRead.user_id == user_id),
+        )
+        .where(
+            Message.conversation_id.in_(list(room_ids)),
+            Message.role.in_(("user", "assistant")),
+            Message.author_user_id.is_distinct_from(user_id),
+            or_(
+                ConversationLastRead.read_at.is_(None),
+                Message.created_at > ConversationLastRead.read_at,
+            ),
+        )
+        .group_by(Message.conversation_id)
+    )
+    return {room_id: (count, bool(named)) for room_id, count, named in rows.all()}
