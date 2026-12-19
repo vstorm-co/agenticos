@@ -6,6 +6,7 @@
 {"key":"asana","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"atlassian","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"attio","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
+{"key":"battle-training","source":"catalog","outcome":"open","checked_at":"2026-12-19T09:50:00Z","auth":"none","tools":21,"read_only_tools":0},
 {"key":"bigquery","source":"catalog","outcome":"sign_in","checked_at":"2026-11-06T00:34:56.473241Z","auth":"oauth","tools":9,"read_only_tools":7},
 {"key":"box","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"brightdata","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
