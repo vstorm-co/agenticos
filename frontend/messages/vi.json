@@ -24332,6 +24332,22 @@
           "body": {
             "title": "Nội dung",
             "description": "Văn bản thuần."
+          },
+          "attachments": {
+            "title": "Tệp đính kèm",
+            "description": "Tối đa năm tệp từ lần chạy này, tổng cộng không quá 10 MB. Mỗi người nhận đều nhận được cùng các tệp đính kèm."
+          },
+          "attachments__items__kind": {
+            "title": "Loại"
+          },
+          "attachments__items__file_id": {
+            "title": "ID tệp"
+          },
+          "attachments__items__content_type": {
+            "title": "Kiểu nội dung"
+          },
+          "attachments__items__byte_size": {
+            "title": "Kích thước byte"
           }
         }
       },

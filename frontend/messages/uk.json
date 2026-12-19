@@ -24177,6 +24177,22 @@
           "body": {
             "title": "Тіло",
             "description": "Простий текст."
+          },
+          "attachments": {
+            "title": "Вкладення",
+            "description": "До п’яти файлів із цього запуску, разом до 10 МБ. Усі одержувачі отримають однакові вкладення."
+          },
+          "attachments__items__kind": {
+            "title": "Вид"
+          },
+          "attachments__items__file_id": {
+            "title": "ІД файла"
+          },
+          "attachments__items__content_type": {
+            "title": "Тип вмісту"
+          },
+          "attachments__items__byte_size": {
+            "title": "Розмір байтів"
           }
         }
       },

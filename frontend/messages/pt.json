@@ -24296,6 +24296,22 @@
           "body": {
             "title": "Corpo",
             "description": "Texto simples."
+          },
+          "attachments": {
+            "title": "Anexos",
+            "description": "Até cinco arquivos desta execução, no máximo 10 MB no total. Cada destinatário recebe os mesmos anexos."
+          },
+          "attachments__items__kind": {
+            "title": "Tipo"
+          },
+          "attachments__items__file_id": {
+            "title": "ID do arquivo"
+          },
+          "attachments__items__content_type": {
+            "title": "Tipo de conteúdo"
+          },
+          "attachments__items__byte_size": {
+            "title": "Tamanho em bytes"
           }
         }
       },

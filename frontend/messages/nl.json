@@ -24296,6 +24296,22 @@
           "body": {
             "title": "Body",
             "description": "Platte tekst."
+          },
+          "attachments": {
+            "title": "Bijlagen",
+            "description": "Maximaal vijf bestanden uit deze run, samen maximaal 10 MB. Elke ontvanger krijgt dezelfde bijlagen."
+          },
+          "attachments__items__kind": {
+            "title": "Soort"
+          },
+          "attachments__items__file_id": {
+            "title": "Bestands-ID"
+          },
+          "attachments__items__content_type": {
+            "title": "Inhoudstype"
+          },
+          "attachments__items__byte_size": {
+            "title": "Grootte in bytes"
           }
         }
       },

@@ -31,6 +31,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- The workflow step **Send an email** can attach up to five files of the run, such as a PDF an earlier step rendered, at most 10 MB together. A file the run may not read stops the step before anyone is mailed.
 - A **Form** trigger's field can take its value from the form's link: **From the form's link** on the field's row fills it from the query parameter of the same name, into the box for the visitor to change or, for a field that is not required, without a box at all. A page that links to the form can so hand on what it already knows, such as a result or a campaign tag, without asking the visitor to type it again. A hidden value that does not fit its field is left out. Fields declare it as `from_link` (`never`, `prefill`, `hidden`); every existing field stays `never`. See [From a form](docs/workflows.md#from-a-form).
 - Choose Cheaper Inference in a model profile and list chat models with
   a vault key. Set the profile's token prices to use a dollar budget.

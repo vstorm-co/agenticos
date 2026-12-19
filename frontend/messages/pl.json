@@ -24202,6 +24202,22 @@
           "body": {
             "title": "Treść",
             "description": "Zwykły tekst."
+          },
+          "attachments": {
+            "title": "Załączniki",
+            "description": "Do pięciu plików z tego uruchomienia, łącznie do 10 MB. Każdy odbiorca dostanie te same załączniki."
+          },
+          "attachments__items__kind": {
+            "title": "Rodzaj"
+          },
+          "attachments__items__file_id": {
+            "title": "Identyfikator pliku"
+          },
+          "attachments__items__content_type": {
+            "title": "Typ zawartości"
+          },
+          "attachments__items__byte_size": {
+            "title": "Rozmiar w bajtach"
           }
         }
       },

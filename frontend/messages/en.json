@@ -24167,7 +24167,7 @@
             "description": "What a choice offers"
           },
           "fields__items__from_link": {
-            "title": "From the link",
+            "title": "From Link",
             "description": "Whether a form's page fills the field from its link's query parameter of the same name"
           }
         }
@@ -24435,6 +24435,22 @@
           "body": {
             "title": "Body",
             "description": "Plain text."
+          },
+          "attachments": {
+            "title": "Attachments",
+            "description": "Up to five files from this run, 10 MB in total. Each recipient gets the same attachments."
+          },
+          "attachments__items__kind": {
+            "title": "Kind"
+          },
+          "attachments__items__file_id": {
+            "title": "File Id"
+          },
+          "attachments__items__content_type": {
+            "title": "Content Type"
+          },
+          "attachments__items__byte_size": {
+            "title": "Byte Size"
           }
         }
       },
@@ -26163,7 +26179,7 @@
             "description": "What a choice offers"
           },
           "fields__items__from_link": {
-            "title": "From the link",
+            "title": "From Link",
             "description": "Whether a form's page fills the field from its link's query parameter of the same name"
           }
         }
@@ -26243,7 +26259,7 @@
             "description": "What a choice offers"
           },
           "fields__items__from_link": {
-            "title": "From the link",
+            "title": "From Link",
             "description": "Whether a form's page fills the field from its link's query parameter of the same name"
           }
         }
@@ -26383,7 +26399,7 @@
             "description": "What a choice offers"
           },
           "fields__items__from_link": {
-            "title": "From the link",
+            "title": "From Link",
             "description": "Whether a form's page fills the field from its link's query parameter of the same name"
           }
         }

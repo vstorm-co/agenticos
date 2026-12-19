@@ -1,5 +1,5 @@
 ---
-source_sha: "78bba240a933"
+source_sha: "6bccc5862092"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -1099,6 +1099,13 @@ organizacji, takich jak lead czy klient: członków dosięga
 `subject` i zwykły tekst `body` wpisuje się albo binduje z wcześniejszych
 kroków, a `reply_to` kieruje odpowiedzi gdzie indziej niż na adres odpowiedzi
 wdrożenia.
+
+`attachments` przyjmuje do pięciu plików runu, na przykład PDF wygenerowany
+przez wcześniejszy krok albo plik z formularza, i wysyła je z każdą kopią, razem
+najwyżej 10 MB. Są czytane, zanim cokolwiek zostanie zarezerwowane lub wysłane,
+z tą samą kontrolą co w każdym kroku plikowym: plik, którego run nie może czytać,
+kończy się `FILE_NOT_FOUND`, więcej niż krok mieści `FILE_TOO_LARGE`, i nikt nie
+dostaje maila.
 
 Wyjście wymienia adresy, które dostawca przyjął. `delivered` jest fałszywe, gdy
 dostawca tylko loguje pocztę, co jest domyślne w środowisku deweloperskim, więc

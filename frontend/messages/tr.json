@@ -19208,6 +19208,22 @@
           "body": {
             "title": "Gövde",
             "description": "Düz metin."
+          },
+          "attachments": {
+            "title": "Ekler",
+            "description": "Bu çalıştırmadan toplam 10 MB’ı aşmayan en fazla beş dosya. Her alıcıya aynı ekler gönderilir."
+          },
+          "attachments__items__kind": {
+            "title": "Tür"
+          },
+          "attachments__items__file_id": {
+            "title": "Dosya kimliği"
+          },
+          "attachments__items__content_type": {
+            "title": "İçerik türü"
+          },
+          "attachments__items__byte_size": {
+            "title": "Bayt cinsinden boyut"
           }
         }
       },

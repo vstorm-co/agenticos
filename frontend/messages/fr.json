@@ -22511,6 +22511,22 @@
           "body": {
             "title": "Corps",
             "description": "Texte brut."
+          },
+          "attachments": {
+            "title": "Pièces jointes",
+            "description": "Jusqu’à cinq fichiers de cette exécution, 10 Mo au total. Chaque destinataire reçoit les mêmes pièces jointes."
+          },
+          "attachments__items__kind": {
+            "title": "Type"
+          },
+          "attachments__items__file_id": {
+            "title": "ID du fichier"
+          },
+          "attachments__items__content_type": {
+            "title": "Type de contenu"
+          },
+          "attachments__items__byte_size": {
+            "title": "Taille en octets"
           }
         }
       },
