@@ -24,6 +24,12 @@ Two things are versioned separately from this file and worth knowing about:
 - Connect to battle.training from the MCP catalog to read arena rules and
   match standings or manage bots with an account. (#4264)
 
+### Fixed
+
+- When Anthropic declines a reasoning block returned through OpenRouter,
+  the agent can now retry once without that block before streaming begins.
+  The original conversation stays intact. (#3563)
+
 ## [1.129.0] - 2026-12-19
 
 ### Security
